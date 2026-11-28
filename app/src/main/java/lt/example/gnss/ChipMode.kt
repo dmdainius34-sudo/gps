@@ -33,10 +33,14 @@ object NetLoc {
     @Volatile private var lat = Double.NaN; @Volatile private var lon = Double.NaN
     @Volatile private var acc = Double.NaN; @Volatile private var ms = 0L
 
-    fun update(la: Double, lo: Double, a: Double) { lat = la; lon = lo; acc = a; ms = System.currentTimeMillis() }
+    /** t – kada vieta nustatyta (ms); senesnė už turimą nepriimama. */
+    fun update(la: Double, lo: Double, a: Double, t: Long = System.currentTimeMillis()) { if (t < ms) return; lat = la; lon = lo; acc = a; ms = t }
+    /** Tinklo vietos tiekėjas telefone išjungtas (Google vietos tikslumas). */
+    @Volatile var providerOff = false
+    fun ageMs(): Long = System.currentTimeMillis() - ms
 
-    /** (lat, lon, tikslumas) – ne senesnė nei 2 min., arba null. */
-    fun pos(): DoubleArray? = if (lat.isNaN() || System.currentTimeMillis() - ms > 120_000L) null else doubleArrayOf(lat, lon, acc)
+    /** (lat, lon, tikslumas) – ne senesnė nei 10 min. (stovint telefonas naujų vietų dažnai nebesiunčia), arba null. */
+    fun pos(): DoubleArray? = if (lat.isNaN() || ageMs() > 600_000L) null else doubleArrayOf(lat, lon, acc)
 
-    fun shortAcc(): String? = pos()?.let { "%.0f m".format(java.util.Locale.US, it[2]) }
+    fun shortAcc(): String? = pos()?.let { "%.0f m".format(java.util.Locale.US, it[2]) + if (ageMs() > 120_000L) " · prieš %d min".format(java.util.Locale.US, ageMs() / 60_000) else "" }
 }

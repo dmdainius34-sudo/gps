@@ -10067,7 +10067,7 @@ class MainActivity : AppCompatActivity() {
         val cm = if (NetLoc.on) 2 else if (ChipMode.on) 1 else 0
         if (cm == 0) sb.append("●$cons ")
         // interneto vietos režime – antena ir tik jos tikslumas (lusto „šyla“ ir žinių % nerodoma)
-        if (cm == 2) { icon(2); sb.append(" · " + (NetLoc.shortAcc() ?: "laukiama vietos")) }
+        if (cm == 2) { netPoll(); icon(2); sb.append(" · " + (NetLoc.shortAcc() ?: if (NetLoc.providerOff) "įjunkite „Google vietos tikslumas“" else "laukiama vietos")) }
         else {
             if (k != null || cm != 0) { icon(cm); sb.append(if (k == null) " · " else if (k.n < 4) " ${k.n}/4 · " else " %d %% · ".format(java.util.Locale.US, k.total)) }
             sb.append(Readiness.shortAcc() ?: st.text)
@@ -11949,7 +11949,22 @@ class MainActivity : AppCompatActivity() {
 
     @SuppressLint("MissingPermission")
     /** Interneto (Wi-Fi, bokštų) vietos gavimas – tik interneto režime. */
-    private val netListener = android.location.LocationListener { loc -> NetLoc.update(loc.latitude, loc.longitude, if (loc.hasAccuracy()) loc.accuracy.toDouble() else 100.0) }
+    private val netListener = android.location.LocationListener { loc -> netLoc(loc) }
+    private fun netLoc(loc: android.location.Location) {
+        val t = System.currentTimeMillis() - (android.os.SystemClock.elapsedRealtimeNanos() - loc.elapsedRealtimeNanos) / 1_000_000L
+        NetLoc.update(loc.latitude, loc.longitude, if (loc.hasAccuracy()) loc.accuracy.toDouble() else 100.0, t)
+    }
+    /** Stovint tinklo vieta naujų reikšmių dažnai nebesiunčia – kas 10 s paimama paskutinė žinoma (Wi-Fi ir mobiliojo ryšio bokštai). */
+    private var netPollMs = 0L
+    private fun netPoll() {
+        val now = System.currentTimeMillis(); if (now - netPollMs < 10_000L) return; netPollMs = now
+        try {
+            NetLoc.providerOff = !lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
+            if (!NetLoc.providerOff) lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)?.let { netLoc(it) }
+            if (Build.VERSION.SDK_INT >= 31 && lm.allProviders.contains(LocationManager.FUSED_PROVIDER))
+                lm.getLastKnownLocation(LocationManager.FUSED_PROVIDER)?.let { netLoc(it) }
+        } catch (_: Exception) {}
+    }
     private fun applyNetMode() {
         try {
             lm.removeUpdates(netListener)

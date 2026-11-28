@@ -1824,16 +1824,20 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
         val az = renderer.screenSegAz(p[0], p[1], x, y) ?: run {
             android.widget.Toast.makeText(context, "Sienos krypties apskaičiuoti nepavyko", android.widget.Toast.LENGTH_LONG).show(); return true }
         val ax = az % 180.0
+        // perp – telefonas statmenai sienai (ekrano viršus į sieną ar nuo jos): ašis pasukama 90°
+        fun cal(perp: Boolean) {
+            val h = headingDeg() ?: return
+            val axis = if (perp) (ax + 90.0) % 180.0 else ax
+            // iš dviejų krypčių – artimesnė dabartinei telefono krypčiai
+            val t = if (kotlin.math.abs(SunCal.wrap(h - axis)) <= 90.0) axis else (axis + 180.0) % 360.0
+            val r = calibrateTo(t, 0.0, System.currentTimeMillis(), if (perp) "siena statmenai (2 taškai)" else "siena (2 taškai)", h)
+            onViewCalibrated?.invoke(t, -r.third)
+            android.widget.Toast.makeText(context, "Kryptis %.1f°: pataisa %+.1f°".format(java.util.Locale.US, t, -r.third), android.widget.Toast.LENGTH_LONG).show()
+        }
         android.app.AlertDialog.Builder(context).setTitle("Siena: %.1f° / %.1f°".format(java.util.Locale.US, ax, ax + 180.0))
-            .setMessage("Padėkite telefoną plokščiai, šonu prie šios sienos (ekrano viršus – palei sieną), ir spauskite „Kalibruoti“.")
-            .setPositiveButton("Kalibruoti") { _, _ ->
-                val h = headingDeg() ?: return@setPositiveButton
-                // iš dviejų sienos krypčių – artimesnė dabartinei telefono krypčiai
-                val t = if (kotlin.math.abs(SunCal.wrap(h - ax)) <= 90.0) ax else (ax + 180.0) % 360.0
-                val r = calibrateTo(t, 0.0, System.currentTimeMillis(), "siena (2 taškai)", h)
-                onViewCalibrated?.invoke(t, -r.third)
-                android.widget.Toast.makeText(context, "Siena %.1f°: pataisa %+.1f°".format(java.util.Locale.US, t, -r.third), android.widget.Toast.LENGTH_LONG).show()
-            }
+            .setMessage("Padėkite telefoną plokščiai.\n„Palei sieną“ – ekrano viršus išilgai sienos (ar jai lygiagretaus krašto).\n„Statmenai“ – ekrano viršus į sieną arba nuo jos.")
+            .setPositiveButton("Palei sieną") { _, _ -> cal(false) }
+            .setNeutralButton("Statmenai") { _, _ -> cal(true) }
             .setNegativeButton("Atšaukti", null).show()
         return true
     }

@@ -1625,6 +1625,10 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
         override fun onDoubleTap(e: MotionEvent): Boolean { onDoubleTapCb?.invoke(); return true }
         // ilgai palaikius Saulę – ji išsipučia (matomos dėmės), dar kartą – sumažėja iki tikro dydžio
         override fun onLongPress(e: MotionEvent) {
+            // ilgai palaikius kampo matuoklį – kalibravimų sąrašas (klaidingą galima atšaukti)
+            if (!PgdOverlay.northScr.isNaN() && kotlin.math.hypot(e.x - width / 2f, e.y - height / 2f) < 70f * resources.displayMetrics.density) {
+                performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); onCalList?.invoke(); return
+            }
             if (renderer.focus == 1 || renderer.pick(e.x, e.y) != 1) return
             performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
             renderer.toggleSunBig()
@@ -1798,6 +1802,16 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
     /** Planšetė dabar nukreipta į tikrąją šiaurę (nugarėlė; gulint – viršutinis kraštas): ši kryptis tampa 0°. */
     /** Po kalibravimo žemėlapyje (centras, rodyklė): įrašas kalibravimų žurnale (az – planšetės tikroji kryptis). */
     var onViewCalibrated: ((Double, Double) -> Unit)? = null
+    var onCalList: (() -> Unit)? = null
+
+    /** Kalibravimo atšaukimas: jo pataisa d (kryptis − tikroji) atimama atgal. */
+    fun undoCalibration(d: Double, what: String) {
+        offsetDeg -= d.toFloat()
+        try { CabinMap.cabin.rotateAz(-d); CabinMap.save(true) } catch (_: Exception) {}
+        calPrefs.edit().putFloat("offset", offsetDeg).apply()
+        headingEvent("atšauktas kalibravimas „%s“ (%+.1f°)".format(java.util.Locale.US, what, d))
+        publish()
+    }
 
     /** Kalibravimas: planšetės kryptis = tinklelio linijos kryptis az (0, 90, 180 ar 270°). */
     fun alignToGrid(az: Double): Double? {
@@ -11612,10 +11626,11 @@ class MainActivity : AppCompatActivity() {
         panel.onViewPgd = { openPlanView() }
         panel.onHeadingCard = { showHeadingCard() }
         // žemėlapyje kalibruota – įrašas žurnale (su kompaso kryptimi): paleidus iš naujo šiaurė atkuriama pagal kompasą
+        if (::skyDome.isInitialized) skyDome.onCalList = { showCalUndo() }
         if (::skyDome.isInitialized) skyDome.onViewCalibrated = { az, corr ->
             val ci = skyDome.centreInfo()
             val magAz = devAxisZ?.first ?: Double.NaN; val decl = skyDome.declinationDeg()
-            val dev = SunCal.wrap(az + corr).let { if (it < 0) it + 360.0 else it }
+            val dev = SunCal.wrap(az - corr).let { if (it < 0) it + 360.0 else it }
             try { SunCal.log(this, SunCal.Rec(System.currentTimeMillis(), if (ci[0].isNaN()) obsLatNow else ci[0], if (ci[1].isNaN()) obsLonNow else ci[1], obsHNow, 1.0,
                 az, 0.0, dev, 0.0, -corr, magAz, decl, devPitch, devRoll, Build.MANUFACTURER + " " + Build.MODEL, "Tinklelis")); calCache = 0L to null } catch (_: Exception) {}
         }
@@ -12049,6 +12064,26 @@ class MainActivity : AppCompatActivity() {
 
     /** Žurnalo įrašai kešuojami (failas skaitomas ne dažniau kaip kas 30 s). */
     private var calCache: Pair<Long, SunCal.Entry?> = 0L to null
+
+    /** Paskutiniai kalibravimai (7 d.): pasirinktas atšaukiamas – šiaurė grąžinama, įrašas ištrinamas iš žurnalo. */
+    private fun showCalUndo() {
+        val now = System.currentTimeMillis()
+        val es = SunCal.entries(this).filter { now - it.ms < 7 * 86_400_000L && !it.corr.isNaN() }.sortedByDescending { it.ms }.take(12)
+        if (es.isEmpty()) { Toast.makeText(this, "Kalibravimų per 7 dienas nėra", Toast.LENGTH_SHORT).show(); return }
+        val fmt = java.text.SimpleDateFormat("MM-dd HH:mm:ss", Locale.US)
+        val names = es.map { "%s  %s  %+.1f°".format(Locale.US, fmt.format(java.util.Date(it.ms)), it.target, -it.corr) }.toTypedArray()
+        var sel = 0
+        android.app.AlertDialog.Builder(this).setTitle("Atšaukti kalibravimą")
+            .setSingleChoiceItems(names, 0) { _, w -> sel = w }
+            .setPositiveButton("Atšaukti pasirinktą") { _, _ ->
+                val en = es[sel]
+                skyDome.undoCalibration(en.corr, en.target)
+                try { SunCal.delete(this, setOf(en.line)) } catch (_: Exception) {}
+                calCache = 0L to null
+                Toast.makeText(this, "Atšaukta: šiaurė pasukta %+.1f°".format(Locale.US, en.corr), Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Uždaryti", null).show()
+    }
     private fun nearCal(): SunCal.Entry? {
         val now = System.currentTimeMillis()
         if (now - calCache.first > 30_000L) calCache = now to SunCal.nearestGood(this, obsLatNow, obsLonNow)

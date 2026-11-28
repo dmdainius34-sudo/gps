@@ -1635,7 +1635,13 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
                 kotlin.math.hypot(e.x - width / 2f, e.y - height / 2f) < 70f * resources.displayMetrics.density) {
                 val h = PgdOverlay.devHead; val c = Math.round(h / 90.0) * 90.0
                 val name = arrayOf("N", "E", "S", "W")[((c / 90).toInt() % 4 + 4) % 4]
-                android.app.AlertDialog.Builder(context).setTitle("Planšetė lygiagreti tinklelio linijai ($name)?")
+                // didelis nuokrypis – ne kalibravimas, o netyčia pagauta kita linija (pvz. E vietoj N): nepriimama
+                val dev = SunCal.wrap(h - c)
+                if (kotlin.math.abs(dev) > 15.0) {
+                    android.widget.Toast.makeText(context, "Nuokrypis %+.0f° per didelis (artimiausia linija $name). Pasukite planšetę lygiagrečiai linijai (≤ 15°)".format(java.util.Locale.US, dev),
+                        android.widget.Toast.LENGTH_LONG).show(); return true
+                }
+                android.app.AlertDialog.Builder(context).setTitle("Planšetė lygiagreti tinklelio linijai ($name)? Pataisa %+.1f°".format(java.util.Locale.US, -dev))
                     .setPositiveButton("Kalibruoti") { _, _ -> alignToGrid(c)?.let { d -> onViewCalibrated?.invoke(c, d)
                         android.widget.Toast.makeText(context, "$name: %+.1f°".format(java.util.Locale.US, d), android.widget.Toast.LENGTH_SHORT).show() } }
                     .setNegativeButton("Ne", null).show()

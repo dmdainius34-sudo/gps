@@ -12607,7 +12607,7 @@ class MainActivity : AppCompatActivity() {
         val dp = resources.displayMetrics.density
         val box = FrameLayout(this)
         fun close() { (box.parent as? ViewGroup)?.removeView(box); wallBox = null }
-        val ed = WallEditView(this, skyDome, { la, lo, o -> skyDome.wallToScreen(la, lo, o) }, { x, y -> skyDome.wallToGeo(x, y) })
+        val ed = WallEditView(this, { la, lo, o -> skyDome.wallToScreen(la, lo, o) }, { x, y -> skyDome.wallToGeo(x, y) })
         val lbl = TextView(this).apply { textSize = 13f; setTextColor(0xFFD4FF1A.toInt()); setShadowLayer(4f, 0f, 0f, 0xFF000000.toInt()); gravity = Gravity.CENTER; maxLines = 3 }
         fun axis() = if (ed.g[0].isNaN() || ed.g[2].isNaN()) skyDome.wallAxis(ed.p[0], ed.p[1], ed.p[2], ed.p[3]) else skyDome.wallAxisGeo(ed.g)
         ed.onChange = { lbl.text = "A ir B – ant sienos krašto\n" +

@@ -12072,15 +12072,17 @@ class MainActivity : AppCompatActivity() {
         if (es.isEmpty()) { Toast.makeText(this, "Kalibravimų per 7 dienas nėra", Toast.LENGTH_SHORT).show(); return }
         val fmt = java.text.SimpleDateFormat("MM-dd HH:mm:ss", Locale.US)
         val names = es.map { "%s  %s  %+.1f°".format(Locale.US, fmt.format(java.util.Date(it.ms)), it.target, -it.corr) }.toTypedArray()
-        var sel = 0
-        android.app.AlertDialog.Builder(this).setTitle("Atšaukti kalibravimą")
-            .setSingleChoiceItems(names, 0) { _, w -> sel = w }
-            .setPositiveButton("Atšaukti pasirinktą") { _, _ ->
-                val en = es[sel]
-                skyDome.undoCalibration(en.corr, en.target)
-                try { SunCal.delete(this, setOf(en.line)) } catch (_: Exception) {}
+        val sel = BooleanArray(es.size)
+        android.app.AlertDialog.Builder(this).setTitle("Pažymėkite netinkamus kalibravimus")
+            .setMultiChoiceItems(names, sel) { _, w, on -> sel[w] = on }
+            .setPositiveButton("Ištrinti pažymėtus") { _, _ ->
+                val pick = es.filterIndexed { i, _ -> sel[i] }
+                if (pick.isEmpty()) return@setPositiveButton
+                var sum = 0.0
+                for (en in pick) { skyDome.undoCalibration(en.corr, en.target); sum += en.corr }
+                try { SunCal.delete(this, pick.map { it.line }.toSet()) } catch (_: Exception) {}
                 calCache = 0L to null
-                Toast.makeText(this, "Atšaukta: šiaurė pasukta %+.1f°".format(Locale.US, en.corr), Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Ištrinta %d, šiaurė pasukta %+.1f°".format(Locale.US, pick.size, sum), Toast.LENGTH_SHORT).show()
             }
             .setNegativeButton("Uždaryti", null).show()
     }

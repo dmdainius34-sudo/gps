@@ -1408,7 +1408,7 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
             .putFloat("sun_cal_deg", d.toFloat()).putLong("sun_cal_ms", now).putFloat("sun_cal_az", az.toFloat()).putString("cal_src", src).apply()
         manual = false
         handler.removeCallbacks(resumeSensors)
-        renderer.resetUser()
+        if (!renderer.freeView) renderer.resetUser()   // žemėlapyje (laisvas gaublys) vaizdas lieka toje pačioje vietoje
         publish()
         return Triple(az, alt, d)
     }

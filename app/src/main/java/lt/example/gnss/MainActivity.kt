@@ -1397,6 +1397,7 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
         while (d > 180) d -= 360.0
         while (d <= -180) d += 360.0
         headingEvent("kalibravimas pagal „%s“ %+.1f°".format(java.util.Locale.US, src, -d))
+        HeadingDrift.onCalibration(d, now); calPrefs.edit().putFloat("gyro_drift", HeadingDrift.rate.toFloat()).apply()
         offsetDeg += d.toFloat()
         HeadingTrust.set(true, "kalibruota pagal orientyrą")
         // kalibravimas – nauja tiesa: kabinos žemėlapis pasukamas kartu (išmokta neprarandama, signalai šiaurės „neatsuka“ atgal),
@@ -1422,6 +1423,19 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
     }
 
     /** Šiaurės pataisa; grąžina true, jei pritaikyta (automatinė gali būti atmesta po neseno kalibravimo pagal orientyrą). */
+    private var driftMs = 0L
+    private var driftSaveMs = 0L
+    /** Kas sekundę: išmatuoto giroskopo nuplaukimo pataisa. */
+    fun driftTick() {
+        val now = System.currentTimeMillis()
+        if (driftMs == 0L) { driftMs = now; HeadingDrift.rate = calPrefs.getFloat("gyro_drift", 0f).toDouble(); return }
+        val dt = ((now - driftMs) / 1000.0).coerceIn(0.0, 5.0); driftMs = now
+        val c = HeadingDrift.step(dt); if (c == 0.0) return
+        offsetDeg += c.toFloat()
+        if (now - driftSaveMs > 60_000L) { driftSaveMs = now; calPrefs.edit().putFloat("offset", offsetDeg).apply() }
+        publish()
+    }
+
     fun nudgeNorth(d: Double, src: String = "pataisa"): Boolean {
         // Po kalibravimo pagal Saulę / Polaris / kamerą automatinės pataisos (magnetometras, signalai) 30 min. neleidžiamos – jos mažiau tikslios ir „nusuka“ kryptį
         val auto = src.startsWith("automatinė") || src.startsWith("po paleidimo")
@@ -10216,6 +10230,7 @@ class MainActivity : AppCompatActivity() {
             }
             Readiness.onSats(list)
             Pdr.onStatus(Readiness.knowledge()?.n ?: 0)
+            if (::skyDome.isInitialized) skyDome.driftTick()
             CabinMap.load(this@MainActivity)
             val hd = if (::skyDome.isInitialized) skyDome.headingDeg() else null
             LiveRtk.heading = hd
@@ -12597,7 +12612,15 @@ class MainActivity : AppCompatActivity() {
                     LiveRtk.moving = motionLevel > 0.4 || Steps.walking()
                 }
                 Sensor.TYPE_STEP_DETECTOR -> { Steps.onStep(System.currentTimeMillis()); LiveRtk.moving = true
-                    Pdr.onStep(if (::skyDome.isInitialized) skyDome.headingDeg() else null) }
+                    val hdS = if (::skyDome.isInitialized) skyDome.headingDeg() else null
+                    Pdr.onStep(hdS)
+                    if (hdS != null) {
+                        val now = System.currentTimeMillis()
+                        val fresh = now - getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getLong("sun_cal_ms", 0L) in 0L..15 * 60_000L
+                        val pos = Pdr.pos()
+                        val indoor = pos != null || (Readiness.knowledge()?.n ?: 0) < 4
+                        Hde.onStep(hdS, pos?.get(0) ?: obsLatNow, pos?.get(1) ?: obsLonNow, fresh, indoor)?.let { skyDome.nudgeNorth(it, "automatinė pagal pastato kryptis") }
+                    } }
                 Sensor.TYPE_MAGNETIC_FIELD_UNCALIBRATED -> MagWatch.onUncal(System.currentTimeMillis(), e.values)
             }
         }
@@ -12806,6 +12829,8 @@ class MainActivity : AppCompatActivity() {
         appendLine("Magnetinis laukas: " + MagWatch.why + (if (MagWatch.disturbed) " – kompasu nepasitikima" else ""))
         appendLine("Judėjimas: " + (if (Steps.walking()) "einama" else if (LiveRtk.moving) "juda" else "stovima") + "; žingsnių nuo paleidimo ${Steps.count}")
         appendLine(Pdr.text())
+        appendLine(HeadingDrift.text())
+        appendLine(Hde.text())
         appendLine("Perdavimas kitoms programoms: " + (if (!MockLoc.armed) "išjungtas (" + MockLoc.status + ")" else MockLoc.status) +
             (LiveRtk.sppLast?.let { "; programos sprendinys ±%.1f m, palydovų %d".format(Locale.US, it.hacc, it.sats) } ?: "; programos sprendinio dar nėra (reikia SP3 orbitų)") +
             "; SP3: " + (if (Sp3Live.reader != null) "įkeltos" else "neįkeltos"))

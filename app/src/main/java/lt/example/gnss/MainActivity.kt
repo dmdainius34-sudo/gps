@@ -1630,6 +1630,17 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
             renderer.toggleSunBig()
         }
         override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
+            // bakstelėjus kampo matuoklį ekrano centre – planšetė sulygiuota su artimiausia tinklelio linija (N, E, S ar W)
+            if (!PgdOverlay.northScr.isNaN() && !PgdOverlay.devHead.isNaN() &&
+                kotlin.math.hypot(e.x - width / 2f, e.y - height / 2f) < 70f * resources.displayMetrics.density) {
+                val h = PgdOverlay.devHead; val c = Math.round(h / 90.0) * 90.0
+                val name = arrayOf("N", "E", "S", "W")[((c / 90).toInt() % 4 + 4) % 4]
+                android.app.AlertDialog.Builder(context).setTitle("Planšetė lygiagreti tinklelio linijai ($name)?")
+                    .setPositiveButton("Kalibruoti") { _, _ -> alignToGrid(c)?.let { d ->
+                        android.widget.Toast.makeText(context, "$name: %+.1f°".format(java.util.Locale.US, d), android.widget.Toast.LENGTH_SHORT).show() } }
+                    .setNegativeButton("Ne", null).show()
+                return true
+            }
             // bakstelėjus krypties rodyklę žemėlapyje – šiaurė = kur dabar atsukta planšetės nugarėlė
             if (arrowHit(e.x, e.y)) {
                 android.app.AlertDialog.Builder(context).setTitle("Nugarėlė atsukta į šiaurę?")
@@ -1779,10 +1790,17 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
     }
 
     /** Planšetė dabar nukreipta į tikrąją šiaurę (nugarėlė; gulint – viršutinis kraštas): ši kryptis tampa 0°. */
+    /** Kalibravimas: planšetės kryptis = tinklelio linijos kryptis az (0, 90, 180 ar 270°). */
+    fun alignToGrid(az: Double): Double? {
+        val h = headingDeg() ?: return null
+        val r = calibrateTo(((az % 360) + 360) % 360, 0.0, System.currentTimeMillis(), "tinklelio linija", h)
+        return -r.third
+    }
+
     /** Ar bakstelėta ant krypties rodyklės (nuo žymeklio iki ~50 dp jos kryptimi). */
     private fun arrowHit(x: Float, y: Float): Boolean {
         val dd = PgdOverlay.meDirDeg; if (dd.isNaN()) return false
-        val p = PgdOverlay.meScreen ?: floatArrayOf(width / 2f, height / 2f)
+        val p = PgdOverlay.meScreen ?: return false
         val dp = resources.displayMetrics.density
         val a = Math.toRadians(dd); val sx = kotlin.math.sin(a).toFloat(); val sy = -kotlin.math.cos(a).toFloat()
         for (k in 1..5) { val t = k * 10f * dp; if (kotlin.math.hypot(x - (p[0] + sx * t), y - (p[1] + sy * t)) < 18f * dp) return true }
@@ -5870,7 +5888,9 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         val mapOn = freeView && focus == 0 && flight == null && !helioMode() && !southUp && altNow() <= 0.0004 &&
             (PgdOverlay.screenCorners != null || PlanningTiles.shown.isNotEmpty() || OrthoTiles.shown.isNotEmpty())
         // planšetės krypties rodyklė (patikrai): šiaurės kampas ekrane + prietaiso kryptis; be vietos – ekrano centre
-        PgdOverlay.meDirDeg = if (!mapOn || devHeadingNow.isNaN()) Double.NaN else mapNorthScreenDeg()?.let { it + devHeadingNow } ?: Double.NaN
+        val nScr = if (!mapOn || devHeadingNow.isNaN()) null else mapNorthScreenDeg()
+        PgdOverlay.meDirDeg = nScr?.let { it + devHeadingNow } ?: Double.NaN
+        PgdOverlay.northScr = nScr ?: Double.NaN; PgdOverlay.devHead = devHeadingNow
         if (me == null || !mapOn) { PgdOverlay.meScreen = null; return }
         val e = DoubleArray(3); val o = FloatArray(4)
         fun at(lat: Double, lon: Double, i: Int): Boolean {

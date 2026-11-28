@@ -44,6 +44,9 @@ object PgdOverlay {
     @Volatile var meDr = false
     /** Planšetės krypties rodyklės kampas ekrane (° pagal laikrodžio rodyklę nuo viršaus) arba NaN. */
     @Volatile var meDirDeg = Double.NaN
+    /** Šiaurės kampas ekrane (°) ir prietaiso kryptis (°) – kampo matuokliui centre; NaN – nerodoma. */
+    @Volatile var northScr = Double.NaN
+    @Volatile var devHead = Double.NaN
 
     private const val FILE = "overlay.pgd"
 

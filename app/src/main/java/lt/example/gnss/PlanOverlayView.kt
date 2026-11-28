@@ -36,6 +36,10 @@ class PlanOverlayView(ctx: Context) : View(ctx) {
     private val pGridB = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x88000000.toInt(); strokeWidth = 3f * dp }
     private val pLab = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFD4FF1A.toInt(); textSize = 12f * dp; setShadowLayer(3f * dp, 0f, 0f, 0xFF000000.toInt()) }
     private val arrow = android.graphics.Path()
+    private val pGaugeB = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xAA000000.toInt(); strokeWidth = 5f * dp }
+    private val pGauge = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFD4FF1A.toInt(); strokeWidth = 2.5f * dp }
+    private val pDev = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt(); strokeWidth = 2f * dp }
+    private val pGaugeT = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFD4FF1A.toInt(); textSize = 18f * dp; isFakeBoldText = true; setShadowLayer(4f * dp, 0f, 0f, 0xFF000000.toInt()) }
     private val pArrow = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFD4FF1A.toInt() }
     private val pArrowB = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xCC000000.toInt(); style = Paint.Style.STROKE; strokeWidth = 3f * dp }
     private val pDotDr = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFF9800.toInt() }
@@ -60,10 +64,23 @@ class PlanOverlayView(ctx: Context) : View(ctx) {
             val dr = PgdOverlay.meDr                      // be palydovų – iš žingsnių: oranžinis
             if (p[2] > 3f) { c.drawCircle(p[0], p[1], p[2], if (dr) pRingDr else pRing); c.drawCircle(p[0], p[1], p[2], if (dr) pRingEDr else pRingE) }
         }
-        // planšetės krypties rodyklė (kur atsukta nugarėlė, gulint – viršus): prie žymeklio, o be vietos – ekrano centre
+        // kampo matuoklis ekrano centre: artimiausia tinklelio linija (N, E, S, W), planšetės kryptis ir kampas tarp jų
+        val ns = PgdOverlay.northScr; val hd = PgdOverlay.devHead
+        if (!ns.isNaN() && !hd.isNaN()) {
+            val cx = width / 2f; val cy = height / 2f
+            val cd = Math.round(hd / 90.0) * 90.0
+            var dev = (hd - cd) % 360.0; if (dev > 180) dev -= 360.0; if (dev < -180) dev += 360.0
+            fun ray(deg: Double, len: Float, p: Paint) { val a = Math.toRadians(deg); c.drawLine(cx, cy, cx + kotlin.math.sin(a).toFloat() * len, cy - kotlin.math.cos(a).toFloat() * len, p) }
+            ray(ns + cd, 120f * dp, pGaugeB); ray(ns + cd, 120f * dp, pGauge)
+            ray(ns + hd, 100f * dp, pGaugeB); ray(ns + hd, 100f * dp, pDev)
+            val name = arrayOf("N", "E", "S", "W")[((cd / 90).toInt() % 4 + 4) % 4]
+            val txt = "$name %+.1f°".format(java.util.Locale.US, dev)
+            c.drawText(txt, cx + 14f * dp, cy - 14f * dp, pGaugeT)
+        }
+        // planšetės krypties rodyklė (kur atsukta nugarėlė, gulint – viršus) – prie žymeklio
         val dd = PgdOverlay.meDirDeg
-        if (!dd.isNaN()) {
-            val px = ms?.get(0) ?: (width / 2f); val py = ms?.get(1) ?: (height / 2f)
+        if (!dd.isNaN() && ms != null) {
+            val px = ms[0]; val py = ms[1]
             val a = Math.toRadians(dd); val sx = kotlin.math.sin(a).toFloat(); val sy = -kotlin.math.cos(a).toFloat()
             val l = 46f * dp; val w = 9f * dp
             arrow.reset(); arrow.moveTo(px + sx * l, py + sy * l)

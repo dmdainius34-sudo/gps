@@ -20,6 +20,8 @@ class WallEditView(
     val p = FloatArray(4)                               // ax, ay, bx, by – ekrano koordinatės
     val g = DoubleArray(4) { Double.NaN }               // A platuma, ilguma, B platuma, ilguma
     var onChange: (() -> Unit)? = null
+    /** Pusės parinkimas: kitas bakstelėjimas žemėlapyje grąžinamas čia (taškai tada nejuda). */
+    var sidePick: ((Float, Float) -> Unit)? = null
     private var drag = -1
     private var offX = 0f; private var offY = 0f
     private var placed = false
@@ -51,6 +53,10 @@ class WallEditView(
     }
 
     override fun onTouchEvent(e: MotionEvent): Boolean {
+        sidePick?.let { cb ->
+            if (e.actionMasked == MotionEvent.ACTION_UP) { sidePick = null; cb(e.x, e.y) }
+            return true
+        }
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 val da = kotlin.math.hypot(e.x - p[0], e.y - p[1]); val db = kotlin.math.hypot(e.x - p[2], e.y - p[3])

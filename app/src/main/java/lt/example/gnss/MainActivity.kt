@@ -1817,11 +1817,12 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
         return ((Math.toDegrees(kotlin.math.atan2(e, n)) + 360.0) % 360.0) % 180.0
     }
     /** Kalibravimas pagal sienos ašį ax; perp – telefonas statmenai sienai. Grąžina pataisą (°) arba null. */
-    fun calibrateWall(ax: Double, perp: Boolean): Pair<Double, Double>? {
+    fun calibrateWall(ax: Double, perp: Boolean, want: Double? = null): Pair<Double, Double>? {
         val h = headingDeg() ?: return null
         val axis = if (perp) (ax + 90.0) % 180.0 else ax
-        // iš dviejų krypčių – artimesnė dabartinei telefono krypčiai
-        val t = if (kotlin.math.abs(SunCal.wrap(h - axis)) <= 90.0) axis else (axis + 180.0) % 360.0
+        // iš dviejų krypčių – artimesnė parodytai pusei (want), o jei neparodyta – dabartinei telefono krypčiai
+        val ref = want ?: h
+        val t = if (kotlin.math.abs(SunCal.wrap(ref - axis)) <= 90.0) axis else (axis + 180.0) % 360.0
         val r = calibrateTo(t, 0.0, System.currentTimeMillis(), if (perp) "siena statmenai (2 taškai)" else "siena (2 taškai)", h)
         onViewCalibrated?.invoke(t, -r.third)
         return t to -r.third
@@ -12646,16 +12647,34 @@ class MainActivity : AppCompatActivity() {
         fun btn(t: String) = TextView(this).apply { text = t; textSize = 15f; setTextColor(0xFFFFFFFF.toInt()); gravity = Gravity.CENTER
             val p = (12 * dp).toInt(); setPadding(p, p / 2, p, p / 2)
             background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = 18 * dp; setColor(0x99000000.toInt()) } }
-        fun go(perp: Boolean) {
-            if (kotlin.math.hypot(ed.p[2] - ed.p[0], ed.p[3] - ed.p[1]) < 60f * dp) { Toast.makeText(this, "Taškai per arti – patempkite į sienos galus", Toast.LENGTH_LONG).show(); return }
-            val ax = axis() ?: run { Toast.makeText(this, "Sienos krypties apskaičiuoti nepavyko", Toast.LENGTH_LONG).show(); return }
-            android.app.AlertDialog.Builder(this).setTitle(if (perp) "Telefonas statmenai sienai?" else "Telefonas palei sieną?")
+        fun confirmDlg(ax: Double, perp: Boolean, want: Double) {
+            val axis = if (perp) (ax + 90.0) % 180.0 else ax
+            val t = if (kotlin.math.abs(SunCal.wrap(want - axis)) <= 90.0) axis else (axis + 180.0) % 360.0
+            val names = arrayOf("Š", "ŠR", "R", "PR", "P", "PV", "V", "ŠV")
+            android.app.AlertDialog.Builder(this).setTitle("Telefonas žiūri %.0f° (%s)?".format(Locale.US, t, names[(((t + 22.5) % 360) / 45).toInt()]))
                 .setMessage(if (perp) "Nugarėlė prie sienos (telefonas stačias) arba gulinčio telefono viršus atremtas į sieną." else "Gulintis telefonas šonu prie sienos arba stačias – šonu prigludęs prie jos.")
                 .setPositiveButton("Kalibruoti") { _, _ ->
-                    val r = skyDome.calibrateWall(ax, perp) ?: run { Toast.makeText(this, "Krypties jutikliai dar neparuošti", Toast.LENGTH_SHORT).show(); return@setPositiveButton }
+                    val r = skyDome.calibrateWall(ax, perp, want) ?: run { Toast.makeText(this, "Krypties jutikliai dar neparuošti", Toast.LENGTH_SHORT).show(); return@setPositiveButton }
                     Toast.makeText(this, "Kryptis %.1f°: pataisa %+.1f°".format(Locale.US, r.first, r.second), Toast.LENGTH_LONG).show()
                     close()
                 }.setNegativeButton("Atgal", null).show()
+        }
+        fun go(perp: Boolean) {
+            if (kotlin.math.hypot(ed.p[2] - ed.p[0], ed.p[3] - ed.p[1]) < 60f * dp) { Toast.makeText(this, "Taškai per arti – patempkite į sienos galus", Toast.LENGTH_LONG).show(); return }
+            val ax = axis() ?: run { Toast.makeText(this, "Sienos krypties apskaičiuoti nepavyko", Toast.LENGTH_LONG).show(); return }
+            // kuri pusė: siena turi dvi kryptis (pvz. į gatvę ir į kiemą) – vartotojas parodo pirštu
+            lbl.text = if (perp) "Bakstelėkite žemėlapyje tą sienos pusę,\nį kurią žiūri telefono nugarėlė (pvz. gatvė)"
+                else "Bakstelėkite žemėlapyje, į kurį sienos galą\nžiūri telefonas (stačio – nugarėlė, gulinčio – viršus)"
+            ed.sidePick = { x, y ->
+                val tg = skyDome.wallToGeo(x, y)
+                val want = if (tg == null || ed.g[0].isNaN() || ed.g[2].isNaN()) null else {
+                    val mla = (ed.g[0] + ed.g[2]) / 2; val mlo = (ed.g[1] + ed.g[3]) / 2
+                    val n = (tg[0] - mla) * 111_320.0; val e = (tg[1] - mlo) * 111_320.0 * kotlin.math.cos(Math.toRadians(mla))
+                    if (kotlin.math.hypot(n, e) < 0.3) null else (Math.toDegrees(kotlin.math.atan2(e, n)) + 360.0) % 360.0 }
+                ed.onChange?.invoke()
+                if (want == null) Toast.makeText(this, "Pusė neparinkta – bakstelėkite toliau nuo sienos", Toast.LENGTH_LONG).show()
+                else confirmDlg(ax, perp, want)
+            }
         }
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
             val lp = { LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginStart = (8 * dp).toInt() } }

@@ -29,7 +29,8 @@ object Readiness {
     // ---- Lusto žinios: kiek informacijos iš palydovų lustas jau turi ----
     @Volatile private var sats: List<Sat> = emptyList()
     @Volatile private var meas: List<Triple<Int, Double, Int>> = emptyList()
-    fun onSats(l: List<Sat>) { sats = l }
+    @Volatile private var satsMs = 0L
+    fun onSats(l: List<Sat>) { sats = l; satsMs = System.currentTimeMillis() }
     fun onMeas(l: List<Triple<Int, Double, Int>>) { meas = l }
 
     /** total 0–100: 60 % efemeridės, 20 % laikas (TOW iššifruotas), 20 % almanachas – matomiems (≥ 10°, C/N0 ≥ 20) palydovams. */
@@ -38,7 +39,10 @@ object Readiness {
     }
 
     fun knowledge(): Knowledge? {
-        val vis = sats.filter { it.elev >= 10f && it.cn0 >= 20f }.distinctBy { it.const to it.svid }
+        // tik šviežia būsena (≤ 5 s) ir tik palydovai, kuriuos programa iš tikrųjų gali naudoti (virš signalo slenksčio)
+        if (System.currentTimeMillis() - satsMs > 5_000L) return null
+        val thr = maxOf(20.0, CnoMask.min.toDouble())
+        val vis = sats.filter { it.elev >= 10f && it.cn0 >= thr }.distinctBy { it.const to it.svid }
         if (vis.isEmpty()) return null
         val eph = 100 * vis.count { it.eph } / vis.size
         val alm = 100 * vis.count { it.alm } / vis.size

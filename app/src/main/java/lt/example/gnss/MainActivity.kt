@@ -9871,7 +9871,7 @@ class MainActivity : AppCompatActivity() {
             sb.setSpan(android.text.style.ImageSpan(this, chipIcon(green, v.textSize), android.text.style.ImageSpan.ALIGN_BOTTOM), a, a + 1, 0) }
         if (!ChipMode.on) sb.append("●$cons ")
         // vienas lustas: lusto režime – žaliame apskritime
-        if (k != null || ChipMode.on) { icon(ChipMode.on); sb.append(if (k != null) " %d %% · ".format(java.util.Locale.US, k.total) else " · ") }
+        if (k != null || ChipMode.on) { icon(ChipMode.on); sb.append(if (k == null) " · " else if (k.n < 4) " ${k.n}/4 · " else " %d %% · ".format(java.util.Locale.US, k.total)) }
         sb.append(Readiness.shortAcc() ?: st.text)
         v.text = sb
         val lvl = ((k?.total ?: 0) * 100).coerceIn(0, 10000)

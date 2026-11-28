@@ -199,14 +199,14 @@ object CabinMap {
         dir = d
         val p = ctx.getSharedPreferences("cabin", Context.MODE_PRIVATE)
         learn = p.getBoolean("learn", true); useInFilters = p.getBoolean("use", true); useInSpp = p.getBoolean("use_spp", true)
-        cabin.load(d); world.load(d); Radar.load(d); NlosModel.load(d)
+        cabin.load(d); world.load(d); Radar.load(d); NlosModel.load(d); MagGrid.load(d); WifiFp.load(d)
     }
 
     @Synchronized fun save(force: Boolean = false) {
         val d = dir ?: return
         val now = System.currentTimeMillis(); if (!force && now - savedAt < 60_000) return
         savedAt = now
-        cabin.save(d); world.save(d); Radar.save(d); NlosModel.save(d)
+        cabin.save(d); world.save(d); Radar.save(d); NlosModel.save(d); MagGrid.save(d); WifiFp.save(d)
     }
 
     @Synchronized fun clear() { cabin.clear(); world.clear(); Radar.clear(); NlosModel.reset(); CnoModel.reset(); MpTrack.reset(); save(true) }

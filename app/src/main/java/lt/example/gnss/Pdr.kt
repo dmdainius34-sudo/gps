@@ -59,6 +59,14 @@ object Pdr {
         acc += 0.04 * stepLen
     }
 
+    /** Wi-Fi vieta (apytikslė, tikslumas a m): vieta iš žingsnių patraukiama link jos. */
+    @Synchronized fun correct(la: Double, lo: Double, a: Double) {
+        if (!active || lat.isNaN()) return
+        val w = (acc * acc / (acc * acc + a * a)).coerceIn(0.0, 0.6)
+        lat += (la - lat) * w; lon += (lo - lon) * w
+        acc = kotlin.math.sqrt((1 - w) * acc * acc).coerceAtLeast(minOf(acc, a * 0.8))
+    }
+
     /** „Čia esu“: žinoma vieta (žemėlapio kryžiukas) – skaičiavimas tęsiamas nuo jos. */
     @Synchronized fun setHere(la: Double, lo: Double) { start(la, lo, 1.0) }
 

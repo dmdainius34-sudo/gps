@@ -10231,6 +10231,7 @@ class MainActivity : AppCompatActivity() {
             Readiness.onSats(list)
             Pdr.onStatus(Readiness.knowledge()?.n ?: 0)
             if (::skyDome.isInitialized) skyDome.driftTick()
+            indoorTick()
             CabinMap.load(this@MainActivity)
             val hd = if (::skyDome.isInitialized) skyDome.headingDeg() else null
             LiveRtk.heading = hd
@@ -12590,6 +12591,37 @@ class MainActivity : AppCompatActivity() {
     private var devAzimuth = 0.0
     private var devAxisY: Pair<Double, Double>? = null
     private var devAxisZ: Pair<Double, Double>? = null
+    @Volatile private var magHeading = Double.NaN
+    private var wifiScanMs = 0L; private var wifiReadMs = 0L
+
+    /**
+     * Kas sekundę patalpoje: magnetinis žemėlapis (mokomasi ≤ 15 min. po kalibravimo, žinomoje vietoje; vėliau – šiaurės pataisa)
+     * ir Wi-Fi atspaudai (įsimenami žinomoje vietoje; be palydovų – pataiso vietą iš žingsnių).
+     */
+    private fun indoorTick() {
+        if (!::skyDome.isInitialized) return
+        val now = System.currentTimeMillis()
+        val pos = Pdr.pos()?.takeIf { it[2] <= 3.0 } ?: (if (ChipMode.on || NetLoc.on) null else LiveRtk.ownPos())?.takeIf { it[2] <= 6.0 }
+        val fresh = now - getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getLong("sun_cal_ms", 0L) in 0L..15 * 60_000L
+        val hd = skyDome.headingDeg()
+        if (hd != null && !magHeading.isNaN()) {
+            val decl = skyDome.declinationDeg()
+            if (pos != null && fresh) MagGrid.learn(pos[0], pos[1], SunCal.wrap(magHeading + decl - hd))
+            else Pdr.pos()?.let { p -> MagGrid.errAt(p[0], p[1])?.takeIf { it.second >= 0.9 }?.let { e ->
+                MagNorth.onSample(SunCal.wrap(hd - (magHeading + decl - e.first)), now)?.let { skyDome.nudgeNorth(it, "automatinė pagal magnetinį žemėlapį") } } }
+        }
+        try {
+            val wm = applicationContext.getSystemService(Context.WIFI_SERVICE) as android.net.wifi.WifiManager
+            if (now - wifiScanMs > 30_000L) { wifiScanMs = now; @Suppress("DEPRECATION") wm.startScan() }
+            if (now - wifiReadMs > 15_000L) {
+                wifiReadMs = now
+                val nowUs = android.os.SystemClock.elapsedRealtime() * 1000L
+                val scan = wm.scanResults.filter { nowUs - it.timestamp < 60_000_000L }.associate { it.BSSID to it.level }
+                if (pos != null && !Pdr.active) WifiFp.record(pos[0], pos[1], scan)
+                else if (Pdr.active) WifiFp.locate(scan)?.let { Pdr.correct(it[0], it[1], 4.0) }
+            }
+        } catch (_: Exception) {}
+    }
     private var motionLevel = 0.0
     private val devSensorListener = object : SensorEventListener {
         override fun onSensorChanged(e: SensorEvent) {
@@ -12602,6 +12634,10 @@ class MainActivity : AppCompatActivity() {
                     // ašių kryptys pasaulyje (rytai, šiaurė, aukštyn): Y = r[1], r[4], r[7]; −Z = −r[2], −r[5], −r[8]
                     devAxisY = CompassCheck.axisAz(r[1].toDouble(), r[4].toDouble(), r[7].toDouble())
                     devAxisZ = CompassCheck.axisAz(-r[2].toDouble(), -r[5].toDouble(), -r[8].toDouble())
+                    // kompaso kryptis ta pačia taisykle kaip vaizdo (nugarėlė, gulint – viršus) – magnetiniam žemėlapiui
+                    var me = -r[2].toDouble(); var mn = -r[5].toDouble()
+                    if (kotlin.math.hypot(me, mn) < 0.3) { val sg = if (-r[8] > 0f) -1.0 else 1.0; me = sg * r[1]; mn = sg * r[4] }
+                    magHeading = if (kotlin.math.hypot(me, mn) < 1e-3) Double.NaN else (Math.toDegrees(kotlin.math.atan2(me, mn)) + 360.0) % 360.0
                     devPitch = Math.toDegrees(o[1].toDouble())
                     devRoll = Math.toDegrees(o[2].toDouble())
                 }
@@ -12831,6 +12867,7 @@ class MainActivity : AppCompatActivity() {
         appendLine(Pdr.text())
         appendLine(HeadingDrift.text())
         appendLine(Hde.text())
+        appendLine(MagNorth.text())
         appendLine("Perdavimas kitoms programoms: " + (if (!MockLoc.armed) "išjungtas (" + MockLoc.status + ")" else MockLoc.status) +
             (LiveRtk.sppLast?.let { "; programos sprendinys ±%.1f m, palydovų %d".format(Locale.US, it.hacc, it.sats) } ?: "; programos sprendinio dar nėra (reikia SP3 orbitų)") +
             "; SP3: " + (if (Sp3Live.reader != null) "įkeltos" else "neįkeltos"))

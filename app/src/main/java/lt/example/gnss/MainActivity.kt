@@ -1454,6 +1454,7 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
     fun setFreeView(on: Boolean) { renderer.freeView = on; renderer.resetUser() }
     val freeView get() = renderer.freeView
     fun centreOnMe() { renderer.centreOnMe() }
+    fun flyToMarker() { renderer.flyToMarker() }
     fun zoomNear() { renderer.zoomNear() }
     fun setVirtual(lat: Double?, lon: Double?) = renderer.setVirtual(lat, lon)
     var simOffsetMs: Long
@@ -2769,6 +2770,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         drawPgd()
         updatePlanning()
         updateMe()
+        stepFlyTo()
         drawGlobeGrid()
         updateOverlayGrid()
         drawEquatorScale()
@@ -4820,6 +4822,32 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
     fun centreOnMe() {
         resetUser()
         if (zoom - EARTH_R > 0.004f) zoom = EARTH_R + 0.0012f
+    }
+
+    // ◎ – nukelti tiksliai į žymeklio vietą (Vault, lusto, interneto ar žingsnių – pagal režimą), šiaurė viršuje, ~300 m aplinkos
+    @Volatile private var flyTo: DoubleArray? = null
+    private var flyN = 0
+    private val FLY_ALT = (412.0 / 6_371_000.0 * 0.25).toFloat()       // ~412 m: ekrano aukštyje ~300 m
+    fun flyToMarker() {
+        val me = (if (NetLoc.on) NetLoc.pos() else if (ChipMode.on) ChipMode.pos() else LiveRtk.ownPos()) ?: Pdr.pos()
+        resetUser(); spinAngle = 0.0
+        if (me == null) { centreOnMe(); return }
+        // pradžioje tiek aukštai, kad žymeklis matytųsi (jei jis toli nuo stebėtojo vietos)
+        val dM = kotlin.math.hypot((me[0] - obsLat) * 111_320.0, (me[1] - obsLon) * 111_320.0 * cos(Math.toRadians(me[0])))
+        zoom = EARTH_R + maxOf(FLY_ALT, (dM * 2.5 / 6_371_000.0 * EARTH_R).toFloat())
+        flyTo = me; flyN = 0
+    }
+    /** Kas kadrą: žymeklis traukiamas į ekrano vidurį (kaip vilkimas pirštu), sutapus – nusileidžiama iki ~300 m aplinkos. */
+    private fun stepFlyTo() {
+        val t = flyTo ?: return
+        if (!freeView || focus != 0 || flight != null) { flyTo = null; return }
+        val e = DoubleArray(3); val o = FloatArray(2)
+        val la = Math.toRadians(t[0]); val lo = Math.toRadians(t[1])
+        eyeOfDir(cos(la) * cos(lo), cos(la) * sin(lo), sin(la), maxOf(0.0, reliefH(t[0], t[1])), e)
+        if (!eyeToScreen(e, o, 0) || ++flyN > 300) { flyTo = null; return }
+        val dx = lastW / 2f - o[0]; val dy = lastH / 2f - o[1]
+        if (kotlin.math.hypot(dx, dy) < 1.5f) { flyTo = null; zoom = EARTH_R + FLY_ALT; spinAngle = 0.0; return }
+        dragGlobe(dx * 0.5f, dy * 0.5f); spinAngle = 0.0
     }
 
     /** false (numatytasis) – visata nepriklauso nuo planšetės sukimo; true – senas režimas (vaizdas sukasi su planšete). */
@@ -11155,7 +11183,7 @@ class MainActivity : AppCompatActivity() {
             val me = rb("\u25CE").apply { setOnClickListener {
                 keyHaptic(this)
                 if (!skyDome.freeView) { getSharedPreferences("sky_cal", Context.MODE_PRIVATE).edit().putBoolean("free_view", true).apply(); skyDome.setFreeView(true); mode.text = "\uD83D\uDC41" }
-                skyDome.centreOnMe()
+                skyDome.flyToMarker()
             } }
             col.addView(me, LinearLayout.LayoutParams(bs, bs).apply { setMargins(0, gp, 0, gp) })
             // # – koordinačių tinklelis ant Žemės (laisvame gaublyje)

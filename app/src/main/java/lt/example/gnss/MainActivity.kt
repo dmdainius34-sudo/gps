@@ -1630,6 +1630,14 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
             renderer.toggleSunBig()
         }
         override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
+            // bakstelėjus krypties rodyklę žemėlapyje – šiaurė = kur dabar atsukta planšetės nugarėlė
+            if (arrowHit(e.x, e.y)) {
+                android.app.AlertDialog.Builder(context).setTitle("Nugarėlė atsukta į šiaurę?")
+                    .setPositiveButton("Kalibruoti") { _, _ -> northHere()?.let { c ->
+                        android.widget.Toast.makeText(context, "Šiaurė: %+.1f°".format(java.util.Locale.US, c), android.widget.Toast.LENGTH_SHORT).show() } }
+                    .setNegativeButton("Ne", null).show()
+                return true
+            }
             // tiesiai į Saulę ar Mėnulį – nuskrendama, net jei šalia palydovas
             renderer.pickBodyStrong(e.x, e.y).let { if (it > 0 && renderer.focus != it) { renderer.focusOn(it); return true } }
             // bakstelėjimas į palydovą – jo duomenų lentelė
@@ -1771,6 +1779,15 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
     }
 
     /** Planšetė dabar nukreipta į tikrąją šiaurę (nugarėlė; gulint – viršutinis kraštas): ši kryptis tampa 0°. */
+    /** Ar bakstelėta ant krypties rodyklės (nuo žymeklio iki ~50 dp jos kryptimi). */
+    private fun arrowHit(x: Float, y: Float): Boolean {
+        val p = PgdOverlay.meScreen ?: return false; val dd = PgdOverlay.meDirDeg; if (dd.isNaN()) return false
+        val dp = resources.displayMetrics.density
+        val a = Math.toRadians(dd); val sx = kotlin.math.sin(a).toFloat(); val sy = -kotlin.math.cos(a).toFloat()
+        for (k in 1..5) { val t = k * 10f * dp; if (kotlin.math.hypot(x - (p[0] + sx * t), y - (p[1] + sy * t)) < 18f * dp) return true }
+        return false
+    }
+
     fun northHere(): Double? {
         val h = headingDeg() ?: return null
         val r = calibrateTo(0.0, 0.0, System.currentTimeMillis(), "šiaurė (planšetė nukreipta ranka)", h)

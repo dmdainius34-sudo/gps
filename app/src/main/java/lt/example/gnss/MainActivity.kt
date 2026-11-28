@@ -1781,7 +1781,8 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
     /** Planšetė dabar nukreipta į tikrąją šiaurę (nugarėlė; gulint – viršutinis kraštas): ši kryptis tampa 0°. */
     /** Ar bakstelėta ant krypties rodyklės (nuo žymeklio iki ~50 dp jos kryptimi). */
     private fun arrowHit(x: Float, y: Float): Boolean {
-        val p = PgdOverlay.meScreen ?: return false; val dd = PgdOverlay.meDirDeg; if (dd.isNaN()) return false
+        val dd = PgdOverlay.meDirDeg; if (dd.isNaN()) return false
+        val p = PgdOverlay.meScreen ?: floatArrayOf(width / 2f, height / 2f)
         val dp = resources.displayMetrics.density
         val a = Math.toRadians(dd); val sx = kotlin.math.sin(a).toFloat(); val sy = -kotlin.math.cos(a).toFloat()
         for (k in 1..5) { val t = k * 10f * dp; if (kotlin.math.hypot(x - (p[0] + sx * t), y - (p[1] + sy * t)) < 18f * dp) return true }
@@ -5866,8 +5867,11 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         val gn = if (NetLoc.on) NetLoc.pos() else if (ChipMode.on) ChipMode.pos() else LiveRtk.ownPos()
         val me = gn ?: Pdr.pos()
         PgdOverlay.meDr = gn == null && me != null
-        if (me == null || !freeView || focus != 0 || flight != null || helioMode() || southUp || altNow() > 0.0004 ||
-            (PgdOverlay.screenCorners == null && PlanningTiles.shown.isEmpty() && OrthoTiles.shown.isEmpty())) { PgdOverlay.meScreen = null; return }
+        val mapOn = freeView && focus == 0 && flight == null && !helioMode() && !southUp && altNow() <= 0.0004 &&
+            (PgdOverlay.screenCorners != null || PlanningTiles.shown.isNotEmpty() || OrthoTiles.shown.isNotEmpty())
+        // planšetės krypties rodyklė (patikrai): šiaurės kampas ekrane + prietaiso kryptis; be vietos – ekrano centre
+        PgdOverlay.meDirDeg = if (!mapOn || devHeadingNow.isNaN()) Double.NaN else mapNorthScreenDeg()?.let { it + devHeadingNow } ?: Double.NaN
+        if (me == null || !mapOn) { PgdOverlay.meScreen = null; return }
         val e = DoubleArray(3); val o = FloatArray(4)
         fun at(lat: Double, lon: Double, i: Int): Boolean {
             val la = Math.toRadians(lat); val lo = Math.toRadians(lon)
@@ -5877,8 +5881,6 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         val acc = if (me[2].isNaN()) 0.0 else me[2]
         if (!at(me[0], me[1], 0) || !at(me[0], me[1] + acc / (111_320.0 * cos(Math.toRadians(me[0]))), 2)) { PgdOverlay.meScreen = null; return }
         PgdOverlay.meScreen = floatArrayOf(o[0], o[1], kotlin.math.hypot(o[2] - o[0], o[3] - o[1]))
-        // planšetės krypties rodyklė (patikrai): šiaurės kampas ekrane + prietaiso kryptis
-        PgdOverlay.meDirDeg = if (devHeadingNow.isNaN()) Double.NaN else mapNorthScreenDeg()?.let { it + devHeadingNow } ?: Double.NaN
     }
 
     private fun pgdScreenCorners(): FloatArray? {

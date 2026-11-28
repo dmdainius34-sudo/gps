@@ -9348,6 +9348,7 @@ class DraggablePanel(
     var onOpenPgd: (() -> Unit)? = null
     var onClearPgd: (() -> Unit)? = null
     var onViewPgd: (() -> Unit)? = null
+    var onHeadingCard: (() -> Unit)? = null
     /** Vilniaus teritorijų planavimas (gis.vplanas.lt) ant gaublio – įjungti / išjungti. */
     /** PGD plano nepermatomumas (10–100 %). */
     val pgdAlphaLbl = TextView(context).apply { textSize = 12f; setTextColor(Color.DKGRAY) }
@@ -9364,6 +9365,7 @@ class DraggablePanel(
     val orthoCb = CheckBox(context).apply { text = "Vilniaus ortofoto (aerofoto ~5 cm, gis.vplanas.lt) – priartinus gaublį"; textSize = 13f }
     val planningCb = CheckBox(context).apply { text = "Teritorijų planavimas (Vilnius, gis.vplanas.lt) – priartinus gaublį"; textSize = 13f }
     private val pgdViewBtn = Button(context).apply { text = "Plano peržiūra (plokščiai)"; textSize = 12f; isAllCaps = false }
+    private val headingBtn = Button(context).apply { text = "Kryptis (šiaurės tikslumas)"; textSize = 12f; isAllCaps = false }
     private val pgdBtn = Button(context).apply {
         text = "Atidaryti PGD planą (AlpineQuest)"; textSize = 12f; isAllCaps = false
     }
@@ -9464,6 +9466,7 @@ class DraggablePanel(
         bodyInner.addView(sp3Btn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (48 * density).toInt()))
         bodyInner.addView(pgdBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (48 * density).toInt()))
         bodyInner.addView(pgdViewBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (48 * density).toInt()))
+        bodyInner.addView(headingBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (48 * density).toInt()))
         bodyInner.addView(pgdAlphaLbl)
         bodyInner.addView(pgdAlphaSeek)
         bodyInner.addView(pgdDarkCb)
@@ -9484,6 +9487,7 @@ class DraggablePanel(
         pgdBtn.setOnClickListener { onOpenPgd?.invoke() }
         pgdBtn.setOnLongClickListener { onClearPgd?.invoke(); true }
         pgdViewBtn.setOnClickListener { onViewPgd?.invoke() }
+        headingBtn.setOnClickListener { onHeadingCard?.invoke() }
         sp3UpdateBtn.setOnClickListener { onUpdateSp3?.invoke() }
 
         bubble.setOnTouchListener { _, ev -> bubbleGd.onTouchEvent(ev); false }
@@ -11591,6 +11595,7 @@ class MainActivity : AppCompatActivity() {
         panel.onPickSp3 = { launchSp3Picker() }
         panel.onOpenPgd = { try { pgdPickLauncher.launch(arrayOf("*/*")) } catch (e: Exception) { Toast.makeText(this, "Failo pasirinkimas nepasiekiamas", Toast.LENGTH_SHORT).show() } }
         panel.onViewPgd = { openPlanView() }
+        panel.onHeadingCard = { showHeadingCard() }
         fun pgdAlphaText() { panel.pgdAlphaLbl.text = "PGD plano nepermatomumas: %d %% (mažiau – matosi ortofoto po planu, poslinkiui įvertinti)".format(Locale.US, (PgdOverlay.alpha * 100).toInt()) }
         panel.pgdAlphaSeek.progress = ((PgdOverlay.alpha - 0.1f) * 100).toInt().coerceIn(0, 90); pgdAlphaText()
         panel.pgdAlphaSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -12464,6 +12469,54 @@ class MainActivity : AppCompatActivity() {
         northBar = bar
         skyHolder.addView(bar, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
             bottomMargin = (64 * dp).toInt() })
+    }
+
+    /** NLO „Kryptis“: paskutinis kalibravimas, tikėtina klaida, palyginimas su kitais šaltiniais, jutiklių būklė – atnaujinama kas sekundę. */
+    private fun showHeadingCard() {
+        if (!::skyDome.isInitialized) return
+        val tv = TextView(this).apply { textSize = 14f; val p = (16 * resources.displayMetrics.density).toInt(); setPadding(p, p / 2, p, 0); setTextIsSelectable(true) }
+        val dlg = android.app.AlertDialog.Builder(this).setTitle("Kryptis").setView(android.widget.ScrollView(this).apply { addView(tv) })
+            .setPositiveButton("Uždaryti", null).create()
+        val tick = object : Runnable { override fun run() { tv.text = headingCardText(); if (dlg.isShowing) tv.postDelayed(this, 1000L) } }
+        dlg.setOnShowListener { tv.post(tick) }
+        dlg.show(); WinUtil.draggable(dlg)
+    }
+
+    private fun headingCardText(): String = buildString {
+        val L = Locale.US; val now = System.currentTimeMillis()
+        val hd = skyDome.headingDeg()
+        fun d(x: Double) = SunCal.wrap(x)
+        appendLine("Kryptis dabar: " + (hd?.let { "%.1f°".format(L, it) } ?: "nežinoma"))
+        val sp = getSharedPreferences("sky_cal", Context.MODE_PRIVATE)
+        val calMs = sp.getLong("sun_cal_ms", 0L); val src = sp.getString("cal_src", "") ?: ""
+        val ageH = if (calMs > 0) (now - calMs) / 3_600_000.0 else Double.NaN
+        if (calMs > 0) appendLine("Paskutinis kalibravimas: %s, prieš %s, pataisa %+.1f°".format(L, src,
+            if (ageH < 1) "%.0f min.".format(L, ageH * 60) else "%.1f val.".format(L, ageH), -sp.getFloat("sun_cal_deg", 0f)))
+        else appendLine("Kalibravimo dar nebuvo")
+        // tikėtina klaida: kalibravimo tikslumas + nuplaukimas nuo tada (neišmatavus – laikoma 3 °/val.)
+        val base = when { src.contains("Saulė") -> 0.5; src.contains("Polaris") || src.contains("žvaigžd", true) -> 1.0; else -> 2.0 }
+        val drift = if (HeadingDrift.lastMeasured.isNaN()) 3.0 else maxOf(0.5, kotlin.math.abs(HeadingDrift.lastMeasured) * 0.5)
+        if (!ageH.isNaN()) appendLine("Tikėtina klaida dabar: ~±%.1f°".format(L, base + drift * ageH))
+        appendLine(HeadingTrust.text())
+        appendLine()
+        appendLine("Palyginimas (kiek kitas šaltinis skiriasi nuo dabartinės krypties):")
+        val decl = skyDome.declinationDeg()
+        if (hd != null && !magHeading.isNaN()) {
+            appendLine("  kompasas be pataisų: %+.1f°".format(L, d(magHeading + decl - hd)))
+            val p = Pdr.pos() ?: sp.getFloat("last_lat", Float.NaN).takeIf { !it.isNaN() }?.let { doubleArrayOf(it.toDouble(), sp.getFloat("last_lon", 0f).toDouble()) }
+            val mg = p?.let { MagGrid.errAt(it[0], it[1]) }
+            if (mg != null) appendLine("  kompasas su magnetiniu žemėlapiu: %+.1f° (patikimumas %.2f)".format(L, d(magHeading + decl - mg.first - hd), mg.second))
+            else appendLine("  magnetinis žemėlapis: šioje vietoje dar neišmoktas")
+        } else appendLine("  kompasas: nėra duomenų")
+        val sg = SignalHeading.last?.takeIf { now - it.ms <= 10_000L }
+        if (hd != null && sg != null) appendLine("  palydovų signalai: %+.1f° (koreliacija %.2f, palydovų %d)".format(L, d(sg.deg - hd), sg.corr, sg.n))
+        else appendLine("  palydovų signalai: dabar nėra")
+        appendLine()
+        appendLine("Jutikliai: giroskopas " + (if (skyDome.aimDiag().getOrNull(17) == 1.0) "yra" else "nėra") +
+            "; kompasas " + (if (MagWatch.disturbed) "IŠKRAIPYTAS (${MagWatch.why})" else "ramus"))
+        appendLine(HeadingDrift.text())
+        appendLine(Hde.text())
+        appendLine(MagNorth.text())
     }
 
     /** Kalibravimas pagal orientyrą su apsaugomis ir įrašu žurnale. Grąžina true, jei pritaikyta. */

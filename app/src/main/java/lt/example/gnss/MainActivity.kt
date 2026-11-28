@@ -12598,11 +12598,19 @@ class MainActivity : AppCompatActivity() {
      * Kas sekundę patalpoje: magnetinis žemėlapis (mokomasi ≤ 15 min. po kalibravimo, žinomoje vietoje; vėliau – šiaurės pataisa)
      * ir Wi-Fi atspaudai (įsimenami žinomoje vietoje; be palydovų – pataiso vietą iš žingsnių).
      */
+    /**
+     * Ar šiaure dabar galima pasitikėti mokymuisi: ≤ 15 min. po kalibravimo arba ≤ 15 min. po to, kai kryptį patvirtino ar pataisė
+     * palydovai (signalų stiprumas, judėjimo kryptis) ar kompasas su žurnalu. Taip naujas vietas programa išmoksta pati.
+     */
+    private fun northFresh(now: Long = System.currentTimeMillis()): Boolean =
+        now - getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getLong("sun_cal_ms", 0L) in 0L..15 * 60_000L ||
+            (HeadingTrust.trusted && now - HeadingTrust.since in 0L..15 * 60_000L)
+
     private fun indoorTick() {
         if (!::skyDome.isInitialized) return
         val now = System.currentTimeMillis()
         val pos = Pdr.pos()?.takeIf { it[2] <= 3.0 } ?: (if (ChipMode.on || NetLoc.on) null else LiveRtk.ownPos())?.takeIf { it[2] <= 6.0 }
-        val fresh = now - getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getLong("sun_cal_ms", 0L) in 0L..15 * 60_000L
+        val fresh = northFresh(now)
         val hd = skyDome.headingDeg()
         if (hd != null && !magHeading.isNaN()) {
             val decl = skyDome.declinationDeg()
@@ -12652,7 +12660,7 @@ class MainActivity : AppCompatActivity() {
                     Pdr.onStep(hdS)
                     if (hdS != null) {
                         val now = System.currentTimeMillis()
-                        val fresh = now - getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getLong("sun_cal_ms", 0L) in 0L..15 * 60_000L
+                        val fresh = northFresh(now)
                         val pos = Pdr.pos()
                         val indoor = pos != null || (Readiness.knowledge()?.n ?: 0) < 4
                         Hde.onStep(hdS, pos?.get(0) ?: obsLatNow, pos?.get(1) ?: obsLonNow, fresh, indoor)?.let { skyDome.nudgeNorth(it, "automatinė pagal pastato kryptis") }

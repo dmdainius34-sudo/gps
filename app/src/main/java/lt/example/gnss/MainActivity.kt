@@ -1808,6 +1808,14 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
     fun wallReady(): Boolean = renderer.mapNorthScreenDeg() != null
     /** Atkarpos tarp dviejų ekrano taškų tikrasis azimutas (0–180°, sienos ašis) arba null. */
     fun wallAxis(x1: Float, y1: Float, x2: Float, y2: Float): Double? = renderer.screenSegAz(x1, y1, x2, y2)?.let { it % 180.0 }
+    fun wallToScreen(la: Double, lo: Double, o: FloatArray) = renderer.geoToScreen(la, lo, o)
+    fun wallToGeo(x: Float, y: Float) = renderer.screenToGeo(x, y)
+    /** Sienos ašis iš dviejų žemės taškų (0–180°). */
+    fun wallAxisGeo(g: DoubleArray): Double? {
+        val n = (g[2] - g[0]) * 111_320.0; val e = (g[3] - g[1]) * 111_320.0 * cos(Math.toRadians(g[0]))
+        if (kotlin.math.hypot(n, e) < 0.5) return null
+        return ((Math.toDegrees(kotlin.math.atan2(e, n)) + 360.0) % 360.0) % 180.0
+    }
     /** Kalibravimas pagal sienos ašį ax; perp – telefonas statmenai sienai. Grąžina pataisą (°) arba null. */
     fun calibrateWall(ax: Double, perp: Boolean): Pair<Double, Double>? {
         val h = headingDeg() ?: return null
@@ -5876,6 +5884,30 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         val n = (sx * ey - ex * sy) / det; val ea = (nx * sy - sx * ny) / det
         if (kotlin.math.hypot(n, ea) < 1e-9) return null
         return (Math.toDegrees(kotlin.math.atan2(ea, n)) + 360.0) % 360.0
+    }
+
+    /** Žemės taškas → ekranas (žemėlapio aukštis kaip centre). */
+    fun geoToScreen(la: Double, lo: Double, o: FloatArray): Boolean {
+        if (centreLat.isNaN() || !freeView) return false
+        val e = DoubleArray(3); val a = Math.toRadians(la); val b = Math.toRadians(lo)
+        eyeOfDir(cos(a) * cos(b), cos(a) * sin(b), sin(a), maxOf(0.0, reliefH(centreLat, centreLon)), e); return eyeToScreen(e, o, 0)
+    }
+    /** Ekranas → žemės taškas (Niutono iteracijos su vietine projekcija). */
+    fun screenToGeo(x: Float, y: Float): DoubleArray? {
+        if (centreLat.isNaN() || !freeView) return null
+        var la = centreLat; var lo = centreLon
+        val o = FloatArray(2); val oa = FloatArray(2); val ob = FloatArray(2)
+        repeat(6) {
+            val d = 0.0002; val dl = d / cos(Math.toRadians(la))
+            if (!geoToScreen(la, lo, o) || !geoToScreen(la + d, lo, oa) || !geoToScreen(la, lo + dl, ob)) return null
+            val nx = (oa[0] - o[0]).toDouble(); val ny = (oa[1] - o[1]).toDouble()
+            val ex = (ob[0] - o[0]).toDouble(); val ey = (ob[1] - o[1]).toDouble()
+            val det = nx * ey - ex * ny; if (kotlin.math.abs(det) < 1e-6) return null
+            val sx = (x - o[0]).toDouble(); val sy = (y - o[1]).toDouble()
+            la += d * (sx * ey - ex * sy) / det; lo += dl * (nx * sy - sx * ny) / det
+            if (kotlin.math.hypot(sx, sy) < 0.05) return doubleArrayOf(la, lo)
+        }
+        return doubleArrayOf(la, lo)
     }
 
     fun mapNorthScreenDeg(): Double? {
@@ -12575,9 +12607,9 @@ class MainActivity : AppCompatActivity() {
         val dp = resources.displayMetrics.density
         val box = FrameLayout(this)
         fun close() { (box.parent as? ViewGroup)?.removeView(box); wallBox = null }
-        val ed = WallEditView(this, skyDome)
+        val ed = WallEditView(this, skyDome, { la, lo, o -> skyDome.wallToScreen(la, lo, o) }, { x, y -> skyDome.wallToGeo(x, y) })
         val lbl = TextView(this).apply { textSize = 13f; setTextColor(0xFFD4FF1A.toInt()); setShadowLayer(4f, 0f, 0f, 0xFF000000.toInt()); gravity = Gravity.CENTER; maxLines = 3 }
-        fun axis() = skyDome.wallAxis(ed.p[0], ed.p[1], ed.p[2], ed.p[3])
+        fun axis() = if (ed.g[0].isNaN() || ed.g[2].isNaN()) skyDome.wallAxis(ed.p[0], ed.p[1], ed.p[2], ed.p[3]) else skyDome.wallAxisGeo(ed.g)
         ed.onChange = { lbl.text = "A ir B – ant sienos krašto\n" +
             (axis()?.let { "Siena: %.1f° / %.1f°".format(Locale.US, it, it + 180.0) } ?: "kryptis nežinoma") }
         fun btn(t: String) = TextView(this).apply { text = t; textSize = 15f; setTextColor(0xFFFFFFFF.toInt()); gravity = Gravity.CENTER

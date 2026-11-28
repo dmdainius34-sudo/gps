@@ -2092,6 +2092,7 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
         val c = cos(total).toFloat(); val sn = sin(total).toFloat()
         val fixed = mul3(floatArrayOf(c, -sn, 0f, sn, c, 0f, 0f, 0f, 1f), out)
         lastRaw = fixed
+        renderer.devHeadingNow = headingDeg() ?: Double.NaN
         lastPublishMs = android.os.SystemClock.elapsedRealtime()
         if (!manual) renderer.setRotation(fixed)
     }
@@ -5782,6 +5783,9 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
     }
 
     /** Kokiu kampu ekrane rodo žemėlapio šiaurė (laipsniais pagal laikrodžio rodyklę nuo ekrano viršaus) arba null. */
+    /** Prietaiso kryptis (°, nugarėlė, gulint – viršus) – iš jutiklių gijos, rodyklei žemėlapyje. */
+    @Volatile var devHeadingNow = Double.NaN
+
     fun mapNorthScreenDeg(): Double? {
         if (centreLat.isNaN() || !freeView) return null
         val e = DoubleArray(3); val o = FloatArray(4)
@@ -5856,6 +5860,8 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         val acc = if (me[2].isNaN()) 0.0 else me[2]
         if (!at(me[0], me[1], 0) || !at(me[0], me[1] + acc / (111_320.0 * cos(Math.toRadians(me[0]))), 2)) { PgdOverlay.meScreen = null; return }
         PgdOverlay.meScreen = floatArrayOf(o[0], o[1], kotlin.math.hypot(o[2] - o[0], o[3] - o[1]))
+        // planšetės krypties rodyklė (patikrai): šiaurės kampas ekrane + prietaiso kryptis
+        PgdOverlay.meDirDeg = if (devHeadingNow.isNaN()) Double.NaN else mapNorthScreenDeg()?.let { it + devHeadingNow } ?: Double.NaN
     }
 
     private fun pgdScreenCorners(): FloatArray? {

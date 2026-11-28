@@ -35,6 +35,9 @@ class PlanOverlayView(ctx: Context) : View(ctx) {
     private val pGrid = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xF0D4FF1A.toInt(); strokeWidth = 1.4f * dp }   // neoninė salotinė geltona
     private val pGridB = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x88000000.toInt(); strokeWidth = 3f * dp }
     private val pLab = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFD4FF1A.toInt(); textSize = 12f * dp; setShadowLayer(3f * dp, 0f, 0f, 0xFF000000.toInt()) }
+    private val arrow = android.graphics.Path()
+    private val pArrow = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFD4FF1A.toInt() }
+    private val pArrowB = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xCC000000.toInt(); style = Paint.Style.STROKE; strokeWidth = 3f * dp }
     private val pDotDr = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFF9800.toInt() }
     private val pRingDr = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x44FF9800 }
     private val pRingEDr = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xCCFF9800.toInt(); style = Paint.Style.STROKE; strokeWidth = 1.5f * dp }
@@ -55,6 +58,18 @@ class PlanOverlayView(ctx: Context) : View(ctx) {
         PgdOverlay.meScreen?.let { p ->
             val dr = PgdOverlay.meDr                      // be palydovų – iš žingsnių: oranžinis
             if (p[2] > 3f) { c.drawCircle(p[0], p[1], p[2], if (dr) pRingDr else pRing); c.drawCircle(p[0], p[1], p[2], if (dr) pRingEDr else pRingE) }
+            // planšetės krypties rodyklė (kur atsukta nugarėlė, gulint – viršus)
+            val dd = PgdOverlay.meDirDeg
+            if (!dd.isNaN()) {
+                val a = Math.toRadians(dd); val sx = kotlin.math.sin(a).toFloat(); val sy = -kotlin.math.cos(a).toFloat()
+                val l = 46f * dp; val w = 9f * dp
+                val tx = p[0] + sx * l; val ty = p[1] + sy * l
+                arrow.reset(); arrow.moveTo(tx, ty)
+                arrow.lineTo(p[0] + sx * 10f * dp - sy * w, p[1] + sy * 10f * dp + sx * w)
+                arrow.lineTo(p[0] + sx * 18f * dp, p[1] + sy * 18f * dp)
+                arrow.lineTo(p[0] + sx * 10f * dp + sy * w, p[1] + sy * 10f * dp - sx * w); arrow.close()
+                c.drawPath(arrow, pArrowB); c.drawPath(arrow, pArrow)
+            }
             c.drawCircle(p[0], p[1], 6f * dp, if (dr) pDotDr else pDot); c.drawCircle(p[0], p[1], 6f * dp, pDotE)
         }
     }

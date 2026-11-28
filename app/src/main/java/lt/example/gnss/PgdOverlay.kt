@@ -42,6 +42,8 @@ object PgdOverlay {
     @Volatile var meScreen: FloatArray? = null
     /** Žymeklis – vieta iš žingsnių (be palydovų): piešiamas oranžinis. */
     @Volatile var meDr = false
+    /** Planšetės krypties rodyklės kampas ekrane (° pagal laikrodžio rodyklę nuo viršaus) arba NaN. */
+    @Volatile var meDirDeg = Double.NaN
 
     private const val FILE = "overlay.pgd"
 

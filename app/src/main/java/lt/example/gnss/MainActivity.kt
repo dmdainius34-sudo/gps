@@ -10015,6 +10015,17 @@ class MainActivity : AppCompatActivity() {
         val c = android.graphics.Canvas(b); val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
         val f = n.toFloat()
         if (green) { p.color = if (mode == 2) 0xFF2563EB.toInt() else 0xFF16A34A.toInt(); c.drawCircle(f / 2, f / 2, f / 2, p) }
+        if (mode == 2) {
+            // antena (interneto / tinklo vieta): stiebas su bangomis mėlyname apskritime
+            p.color = 0xFFFFFFFF.toInt(); p.style = android.graphics.Paint.Style.STROKE; p.strokeWidth = f * 0.07f; p.strokeCap = android.graphics.Paint.Cap.ROUND
+            val cx = f / 2; val top = f * 0.38f
+            c.drawLine(cx, top, cx, f * 0.80f, p)
+            c.drawLine(cx, top + f * 0.06f, cx - f * 0.13f, f * 0.80f, p); c.drawLine(cx, top + f * 0.06f, cx + f * 0.13f, f * 0.80f, p)
+            for (k in 1..2) { val r = f * (0.11f + 0.1f * k)
+                c.drawArc(cx - r, top - r, cx + r, top + r, 200f, 50f, false, p); c.drawArc(cx - r, top - r, cx + r, top + r, 290f, 50f, false, p) }
+            p.style = android.graphics.Paint.Style.FILL; c.drawCircle(cx, top, f * 0.05f, p)
+            return@getOrPut b
+        }
         val body = if (green) f * 0.42f else f * 0.56f; val x0 = (f - body) / 2; val y0 = (f - body) / 2
         val pin = body * 0.16f; val pinL = body * (if (green) 0.22f else 0.24f)
         p.color = 0xFFFFFFFF.toInt()
@@ -10055,24 +10066,29 @@ class MainActivity : AppCompatActivity() {
         // režimas: 0 – Vault, 1 – tik lustas (žaliame apskritime), 2 – interneto vieta (mėlyname apskritime)
         val cm = if (NetLoc.on) 2 else if (ChipMode.on) 1 else 0
         if (cm == 0) sb.append("●$cons ")
-        if (k != null || cm != 0) { icon(cm); sb.append(if (k == null) " · " else if (k.n < 4) " ${k.n}/4 · " else " %d %% · ".format(java.util.Locale.US, k.total)) }
-        sb.append((if (cm == 2) NetLoc.shortAcc() else Readiness.shortAcc()) ?: st.text)
+        // interneto vietos režime – antena ir tik jos tikslumas (lusto „šyla“ ir žinių % nerodoma)
+        if (cm == 2) { icon(2); sb.append(" · " + (NetLoc.shortAcc() ?: "laukiama vietos")) }
+        else {
+            if (k != null || cm != 0) { icon(cm); sb.append(if (k == null) " · " else if (k.n < 4) " ${k.n}/4 · " else " %d %% · ".format(java.util.Locale.US, k.total)) }
+            sb.append(Readiness.shortAcc() ?: st.text)
+        }
         v.text = sb
-        val lvl = ((k?.total ?: 0) * 100).coerceIn(0, 10000)
-        if (readyLast == st.ready) (v.background as? android.graphics.drawable.LayerDrawable)?.getDrawable(1)?.level = if (st.ready) 10000 else lvl
-        if (readyLast != st.ready) {
-            readyLast = st.ready
-            val col = if (st.ready) 0xFFB6FF00.toInt() else 0xFF3B82F6.toInt()
-            v.setTextColor(if (st.ready) 0xFF0A1A00.toInt() else 0xFFFFFFFF.toInt())
+        val lvl = if (cm == 2) (if (NetLoc.pos() != null) 10000 else 0) else ((k?.total ?: 0) * 100).coerceIn(0, 10000)
+        val rdy = st.ready && cm != 2
+        if (readyLast == rdy) (v.background as? android.graphics.drawable.LayerDrawable)?.getDrawable(1)?.level = if (rdy) 10000 else lvl
+        if (readyLast != rdy) {
+            readyLast = rdy
+            val col = if (rdy) 0xFFB6FF00.toInt() else 0xFF3B82F6.toInt()
+            v.setTextColor(if (rdy) 0xFF0A1A00.toInt() else 0xFFFFFFFF.toInt())
             // pagrindas + užpildas pagal lusto žinių %: mėlyna šylant, salotinė neoninė – paruošta
-            val baseCol = if (st.ready) col else 0xFF1E3A8A.toInt()
+            val baseCol = if (rdy) col else 0xFF1E3A8A.toInt()
             val fill = android.graphics.drawable.ClipDrawable(android.graphics.drawable.GradientDrawable().apply { cornerRadius = 40f; setColor(col) },
-                Gravity.START, android.graphics.drawable.ClipDrawable.HORIZONTAL).apply { level = if (st.ready) 10000 else lvl }
+                Gravity.START, android.graphics.drawable.ClipDrawable.HORIZONTAL).apply { level = if (rdy) 10000 else lvl }
             v.background = android.graphics.drawable.LayerDrawable(arrayOf(
                 android.graphics.drawable.GradientDrawable().apply { cornerRadius = 40f; setColor(baseCol) }, fill))
-            v.setShadowLayer(if (st.ready) 0f else 4f, 0f, 0f, 0xFF000000.toInt())
-            v.elevation = if (st.ready) 12f else 4f
-            if (st.ready) v.outlineSpotShadowColorCompat(col)
+            v.setShadowLayer(if (rdy) 0f else 4f, 0f, 0f, 0xFF000000.toInt())
+            v.elevation = if (rdy) 12f else 4f
+            if (rdy) v.outlineSpotShadowColorCompat(col)
         }
     }
 

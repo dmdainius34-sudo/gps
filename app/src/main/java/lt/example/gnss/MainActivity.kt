@@ -11894,6 +11894,11 @@ class MainActivity : AppCompatActivity() {
                 else doubleArrayOf(loc.latitude, loc.longitude, loc.altitude)
             AccRef.add("Lustas (Android fiksas)", e[0], e[1], if (loc.hasAltitude()) e[2] else Double.NaN)
             if (loc.hasAccuracy()) Pdr.onGnss(e[0], e[1], loc.accuracy.toDouble(), lastSats.count { it.used })
+            // paskutinė gera vieta išsaugoma – paleidus programą patalpoje (be palydovų) magnetiniam žemėlapiui
+            if (loc.hasAccuracy() && loc.accuracy <= 10f && System.currentTimeMillis() - lastPosSaveMs > 30_000L) {
+                lastPosSaveMs = System.currentTimeMillis()
+                getSharedPreferences("sky_cal", Context.MODE_PRIVATE).edit().putFloat("last_lat", e[0].toFloat()).putFloat("last_lon", e[1].toFloat()).apply()
+            }
         }
         if (loc.hasAccuracy()) Readiness.onFix(loc.accuracy.toDouble())
         obsLatNow = loc.latitude; obsLonNow = loc.longitude
@@ -12602,6 +12607,28 @@ class MainActivity : AppCompatActivity() {
      * Ar šiaure dabar galima pasitikėti mokymuisi: ≤ 15 min. po kalibravimo arba ≤ 15 min. po to, kai kryptį patvirtino ar pataisė
      * palydovai (signalų stiprumas, judėjimo kryptis) ar kompasas su žurnalu. Taip naujas vietas programa išmoksta pati.
      */
+    private var lastPosSaveMs = 0L
+    private val appStartMs = System.currentTimeMillis()
+    private val startHist = ArrayList<Double>()
+
+    /**
+     * Paleidus programą: kryptis paimta iš paskutinės išsaugotos (laukiama patvirtinimo). Jei paskutinė žinoma vieta – išmoktoje
+     * patalpoje, šiaurė atkuriama pagal kompasą ir tos vietos magnetinę klaidą (5 s pastovus skirtumas), net jei planšetė buvo pajudinta.
+     */
+    private fun restoreNorthFromMagGrid(now: Long, hd: Double, decl: Double) {
+        if (HeadingTrust.trusted || now - appStartMs > 10 * 60_000L) { startHist.clear(); return }
+        val sp = getSharedPreferences("sky_cal", Context.MODE_PRIVATE)
+        val p = Pdr.pos() ?: sp.getFloat("last_lat", Float.NaN).takeIf { !it.isNaN() }?.let { doubleArrayOf(it.toDouble(), sp.getFloat("last_lon", 0f).toDouble()) } ?: return
+        val e = MagGrid.errAt(p[0], p[1])?.takeIf { it.second >= 0.9 } ?: return
+        startHist.add(SunCal.wrap(hd - (magHeading + decl - e.first)))
+        if (startHist.size < 5) return
+        val last = startHist.takeLast(5)
+        if (last.max() - last.min() > 6.0) { startHist.removeAt(0); return }
+        val m = last.average()
+        startHist.clear()
+        if (skyDome.nudgeNorth(m, "magnetinis žemėlapis (paleidus)")) HeadingTrust.set(true, "atkurta pagal magnetinį žemėlapį (paleidus)")
+    }
+
     private fun northFresh(now: Long = System.currentTimeMillis()): Boolean =
         now - getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getLong("sun_cal_ms", 0L) in 0L..15 * 60_000L ||
             (HeadingTrust.trusted && now - HeadingTrust.since in 0L..15 * 60_000L)
@@ -12614,6 +12641,7 @@ class MainActivity : AppCompatActivity() {
         val hd = skyDome.headingDeg()
         if (hd != null && !magHeading.isNaN()) {
             val decl = skyDome.declinationDeg()
+            restoreNorthFromMagGrid(now, hd, decl)
             if (pos != null && fresh) MagGrid.learn(pos[0], pos[1], SunCal.wrap(magHeading + decl - hd))
             else Pdr.pos()?.let { p -> MagGrid.errAt(p[0], p[1])?.takeIf { it.second >= 0.9 }?.let { e ->
                 MagNorth.onSample(SunCal.wrap(hd - (magHeading + decl - e.first)), now)?.let { skyDome.nudgeNorth(it, "automatinė pagal magnetinį žemėlapį") } } }

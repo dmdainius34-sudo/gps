@@ -1636,7 +1636,7 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
                 val h = PgdOverlay.devHead; val c = Math.round(h / 90.0) * 90.0
                 val name = arrayOf("N", "E", "S", "W")[((c / 90).toInt() % 4 + 4) % 4]
                 android.app.AlertDialog.Builder(context).setTitle("Planšetė lygiagreti tinklelio linijai ($name)?")
-                    .setPositiveButton("Kalibruoti") { _, _ -> alignToGrid(c)?.let { d ->
+                    .setPositiveButton("Kalibruoti") { _, _ -> alignToGrid(c)?.let { d -> onViewCalibrated?.invoke(c, d)
                         android.widget.Toast.makeText(context, "$name: %+.1f°".format(java.util.Locale.US, d), android.widget.Toast.LENGTH_SHORT).show() } }
                     .setNegativeButton("Ne", null).show()
                 return true
@@ -1644,7 +1644,7 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
             // bakstelėjus krypties rodyklę žemėlapyje – šiaurė = kur dabar atsukta planšetės nugarėlė
             if (arrowHit(e.x, e.y)) {
                 android.app.AlertDialog.Builder(context).setTitle("Nugarėlė atsukta į šiaurę?")
-                    .setPositiveButton("Kalibruoti") { _, _ -> northHere()?.let { c ->
+                    .setPositiveButton("Kalibruoti") { _, _ -> northHere()?.let { c -> onViewCalibrated?.invoke(0.0, c)
                         android.widget.Toast.makeText(context, "Šiaurė: %+.1f°".format(java.util.Locale.US, c), android.widget.Toast.LENGTH_SHORT).show() } }
                     .setNegativeButton("Ne", null).show()
                 return true
@@ -1790,6 +1790,9 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
     }
 
     /** Planšetė dabar nukreipta į tikrąją šiaurę (nugarėlė; gulint – viršutinis kraštas): ši kryptis tampa 0°. */
+    /** Po kalibravimo žemėlapyje (centras, rodyklė): įrašas kalibravimų žurnale (az – planšetės tikroji kryptis). */
+    var onViewCalibrated: ((Double, Double) -> Unit)? = null
+
     /** Kalibravimas: planšetės kryptis = tinklelio linijos kryptis az (0, 90, 180 ar 270°). */
     fun alignToGrid(az: Double): Double? {
         val h = headingDeg() ?: return null
@@ -11034,8 +11037,14 @@ class MainActivity : AppCompatActivity() {
             var tries = 0
             val chk = object : Runnable { override fun run() {
                 if (!HeadingTrust.trusted && ::skyDome.isInitialized) {
-                    headingVsLog()?.let { (d, _) ->
-                        if (kotlin.math.abs(d) <= 10.0) {
+                    headingVsLog()?.let { (d, en) ->
+                        // nesutampa, bet kompasas ramus ir kalibruota čia neseniai (≤ 7 d.) – išsaugota kryptis neteisinga (planšetė pajudinta): taisoma
+                        if (kotlin.math.abs(d) > 10.0 && !MagWatch.disturbed && en.good && System.currentTimeMillis() - en.ms < 7 * 86_400_000L) {
+                            if (skyDome.nudgeNorth(d, "paleidus pagal kompasą + kalibravimų žurnalą")) {
+                                HeadingTrust.set(true, "atkurta pagal kompasą + kalibravimų žurnalą (paleidus, %+.0f°)".format(Locale.US, -d))
+                                Toast.makeText(this@MainActivity, "Šiaurė atkurta pagal kompasą (%+.0f°)".format(Locale.US, -d), Toast.LENGTH_SHORT).show()
+                            }
+                        } else if (kotlin.math.abs(d) <= 10.0) {
                             HeadingTrust.set(true, "išsaugota kryptis sutampa su magnetometru + Saulės žurnalu (%+.0f°)".format(Locale.US, d))
                             skyDome.headingEvent("patvirtinta: išsaugota kryptis ir magnetometras + Saulės žurnalas sutampa %+.1f°".format(Locale.US, d))
                             Toast.makeText(this@MainActivity, "Šiaurė patvirtinta (magnetometras + Saulės žurnalas sutampa %+.0f°) – žemėlapis mokosi".format(Locale.US, d), Toast.LENGTH_LONG).show()
@@ -11596,6 +11605,14 @@ class MainActivity : AppCompatActivity() {
         panel.onOpenPgd = { try { pgdPickLauncher.launch(arrayOf("*/*")) } catch (e: Exception) { Toast.makeText(this, "Failo pasirinkimas nepasiekiamas", Toast.LENGTH_SHORT).show() } }
         panel.onViewPgd = { openPlanView() }
         panel.onHeadingCard = { showHeadingCard() }
+        // žemėlapyje kalibruota – įrašas žurnale (su kompaso kryptimi): paleidus iš naujo šiaurė atkuriama pagal kompasą
+        if (::skyDome.isInitialized) skyDome.onViewCalibrated = { az, corr ->
+            val ci = skyDome.centreInfo()
+            val magAz = devAxisZ?.first ?: Double.NaN; val decl = skyDome.declinationDeg()
+            val dev = SunCal.wrap(az + corr).let { if (it < 0) it + 360.0 else it }
+            try { SunCal.log(this, SunCal.Rec(System.currentTimeMillis(), if (ci[0].isNaN()) obsLatNow else ci[0], if (ci[1].isNaN()) obsLonNow else ci[1], obsHNow, 1.0,
+                az, 0.0, dev, 0.0, -corr, magAz, decl, devPitch, devRoll, Build.MANUFACTURER + " " + Build.MODEL, "Tinklelis")); calCache = 0L to null } catch (_: Exception) {}
+        }
         fun pgdAlphaText() { panel.pgdAlphaLbl.text = "PGD plano nepermatomumas: %d %% (mažiau – matosi ortofoto po planu, poslinkiui įvertinti)".format(Locale.US, (PgdOverlay.alpha * 100).toInt()) }
         panel.pgdAlphaSeek.progress = ((PgdOverlay.alpha - 0.1f) * 100).toInt().coerceIn(0, 90); pgdAlphaText()
         panel.pgdAlphaSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {

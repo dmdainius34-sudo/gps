@@ -40,6 +40,8 @@ object PgdOverlay {
     @Volatile var screenCorners: FloatArray? = null
     /** Mano (Vault sprendinio) vieta ekrane: x, y, tikslumo spindulys px – sluoksnyje arti žemės. */
     @Volatile var meScreen: FloatArray? = null
+    /** Žymeklis – vieta iš žingsnių (be palydovų): piešiamas oranžinis. */
+    @Volatile var meDr = false
 
     private const val FILE = "overlay.pgd"
 

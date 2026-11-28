@@ -5800,7 +5800,9 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
     /** Mano padėtis sluoksnyje arti žemės (GL smeigtukas būtų po planu): taškas ir tikslumo apskritimas ekrane. */
     private fun updateMe() {
         // tik Vault paties sprendinys (programos padėtis / RTK), ne lusto fiksas; išjungus 🛰 – žymeklio nėra
-        val me = if (ChipMode.on) ChipMode.pos() else LiveRtk.ownPos()
+        val gn = if (ChipMode.on) ChipMode.pos() else LiveRtk.ownPos()
+        val me = gn ?: Pdr.pos()
+        PgdOverlay.meDr = gn == null && me != null
         if (me == null || !freeView || focus != 0 || flight != null || helioMode() || southUp || altNow() > 0.0004 ||
             (PgdOverlay.screenCorners == null && PlanningTiles.shown.isEmpty() && OrthoTiles.shown.isEmpty())) { PgdOverlay.meScreen = null; return }
         val e = DoubleArray(3); val o = FloatArray(4)
@@ -10182,6 +10184,7 @@ class MainActivity : AppCompatActivity() {
                 )
             }
             Readiness.onSats(list)
+            Pdr.onStatus(Readiness.knowledge()?.n ?: 0)
             CabinMap.load(this@MainActivity)
             val hd = if (::skyDome.isInitialized) skyDome.headingDeg() else null
             LiveRtk.heading = hd
@@ -10420,7 +10423,7 @@ class MainActivity : AppCompatActivity() {
                 if (img == null) { Toast.makeText(this, "Plano vaizdo nepavyko paruošti", Toast.LENGTH_SHORT).show(); return@runOnUiThread }
                 val dp = resources.displayMetrics.density
                 val pv = PlanView(this, img) {
-                    if (ChipMode.on) ChipMode.pos() else LiveRtk.ownPos()
+                    (if (ChipMode.on) ChipMode.pos() else LiveRtk.ownPos()) ?: Pdr.pos()
                 }
                 val dlg = android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
                 val root = android.widget.FrameLayout(this)
@@ -11265,6 +11268,26 @@ class MainActivity : AppCompatActivity() {
             box.post(tick)
             // ▶ laiko eiga – kairėje po 🚀 (ne apačioje – ten lusto duomenys)
             leftColRef?.addView(box, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, bSize).apply { topMargin = (6 * dp).toInt() })
+            // „Čia esu“ – kai palydovų nėra (bunkeryje): žemėlapio kryžiukas tampa žinoma vieta, toliau skaičiuojama žingsniais
+            val here = TextView(this).apply {
+                text = "\uD83D\uDEB6 Čia esu"; textSize = 13f; setTextColor(0xFFFFFFFF.toInt()); gravity = Gravity.CENTER; visibility = View.GONE
+                val p = (10 * dp).toInt(); setPadding(p, p / 2, p, p / 2)
+                background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = 16 * dp; setColor(0xAAFF9800.toInt()) }
+                setOnClickListener {
+                    keyHaptic(this)
+                    val ci = skyDome.centreInfo()
+                    if (ci[0].isNaN()) { Toast.makeText(this@MainActivity, "Priartinkite žemėlapį ir kryžiuką nustatykite ant savo vietos", Toast.LENGTH_LONG).show(); return@setOnClickListener }
+                    Pdr.setHere(ci[0], ci[1])
+                    Toast.makeText(this@MainActivity, "Vieta nustatyta – toliau skaičiuojama žingsniais", Toast.LENGTH_SHORT).show()
+                }
+            }
+            leftColRef?.addView(here, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = (6 * dp).toInt() })
+            val hereTick = object : Runnable { override fun run() {
+                val noSat = (if (ChipMode.on) ChipMode.pos() else LiveRtk.ownPos()) == null
+                here.visibility = if (skyDome.freeView && noSat) View.VISIBLE else View.GONE
+                here.postDelayed(this, 1000L)
+            } }
+            here.post(hereTick)
             homeSimReset = { skyDome.simRun = false; skyDome.simOffsetMs = 0L }
         }
         toolCol = tools
@@ -11804,6 +11827,7 @@ class MainActivity : AppCompatActivity() {
             val e = if (Etrs.enabled) Etrs.llh(Etrs.yearOf(System.currentTimeMillis()), loc.latitude, loc.longitude, if (loc.hasAltitude()) loc.altitude else 0.0)
                 else doubleArrayOf(loc.latitude, loc.longitude, loc.altitude)
             AccRef.add("Lustas (Android fiksas)", e[0], e[1], if (loc.hasAltitude()) e[2] else Double.NaN)
+            if (loc.hasAccuracy()) Pdr.onGnss(e[0], e[1], loc.accuracy.toDouble(), lastSats.count { it.used })
         }
         if (loc.hasAccuracy()) Readiness.onFix(loc.accuracy.toDouble())
         obsLatNow = loc.latitude; obsLonNow = loc.longitude
@@ -12522,7 +12546,8 @@ class MainActivity : AppCompatActivity() {
                     // krano kabinos vibracija ~0,1–0,2 m/s² – ne judėjimas; žingsniai – tikrai einama
                     LiveRtk.moving = motionLevel > 0.4 || Steps.walking()
                 }
-                Sensor.TYPE_STEP_DETECTOR -> { Steps.onStep(System.currentTimeMillis()); LiveRtk.moving = true }
+                Sensor.TYPE_STEP_DETECTOR -> { Steps.onStep(System.currentTimeMillis()); LiveRtk.moving = true
+                    Pdr.onStep(if (::skyDome.isInitialized) skyDome.headingDeg() else null) }
                 Sensor.TYPE_MAGNETIC_FIELD_UNCALIBRATED -> MagWatch.onUncal(System.currentTimeMillis(), e.values)
             }
         }
@@ -12730,6 +12755,7 @@ class MainActivity : AppCompatActivity() {
         Readiness.shortAcc()?.let { appendLine("Tikslumas: lustas $it (skliaustuose – realus)") }
         appendLine("Magnetinis laukas: " + MagWatch.why + (if (MagWatch.disturbed) " – kompasu nepasitikima" else ""))
         appendLine("Judėjimas: " + (if (Steps.walking()) "einama" else if (LiveRtk.moving) "juda" else "stovima") + "; žingsnių nuo paleidimo ${Steps.count}")
+        appendLine(Pdr.text())
         appendLine("Perdavimas kitoms programoms: " + (if (!MockLoc.armed) "išjungtas (" + MockLoc.status + ")" else MockLoc.status) +
             (LiveRtk.sppLast?.let { "; programos sprendinys ±%.1f m, palydovų %d".format(Locale.US, it.hacc, it.sats) } ?: "; programos sprendinio dar nėra (reikia SP3 orbitų)") +
             "; SP3: " + (if (Sp3Live.reader != null) "įkeltos" else "neįkeltos"))

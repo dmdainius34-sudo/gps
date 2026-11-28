@@ -23,3 +23,20 @@ object ChipMode {
         return doubleArrayOf(e[0], e[1], acc)
     }
 }
+
+/**
+ * Interneto vietos režimas (trečias lusto indikatoriaus režimas, ilgai palaikius): Android tinklo vieta pagal Wi-Fi ir mobiliojo ryšio
+ * bokštus – veikia ir be palydovų (bunkeryje, patalpose), tikslumas ~10–100 m. Tik rodymui: Vault skaičiavimui ir kitoms programoms nenaudojama.
+ */
+object NetLoc {
+    @Volatile var on = false
+    @Volatile private var lat = Double.NaN; @Volatile private var lon = Double.NaN
+    @Volatile private var acc = Double.NaN; @Volatile private var ms = 0L
+
+    fun update(la: Double, lo: Double, a: Double) { lat = la; lon = lo; acc = a; ms = System.currentTimeMillis() }
+
+    /** (lat, lon, tikslumas) – ne senesnė nei 2 min., arba null. */
+    fun pos(): DoubleArray? = if (lat.isNaN() || System.currentTimeMillis() - ms > 120_000L) null else doubleArrayOf(lat, lon, acc)
+
+    fun shortAcc(): String? = pos()?.let { "%.0f m".format(java.util.Locale.US, it[2]) }
+}

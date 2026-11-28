@@ -5800,7 +5800,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
     /** Mano padėtis sluoksnyje arti žemės (GL smeigtukas būtų po planu): taškas ir tikslumo apskritimas ekrane. */
     private fun updateMe() {
         // tik Vault paties sprendinys (programos padėtis / RTK), ne lusto fiksas; išjungus 🛰 – žymeklio nėra
-        val gn = if (ChipMode.on) ChipMode.pos() else LiveRtk.ownPos()
+        val gn = if (NetLoc.on) NetLoc.pos() else if (ChipMode.on) ChipMode.pos() else LiveRtk.ownPos()
         val me = gn ?: Pdr.pos()
         PgdOverlay.meDr = gn == null && me != null
         if (me == null || !freeView || focus != 0 || flight != null || helioMode() || southUp || altNow() > 0.0004 ||
@@ -6297,6 +6297,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         GlobeTiles.init(appCtx.filesDir)
         PlanningTiles.dir = java.io.File(appCtx.filesDir, "vplanas")
         ChipMode.on = appCtx.getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getBoolean("chip_mode", false)
+        NetLoc.on = appCtx.getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getBoolean("net_mode", false)
         OrthoTiles.dir = java.io.File(appCtx.filesDir, "vplanas_orto")
         LocalDem.init(appCtx)
         Elev.source = appCtx.getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getInt("dem_src", 0)
@@ -9828,12 +9829,13 @@ class MainActivity : AppCompatActivity() {
 
     private val chipIcons = HashMap<String, android.graphics.Bitmap>()
     /** Lusto paveiksliukas (kvadratas su kojelėmis); green – žaliame apskritime (tik lusto režimas). */
-    private fun chipIcon(green: Boolean, textPx: Float): android.graphics.Bitmap = chipIcons.getOrPut("$green${textPx.toInt()}") {
+    private fun chipIcon(mode: Int, textPx: Float): android.graphics.Bitmap = chipIcons.getOrPut("$mode${textPx.toInt()}") {
+        val green = mode != 0
         val n = (textPx * (if (green) 1.35f else 1.1f)).toInt().coerceAtLeast(12)
         val b = android.graphics.Bitmap.createBitmap(n, n, android.graphics.Bitmap.Config.ARGB_8888)
         val c = android.graphics.Canvas(b); val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
         val f = n.toFloat()
-        if (green) { p.color = 0xFF16A34A.toInt(); c.drawCircle(f / 2, f / 2, f / 2, p) }
+        if (green) { p.color = if (mode == 2) 0xFF2563EB.toInt() else 0xFF16A34A.toInt(); c.drawCircle(f / 2, f / 2, f / 2, p) }
         val body = if (green) f * 0.42f else f * 0.56f; val x0 = (f - body) / 2; val y0 = (f - body) / 2
         val pin = body * 0.16f; val pinL = body * (if (green) 0.22f else 0.24f)
         p.color = 0xFFFFFFFF.toInt()
@@ -9869,12 +9871,13 @@ class MainActivity : AppCompatActivity() {
         }
         // lustas – paveiksliukas; tik lusto režime – lustas žaliame apskritime
         val sb = android.text.SpannableStringBuilder()
-        fun icon(green: Boolean) { val a = sb.length; sb.append("\uFFFC")
-            sb.setSpan(android.text.style.ImageSpan(this, chipIcon(green, v.textSize), android.text.style.ImageSpan.ALIGN_BOTTOM), a, a + 1, 0) }
-        if (!ChipMode.on) sb.append("●$cons ")
-        // vienas lustas: lusto režime – žaliame apskritime
-        if (k != null || ChipMode.on) { icon(ChipMode.on); sb.append(if (k == null) " · " else if (k.n < 4) " ${k.n}/4 · " else " %d %% · ".format(java.util.Locale.US, k.total)) }
-        sb.append(Readiness.shortAcc() ?: st.text)
+        fun icon(mode: Int) { val a = sb.length; sb.append("\uFFFC")
+            sb.setSpan(android.text.style.ImageSpan(this, chipIcon(mode, v.textSize), android.text.style.ImageSpan.ALIGN_BOTTOM), a, a + 1, 0) }
+        // režimas: 0 – Vault, 1 – tik lustas (žaliame apskritime), 2 – interneto vieta (mėlyname apskritime)
+        val cm = if (NetLoc.on) 2 else if (ChipMode.on) 1 else 0
+        if (cm == 0) sb.append("●$cons ")
+        if (k != null || cm != 0) { icon(cm); sb.append(if (k == null) " · " else if (k.n < 4) " ${k.n}/4 · " else " %d %% · ".format(java.util.Locale.US, k.total)) }
+        sb.append((if (cm == 2) NetLoc.shortAcc() else Readiness.shortAcc()) ?: st.text)
         v.text = sb
         val lvl = ((k?.total ?: 0) * 100).coerceIn(0, 10000)
         if (readyLast == st.ready) (v.background as? android.graphics.drawable.LayerDrawable)?.getDrawable(1)?.level = if (st.ready) 10000 else lvl
@@ -10423,7 +10426,7 @@ class MainActivity : AppCompatActivity() {
                 if (img == null) { Toast.makeText(this, "Plano vaizdo nepavyko paruošti", Toast.LENGTH_SHORT).show(); return@runOnUiThread }
                 val dp = resources.displayMetrics.density
                 val pv = PlanView(this, img) {
-                    (if (ChipMode.on) ChipMode.pos() else LiveRtk.ownPos()) ?: Pdr.pos()
+                    (if (NetLoc.on) NetLoc.pos() else if (ChipMode.on) ChipMode.pos() else LiveRtk.ownPos()) ?: Pdr.pos()
                 }
                 val dlg = android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
                 val root = android.widget.FrameLayout(this)
@@ -10880,8 +10883,10 @@ class MainActivity : AppCompatActivity() {
             setOnClickListener { toggleChipCard() }
             // ilgai palaikius – lusto režimas: tik lusto vieta (kaip AlpineQuest), visi Vault pataisymai atjungiami
             setOnLongClickListener {
-                ChipMode.on = !ChipMode.on
-                getSharedPreferences("sky_cal", Context.MODE_PRIVATE).edit().putBoolean("chip_mode", ChipMode.on).apply()
+                // Vault → tik lustas → interneto vieta → Vault
+                when { NetLoc.on -> { NetLoc.on = false; ChipMode.on = false }; ChipMode.on -> { ChipMode.on = false; NetLoc.on = true }; else -> ChipMode.on = true }
+                getSharedPreferences("sky_cal", Context.MODE_PRIVATE).edit().putBoolean("chip_mode", ChipMode.on).putBoolean("net_mode", NetLoc.on).apply()
+                applyNetMode()
                 try { (getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator)?.let { v ->
                     if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createWaveform(if (ChipMode.on) longArrayOf(0, 80, 60, 80) else longArrayOf(0, 150), -1))
                     else @Suppress("DEPRECATION") v.vibrate(150) } } catch (_: Exception) {}
@@ -11284,7 +11289,7 @@ class MainActivity : AppCompatActivity() {
             }
             leftColRef?.addView(here, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = (6 * dp).toInt() })
             val hereTick = object : Runnable { override fun run() {
-                val noSat = (if (ChipMode.on) ChipMode.pos() else LiveRtk.ownPos()) == null
+                val noSat = !NetLoc.on && (if (ChipMode.on) ChipMode.pos() else LiveRtk.ownPos()) == null
                 here.visibility = if (skyDome.freeView && noSat) View.VISIBLE else View.GONE
                 here.postDelayed(this, 1000L)
             } }
@@ -11728,6 +11733,21 @@ class MainActivity : AppCompatActivity() {
     }
 
     @SuppressLint("MissingPermission")
+    /** Interneto (Wi-Fi, bokštų) vietos gavimas – tik interneto režime. */
+    private val netListener = android.location.LocationListener { loc -> NetLoc.update(loc.latitude, loc.longitude, if (loc.hasAccuracy()) loc.accuracy.toDouble() else 100.0) }
+    private fun applyNetMode() {
+        try {
+            lm.removeUpdates(netListener)
+            if (!NetLoc.on) return
+            if (lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
+                lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 2000L, 0f, netListener)
+                lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)?.let { netListener.onLocationChanged(it) }
+            }
+            if (Build.VERSION.SDK_INT >= 31 && lm.allProviders.contains(LocationManager.FUSED_PROVIDER))
+                lm.requestLocationUpdates(LocationManager.FUSED_PROVIDER, 2000L, 0f, netListener)
+        } catch (e: SecurityException) { logError("Interneto vieta: ${e.message}") } catch (e: Exception) { logError("Interneto vieta: ${e.message}") }
+    }
+
     private fun startGnss() {
         if (!lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
             posText = "GPS išjungtas. Įjunkite vietos nustatymus."
@@ -11735,6 +11755,7 @@ class MainActivity : AppCompatActivity() {
             render()
         }
         NavRecordService.onEnded = { sharePanel?.setRecording(false) }
+        applyNetMode()
         // „Rodyti palydovus“ neuždėta – palydovų informacija negaunama: tik vieta (fiksas), be GNSS srauto ir fono paslaugos
         if (!getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getBoolean("show_sats", false)) {
             if (!gnssRegistered) {

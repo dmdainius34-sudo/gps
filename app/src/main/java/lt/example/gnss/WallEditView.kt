@@ -22,6 +22,16 @@ class WallEditView(
     var onChange: (() -> Unit)? = null
     /** Pusės parinkimas: kitas bakstelėjimas žemėlapyje grąžinamas čia (taškai tada nejuda). */
     var sidePick: ((Float, Float) -> Unit)? = null
+    /** Rodyklės pusei parinkti: 1 – statmenai linijai, 2 – išilgai (0 – nerodoma). */
+    var arrows = 0
+    private val pArrow = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFF9F1A.toInt(); strokeWidth = 4f * dp; style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
+    private val arrLen get() = 110f * dp
+    /** Rodyklės kryptis ekrane (vienetinis vektorius), sign = ±1. */
+    private fun arrowDir(sign: Int): FloatArray {
+        val dx = p[2] - p[0]; val dy = p[3] - p[1]; val l = kotlin.math.hypot(dx, dy).coerceAtLeast(1f)
+        val ux = dx / l; val uy = dy / l
+        return if (arrows == 1) floatArrayOf(-uy * sign, ux * sign) else floatArrayOf(ux * sign, uy * sign)
+    }
     private var drag = -1
     private var offX = 0f; private var offY = 0f
     private var placed = false
@@ -42,6 +52,18 @@ class WallEditView(
         // žemėlapis galėjo pasislinkti – taškai iš žemės koordinačių (tempiamas taškas – kur pirštas)
         for (i in 0..1) if (i != drag && !g[i * 2].isNaN() && toScreen(g[i * 2], g[i * 2 + 1], tmp)) { p[i * 2] = tmp[0]; p[i * 2 + 1] = tmp[1] }
         c.drawLine(p[0], p[1], p[2], p[3], pShadow); c.drawLine(p[0], p[1], p[2], p[3], pLine)
+        if (arrows != 0) {
+            val mx = (p[0] + p[2]) / 2; val my = (p[1] + p[3]) / 2
+            for (sg in intArrayOf(1, -1)) {
+                val d = arrowDir(sg); val tx = mx + d[0] * arrLen; val ty = my + d[1] * arrLen
+                c.drawLine(mx, my, tx, ty, pShadow); c.drawLine(mx, my, tx, ty, pArrow)
+                val hx = -d[0] * 18f * dp; val hy = -d[1] * 18f * dp
+                for (a in doubleArrayOf(0.5, -0.5)) {
+                    val ca = kotlin.math.cos(a).toFloat(); val sa = kotlin.math.sin(a).toFloat()
+                    c.drawLine(tx, ty, tx + hx * ca - hy * sa, ty + hx * sa + hy * ca, pArrow)
+                }
+            }
+        }
         val r = 22f * dp; val k = 7f * dp
         for (i in 0..1) {
             val x = p[i * 2]; val y = p[i * 2 + 1]
@@ -54,7 +76,14 @@ class WallEditView(
 
     override fun onTouchEvent(e: MotionEvent): Boolean {
         sidePick?.let { cb ->
-            if (e.actionMasked == MotionEvent.ACTION_UP) { sidePick = null; cb(e.x, e.y) }
+            if (e.actionMasked == MotionEvent.ACTION_UP) {
+                // pasirinkta rodyklė – ta, kurios pusėje bakstelėta; grąžinamas jos galas
+                val mx = (p[0] + p[2]) / 2; val my = (p[1] + p[3]) / 2
+                val d = arrowDir(1); val sg = if ((e.x - mx) * d[0] + (e.y - my) * d[1] >= 0) 1 else -1
+                val dd = arrowDir(sg)
+                sidePick = null; arrows = 0; invalidate()
+                cb(mx + dd[0] * arrLen, my + dd[1] * arrLen)
+            }
             return true
         }
         when (e.actionMasked) {

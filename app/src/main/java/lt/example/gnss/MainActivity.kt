@@ -12663,8 +12663,8 @@ class MainActivity : AppCompatActivity() {
             if (kotlin.math.hypot(ed.p[2] - ed.p[0], ed.p[3] - ed.p[1]) < 60f * dp) { Toast.makeText(this, "Taškai per arti – patempkite į sienos galus", Toast.LENGTH_LONG).show(); return }
             val ax = axis() ?: run { Toast.makeText(this, "Sienos krypties apskaičiuoti nepavyko", Toast.LENGTH_LONG).show(); return }
             // kuri pusė: siena turi dvi kryptis (pvz. į gatvę ir į kiemą) – vartotojas parodo pirštu
-            lbl.text = if (perp) "Bakstelėkite žemėlapyje tą sienos pusę,\nį kurią žiūri telefono nugarėlė (pvz. gatvė)"
-                else "Bakstelėkite žemėlapyje, į kurį sienos galą\nžiūri telefonas (stačio – nugarėlė, gulinčio – viršus)"
+            lbl.text = "Bakstelėkite oranžinę rodyklę, į kurią pusę\nžiūri telefono kamera (gulinčio – viršus)"
+            ed.arrows = if (perp) 1 else 2; ed.invalidate()
             ed.sidePick = { x, y ->
                 val tg = skyDome.wallToGeo(x, y)
                 val want = if (tg == null || ed.g[0].isNaN() || ed.g[2].isNaN()) null else {

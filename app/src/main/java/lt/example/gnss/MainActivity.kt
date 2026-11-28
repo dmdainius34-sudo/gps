@@ -1329,11 +1329,15 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
     fun deviceAim(): Triple<Double, Double, String> = SunCal.deviceAzEl(lastRaw, backOnly = true)
 
     /** Kalibravimas pagal orientyrą (Saulė, Mėnulis, Polaris, Oriono žvaigždės). */
-    /** Kalibravimas pagal žemėlapio tinklelį: prietaisas atsuktas į šiaurę (kaip rodo žemėlapio N linijos) – ta kryptis tampa 0°. */
-    fun calibrateGrid(): SunCalResult? {
+    fun mapNorthScreenDeg(): Double? = renderer.mapNorthScreenDeg()
+
+    /** Kalibravimas sukant žemėlapį: planšetė guli, žemėlapis sutapdintas su aplinka – viršutinio krašto tikroji kryptis = −(šiaurės kampas ekrane). */
+    fun calibrateMapAligned(): SunCalResult? {
+        val nd = renderer.mapNorthScreenDeg() ?: return null
         val h = headingDeg() ?: return null
-        val r = calibrateTo(0.0, 0.0, System.currentTimeMillis(), "Tinklelis (žemėlapis)", h)
-        return SunCalResult(0.0, 0.0, r.third, h, 0.0)
+        val trueAz = ((-nd) % 360.0 + 360.0) % 360.0
+        val r = calibrateTo(trueAz, 0.0, System.currentTimeMillis(), "Žemėlapis (sutapdintas)", h)
+        return SunCalResult(trueAz, 0.0, r.third, h, 0.0)
     }
 
     fun calibrateTarget(key: String, lat: Double, lon: Double, camVec: DoubleArray? = null): SunCalResult? {
@@ -5733,6 +5737,18 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
             L.request(k)
         }
         L.shown = out
+    }
+
+    /** Kokiu kampu ekrane rodo žemėlapio šiaurė (laipsniais pagal laikrodžio rodyklę nuo ekrano viršaus) arba null. */
+    fun mapNorthScreenDeg(): Double? {
+        if (centreLat.isNaN() || !freeView) return null
+        val e = DoubleArray(3); val o = FloatArray(4)
+        fun at(la: Double, lo: Double, i: Int): Boolean { val a = Math.toRadians(la); val b = Math.toRadians(lo)
+            eyeOfDir(cos(a) * cos(b), cos(a) * sin(b), sin(a), maxOf(0.0, reliefH(la, lo)), e); return eyeToScreen(e, o, i) }
+        if (!at(centreLat, centreLon, 0) || !at(centreLat + 0.0005, centreLon, 2)) return null
+        val dx = (o[2] - o[0]).toDouble(); val dy = (o[3] - o[1]).toDouble()
+        if (kotlin.math.hypot(dx, dy) < 1.0) return null
+        return Math.toDegrees(kotlin.math.atan2(dx, -dy))
     }
 
     /**
@@ -12281,20 +12297,33 @@ class MainActivity : AppCompatActivity() {
      */
     private fun showGridCalDialog() {
         if (!::skyDome.isInitialized) return
-        android.app.AlertDialog.Builder(this).setTitle("Šiaurė pagal žemėlapio tinklelį")
-            .setMessage("Kryžiukas – ant jūsų vietos žemėlapyje. Atsukite planšetę (nugarėlę ar viršų) į šiaurę pagal tinklelio N linijas ir spauskite „Kalibruoti“.")
-            .setPositiveButton("Kalibruoti") { _, _ ->
-                if (!skyDome.aimReady()) { Toast.makeText(this, "Krypties jutikliai dar neparuošti – palaukite sekundę", Toast.LENGTH_LONG).show(); return@setPositiveButton }
-                val ci = skyDome.centreInfo()
-                val lat = if (!ci[0].isNaN() && skyDome.freeView) ci[0] else obsLatNow
-                val lon = if (!ci[1].isNaN() && skyDome.freeView) ci[1] else obsLonNow
-                val magAz = devAxisZ?.first ?: Double.NaN; val decl = skyDome.declinationDeg()
-                val r = skyDome.calibrateGrid() ?: run { Toast.makeText(this, "Krypties nepavyko nustatyti", Toast.LENGTH_LONG).show(); return@setPositiveButton }
-                try { SunCal.log(this, SunCal.Rec(System.currentTimeMillis(), lat, lon, obsHNow, 1.0, 0.0, 0.0,
-                    r.devAz, 0.0, r.corr, magAz, decl, devPitch, devRoll, Build.MANUFACTURER + " " + Build.MODEL, "Tinklelis")); calCache = 0L to null } catch (e: Exception) { logError("Kalibravimų žurnalas: ${e.message}") }
-                Toast.makeText(this, "Šiaurė pagal tinklelį: pataisa %+.1f°".format(Locale.US, r.corr), Toast.LENGTH_SHORT).show()
-            }
-            .setNegativeButton("Atšaukti", null).show().also { WinUtil.draggable(it) }
+        northBar?.let { (it.parent as? ViewGroup)?.removeView(it); northBar = null; return }
+        val dp = resources.displayMetrics.density
+        fun close() { northBar?.let { (it.parent as? ViewGroup)?.removeView(it) }; northBar = null }
+        val lbl = TextView(this).apply { textSize = 14f; setTextColor(0xFFD4FF1A.toInt()); setShadowLayer(4f, 0f, 0f, 0xFF000000.toInt()); gravity = Gravity.CENTER
+            text = "Paguldykite planšetę ekranu į viršų ir dviem pirštais pasukite žemėlapį, kad gatvės ir pastatai sutaptų su tikrais" }
+        fun btn(t: String) = TextView(this).apply { text = t; textSize = 15f; setTextColor(0xFFFFFFFF.toInt()); gravity = Gravity.CENTER
+            val p = (12 * dp).toInt(); setPadding(p, p / 2, p, p / 2)
+            background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = 18 * dp; setColor(0x66000000) } }
+        val ok = btn("Kalibruoti").apply { setOnClickListener {
+            if (!skyDome.aimReady()) { Toast.makeText(this@MainActivity, "Krypties jutikliai dar neparuošti", Toast.LENGTH_SHORT).show(); return@setOnClickListener }
+            if (skyDome.deviceAim().second > -55.0) { Toast.makeText(this@MainActivity, "Paguldykite planšetę ekranu į viršų (kaip žemėlapį ant stalo)", Toast.LENGTH_LONG).show(); return@setOnClickListener }
+            val ci = skyDome.centreInfo()
+            val magAz = devAxisZ?.first ?: Double.NaN; val decl = skyDome.declinationDeg()
+            val r = skyDome.calibrateMapAligned() ?: run { Toast.makeText(this@MainActivity, "Žemėlapis nematomas – priartinkite iki ortofoto", Toast.LENGTH_LONG).show(); return@setOnClickListener }
+            try { SunCal.log(this@MainActivity, SunCal.Rec(System.currentTimeMillis(), if (ci[0].isNaN()) obsLatNow else ci[0], if (ci[1].isNaN()) obsLonNow else ci[1], obsHNow, 1.0, r.sunAz, 0.0,
+                r.devAz, 0.0, r.corr, magAz, decl, devPitch, devRoll, Build.MANUFACTURER + " " + Build.MODEL, "Tinklelis")); calCache = 0L to null } catch (e: Exception) { logError("Kalibravimų žurnalas: ${e.message}") }
+            Toast.makeText(this@MainActivity, "Šiaurė pagal žemėlapį: pataisa %+.1f°".format(Locale.US, r.corr), Toast.LENGTH_SHORT).show()
+            close()
+        } }
+        val cancel = btn("\u2715").apply { setOnClickListener { close() } }
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
+            addView(ok); addView(cancel, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginStart = (12 * dp).toInt() }) }
+        val bar = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
+            val p = (16 * dp).toInt(); setPadding(p, 0, p, 0); addView(lbl); addView(row) }
+        northBar = bar
+        skyHolder.addView(bar, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
+            bottomMargin = (64 * dp).toInt() })
     }
 
     /** Kalibravimas pagal orientyrą su apsaugomis ir įrašu žurnale. Grąžina true, jei pritaikyta. */

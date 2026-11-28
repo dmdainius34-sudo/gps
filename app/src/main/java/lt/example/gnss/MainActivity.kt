@@ -12576,9 +12576,9 @@ class MainActivity : AppCompatActivity() {
         val box = FrameLayout(this)
         fun close() { (box.parent as? ViewGroup)?.removeView(box); wallBox = null }
         val ed = WallEditView(this, skyDome)
-        val lbl = TextView(this).apply { textSize = 14f; setTextColor(0xFFD4FF1A.toInt()); setShadowLayer(4f, 0f, 0f, 0xFF000000.toInt()); gravity = Gravity.CENTER }
+        val lbl = TextView(this).apply { textSize = 13f; setTextColor(0xFFD4FF1A.toInt()); setShadowLayer(4f, 0f, 0f, 0xFF000000.toInt()); gravity = Gravity.CENTER; maxLines = 3 }
         fun axis() = skyDome.wallAxis(ed.p[0], ed.p[1], ed.p[2], ed.p[3])
-        ed.onChange = { lbl.text = "Patempkite A ir B ant to paties sienos krašto (kuo toliau vienas nuo kito)\n" +
+        ed.onChange = { lbl.text = "A ir B – ant sienos krašto\n" +
             (axis()?.let { "Siena: %.1f° / %.1f°".format(Locale.US, it, it + 180.0) } ?: "kryptis nežinoma") }
         fun btn(t: String) = TextView(this).apply { text = t; textSize = 15f; setTextColor(0xFFFFFFFF.toInt()); gravity = Gravity.CENTER
             val p = (12 * dp).toInt(); setPadding(p, p / 2, p, p / 2)

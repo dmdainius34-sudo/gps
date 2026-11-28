@@ -11270,7 +11270,7 @@ class MainActivity : AppCompatActivity() {
             leftColRef?.addView(box, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, bSize).apply { topMargin = (6 * dp).toInt() })
             // „Čia esu“ – kai palydovų nėra (bunkeryje): žemėlapio kryžiukas tampa žinoma vieta, toliau skaičiuojama žingsniais
             val here = TextView(this).apply {
-                text = "\uD83D\uDEB6 Čia esu"; textSize = 13f; setTextColor(0xFFFFFFFF.toInt()); gravity = Gravity.CENTER; visibility = View.GONE
+                text = "\uD83D\uDEB6"; textSize = 16f; setTextColor(0xFFFFFFFF.toInt()); gravity = Gravity.CENTER; visibility = View.GONE
                 val p = (10 * dp).toInt(); setPadding(p, p / 2, p, p / 2)
                 background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = 16 * dp; setColor(0xAAFF9800.toInt()) }
                 setOnClickListener {
@@ -11278,8 +11278,9 @@ class MainActivity : AppCompatActivity() {
                     val ci = skyDome.centreInfo()
                     if (ci[0].isNaN()) { Toast.makeText(this@MainActivity, "Priartinkite žemėlapį ir kryžiuką nustatykite ant savo vietos", Toast.LENGTH_LONG).show(); return@setOnClickListener }
                     Pdr.setHere(ci[0], ci[1])
-                    Toast.makeText(this@MainActivity, "Vieta nustatyta – toliau skaičiuojama žingsniais", Toast.LENGTH_SHORT).show()
                 }
+                // ilgai palaikius – ištrinama vieta iš žingsnių ir jos duomenys
+                setOnLongClickListener { keyHaptic(this); Pdr.reset(); true }
             }
             leftColRef?.addView(here, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = (6 * dp).toInt() })
             val hereTick = object : Runnable { override fun run() {

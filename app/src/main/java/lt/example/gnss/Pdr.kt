@@ -66,6 +66,12 @@ object Pdr {
 
     @Synchronized fun stop() { active = false }
 
+    /** Ištrinti viską: vietą iš žingsnių, įsimintą paskutinę palydovų vietą ir išmoktą žingsnio ilgį. */
+    @Synchronized fun reset() {
+        active = false; lat = Double.NaN; lon = Double.NaN; acc = Double.NaN; steps = 0; stepLen = 0.7
+        goodLat = Double.NaN; goodLon = Double.NaN; goodAcc = Double.NaN; goodMs = 0L; segLat = Double.NaN; segLon = Double.NaN
+    }
+
     /** (platuma, ilguma, tikslumas m) arba null. */
     fun pos(): DoubleArray? = if (active && !lat.isNaN()) doubleArrayOf(lat, lon, acc) else null
 

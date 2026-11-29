@@ -1914,8 +1914,8 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
                     HeadingTrust.set(true, "pataisyta pagal palydovų signalus")
                     android.widget.Toast.makeText(context, "Šiaurė pataisyta pagal palydovus: %+.0f° (patikimumas %.2f)".format(java.util.Locale.US, -mean, corr), android.widget.Toast.LENGTH_LONG).show()
                 } else {
-                    HeadingTrust.set(true, "patvirtinta pagal palydovų signalus")   // sutampa – kryptis patikima, žemėlapis gali mokytis
-                    android.widget.Toast.makeText(context, "Šiaurė pagal palydovus patikrinta – sutampa (%+.0f°)".format(java.util.Locale.US, -mean), android.widget.Toast.LENGTH_SHORT).show()
+                    // signalų kryptis išmokta pagal tą pačią (galbūt klaidingą) šiaurę – sutapimas jos NEpatvirtina: nieko nekeičiama ir nerodoma
+                    headingEvent("palydovų signalai sutampa su dabartine kryptimi (%+.1f°) – ne nepriklausoma patikra".format(java.util.Locale.US, -mean))
                 }
                 return
             }
@@ -3874,8 +3874,8 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         // Su gylio testu: Žemės rutulys uždengia orbitos dalį, einančią per jį ir už jo
         GLES20.glEnable(GLES20.GL_DEPTH_TEST)
         GLES20.glLineWidth(1f)                                              // plona (1 taško, kaip trikampio) mėlyna orbitos linija
-        drawLines(seg, 0.6f, 0.72f, 1f, 0.22f)                              // blanki, kaip Mėnulio orbitos siūlas
-        drawLines(ticks, 0.6f, 0.75f, 1f, 0.45f)
+        drawLines(seg, 0.35f, 0.62f, 1f, 0.7f)
+        drawLines(ticks, 0.55f, 0.75f, 1f, 0.9f)
         GLES20.glDisable(GLES20.GL_DEPTH_TEST)
         for ((p, mo) in labels) {
             val tex = monthTex.getOrPut(mo) { makeTexture(MONTHS_LT[mo], 0xFFFFFFFF.toInt(), 64) }

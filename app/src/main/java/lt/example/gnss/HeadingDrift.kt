@@ -25,10 +25,14 @@ object HeadingDrift {
         val h = (now - prev) / 3_600_000.0
         if (h < 10.0 / 60.0 || h > 6.0) return
         val r = d / h                                         // likęs (dar nepataisytas) nuplaukimas
-        if (abs(r) > 30.0) return                             // ne nuplaukimas – greičiausiai kryptis buvo bloga dėl kitų priežasčių
+        // didelė pataisa – ne nuplaukimas (kryptis buvo bloga dėl kitų priežasčių: paleidimas iš naujo, klaidingas kalibravimas)
+        if (abs(d) > 6.0 || abs(r) > 4.0) return
         lastMeasured = r
-        rate = (rate + 0.5 * r).coerceIn(-10.0, 10.0)
+        rate = (rate + 0.3 * r).coerceIn(-MAX_RATE, MAX_RATE)
     }
+
+    /** Didžiausias taikomas nuplaukimas (°/val.): geras telefono giroskopas nuplaukia ~1–3 °/val. */
+    const val MAX_RATE = 3.0
 
     /** Pataisa (°) laiko tarpui dtSec. */
     fun step(dtSec: Double): Double = rate * dtSec / 3600.0

@@ -1419,7 +1419,11 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
     /** Kas sekundę: išmatuoto giroskopo nuplaukimo pataisa. */
     fun driftTick() {
         val now = System.currentTimeMillis()
-        if (driftMs == 0L) { driftMs = now; HeadingDrift.rate = calPrefs.getFloat("gyro_drift", 0f).toDouble(); return }
+        if (driftMs == 0L) { driftMs = now
+            // senose versijose galėjo būti išmoktas per didelis (klaidingas) greitis – toks išvalomas
+            val r = calPrefs.getFloat("gyro_drift", 0f).toDouble()
+            HeadingDrift.rate = if (kotlin.math.abs(r) > HeadingDrift.MAX_RATE) { calPrefs.edit().putFloat("gyro_drift", 0f).apply(); 0.0 } else r
+            return }
         val dt = ((now - driftMs) / 1000.0).coerceIn(0.0, 5.0); driftMs = now
         val c = HeadingDrift.step(dt); if (c == 0.0) return
         offsetDeg += c.toFloat()

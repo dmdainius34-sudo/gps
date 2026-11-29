@@ -11,8 +11,11 @@ class HeadingDriftTest {
         HeadingDrift.rate = 0.0
         HeadingDrift.onCalibration(0.0, 1_000_000L)
         HeadingDrift.onCalibration(4.0, 1_000_000L + 2 * 3_600_000L)      // per 2 val. nuplaukė 4°
-        assertEquals(1.0, HeadingDrift.rate, 1e-9)                          // 2 °/val. × 0,5
-        assertEquals(1.0 / 3600.0, HeadingDrift.step(1.0), 1e-12)
+        assertEquals(0.6, HeadingDrift.rate, 1e-9)                          // 2 °/val. × 0,3
+        assertEquals(0.6 / 3600.0, HeadingDrift.step(1.0), 1e-12)
+        // didelė pataisa (pvz. −43° po paleidimo iš naujo) – ne nuplaukimas: greitis nekinta
+        HeadingDrift.onCalibration(-43.0, 1_000_000L + 5 * 3_600_000L)
+        assertEquals(0.6, HeadingDrift.rate, 1e-9)
         HeadingDrift.rate = 0.0
     }
 

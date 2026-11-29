@@ -11347,10 +11347,10 @@ class MainActivity : AppCompatActivity() {
                     "− sekundžių diskas" to { set(false, true, true) },
                     "− atogrąžos" to { set(false, false, true) },
                     "− pašvaistės (viskas išjungta)" to { set(false, false, false) })
-                var step = 0; var toast: Toast? = null
+                var step = 0
                 val tick = object : Runnable { override fun run() {
-                    val (txt, f) = steps[step % steps.size]; f(); step++
-                    keyHaptic(mode); toast?.cancel(); toast = Toast.makeText(this@MainActivity, txt, Toast.LENGTH_SHORT).also { it.show() }
+                    steps[step % steps.size].second(); step++
+                    keyHaptic(mode)                                // be pranešimų – tik vibracija
                     mode.postDelayed(this, 1000L)
                 } }
                 mode.setOnTouchListener { v, ev ->

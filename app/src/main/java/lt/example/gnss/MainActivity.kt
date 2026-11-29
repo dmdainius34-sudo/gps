@@ -7140,6 +7140,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
 
     /** Pusiaujo žiedas aplink Žemę: brūkšneliai bėga iš vakarų į rytus (Žemės sukimosi kryptimi). */
     private fun drawEquatorRing(t: Float) {
+        if (!showEqScale) return                                 // „sekundžių diskas“ – išjungiamas laikant 🌍/👁
         // priartinus (laisvas gaublys < 300 km) – rodomi tik tikro greičio 500 m brūkšneliai ant pusiaujo; šis žiedas kabo ~1 270 km aukščiau
         if (freeView && focus == 0 && !centreAltKm.isNaN() && centreAltKm < 300.0) return
         // laiko eiga (▶): Žemės sukimasis matosi pats – žiedo nereikia
@@ -11337,13 +11338,15 @@ class MainActivity : AppCompatActivity() {
             // laikant – sluoksniai iš eilės (kas ~1 s): įjungiamas sekundžių (pusiaujo) žiedas, atogrąžos, pašvaistės,
             // toliau laikant – išjungiami ta pačia tvarka. Atleidus – sustojama ties tuo, kas parodyta.
             run {
+                // būsenos (sekundžių diskas, atogrąžos, pašvaistės): kiekvienas žingsnis – matomas pokytis
+                fun set(e: Boolean, t: Boolean, a: Boolean) { skyDome.eqScale = e; skyDome.tropics = t; skyDome.aurora = a }
                 val steps = listOf<Pair<String, () -> Unit>>(
-                    "Sekundžių žiedas įjungtas" to { skyDome.eqScale = true },
-                    "Atogrąžos įjungtos" to { skyDome.tropics = true },
-                    "Pašvaistės įjungtos" to { skyDome.aurora = true },
-                    "Sekundžių žiedas išjungtas" to { skyDome.eqScale = false },
-                    "Atogrąžos išjungtos" to { skyDome.tropics = false },
-                    "Pašvaistės išjungtos" to { skyDome.aurora = false })
+                    "Sekundžių diskas" to { set(true, false, false) },
+                    "+ atogrąžos" to { set(true, true, false) },
+                    "+ pašvaistės" to { set(true, true, true) },
+                    "− sekundžių diskas" to { set(false, true, true) },
+                    "− atogrąžos" to { set(false, false, true) },
+                    "− pašvaistės (viskas išjungta)" to { set(false, false, false) })
                 var step = 0; var toast: Toast? = null
                 val tick = object : Runnable { override fun run() {
                     val (txt, f) = steps[step % steps.size]; f(); step++

@@ -10997,13 +10997,13 @@ class MainActivity : AppCompatActivity() {
         }
         skyHolder = FrameLayout(this).apply { visibility = View.GONE }
         skyHolder.addView(skyDome, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
-        // OSM pastatų kontūrai arti žemės (ortofoto pritemdomas)
+        // arti žemės PGD planas – Android sluoksniu virš gaublio (kampai iš kameros dvigubu tikslumu)
+        skyHolder.addView(PlanOverlayView(this), FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        // OSM pastatų kontūrai arti žemės – virš ortofoto ir PGD plano (ortofoto pritemdomas)
         OsmBuildings.load(filesDir)
         skyHolder.addView(OsmOverlayView(this) { if (::skyDome.isInitialized) skyDome else null }.apply {
             onNeedDownload = { la, lo -> Thread { OsmBuildings.download(filesDir, la, lo) }.start() }
         }, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
-        // arti žemės PGD planas – Android sluoksniu virš gaublio (kampai iš kameros dvigubu tikslumu)
-        skyHolder.addView(PlanOverlayView(this), FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         satCountView = TextView(this).apply {
             textSize = 13f
             setTextColor(0xFFFFFFFF.toInt())

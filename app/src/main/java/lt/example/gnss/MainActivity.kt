@@ -11001,9 +11001,9 @@ class MainActivity : AppCompatActivity() {
         skyHolder.addView(PlanOverlayView(this), FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         // OSM pastatų kontūrai arti žemės – virš ortofoto ir PGD plano (ortofoto pritemdomas)
         OsmBuildings.load(filesDir)
-        skyHolder.addView(OsmOverlayView(this) { if (::skyDome.isInitialized) skyDome else null }.apply {
-            onNeedDownload = { la, lo -> Thread { OsmBuildings.download(filesDir, la, lo) }.start() }
-        }, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        val osmOv = OsmOverlayView(this) { if (::skyDome.isInitialized) skyDome else null }.apply {
+            onNeedDownload = { la, lo -> Thread { OsmBuildings.download(filesDir, la, lo) }.start() } }
+        PlanOverlayView.afterPlans = { c, w, h -> osmOv.paint(c, w, h) }
         satCountView = TextView(this).apply {
             textSize = 13f
             setTextColor(0xFFFFFFFF.toInt())

@@ -87,7 +87,10 @@ class OsmOverlayView(ctx: Context, private val sky: () -> SkyDomeGL?) : View(ctx
 
     override fun onTouchEvent(e: MotionEvent) = false
 
-    override fun onDraw(c: Canvas) {
+    override fun onDraw(c: Canvas) { paint(c, width, height); if (isAttachedToWindow) postInvalidateOnAnimation() }
+
+    /** Piešimas į svetimą drobę (PlanOverlayView – po planais, prieš žymeklį). */
+    fun paint(c: Canvas, width: Int, height: Int) {
         val s = sky()
         if (s != null && s.wallReady()) {
             val alt = s.centreInfo()[2]
@@ -107,7 +110,6 @@ class OsmOverlayView(ctx: Context, private val sky: () -> SkyDomeGL?) : View(ctx
                 }
             }
         }
-        if (isAttachedToWindow) postInvalidateOnAnimation()
     }
 
     @Suppress("unused") private val keep = Color.BLACK

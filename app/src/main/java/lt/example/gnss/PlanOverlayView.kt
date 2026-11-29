@@ -49,9 +49,15 @@ class PlanOverlayView(ctx: Context) : View(ctx) {
     private val pRingEDr = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xCCFF9800.toInt(); style = Paint.Style.STROKE; strokeWidth = 1.5f * dp }
     private val pRingE = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xCCFF2D2D.toInt(); style = Paint.Style.STROKE; strokeWidth = 1.5f * dp }
 
+    companion object {
+        /** Papildomas piešimas po planais (OSM kontūrai). */
+        @Volatile var afterPlans: ((Canvas, Int, Int) -> Unit)? = null
+    }
+
     override fun onDraw(c: Canvas) {
         postInvalidateOnAnimation()
         drawPlans(c)
+        afterPlans?.invoke(c, width, height)              // OSM pastatų kontūrai – virš ortofoto / plano, po tinkleliu ir žymekliu
         OverlayGrid.seg?.let { s ->
             c.drawLines(s, pGridB); c.drawLines(s, pGrid)
             for ((txt, x, y) in OverlayGrid.labels) {

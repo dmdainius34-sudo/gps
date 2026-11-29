@@ -3964,7 +3964,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
             val a = if (shadow && !front) 1.0 else glow
             // spalva: blanki – tamsiai oranžinė, ryški – gelsvai balta
             val r = if (a <= 0.0) 0.0 else glow / a
-            val cr = (255 * minOf(1.0, r * 1.15)).toInt(); val cg = (255 * minOf(1.0, r * (0.45 + 0.45 * glow))).toInt(); val cbb = (255 * minOf(1.0, r * (0.1 + 0.5 * glow * glow))).toInt()
+            val cr = (255 * minOf(1.0, r * 1.15)).toInt(); val cg = (255 * minOf(1.0, r * (0.3 + 0.35 * glow * glow))).toInt(); val cbb = (255 * minOf(1.0, r * (0.04 + 0.25 * glow * glow * glow))).toInt()
             px[y * w + x] = android.graphics.Color.argb((a * 255).toInt().coerceIn(0, 255), cr, cg, cbb)
         }
         return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)

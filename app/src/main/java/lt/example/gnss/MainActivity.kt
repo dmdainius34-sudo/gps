@@ -12676,7 +12676,8 @@ class MainActivity : AppCompatActivity() {
             val g = skyDome.wallToGeo(x, y); val g2 = skyDome.wallToGeo(x + 30f * dp, y)
             if (g == null || g2 == null) false else {
                 val tol = kotlin.math.hypot((g2[0] - g[0]) * 111_320.0, (g2[1] - g[1]) * 111_320.0 * kotlin.math.cos(Math.toRadians(g[0]))).coerceIn(1.0, 60.0)
-                val e = OsmBuildings.nearestEdge(g[0], g[1], tol)
+                // PGD plane (nauji pastatai) – siena randama brėžinyje; kitur – OSM kontūras
+                val e = PgdOverlay.wallAt(g[0], g[1], tol) ?: OsmBuildings.nearestEdge(g[0], g[1], tol)
                 if (e == null) { if (OsmBuildings.list.isEmpty()) Toast.makeText(this, "Pastatų kontūrų dar nėra (siunčiami iš OSM)", Toast.LENGTH_SHORT).show(); false } else {
                     ed.arrows = 0; ed.sidePick = null
                     ed.g[0] = e[0]; ed.g[1] = e[1]; ed.g[2] = e[2]; ed.g[3] = e[3]
@@ -12688,7 +12689,7 @@ class MainActivity : AppCompatActivity() {
         ed.onChange = { lbl.text = axis()?.let { a ->
             val len = kotlin.math.hypot((ed.g[2] - ed.g[0]) * 111_320.0, (ed.g[3] - ed.g[1]) * 111_320.0 * kotlin.math.cos(Math.toRadians(ed.g[0])))
             "Siena %.1f° / %.1f° (%.0f m) – „Palei sieną“ arba „Statmenai“".format(Locale.US, a, a + 180.0, len) }
-            ?: "Bakstelėkite pastato sieną (žydras kontūras)" }
+            ?: "Bakstelėkite pastato sieną (žydras kontūras arba PGD plano linija)" }
         ed.onChange?.invoke()
         fun btn(t: String) = TextView(this).apply { text = t; textSize = 15f; setTextColor(0xFFFFFFFF.toInt()); gravity = Gravity.CENTER
             val p = (12 * dp).toInt(); setPadding(p, p / 2, p, p / 2)

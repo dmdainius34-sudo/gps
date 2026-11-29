@@ -48,6 +48,38 @@ object PgdOverlay {
     @Volatile var northScr = Double.NaN
     @Volatile var devHead = Double.NaN
 
+    /** Žemės taškas → plano taškas (0..1, 0..1) pagal kampus (afininis: planas – stačiakampis). */
+    fun geoToUv(lat: Double, lon: Double): DoubleArray? {
+        val c = corners ?: return null
+        val k = 111_320.0 * kotlin.math.cos(Math.toRadians(c[0][0]))
+        val ex = (c[1][1] - c[0][1]) * k; val ey = (c[1][0] - c[0][0]) * 111_320.0
+        val fx = (c[3][1] - c[0][1]) * k; val fy = (c[3][0] - c[0][0]) * 111_320.0
+        val px = (lon - c[0][1]) * k; val py = (lat - c[0][0]) * 111_320.0
+        val det = ex * fy - fx * ey; if (kotlin.math.abs(det) < 1e-9) return null
+        return doubleArrayOf((px * fy - fx * py) / det, (ex * py - px * ey) / det)
+    }
+    /** Plano taškas (0..1, 0..1) → žemės taškas (lat, lon). */
+    fun uvToGeo(s: Double, t: Double): DoubleArray? {
+        val c = corners ?: return null
+        return doubleArrayOf(c[0][0] + s * (c[1][0] - c[0][0]) + t * (c[3][0] - c[0][0]), c[0][1] + s * (c[1][1] - c[0][1]) + t * (c[3][1] - c[0][1]))
+    }
+
+    /** Sienos linija plane prie žemės taško (bakstelėjimo): [lat1, lon1, lat2, lon2] arba null. tolM – paieškos spindulys (m). */
+    fun wallAt(lat: Double, lon: Double, tolM: Double): DoubleArray? {
+        val bmp = bitmap ?: return null; val c = corners ?: return null
+        if (!visible) return null
+        val uv = geoToUv(lat, lon) ?: return null
+        if (uv[0] !in 0.0..1.0 || uv[1] !in 0.0..1.0) return null
+        val wM = kotlin.math.hypot((c[1][0] - c[0][0]) * 111_320.0, (c[1][1] - c[0][1]) * 111_320.0 * kotlin.math.cos(Math.toRadians(c[0][0])))
+        val r = (tolM / wM * bmp.width).toInt().coerceIn(3, 60)
+        val px = IntArray(bmp.width * bmp.height)
+        try { bmp.getPixels(px, 0, bmp.width, 0, 0, bmp.width, bmp.height) } catch (_: Exception) { return null }
+        val ln = PgdEdge.detect(px, bmp.width, bmp.height, uv[0] * bmp.width, uv[1] * bmp.height, r) ?: return null
+        val a = uvToGeo(ln.u1 / bmp.width, ln.v1 / bmp.height) ?: return null
+        val b = uvToGeo(ln.u2 / bmp.width, ln.v2 / bmp.height) ?: return null
+        return doubleArrayOf(a[0], a[1], b[0], b[1])
+    }
+
     private const val FILE = "overlay.pgd"
 
     private fun ascii(b: ByteArray, s: String, from: Int = 0): Int {

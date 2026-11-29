@@ -12259,6 +12259,7 @@ class MainActivity : AppCompatActivity() {
         }
         row.addView(DeviceTurnIcon(this).apply { setOnClickListener {
             skyDome.northStepCancel(); val c = skyDome.northHere(); close()
+            if (c != null) skyDome.onViewCalibrated?.invoke(0.0, c, "N mygtukas")
             Toast.makeText(this@MainActivity, if (c == null) "Krypties jutikliai dar neparuošti" else "N = prietaiso kryptis (%+.1f°)".format(Locale.US, c), Toast.LENGTH_SHORT).show() } },
             LinearLayout.LayoutParams(b, b).apply { setMargins(gap, 0, gap, 0) })
         row.addView(round("\uD83D\uDCBE", 16f).apply { setOnClickListener { skyDome.northStepCommit(); close() } },

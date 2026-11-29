@@ -12658,7 +12658,7 @@ class MainActivity : AppCompatActivity() {
         val box = FrameLayout(this)
         fun close() { (box.parent as? ViewGroup)?.removeView(box); wallBox = null; skyDome.onWallTap = null }
         val ed = WallEditView(this, { la, lo, o -> skyDome.wallToScreen(la, lo, o) }, { x, y -> skyDome.wallToGeo(x, y) })
-        val lbl = TextView(this).apply { textSize = 13f; setTextColor(0xFFD4FF1A.toInt()); setShadowLayer(4f, 0f, 0f, 0xFF000000.toInt()); gravity = Gravity.CENTER; maxLines = 3 }
+        val lbl = TextView(this).apply { textSize = 13f; setTextColor(0xFFD4FF1A.toInt()); setShadowLayer(4f, 0f, 0f, 0xFF000000.toInt()); gravity = Gravity.CENTER; maxLines = 3; maxWidth = resources.displayMetrics.widthPixels - (32 * resources.displayMetrics.density).toInt() }
         // OSM pastatų kontūrai: bakstelėjus sieną A ir B užsideda ant jos galų
         OsmBuildings.load(filesDir)
         ed.outlines = { la, lo -> OsmBuildings.near(la, lo, 600.0) }

@@ -1646,7 +1646,7 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
                         android.widget.Toast.LENGTH_LONG).show(); return true
                 }
                 android.app.AlertDialog.Builder(context).setTitle("Planšetė lygiagreti tinklelio linijai ($name)? Pataisa %+.1f°".format(java.util.Locale.US, -dev))
-                    .setPositiveButton("Kalibruoti") { _, _ -> alignToGrid(c)?.let { d -> onViewCalibrated?.invoke(c, d)
+                    .setPositiveButton("Kalibruoti") { _, _ -> alignToGrid(c)?.let { d -> onViewCalibrated?.invoke(c, d, "Tinklelis")
                         android.widget.Toast.makeText(context, "$name: %+.1f°".format(java.util.Locale.US, d), android.widget.Toast.LENGTH_SHORT).show() } }
                     .setNegativeButton("Ne", null).show()
                 return true
@@ -1654,7 +1654,7 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
             // bakstelėjus krypties rodyklę žemėlapyje – šiaurė = kur dabar atsukta planšetės nugarėlė
             if (arrowHit(e.x, e.y)) {
                 android.app.AlertDialog.Builder(context).setTitle("Nugarėlė atsukta į šiaurę?")
-                    .setPositiveButton("Kalibruoti") { _, _ -> northHere()?.let { c -> onViewCalibrated?.invoke(0.0, c)
+                    .setPositiveButton("Kalibruoti") { _, _ -> northHere()?.let { c -> onViewCalibrated?.invoke(0.0, c, "Rodyklė")
                         android.widget.Toast.makeText(context, "Šiaurė: %+.1f°".format(java.util.Locale.US, c), android.widget.Toast.LENGTH_SHORT).show() } }
                     .setNegativeButton("Ne", null).show()
                 return true
@@ -1801,7 +1801,7 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
 
     /** Planšetė dabar nukreipta į tikrąją šiaurę (nugarėlė; gulint – viršutinis kraštas): ši kryptis tampa 0°. */
     /** Po kalibravimo žemėlapyje (centras, rodyklė): įrašas kalibravimų žurnale (az – planšetės tikroji kryptis). */
-    var onViewCalibrated: ((Double, Double) -> Unit)? = null
+    var onViewCalibrated: ((Double, Double, String) -> Unit)? = null
     var onCalList: (() -> Unit)? = null
 
     // ---- Kalibravimas pagal sieną: žemėlapyje pažymimi du sienos taškai, telefonas pridedamas prie sienos ----
@@ -1824,7 +1824,7 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
         val ref = want ?: h
         val t = if (kotlin.math.abs(SunCal.wrap(ref - axis)) <= 90.0) axis else (axis + 180.0) % 360.0
         val r = calibrateTo(t, 0.0, System.currentTimeMillis(), if (perp) "siena statmenai (2 taškai)" else "siena (2 taškai)", h)
-        onViewCalibrated?.invoke(t, -r.third)
+        onViewCalibrated?.invoke(t, -r.third, "Siena")
         return t to -r.third
     }
 
@@ -1869,6 +1869,8 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
         headingEvent("šiaurė pataisyta mygtukais %+.1f°".format(java.util.Locale.US, liveNorth))
         calPrefs.edit().putFloat("offset", offsetDeg).putFloat("decl0", declDeg).putBoolean("north_saved", true).apply()
         HeadingTrust.set(true, "šiaurė nustatyta ranka (mygtukais)")
+        // į kalibravimų žurnalą (kaip kiti): kryptis po pataisos, pataisa – kiek pasukta
+        headingDeg()?.let { h -> onViewCalibrated?.invoke(h, -liveNorth.toDouble(), "Mygtukai") }
         liveNorth = 0f
     }
     fun northStepCancel() { if (liveNorth != 0f) { offsetDeg -= liveNorth; liveNorth = 0f; publish() } }
@@ -11711,12 +11713,12 @@ class MainActivity : AppCompatActivity() {
         panel.onHeadingCard = { showHeadingCard() }
         // žemėlapyje kalibruota – įrašas žurnale (su kompaso kryptimi): paleidus iš naujo šiaurė atkuriama pagal kompasą
         if (::skyDome.isInitialized) skyDome.onCalList = { showCalUndo() }
-        if (::skyDome.isInitialized) skyDome.onViewCalibrated = { az, corr ->
+        if (::skyDome.isInitialized) skyDome.onViewCalibrated = { az, corr, what ->
             val ci = skyDome.centreInfo()
             val magAz = devAxisZ?.first ?: Double.NaN; val decl = skyDome.declinationDeg()
             val dev = SunCal.wrap(az - corr).let { if (it < 0) it + 360.0 else it }
             try { SunCal.log(this, SunCal.Rec(System.currentTimeMillis(), if (ci[0].isNaN()) obsLatNow else ci[0], if (ci[1].isNaN()) obsLonNow else ci[1], obsHNow, 1.0,
-                az, 0.0, dev, 0.0, -corr, magAz, decl, devPitch, devRoll, Build.MANUFACTURER + " " + Build.MODEL, "Tinklelis")); calCache = 0L to null } catch (_: Exception) {}
+                az, 0.0, dev, 0.0, -corr, magAz, decl, devPitch, devRoll, Build.MANUFACTURER + " " + Build.MODEL, what)); calCache = 0L to null } catch (_: Exception) {}
         }
         fun pgdAlphaText() { panel.pgdAlphaLbl.text = "PGD plano nepermatomumas: %d %% (mažiau – matosi ortofoto po planu, poslinkiui įvertinti)".format(Locale.US, (PgdOverlay.alpha * 100).toInt()) }
         panel.pgdAlphaSeek.progress = ((PgdOverlay.alpha - 0.1f) * 100).toInt().coerceIn(0, 90); pgdAlphaText()

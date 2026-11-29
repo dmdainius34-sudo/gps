@@ -12302,9 +12302,13 @@ class MainActivity : AppCompatActivity() {
     private var satBtnMark: (() -> Unit)? = null
     private fun toggleCalibDrum() {
         calDrum?.let { (it.parent as? ViewGroup)?.removeView(it); calDrum = null; return }
-        val keys = listOf("north", "grid", "sun", "moon", "polaris", "orion", "log")
+        // „Tinklelis“ – tik žemėlapyje (laisvas vaizdas arti žemės, < 10 km), 3D gaublyje / danguje jo nėra
+        val mapNow = ::skyDome.isInitialized && skyDome.wallReady() && skyDome.centreInfo()[2].let { !it.isNaN() && it < 10.0 }
+        val all = listOf("north" to "Šiaurė", "grid" to "Tinklelis", "sun" to "Saulė", "moon" to "Mėnulis", "polaris" to "Šiaurinė žvaigždė", "orion" to "Orionas", "log" to "Žurnalas")
+            .filter { mapNow || it.first != "grid" }
+        val keys = all.map { it.first }
         val icons = keys                                       // piešti paveikslėliai (CalibDrum.drawIcon)
-        val names = listOf("Šiaurė", "Tinklelis", "Saulė", "Mėnulis", "Šiaurinė žvaigždė", "Orionas", "Žurnalas")
+        val names = all.map { it.second }
         val sp = getSharedPreferences("sky_cal", Context.MODE_PRIVATE)
         fun st(i: Int) = when (val k = keys[i]) {
             "north" -> "į šiaurę"
@@ -12322,8 +12326,8 @@ class MainActivity : AppCompatActivity() {
         }
         val nowMs = System.currentTimeMillis()
         val k0 = moonK(nowMs); val wax = moonK(nowMs + 6 * 3_600_000L) > k0
-        val drum = CalibDrum(this, icons, names, ::st, sp.getInt("drum_last", 1).coerceIn(0, keys.size - 1), { i ->
-            sp.edit().putInt("drum_last", i).apply()
+        val drum = CalibDrum(this, icons, names, ::st, keys.indexOf(sp.getString("drum_last_key", "grid")).let { if (it < 0) 0 else it }, { i ->
+            sp.edit().putString("drum_last_key", keys[i]).apply()
             calDrum?.let { (it.parent as? ViewGroup)?.removeView(it) }; calDrum = null
             openCalib(keys[i])
         }, k0, wax)

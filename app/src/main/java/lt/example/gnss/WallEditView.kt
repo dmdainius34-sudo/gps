@@ -14,7 +14,6 @@ import android.view.View
 class WallEditView(
     ctx: Context,
     private val toScreen: (Double, Double, FloatArray) -> Boolean,
-    @Suppress("unused") private val toGeo: (Float, Float) -> DoubleArray?,
 ) : View(ctx) {
     private val dp = ctx.resources.displayMetrics.density
     val p = FloatArray(4)                               // sienos galai ekrane

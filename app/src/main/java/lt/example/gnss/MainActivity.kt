@@ -1636,31 +1636,6 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
         override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
             // sienos žymėjimas: bakstelėta OSM pastato siena
             if (onWallTap?.invoke(e.x, e.y) == true) return true
-            // bakstelėjus kampo matuoklį ekrano centre – planšetė sulygiuota su artimiausia tinklelio linija (N, E, S ar W)
-            if (!PgdOverlay.northScr.isNaN() && !PgdOverlay.devHead.isNaN() &&
-                kotlin.math.hypot(e.x - width / 2f, e.y - height / 2f) < 70f * resources.displayMetrics.density) {
-                val h = PgdOverlay.devHead; val c = Math.round(h / 90.0) * 90.0
-                val name = arrayOf("N", "E", "S", "W")[((c / 90).toInt() % 4 + 4) % 4]
-                // didelis nuokrypis – ne kalibravimas, o netyčia pagauta kita linija (pvz. E vietoj N): nepriimama
-                val dev = SunCal.wrap(h - c)
-                if (kotlin.math.abs(dev) > 15.0) {
-                    android.widget.Toast.makeText(context, "Nuokrypis %+.0f° per didelis (artimiausia linija $name). Pasukite planšetę lygiagrečiai linijai (≤ 15°)".format(java.util.Locale.US, dev),
-                        android.widget.Toast.LENGTH_LONG).show(); return true
-                }
-                android.app.AlertDialog.Builder(context).setTitle("Planšetė lygiagreti tinklelio linijai ($name)? Pataisa %+.1f°".format(java.util.Locale.US, -dev))
-                    .setPositiveButton("Kalibruoti") { _, _ -> alignToGrid(c)?.let { d -> onViewCalibrated?.invoke(c, d, "Tinklelis")
-                        android.widget.Toast.makeText(context, "$name: %+.1f°".format(java.util.Locale.US, d), android.widget.Toast.LENGTH_SHORT).show() } }
-                    .setNegativeButton("Ne", null).show()
-                return true
-            }
-            // bakstelėjus krypties rodyklę žemėlapyje – šiaurė = kur dabar atsukta planšetės nugarėlė
-            if (arrowHit(e.x, e.y)) {
-                android.app.AlertDialog.Builder(context).setTitle("Nugarėlė atsukta į šiaurę?")
-                    .setPositiveButton("Kalibruoti") { _, _ -> northHere()?.let { c -> onViewCalibrated?.invoke(0.0, c, "Rodyklė")
-                        android.widget.Toast.makeText(context, "Šiaurė: %+.1f°".format(java.util.Locale.US, c), android.widget.Toast.LENGTH_SHORT).show() } }
-                    .setNegativeButton("Ne", null).show()
-                return true
-            }
             // tiesiai į Saulę ar Mėnulį – nuskrendama, net jei šalia palydovas
             renderer.pickBodyStrong(e.x, e.y).let { if (it > 0 && renderer.focus != it) { renderer.focusOn(it); return true } }
             // bakstelėjimas į palydovą – jo duomenų lentelė
@@ -1811,7 +1786,6 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
     /** Sienos žymėjimo metu – bakstelėjimas žemėlapyje (OSM siena). */
     var onWallTap: ((Float, Float) -> Boolean)? = null
     /** Atkarpos tarp dviejų ekrano taškų tikrasis azimutas (0–180°, sienos ašis) arba null. */
-    fun wallAxis(x1: Float, y1: Float, x2: Float, y2: Float): Double? = renderer.screenSegAz(x1, y1, x2, y2)?.let { it % 180.0 }
     fun wallToScreen(la: Double, lo: Double, o: FloatArray) = renderer.geoToScreen(la, lo, o)
     fun wallToGeo(x: Float, y: Float) = renderer.screenToGeo(x, y)
     /** Sienos ašis iš dviejų žemės taškų (0–180°). */
@@ -1842,22 +1816,6 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
     }
 
     /** Kalibravimas: planšetės kryptis = tinklelio linijos kryptis az (0, 90, 180 ar 270°). */
-    fun alignToGrid(az: Double): Double? {
-        val h = headingDeg() ?: return null
-        val r = calibrateTo(((az % 360) + 360) % 360, 0.0, System.currentTimeMillis(), "tinklelio linija", h)
-        return -r.third
-    }
-
-    /** Ar bakstelėta ant krypties rodyklės (nuo žymeklio iki ~50 dp jos kryptimi). */
-    private fun arrowHit(x: Float, y: Float): Boolean {
-        val dd = PgdOverlay.meDirDeg; if (dd.isNaN()) return false
-        val p = PgdOverlay.meScreen ?: return false
-        val dp = resources.displayMetrics.density
-        val a = Math.toRadians(dd); val sx = kotlin.math.sin(a).toFloat(); val sy = -kotlin.math.cos(a).toFloat()
-        for (k in 1..5) { val t = k * 10f * dp; if (kotlin.math.hypot(x - (p[0] + sx * t), y - (p[1] + sy * t)) < 18f * dp) return true }
-        return false
-    }
-
     fun northHere(): Double? {
         val h = headingDeg() ?: return null
         val r = calibrateTo(0.0, 0.0, System.currentTimeMillis(), "šiaurė (planšetė nukreipta ranka)", h)
@@ -5882,24 +5840,6 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
     /** Prietaiso kryptis (°, nugarėlė, gulint – viršus) – iš jutiklių gijos, rodyklei žemėlapyje. */
     @Volatile var devHeadingNow = Double.NaN
 
-    /** Ekrano atkarpos (x1,y1)→(x2,y2) tikrasis azimutas žemėje (vietinė projekcija ties centru; tinka ir pakreiptam vaizdui). */
-    fun screenSegAz(x1: Float, y1: Float, x2: Float, y2: Float): Double? {
-        if (centreLat.isNaN() || !freeView) return null
-        val e = DoubleArray(3); val o = FloatArray(6)
-        fun at(la: Double, lo: Double, i: Int): Boolean { val a = Math.toRadians(la); val b = Math.toRadians(lo)
-            eyeOfDir(cos(a) * cos(b), cos(a) * sin(b), sin(a), maxOf(0.0, reliefH(centreLat, centreLon)), e); return eyeToScreen(e, o, i) }
-        val dLa = 0.0005; val dLo = dLa / cos(Math.toRadians(centreLat))       // abu ~55 m
-        if (!at(centreLat, centreLon, 0) || !at(centreLat + dLa, centreLon, 2) || !at(centreLat, centreLon + dLo, 4)) return null
-        // ekrano poslinkis = N·(šiaurės stulpelis) + E·(rytų stulpelis): sprendžiama N, E
-        val nx = (o[2] - o[0]).toDouble(); val ny = (o[3] - o[1]).toDouble()
-        val ex = (o[4] - o[0]).toDouble(); val ey = (o[5] - o[1]).toDouble()
-        val det = nx * ey - ex * ny; if (kotlin.math.abs(det) < 1.0) return null
-        val sx = (x2 - x1).toDouble(); val sy = (y2 - y1).toDouble()
-        val n = (sx * ey - ex * sy) / det; val ea = (nx * sy - sx * ny) / det
-        if (kotlin.math.hypot(n, ea) < 1e-9) return null
-        return (Math.toDegrees(kotlin.math.atan2(ea, n)) + 360.0) % 360.0
-    }
-
     /** Žemės taškas → ekranas (žemėlapio aukštis kaip centre). */
     fun geoToScreen(la: Double, lo: Double, o: FloatArray): Boolean {
         if (centreLat.isNaN() || !freeView) return false
@@ -9125,7 +9065,6 @@ class DraggablePanel(
             (avg - 3.0 * dropScore - (if (n < 4) 14.0 else if (n < 6) 4.0 else 0.0)).toFloat()
         }
         shimmer.setSignal(q)
-        TurnHint.q = q
         AppDiag.link(q, lost)
     }
     /** Signalo slenkstis programos skaičiavimui: slankiklis po kriokliu, riba krioklyje – juoda linija, kairėje – išmetami. */
@@ -10015,7 +9954,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var fsBtn: TextView
     private var toolCol: View? = null
     private lateinit var satCountView: TextView
-    private var turnView: TurnHintView? = null
     private var readyView: TextView? = null
     private var cabinView: CabinMapView? = null
     private var readyLast: Boolean? = null
@@ -10442,13 +10380,6 @@ class MainActivity : AppCompatActivity() {
             OverlayBus.avg = if (used.isNotEmpty()) avg.toFloat() else null
             OverlayBus.peak = top4Avg(list)
             sharePanel?.setSats(list)
-            try {
-                val now = System.currentTimeMillis()
-                val ts = list.filter { it.const != "SBS" }.distinctBy { it.const to it.svid }
-                    .map { TurnHint.S(it.az.toDouble(), it.elev.toDouble(), it.cn0.toDouble(), it.cn0 > 0f || it.eph || it.alm) }
-                TurnHint.learn(now, hd, ts)
-                turnView?.hint = null                                  // patarimas (rodyklė + dB) išjungtas – naudos nebuvo
-            } catch (_: Exception) {}
             sharePanel?.setSignal(
                 if (used.isNotEmpty()) avg.toFloat() else null,
                 top4Avg(list)
@@ -11087,12 +11018,6 @@ class MainActivity : AppCompatActivity() {
                 addView(satCountView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)) }
             skyHolder.addView(box, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START))
             show(spI.getBoolean("info_open", false))
-        }
-        // patarimas, kaip pasukti ar kur patraukti planšetę, kai NLO pamėlynuoja (TurnHint)
-        turnView = TurnHintView(this).also { tv ->
-            tv.visibility = View.GONE
-            val d = resources.displayMetrics.density
-            skyHolder.addView(tv, FrameLayout.LayoutParams((76 * d).toInt(), (92 * d).toInt(), Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = (44 * d).toInt() })
         }
         readyView = TextView(this).apply {
             textSize = 13f; text = "● Šyla"
@@ -12662,7 +12587,7 @@ class MainActivity : AppCompatActivity() {
         val dp = resources.displayMetrics.density
         val box = FrameLayout(this)
         fun close() { (box.parent as? ViewGroup)?.removeView(box); wallBox = null; skyDome.onWallTap = null }
-        val ed = WallEditView(this, { la, lo, o -> skyDome.wallToScreen(la, lo, o) }, { x, y -> skyDome.wallToGeo(x, y) })
+        val ed = WallEditView(this) { la, lo, o -> skyDome.wallToScreen(la, lo, o) }
         val lbl = TextView(this).apply { textSize = 13f; setTextColor(0xFFD4FF1A.toInt()); setShadowLayer(4f, 0f, 0f, 0xFF000000.toInt()); gravity = Gravity.CENTER; maxLines = 3; maxWidth = resources.displayMetrics.widthPixels - (32 * resources.displayMetrics.density).toInt() }
         // OSM pastatų kontūrai: bakstelėjus sieną A ir B užsideda ant jos galų
         OsmBuildings.load(filesDir)

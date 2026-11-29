@@ -30,7 +30,8 @@ object Pdr {
     @Synchronized fun onGnss(la: Double, lo: Double, a: Double, used: Int, now: Long = System.currentTimeMillis()) {
         if (a.isNaN() || a > 8.0 || used < 6) return
         goodLat = la; goodLon = lo; goodAcc = a; goodMs = now
-        if (active && a <= 6.0) { active = false }
+        // ranka nustatyta vieta („Čia esu“) 3 min. svarbesnė už palydovus patalpoje; vėliau – tik labai geras fiksas
+        if (active && a <= (if (now - manualMs < 180_000L) 2.5 else 6.0)) { active = false }
         // žingsnio ilgis: ≥ 20 žingsnių atkarpa tarp gerų vietų
         if (segLat.isNaN()) { segLat = la; segLon = lo; segSteps = Steps.count; return }
         val n = Steps.count - segSteps
@@ -68,7 +69,8 @@ object Pdr {
     }
 
     /** „Čia esu“: žinoma vieta (žemėlapio kryžiukas) – skaičiavimas tęsiamas nuo jos. */
-    @Synchronized fun setHere(la: Double, lo: Double) { start(la, lo, 1.0) }
+    @Synchronized fun setHere(la: Double, lo: Double, now: Long = System.currentTimeMillis()) { manualMs = now; start(la, lo, 1.0) }
+    private var manualMs = 0L
 
     private fun start(la: Double, lo: Double, a: Double) { lat = la; lon = lo; acc = a; steps = 0; active = true }
 

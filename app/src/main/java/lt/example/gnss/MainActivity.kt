@@ -11441,6 +11441,7 @@ class MainActivity : AppCompatActivity() {
                     val ci = skyDome.centreInfo()
                     if (ci[0].isNaN()) { Toast.makeText(this@MainActivity, "Priartinkite žemėlapį ir kryžiuką nustatykite ant savo vietos", Toast.LENGTH_LONG).show(); return@setOnClickListener }
                     Pdr.setHere(ci[0], ci[1])
+                    Toast.makeText(this@MainActivity, "Vieta nustatyta ties kryžiuku (oranžinis taškas) – toliau skaičiuojama žingsniais. Ilgai palaikius 🚶 – ištrinti", Toast.LENGTH_LONG).show()
                 }
                 // ilgai palaikius – ištrinama vieta iš žingsnių ir jos duomenys
                 setOnLongClickListener { keyHaptic(this); Pdr.reset(); true }

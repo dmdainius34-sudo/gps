@@ -1331,15 +1331,6 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
     /** Kalibravimas pagal orientyrą (Saulė, Mėnulis, Polaris, Oriono žvaigždės). */
     fun mapNorthScreenDeg(): Double? = renderer.mapNorthScreenDeg()
 
-    /** Kalibravimas sukant žemėlapį: planšetė guli, žemėlapis sutapdintas su aplinka – viršutinio krašto tikroji kryptis = −(šiaurės kampas ekrane). */
-    fun calibrateMapAligned(): SunCalResult? {
-        val nd = renderer.mapNorthScreenDeg() ?: return null
-        val h = headingDeg() ?: return null
-        val trueAz = ((-nd) % 360.0 + 360.0) % 360.0
-        val r = calibrateTo(trueAz, 0.0, System.currentTimeMillis(), "Žemėlapis (sutapdintas)", h)
-        return SunCalResult(trueAz, 0.0, r.third, h, 0.0)
-    }
-
     fun calibrateTarget(key: String, lat: Double, lon: Double, camVec: DoubleArray? = null): SunCalResult? {
         val now = System.currentTimeMillis()
         val (az, alt) = SunCal.targetAzEl(key, now, lat, lon)
@@ -1498,6 +1489,9 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
     var earthGrid: Boolean
         get() = renderer.showEarthGrid
         set(v) { renderer.showEarthGrid = v; calPrefs.edit().putBoolean("earth_grid", v).apply() }
+    var tropics: Boolean
+        get() = renderer.showTropics
+        set(v) { renderer.showTropics = v; calPrefs.edit().putBoolean("tropics", v).apply() }
     var showSats: Boolean
         get() = renderer.showSats
         set(v) { renderer.showSats = v; calPrefs.edit().putBoolean("show_sats", v).apply() }
@@ -1743,6 +1737,7 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
         renderer.showNavBits = calPrefs.getBoolean("nav_bits", true)
         renderer.showGrid = calPrefs.getBoolean("grid", true)
         renderer.showEarthGrid = calPrefs.getBoolean("earth_grid", false)
+        renderer.showTropics = calPrefs.getBoolean("tropics", true)
         renderer.showSats = calPrefs.getBoolean("show_sats", false)
         renderer.earthFlat = calPrefs.getBoolean("earth_flat", false)
         renderer.parallaxOn = calPrefs.getBoolean("parallax", true)
@@ -2954,7 +2949,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         }
         if (Uvi.enabled) drawUvi()
         // senas tinklelis (kas 15°) pašalintas – liko vienas prisitaikantis (drawGlobeGrid); atogrąžos ir poliariniai ratai – su juo
-        if (showEarthGrid) drawGraticule()
+        if (showTropics) drawGraticule()                       // atogrąžos ir poliariniai ratai (ilgai palaikius 🌍/👁)
         // Stebėtojas: sukasi tik apie save (rodyklė), visata nuo planšetės sukimo nepriklauso
         drawObserverHeading()
         // SP3 trajektorijos ±30 min. arba užrašas apie apytikslę padėtį
@@ -6204,6 +6199,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         if (!blendWas) GLES20.glDisable(GLES20.GL_BLEND)
     }
     @Volatile var showEarthGrid = true
+    @Volatile var showTropics = true
     /** Palydovai (modeliai, spinduliai, žymos) – varnelė „Rodyti palydovus“. */
     @Volatile var showSats = false
 
@@ -11328,6 +11324,9 @@ class MainActivity : AppCompatActivity() {
                 mode.text = if (on) "\uD83D\uDC41" else "\uD83C\uDF0D"
                 Toast.makeText(this, if (on) "Laisvas gaublys: vilkite pirštu, + / − arba žiupsneliu – priartinti" else "Stebėtojo vaizdas", Toast.LENGTH_SHORT).show()
             }
+            // ilgai palaikius – atogrąžos ir poliariniai ratai ant gaublio
+            mode.setOnLongClickListener { keyHaptic(mode); skyDome.tropics = !skyDome.tropics
+                Toast.makeText(this, if (skyDome.tropics) "Atogrąžos ir poliariniai ratai rodomi" else "Atogrąžos ir poliariniai ratai paslėpti", Toast.LENGTH_SHORT).show(); true }
             col.addView(mode, LinearLayout.LayoutParams(bs, bs).apply { setMargins(0, gp, 0, gp) })
             // ◎ – mano padėtis: laisvas gaublys virš stebėtojo (toli – priartinama)
             val me = rb("\u25CE").apply { setOnClickListener {
@@ -11336,12 +11335,6 @@ class MainActivity : AppCompatActivity() {
                 skyDome.flyToMarker()
             } }
             col.addView(me, LinearLayout.LayoutParams(bs, bs).apply { setMargins(0, gp, 0, gp) })
-            // # – koordinačių tinklelis ant Žemės (laisvame gaublyje)
-            val gridB = rb("#").apply { alpha = if (skyDome.earthGrid) 1f else 0.45f
-                setOnClickListener { keyHaptic(this); skyDome.earthGrid = !skyDome.earthGrid; alpha = if (skyDome.earthGrid) 1f else 0.45f }
-                // ilgai palaikius – kalibravimas pagal sieną (du taškai žemėlapyje)
-                setOnLongClickListener { keyHaptic(this); showWallCal(); true } }
-            col.addView(gridB, LinearLayout.LayoutParams(bs, bs).apply { setMargins(0, gp, 0, gp) })
             for ((t, f) in listOf("+" to 1.06f, "\u2212" to 1f / 1.06f)) {
                 val btn = rb(t)
                 val rep = object : Runnable { override fun run() { skyDome.zoomStep(f); btn.postDelayed(this, 16L) } }
@@ -12258,7 +12251,7 @@ class MainActivity : AppCompatActivity() {
         val sp = getSharedPreferences("sky_cal", Context.MODE_PRIVATE)
         fun st(i: Int) = when (val k = keys[i]) {
             "north" -> "į šiaurę"
-            "grid" -> "pagal žemėlapį"
+            "grid" -> "pagal sieną · ilgai – tinklelis " + if (::skyDome.isInitialized && skyDome.earthGrid) "įj." else "išj."
             "orion" -> targetStatusShort("betelgeuse")
             "log" -> "peržiūra"
             else -> targetStatusShort(k)
@@ -12276,7 +12269,9 @@ class MainActivity : AppCompatActivity() {
             sp.edit().putString("drum_last_key", keys[i]).apply()
             calDrum?.let { (it.parent as? ViewGroup)?.removeView(it) }; calDrum = null
             openCalib(keys[i])
-        }, k0, wax)
+        }, k0, wax, { i -> if (keys[i] == "grid" && ::skyDome.isInitialized) {
+            skyDome.earthGrid = !skyDome.earthGrid
+            Toast.makeText(this, if (skyDome.earthGrid) "Tinklelis įjungtas" else "Tinklelis išjungtas", Toast.LENGTH_SHORT).show() } })
         calDrum = drum
         // 🧭 – ketvirtas mygtukas (viršus 10 dp + 3 × (32 + 6) dp), jo centras ~140 dp; būgnas – kairiau nuo mygtukų stulpelio
         val h = (drum.itemH * 5).toInt()
@@ -12305,7 +12300,7 @@ class MainActivity : AppCompatActivity() {
     private fun openCalib(k: String) {
         when (k) {
             "north" -> showNorthDialog()
-            "grid" -> showGridCalDialog()
+            "grid" -> showWallCal()
             "log" -> showSunLogDialog()
             "orion" -> {
                 val stars = listOf("betelgeuse", "rigel", "bellatrix", "alnilam")
@@ -12555,42 +12550,7 @@ class MainActivity : AppCompatActivity() {
         ui.postDelayed({ if (!done && dlg.isShowing) dlg.dismiss() }, 40_000L)
     }
 
-    /**
-     * Šiaurė pagal žemėlapio tinklelį: stovint žinomoje vietoje (žemėlapio kryžiukas ant savo vietos ortofoto) planšetė atsukama
-     * į šiaurę pagal tinklelio N linijas ir paspaudžiama „Kalibruoti“. Įrašas žurnale – su kryžiuko koordinatėmis.
-     */
-    private fun showGridCalDialog() {
-        if (!::skyDome.isInitialized) return
-        northBar?.let { (it.parent as? ViewGroup)?.removeView(it); northBar = null; return }
-        val dp = resources.displayMetrics.density
-        fun close() { northBar?.let { (it.parent as? ViewGroup)?.removeView(it) }; northBar = null }
-        val lbl = TextView(this).apply { textSize = 14f; setTextColor(0xFFD4FF1A.toInt()); setShadowLayer(4f, 0f, 0f, 0xFF000000.toInt()); gravity = Gravity.CENTER
-            text = "Paguldykite planšetę ekranu į viršų ir dviem pirštais pasukite žemėlapį, kad gatvės ir pastatai sutaptų su tikrais" }
-        fun btn(t: String) = TextView(this).apply { text = t; textSize = 15f; setTextColor(0xFFFFFFFF.toInt()); gravity = Gravity.CENTER
-            val p = (12 * dp).toInt(); setPadding(p, p / 2, p, p / 2)
-            background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = 18 * dp; setColor(0x66000000) } }
-        val ok = btn("Kalibruoti").apply { setOnClickListener {
-            if (!skyDome.aimReady()) { Toast.makeText(this@MainActivity, "Krypties jutikliai dar neparuošti", Toast.LENGTH_SHORT).show(); return@setOnClickListener }
-            if (skyDome.deviceAim().second > -55.0) { Toast.makeText(this@MainActivity, "Paguldykite planšetę ekranu į viršų (kaip žemėlapį ant stalo)", Toast.LENGTH_LONG).show(); return@setOnClickListener }
-            val ci = skyDome.centreInfo()
-            val magAz = devAxisZ?.first ?: Double.NaN; val decl = skyDome.declinationDeg()
-            val r = skyDome.calibrateMapAligned() ?: run { Toast.makeText(this@MainActivity, "Žemėlapis nematomas – priartinkite iki ortofoto", Toast.LENGTH_LONG).show(); return@setOnClickListener }
-            try { SunCal.log(this@MainActivity, SunCal.Rec(System.currentTimeMillis(), if (ci[0].isNaN()) obsLatNow else ci[0], if (ci[1].isNaN()) obsLonNow else ci[1], obsHNow, 1.0, r.sunAz, 0.0,
-                r.devAz, 0.0, r.corr, magAz, decl, devPitch, devRoll, Build.MANUFACTURER + " " + Build.MODEL, "Tinklelis")); calCache = 0L to null } catch (e: Exception) { logError("Kalibravimų žurnalas: ${e.message}") }
-            Toast.makeText(this@MainActivity, "Šiaurė pagal žemėlapį: pataisa %+.1f°".format(Locale.US, r.corr), Toast.LENGTH_SHORT).show()
-            close()
-        } }
-        val cancel = btn("\u2715").apply { setOnClickListener { close() } }
-        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
-            addView(ok); addView(cancel, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginStart = (12 * dp).toInt() }) }
-        val bar = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
-            val p = (16 * dp).toInt(); setPadding(p, 0, p, 0); addView(lbl); addView(row) }
-        northBar = bar
-        skyHolder.addView(bar, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
-            bottomMargin = (64 * dp).toInt() })
-    }
-
-    /** Kalibravimas pagal sieną: tempiami taškai A ir B ant sienos krašto (su lupa), tada telefonas – prie sienos. */
+    /** Kalibravimas pagal sieną: bakstelėta OSM / PGD siena, telefonas – prie jos (palei ar statmenai). */
     private var wallBox: FrameLayout? = null
     private fun showWallCal() {
         if (!::skyDome.isInitialized) return

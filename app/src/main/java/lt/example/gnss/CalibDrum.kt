@@ -21,7 +21,14 @@ import kotlin.math.roundToInt
 class CalibDrum(ctx: Context, private val icons: List<String>, private val names: List<String>,
                 private val status: (Int) -> String, start: Int, private val onPick: (Int) -> Unit,
                 /** Mėnulio apšviesta dalis 0..1 ir ar jaunatis (apšviesta dešinė pusė) – paveikslėlis rodo tikrą fazę. */
-                private val moonK: Double = 0.5, private val moonWax: Boolean = true) : View(ctx) {
+                private val moonK: Double = 0.5, private val moonWax: Boolean = true,
+                /** Ilgai palaikius paryškintą paveikslėlį. */
+                private val onLong: ((Int) -> Unit)? = null) : View(ctx) {
+    private var longDone = false
+    private val longRun = Runnable {
+        if (!dragged) { val k = Math.round(offset / itemH + dAt(downY)).toInt(); val cur = Math.round(offset / itemH)
+            if (k == cur && onLong != null) { longDone = true; performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); onLong.invoke(Math.floorMod(k, n)) } }
+    }
     private val dp = ctx.resources.displayMetrics.density
     val itemH = 50 * dp
     private val n = icons.size
@@ -178,6 +185,7 @@ class CalibDrum(ctx: Context, private val icons: List<String>, private val names
                 vt = VelocityTracker.obtain().also { it.addMovement(e) }; downY = e.y; dragged = false; vel = 0f; anim = null
                 grab = offset / itemH + dAt(e.y)                 // kuris paveikslėlis po pirštu
                 parent?.requestDisallowInterceptTouchEvent(true)
+                longDone = false; removeCallbacks(longRun); postDelayed(longRun, 550)
             }
             MotionEvent.ACTION_MOVE -> {
                 vt?.addMovement(e)
@@ -187,8 +195,8 @@ class CalibDrum(ctx: Context, private val icons: List<String>, private val names
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 vt?.let { it.addMovement(e); it.computeCurrentVelocity(1000); vel = if (dragged) it.yVelocity / 1.21f else 0f; it.recycle() }
-                vt = null; lastT = 0L
-                if (!dragged && e.actionMasked == MotionEvent.ACTION_UP) {
+                vt = null; lastT = 0L; removeCallbacks(longRun)
+                if (!dragged && !longDone && e.actionMasked == MotionEvent.ACTION_UP) {
                     val k = Math.round(offset / itemH + dAt(e.y)).toInt()
                     val cur = Math.round(offset / itemH)
                     if (k == cur) onPick(Math.floorMod(k, n))         // bakstelėtas paryškintas – atidaromas

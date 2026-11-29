@@ -76,8 +76,13 @@ class MainActivity : Activity(), SensorEventListener {
         fun row(vararg v: TextView) = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
             v.forEachIndexed { i, x -> addView(x, LinearLayout.LayoutParams(-2, -2).apply { if (i > 0) marginStart = (6 * dp).toInt(); topMargin = (6 * dp).toInt() }) } }
         col.addView(row(btn("Palei sieną") { side(false) }, btn("Statmenai") { side(true) }, btn("Žurnalas") { journal() }))
-        col.addView(row(btn("Pastatai (OSM)") { osm() }, btn("Importuoti") { import() }, btn("◎") { centreMe() }, btn("+") { map.zoom(1.5) }, btn("−") { map.zoom(1 / 1.5) }))
+        col.addView(row(btn("Pastatai (OSM)") { osm() }, btn("Importuoti") { import() }, btn("◎") { centreMe() }))
         root.addView(col, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { bottomMargin = (24 * dp).toInt() })
+        // didinimas – dešiniame krašte
+        val zc = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL
+            addView(btn("+") { map.zoom(1.5) }, LinearLayout.LayoutParams((48 * dp).toInt(), (48 * dp).toInt()))
+            addView(btn("−") { map.zoom(1 / 1.5) }, LinearLayout.LayoutParams((48 * dp).toInt(), (48 * dp).toInt()).apply { topMargin = (8 * dp).toInt() }) }
+        root.addView(zc, FrameLayout.LayoutParams(-2, -2, Gravity.END or Gravity.CENTER_VERTICAL).apply { marginEnd = (8 * dp).toInt() })
         setContentView(root)
 
         sm.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR)?.let { sm.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME) }
@@ -198,16 +203,26 @@ class MainActivity : Activity(), SensorEventListener {
         val la = map.cLat; val lo = map.cLon
         hint.text = "Siunčiami pastatai iš OpenStreetMap…"
         thread {
-            val res = try {
-                val c = URL("https://overpass-api.de/api/interpreter").openConnection() as HttpURLConnection
-                c.requestMethod = "POST"; c.doOutput = true; c.connectTimeout = 20_000; c.readTimeout = 60_000
-                c.setRequestProperty("User-Agent", "SiaureApp/1.0")
-                c.outputStream.use { it.write(("data=" + URLEncoder.encode(Buildings.overpassQuery(la, lo, 400), "UTF-8")).toByteArray()) }
-                if (c.responseCode != 200) "Klaida: HTTP ${c.responseCode}" else {
-                    val n = Buildings.add(Buildings.parseOverpass(c.inputStream.bufferedReader().readText())); Buildings.save(filesDir)
-                    "Pastatų pridėta: $n (iš viso ${Buildings.list.size})"
-                }
-            } catch (e: Exception) { "Nepavyko: ${e.message}" }
+            // pagrindinis Overpass serveris dažnai atsako 429 (per daug užklausų) – bandomi atsarginiai
+            val servers = listOf("https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter",
+                "https://overpass.private.coffee/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter")
+            val body = ("data=" + URLEncoder.encode(Buildings.overpassQuery(la, lo, 400), "UTF-8")).toByteArray()
+            var res = "Nepavyko gauti pastatų"
+            for ((i, u) in servers.withIndex()) {
+                main.post { hint.text = "Siunčiami pastatai iš OpenStreetMap (serveris ${i + 1}/${servers.size})…" }
+                val r = try {
+                    val c = URL(u).openConnection() as HttpURLConnection
+                    c.requestMethod = "POST"; c.doOutput = true; c.connectTimeout = 15_000; c.readTimeout = 60_000
+                    c.setRequestProperty("User-Agent", "SiaureApp/1.0")
+                    c.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
+                    c.outputStream.use { it.write(body) }
+                    if (c.responseCode != 200) { res = "Serveriai užimti (HTTP ${c.responseCode}) – pabandykite po minutės"; null } else {
+                        val n = Buildings.add(Buildings.parseOverpass(c.inputStream.bufferedReader().readText())); Buildings.save(filesDir)
+                        "Pastatų pridėta: $n (iš viso ${Buildings.list.size})"
+                    }
+                } catch (e: Exception) { res = "Nepavyko: ${e.message}"; null }
+                if (r != null) { res = r; break }
+            }
             main.post { hint.text = res; map.invalidate() }
         }
     }

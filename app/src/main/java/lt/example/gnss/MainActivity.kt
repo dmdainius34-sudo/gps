@@ -11057,6 +11057,11 @@ class MainActivity : AppCompatActivity() {
         }
         skyHolder = FrameLayout(this).apply { visibility = View.GONE }
         skyHolder.addView(skyDome, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        // OSM pastatų kontūrai arti žemės (ortofoto pritemdomas)
+        OsmBuildings.load(filesDir)
+        skyHolder.addView(OsmOverlayView(this) { if (::skyDome.isInitialized) skyDome else null }.apply {
+            onNeedDownload = { la, lo -> Thread { OsmBuildings.download(filesDir, la, lo) }.start() }
+        }, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         // arti žemės PGD planas – Android sluoksniu virš gaublio (kampai iš kameros dvigubu tikslumu)
         skyHolder.addView(PlanOverlayView(this), FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         satCountView = TextView(this).apply {
@@ -12661,7 +12666,6 @@ class MainActivity : AppCompatActivity() {
         val lbl = TextView(this).apply { textSize = 13f; setTextColor(0xFFD4FF1A.toInt()); setShadowLayer(4f, 0f, 0f, 0xFF000000.toInt()); gravity = Gravity.CENTER; maxLines = 3; maxWidth = resources.displayMetrics.widthPixels - (32 * resources.displayMetrics.density).toInt() }
         // OSM pastatų kontūrai: bakstelėjus sieną A ir B užsideda ant jos galų
         OsmBuildings.load(filesDir)
-        ed.outlines = { la, lo -> OsmBuildings.near(la, lo, 600.0) }
         skyDome.wallToGeo(skyHolder.width / 2f, skyHolder.height / 2f)?.let { c ->
             if (!OsmBuildings.hasNear(c[0], c[1], 150.0) && !OsmBuildings.loading) {
                 Toast.makeText(this, "Siunčiami OSM pastatai…", Toast.LENGTH_SHORT).show()
@@ -12673,15 +12677,19 @@ class MainActivity : AppCompatActivity() {
             if (g == null || g2 == null) false else {
                 val tol = kotlin.math.hypot((g2[0] - g[0]) * 111_320.0, (g2[1] - g[1]) * 111_320.0 * kotlin.math.cos(Math.toRadians(g[0]))).coerceIn(1.0, 60.0)
                 val e = OsmBuildings.nearestEdge(g[0], g[1], tol)
-                if (e == null) false else {
+                if (e == null) { if (OsmBuildings.list.isEmpty()) Toast.makeText(this, "Pastatų kontūrų dar nėra (siunčiami iš OSM)", Toast.LENGTH_SHORT).show(); false } else {
+                    ed.arrows = 0; ed.sidePick = null
                     ed.g[0] = e[0]; ed.g[1] = e[1]; ed.g[2] = e[2]; ed.g[3] = e[3]
                     ed.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY); ed.invalidate(); ed.onChange?.invoke(); true
                 }
             }
         }
-        fun axis() = if (ed.g[0].isNaN() || ed.g[2].isNaN()) skyDome.wallAxis(ed.p[0], ed.p[1], ed.p[2], ed.p[3]) else skyDome.wallAxisGeo(ed.g)
-        ed.onChange = { lbl.text = "Bakstelėkite sieną arba tempkite A ir B\n" +
-            (axis()?.let { "Siena: %.1f° / %.1f°".format(Locale.US, it, it + 180.0) } ?: "kryptis nežinoma") }
+        fun axis() = if (ed.selected) skyDome.wallAxisGeo(ed.g) else null
+        ed.onChange = { lbl.text = axis()?.let { a ->
+            val len = kotlin.math.hypot((ed.g[2] - ed.g[0]) * 111_320.0, (ed.g[3] - ed.g[1]) * 111_320.0 * kotlin.math.cos(Math.toRadians(ed.g[0])))
+            "Siena %.1f° / %.1f° (%.0f m) – „Palei sieną“ arba „Statmenai“".format(Locale.US, a, a + 180.0, len) }
+            ?: "Bakstelėkite pastato sieną (žydras kontūras)" }
+        ed.onChange?.invoke()
         fun btn(t: String) = TextView(this).apply { text = t; textSize = 15f; setTextColor(0xFFFFFFFF.toInt()); gravity = Gravity.CENTER
             val p = (12 * dp).toInt(); setPadding(p, p / 2, p, p / 2)
             background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = 18 * dp; setColor(0x99000000.toInt()) } }
@@ -12698,7 +12706,7 @@ class MainActivity : AppCompatActivity() {
                 }.setNegativeButton("Atgal", null).show()
         }
         fun go(perp: Boolean) {
-            if (kotlin.math.hypot(ed.p[2] - ed.p[0], ed.p[3] - ed.p[1]) < 60f * dp) { Toast.makeText(this, "Taškai per arti – patempkite į sienos galus", Toast.LENGTH_LONG).show(); return }
+            if (!ed.selected) { Toast.makeText(this, "Pirmiausia bakstelėkite pastato sieną", Toast.LENGTH_LONG).show(); return }
             val ax = axis() ?: run { Toast.makeText(this, "Sienos krypties apskaičiuoti nepavyko", Toast.LENGTH_LONG).show(); return }
             // kuri pusė: siena turi dvi kryptis (pvz. į gatvę ir į kiemą) – vartotojas parodo pirštu
             lbl.text = "Bakstelėkite oranžinę rodyklę, į kurią pusę\nžiūri telefono kamera (gulinčio – viršus)"

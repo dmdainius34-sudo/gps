@@ -2993,11 +2993,13 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
     private val ASTRO_FS = """
         precision mediump float;
         varying vec3 vN; uniform vec3 uColor; uniform float uAlpha; uniform float uSpec; uniform float uEmit;
+        uniform vec3 uLight; uniform float uAmb; uniform vec3 uLCol;
         void main() {
-            vec3 n = normalize(vN); vec3 l = normalize(vec3(-0.4, 0.7, 0.6));
+            // šviesa – iš galaktikos centro krypties; nuo jos nusukta pusė tamsi kaip Mėnulio (galaktikos viduje – šviesa iš visur)
+            vec3 n = normalize(vN); vec3 l = normalize(uLight);
             float d = max(dot(n, l), 0.0);
-            float s = pow(max(dot(reflect(-l, n), vec3(0.0, 0.0, 1.0)), 0.0), 24.0) * uSpec;
-            vec3 c = mix(uColor * (0.28 + 0.8 * d) + vec3(s), uColor, uEmit);
+            float s = pow(max(dot(reflect(-l, n), vec3(0.0, 0.0, 1.0)), 0.0), 24.0) * uSpec * d;
+            vec3 c = mix(uColor * (uAmb + (1.0 - uAmb) * d) * uLCol + uLCol * s, uColor, uEmit);
             gl_FragColor = vec4(c, uAlpha);
         }
     """
@@ -3039,6 +3041,11 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         val uC = GLES20.glGetUniformLocation(prog, "uColor"); val uA = GLES20.glGetUniformLocation(prog, "uAlpha"); val uS = GLES20.glGetUniformLocation(prog, "uSpec")
         GLES20.glUniform1f(uA, vis)
         val uE = GLES20.glGetUniformLocation(prog, "uEmit"); GLES20.glUniform1f(uE, 0f)
+        val gl = fl.galEye
+        GLES20.glUniform3f(GLES20.glGetUniformLocation(prog, "uLight"), gl[0], gl[1], gl[2])
+        // galaktikos viduje – šviesa iš visų pusių (šešėlis švelnus), toli – tik iš galaktikos (šešėlis gilus)
+        GLES20.glUniform1f(GLES20.glGetUniformLocation(prog, "uAmb"), 0.45f - 0.41f * tp.toFloat())
+        GLES20.glUniform3f(GLES20.glGetUniformLocation(prog, "uLCol"), 1f, 0.93f, 0.82f)                   // šilta galaktikos šviesa
         val m = FloatArray(16); val mvp = FloatArray(16); val nm = FloatArray(9)
         val sc = 0.25f                                         // ~40 % mažesnis – matosi visas, nuo šalmo iki batų
         // dalis: vieta (kūno sistemoje: +Y – galva, +Z – nugara), mastelis, pasukimas apie Z (rankos, kojos), spalva, blizgesys
@@ -5111,6 +5118,8 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         var tau = 0.0; var back = false; var w = 0.0; var lastNs = 0L; var stage = 0
         /** Kameros sukimasis apie galvą (°/s, + – į kairę) – kosmonauto dujų srovėms. */
         var prevF: DoubleArray? = null; var prevNs = 0L; var yawRate = 0.0
+        /** Galaktikos centro kryptis kameros (akies) sistemoje – kosmonauto apšvietimui. */
+        var galEye = floatArrayOf(-0.4f, 0.7f, 0.6f)
     }
     @Volatile private var flight: Flight? = null
     @Volatile private var flightReq = 0
@@ -5200,6 +5209,12 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         val ws = sstep(0f, 1f, fl.w.toFloat()).toDouble()
         val (fb, ub) = PolarFlight.basis(PolarFlight.slerp(PolarFlight.quat(lookN, upN), PolarFlight.quat(fs, us), ws))
         val eye = FloatArray(3) { (eyeN[it] + (eyeF[it] - eyeN[it]) * ws).toFloat() }
+        // galaktikos centro kryptis akies sistemoje (dešinė, viršus, link kameros) – kosmonautą apšviečia galaktika
+        run {
+            val gd = PolarFlight.nrm(DoubleArray(3) { gc[it] - eye[it].toDouble() })
+            val rr = PolarFlight.nrm(PolarFlight.cross(fb, ub))
+            fl.galEye = floatArrayOf(PolarFlight.dot(gd, rr).toFloat(), PolarFlight.dot(gd, ub).toFloat(), (-PolarFlight.dot(gd, fb)).toFloat())
+        }
         // sukimosi greitis apie galvą (telefono sukimas) – kuprinės dujų srovėms
         run {
             val nowNs = System.nanoTime(); val pf = fl.prevF

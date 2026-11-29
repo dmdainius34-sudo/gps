@@ -3918,7 +3918,12 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
             if (bhTex == 0) bhTex = uploadTexture(blackHoleBitmap())
             val dc = kotlin.math.sqrt(((p[0] - camPos[0]) * (p[0] - camPos[0]) + (p[1] - camPos[1]) * (p[1] - camPos[1]) + (p[2] - camPos[2]) * (p[2] - camPos[2])).toDouble())
             val h = (0.045 * dc).toFloat()
+            // įprastas permatomumo maišymas (juodas centras uždengia už jo esančias žvaigždes), po to – grąžinamas buvęs
+            val bs = IntArray(1); val bd = IntArray(1)
+            GLES20.glGetIntegerv(GLES20.GL_BLEND_SRC_RGB, bs, 0); GLES20.glGetIntegerv(GLES20.GL_BLEND_DST_RGB, bd, 0)
+            GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
             billboard(p, eyeI, h, h, bhTex, 1f, 1f, 1f, vis * (1f - gf))
+            GLES20.glBlendFunc(bs[0], bd[0])
         }
         // galaktikos mastelyje – Saulės (ir Žemės) kelias aplink galaktikos centrą: ratas, kurio centras – galaktikos centras
         // (8,2 kpc nuo mūsų), o mes – ant jo krašto; punktyru

@@ -72,11 +72,15 @@ object PgdOverlay {
         if (uv[0] !in 0.0..1.0 || uv[1] !in 0.0..1.0) return null
         val wM = kotlin.math.hypot((c[1][0] - c[0][0]) * 111_320.0, (c[1][1] - c[0][1]) * 111_320.0 * kotlin.math.cos(Math.toRadians(c[0][0])))
         val r = (tolM / wM * bmp.width).toInt().coerceIn(3, 60)
-        val px = IntArray(bmp.width * bmp.height)
-        try { bmp.getPixels(px, 0, bmp.width, 0, 0, bmp.width, bmp.height) } catch (_: Exception) { return null }
-        val ln = PgdEdge.detect(px, bmp.width, bmp.height, uv[0] * bmp.width, uv[1] * bmp.height, r) ?: return null
-        val a = uvToGeo(ln.u1 / bmp.width, ln.v1 / bmp.height) ?: return null
-        val b = uvToGeo(ln.u2 / bmp.width, ln.v2 / bmp.height) ?: return null
+        // tik langas aplink tašką (didelio plano visas paveikslėlis netilptų į atmintį)
+        val u = uv[0] * bmp.width; val v = uv[1] * bmp.height
+        val ww = minOf(bmp.width, 800); val wh = minOf(bmp.height, 800)
+        val x0 = (u.toInt() - ww / 2).coerceIn(0, bmp.width - ww); val y0 = (v.toInt() - wh / 2).coerceIn(0, bmp.height - wh)
+        val px = IntArray(ww * wh)
+        try { bmp.getPixels(px, 0, ww, x0, y0, ww, wh) } catch (_: Exception) { return null }
+        val ln = PgdEdge.detect(px, ww, wh, u - x0, v - y0, r) ?: return null
+        val a = uvToGeo((ln.u1 + x0) / bmp.width, (ln.v1 + y0) / bmp.height) ?: return null
+        val b = uvToGeo((ln.u2 + x0) / bmp.width, (ln.v2 + y0) / bmp.height) ?: return null
         return doubleArrayOf(a[0], a[1], b[0], b[1])
     }
 

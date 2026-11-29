@@ -3916,8 +3916,8 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         // Su gylio testu: Žemės rutulys uždengia orbitos dalį, einančią per jį ir už jo
         GLES20.glEnable(GLES20.GL_DEPTH_TEST)
         GLES20.glLineWidth(1f)                                              // plona (1 taško, kaip trikampio) mėlyna orbitos linija
-        drawLines(seg, 0.35f, 0.62f, 1f, 0.7f)
-        drawLines(ticks, 0.55f, 0.75f, 1f, 0.9f)
+        drawLines(seg, 0.6f, 0.72f, 1f, 0.22f)                              // blanki, kaip Mėnulio orbitos siūlas
+        drawLines(ticks, 0.6f, 0.75f, 1f, 0.45f)
         GLES20.glDisable(GLES20.GL_DEPTH_TEST)
         for ((p, mo) in labels) {
             val tex = monthTex.getOrPut(mo) { makeTexture(MONTHS_LT[mo], 0xFFFFFFFF.toInt(), 64) }
@@ -3926,7 +3926,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
             val ls = (sDist / 3.6).toFloat()                                // užrašai didėja kartu su orbita
             // Žemė prie šios žymės (laikui bėgant ▶ ji keliauja orbita) – užrašas neberodomas, kad neuždengtų Žemės
             if (sqrt((p[0] - fP[0]) * (p[0] - fP[0]) + (p[1] - fP[1]) * (p[1] - fP[1]) + (p[2] - fP[2]) * (p[2] - fP[2])) < 0.35f * ls) continue
-            billboard(p, eyeI, (if (cur) 0.2f else 0.16f) * ls, (if (cur) 0.1f else 0.08f) * ls, tex, if (cur) 1f else 0.6f, if (cur) 1f else 0.78f, 1f, if (cur) 1f else 0.8f)
+            billboard(p, eyeI, (if (cur) 0.1f else 0.08f) * ls, (if (cur) 0.05f else 0.04f) * ls, tex, if (cur) 1f else 0.6f, if (cur) 1f else 0.78f, 1f, if (cur) 1f else 0.8f)
         }
     }
 

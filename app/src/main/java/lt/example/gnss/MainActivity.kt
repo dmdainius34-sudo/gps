@@ -1492,6 +1492,12 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
     var tropics: Boolean
         get() = renderer.showTropics
         set(v) { renderer.showTropics = v; calPrefs.edit().putBoolean("tropics", v).apply() }
+    var eqScale: Boolean
+        get() = renderer.showEqScale
+        set(v) { renderer.showEqScale = v; calPrefs.edit().putBoolean("eq_scale", v).apply() }
+    var aurora: Boolean
+        get() = renderer.showAurora
+        set(v) { renderer.showAurora = v; calPrefs.edit().putBoolean("aurora", v).apply() }
     var showSats: Boolean
         get() = renderer.showSats
         set(v) { renderer.showSats = v; calPrefs.edit().putBoolean("show_sats", v).apply() }
@@ -1738,6 +1744,8 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
         renderer.showGrid = calPrefs.getBoolean("grid", true)
         renderer.showEarthGrid = calPrefs.getBoolean("earth_grid", false)
         renderer.showTropics = calPrefs.getBoolean("tropics", true)
+        renderer.showEqScale = calPrefs.getBoolean("eq_scale", true)
+        renderer.showAurora = calPrefs.getBoolean("aurora", true)
         renderer.showSats = calPrefs.getBoolean("show_sats", false)
         renderer.earthFlat = calPrefs.getBoolean("earth_flat", false)
         renderer.parallaxOn = calPrefs.getBoolean("parallax", true)
@@ -2832,7 +2840,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         drawGlobeGrid()
         updateOverlayGrid()
         drawEquatorScale()
-        if (SpaceLive.enabled) drawAurora()            // TKS ir zondai pašalinti (ne ta tema)
+        if (SpaceLive.enabled && showAurora) drawAurora()            // TKS ir zondai pašalinti (ne ta tema)
         drawEquatorRing(t)
         drawMoon()
         drawMoonOrbit()
@@ -6110,7 +6118,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
      * Žemė po jais sukasi tikru greičiu (465 m/s), todėl brūkšneliai slenka į vakarus ~1 brūkšnelį per sekundę.
      */
     private fun drawEquatorScale() {
-        if (!freeView || focus != 0 || simOffsetMs != 0L || earthMatLast[10] == 0f) return
+        if (!showEqScale || !freeView || focus != 0 || simOffsetMs != 0L || earthMatLast[10] == 0f) return
         val la = centreLat; val lo = centreLon; val alt = centreAltKm
         if (la.isNaN() || alt.isNaN() || alt > 300.0) return
         if (kotlin.math.abs(la) * 111.0 > 3.0 * alt + 20.0) return                 // pusiaujas nematomas
@@ -6200,6 +6208,8 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
     }
     @Volatile var showEarthGrid = true
     @Volatile var showTropics = true
+    @Volatile var showEqScale = true
+    @Volatile var showAurora = true
     /** Palydovai (modeliai, spinduliai, žymos) – varnelė „Rodyti palydovus“. */
     @Volatile var showSats = false
 
@@ -11324,9 +11334,31 @@ class MainActivity : AppCompatActivity() {
                 mode.text = if (on) "\uD83D\uDC41" else "\uD83C\uDF0D"
                 Toast.makeText(this, if (on) "Laisvas gaublys: vilkite pirštu, + / − arba žiupsneliu – priartinti" else "Stebėtojo vaizdas", Toast.LENGTH_SHORT).show()
             }
-            // ilgai palaikius – atogrąžos ir poliariniai ratai ant gaublio
-            mode.setOnLongClickListener { keyHaptic(mode); skyDome.tropics = !skyDome.tropics
-                Toast.makeText(this, if (skyDome.tropics) "Atogrąžos ir poliariniai ratai rodomi" else "Atogrąžos ir poliariniai ratai paslėpti", Toast.LENGTH_SHORT).show(); true }
+            // laikant – sluoksniai iš eilės (kas ~1 s): įjungiamas sekundžių (pusiaujo) žiedas, atogrąžos, pašvaistės,
+            // toliau laikant – išjungiami ta pačia tvarka. Atleidus – sustojama ties tuo, kas parodyta.
+            run {
+                val steps = listOf<Pair<String, () -> Unit>>(
+                    "Sekundžių žiedas įjungtas" to { skyDome.eqScale = true },
+                    "Atogrąžos įjungtos" to { skyDome.tropics = true },
+                    "Pašvaistės įjungtos" to { skyDome.aurora = true },
+                    "Sekundžių žiedas išjungtas" to { skyDome.eqScale = false },
+                    "Atogrąžos išjungtos" to { skyDome.tropics = false },
+                    "Pašvaistės išjungtos" to { skyDome.aurora = false })
+                var step = 0; var toast: Toast? = null
+                val tick = object : Runnable { override fun run() {
+                    val (txt, f) = steps[step % steps.size]; f(); step++
+                    keyHaptic(mode); toast?.cancel(); toast = Toast.makeText(this@MainActivity, txt, Toast.LENGTH_SHORT).also { it.show() }
+                    mode.postDelayed(this, 1000L)
+                } }
+                mode.setOnTouchListener { v, ev ->
+                    when (ev.actionMasked) {
+                        MotionEvent.ACTION_DOWN -> { step = 0; v.isPressed = true; v.postDelayed(tick, 700L) }
+                        MotionEvent.ACTION_UP -> { v.isPressed = false; v.removeCallbacks(tick); if (step == 0) v.performClick() }
+                        MotionEvent.ACTION_CANCEL -> { v.isPressed = false; v.removeCallbacks(tick) }
+                    }
+                    true
+                }
+            }
             col.addView(mode, LinearLayout.LayoutParams(bs, bs).apply { setMargins(0, gp, 0, gp) })
             // ◎ – mano padėtis: laisvas gaublys virš stebėtojo (toli – priartinama)
             val me = rb("\u25CE").apply { setOnClickListener {

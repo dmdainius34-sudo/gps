@@ -60,7 +60,7 @@ object OsmBuildings {
     /** Kontūrai iki r m nuo taško (piešimui). */
     @Synchronized fun near(lat: Double, lon: Double, r: Double): List<DoubleArray> = list.filter { dist(lat, lon, it[0], it[1]) < r }
 
-    /** Artimiausia siena (≥ 2 m) iki maxM metrų: [lat1, lon1, lat2, lon2] arba null. */
+    /** Artimiausia siena (≥ 0,5 m) iki maxM metrų: [lat1, lon1, lat2, lon2] arba null. */
     @Synchronized fun nearestEdge(lat: Double, lon: Double, maxM: Double): DoubleArray? {
         var best: DoubleArray? = null; var bd = maxM
         val kx = 111_320.0 * kotlin.math.cos(Math.toRadians(lat)); val ky = 111_320.0
@@ -69,7 +69,7 @@ object OsmBuildings {
                 val ax = (r[2 * i + 1] - lon) * kx; val ay = (r[2 * i] - lat) * ky
                 val bx = (r[2 * i + 3] - lon) * kx; val by = (r[2 * i + 2] - lat) * ky
                 val dx = bx - ax; val dy = by - ay; val l2 = dx * dx + dy * dy
-                if (l2 < 4.0) continue
+                if (l2 < 0.25) continue                         // trumpesnės nei 0,5 m – kontūro triukšmas
                 val t = (-(ax * dx + ay * dy) / l2).coerceIn(0.0, 1.0)
                 val d = kotlin.math.hypot(ax + t * dx, ay + t * dy)
                 if (d < bd) { bd = d; best = doubleArrayOf(r[2 * i], r[2 * i + 1], r[2 * i + 2], r[2 * i + 3]) }

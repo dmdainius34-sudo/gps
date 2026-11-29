@@ -3661,7 +3661,9 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
     private var skyO = DoubleArray(3)
     private fun updateSkyOrigin() {
         if (focus != 0) { for (i in 0..2) skyO[i] = fP[i].toDouble(); return }
-        val z0 = EARTH_R + 2.0; val z1 = (EARTH_R + SOLAR_ZOOM).toDouble()
+        // tik prie pat paviršiaus (stebėtojo vaizdas) – nuo kameros (Saulės kryptis kaip tikrame danguje, kalibravimui);
+        // vos atitolus – nuo Žemės centro: Žemės orbita eina per Žemės centrą, Saulė jos židinyje, viskas juda kartu
+        val z0 = EARTH_R * 1.02; val z1 = EARTH_R * 2.0
         val x = ((zoom - z0) / (z1 - z0)).coerceIn(0.0, 1.0); val s = x * x * (3 - 2 * x)
         for (i in 0..2) skyO[i] = camPos[i] * (1 - s) + fP[i] * s
     }

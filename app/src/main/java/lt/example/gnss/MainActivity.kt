@@ -13155,6 +13155,7 @@ class MainActivity : AppCompatActivity() {
      * patalpoje, šiaurė atkuriama pagal kompasą ir tos vietos magnetinę klaidą (5 s pastovus skirtumas), net jei planšetė buvo pajudinta.
      */
     private fun restoreNorthFromMagGrid(now: Long, hd: Double, decl: Double) {
+        return                                                   // išjungta: kompasu paremtas automatinis sukimas gadindavo sienos kalibravimą
         if (HeadingTrust.trusted || now - appStartMs > 10 * 60_000L) { startHist.clear(); return }
         val sp = getSharedPreferences("sky_cal", Context.MODE_PRIVATE)
         val p = sp.getFloat("last_lat", Float.NaN).takeIf { !it.isNaN() }?.let { doubleArrayOf(it.toDouble(), sp.getFloat("last_lon", 0f).toDouble()) } ?: return

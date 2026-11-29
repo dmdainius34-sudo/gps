@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "GnssApp"
 include(":app")
+include(":north")

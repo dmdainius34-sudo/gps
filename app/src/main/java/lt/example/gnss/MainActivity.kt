@@ -10443,7 +10443,7 @@ class MainActivity : AppCompatActivity() {
                 val ts = list.filter { it.const != "SBS" }.distinctBy { it.const to it.svid }
                     .map { TurnHint.S(it.az.toDouble(), it.elev.toDouble(), it.cn0.toDouble(), it.cn0 > 0f || it.eph || it.alm) }
                 TurnHint.learn(now, hd, ts)
-                turnView?.hint = if (TurnHint.quality(now, TurnHint.q)) TurnHint.advice(now, hd, ts) else null
+                turnView?.hint = null                                  // patarimas (rodyklė + dB) išjungtas – naudos nebuvo
             } catch (_: Exception) {}
             sharePanel?.setSignal(
                 if (used.isNotEmpty()) avg.toFloat() else null,

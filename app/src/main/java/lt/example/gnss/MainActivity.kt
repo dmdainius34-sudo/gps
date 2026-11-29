@@ -3016,10 +3016,12 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         val p = FloatArray(16); Matrix.perspectiveM(p, 0, 40f, aspectNow, 0.05f, 20f)
         // išskridimas iš ekrano: per pirmas 2,5 s nuo kameros tolyn
         val k = sstep(0f, 1f, (fl.tau / 2.5).toFloat().coerceIn(0f, 1f))
-        val ez = -0.45f - 1.25f * k; val ey = -0.10f - 0.16f * k
+        val ez = -0.45f - 1.25f * k; val ey = -0.12f - 0.30f * k
         // apsivertimas į galaktiką: kai kamera sukasi žemyn, kosmonautas pasisuka pirmas (iki 40°)
         val tp = PolarFlight.turn(PolarFlight.dist(fl.tau, GAL_G.toDouble()) / GAL_G)
-        val pitch = -60f - 40f * sin(Math.PI * tp).toFloat()
+        // stačias (šiek tiek pasviręs pirmyn); atsigręžiant – pasisuka per dešinę ranką pirmas (iki 70°), kamera – iš paskos
+        val pitch = -12f
+        val yawLead = -70f * sin(Math.PI * tp).toFloat()
         val swim = sin(t * 1.3f)
         GLES20.glUseProgram(prog)
         GLES20.glClear(GLES20.GL_DEPTH_BUFFER_BIT)
@@ -3042,6 +3044,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
             Matrix.setIdentityM(m, 0)
             Matrix.translateM(m, 0, 0f, ey, ez)
             Matrix.rotateM(m, 0, pitch, 1f, 0f, 0f)
+            Matrix.rotateM(m, 0, yawLead, 0f, 1f, 0f)
             Matrix.scaleM(m, 0, sc, sc, sc)
             Matrix.translateM(m, 0, px, py, pz)
             if (rz != 0f) Matrix.rotateM(m, 0, rz, 0f, 0f, 1f)
@@ -5145,9 +5148,8 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         val eyeF = DoubleArray(3) { head[it] + fl.pole[it] * s }
         val g = galFrame
         val gc = DoubleArray(3) { fP[it] + g[it] * GalaxyModel.R_SUN * GAL_G }
-        val (ft, ut) = PolarFlight.lookAtGalaxy(eyeF, gc, fl.r0)
-        val q = PolarFlight.slerp(PolarFlight.quat(fl.f0, fl.u0), PolarFlight.quat(ft, ut), PolarFlight.turn(s / GAL_G))
-        val (fs0, us0) = PolarFlight.basis(q)
+        // atsigręžimas į galaktiką: stačias, apie galvą per dešinę ranką (ne vertimasis per galvą)
+        val (fs0, us0) = PolarFlight.turnAround(fl.f0, fl.u0, eyeF, gc, PolarFlight.turn(s / GAL_G))
         // planšetės pasukimas nuo skrydžio pradžios (sukant planšetę ar kraną galima apsidairyti, galaktika lieka vietoje)
         val lf = lookFreeSm ?: fl.dF; val uf = upFreeSm ?: fl.dU
         val dF = PolarFlight.nrm(lf); val dR = PolarFlight.nrm(PolarFlight.cross(dF, uf)); val dU = PolarFlight.cross(dR, dF)

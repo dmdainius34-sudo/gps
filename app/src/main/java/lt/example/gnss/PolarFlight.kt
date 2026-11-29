@@ -97,6 +97,31 @@ object PolarFlight {
     }
 
     /**
+     * Atsigręžimas į galaktiką stačiam kosmonautui: galva (u0) lieka viršuje, apsisukama apie ją per dešinę ranką (pagal laikrodžio
+     * rodyklę žiūrint iš viršaus), tada žvilgsnis tik šiek tiek pakeliamas / nuleidžiamas į galaktikos centrą (jis – lift° virš ekrano vidurio).
+     * x – eiga 0..1. Grąžina (žvilgsnis, viršus).
+     */
+    fun turnAround(f0: DoubleArray, u0: DoubleArray, eye: DoubleArray, gc: DoubleArray, x: Double, lift: Double = 10.0): Pair<DoubleArray, DoubleArray> {
+        val u = nrm(u0)
+        val g = nrm(DoubleArray(3) { gc[it] - eye[it] })
+        // tikslas: galaktikos centras lift° žemiau žvilgsnio (ekrane – virš kosmonauto galvos)
+        val gh = nrm(DoubleArray(3) { g[it] - dot(g, u) * u[it] })                  // horizontali (statmena galvai) dalis
+        val fh0 = nrm(DoubleArray(3) { f0[it] - dot(f0, u) * u[it] })
+        var yaw = atan2s(dot(cross(fh0, gh), u), dot(fh0, gh))                     // + – į kairę (prieš laikrodžio rodyklę)
+        if (yaw > 0) yaw -= 2 * Math.PI                                            // visada per dešinę ranką
+        val elT = asin(dot(g, u).coerceIn(-1.0, 1.0)) - Math.toRadians(lift)
+        val el0 = asin(dot(nrm(f0), u).coerceIn(-1.0, 1.0))
+        val e = x * x * (3 - 2 * x)
+        val a = yaw * e; val el = el0 + (elT - el0) * e
+        val side = cross(fh0, u)                                                   // dešinė
+        val fh = DoubleArray(3) { cos(a) * fh0[it] - sin(a) * side[it] }
+        val f = nrm(DoubleArray(3) { cos(el) * fh[it] + sin(el) * u[it] })
+        val r = nrm(cross(f, u))
+        return f to cross(r, f)
+    }
+    private fun atan2s(y: Double, x: Double) = kotlin.math.atan2(y, x)
+
+    /**
      * Žiūrėjimas į galaktiką iš taško eye: tikslas – centras, 12° žemiau ekrano vidurio (galaktika ekrano apačioje, „bedugnė“);
      * ekrano dešinė – kiek įmanoma ta pati kaip pradžioje (r0), t. y. žvilgsnis nuleidžiamas žemyn, ne pasukamas į šoną.
      */

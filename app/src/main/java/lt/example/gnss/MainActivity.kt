@@ -3068,26 +3068,40 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
             GLES20.glUniform3f(uC, r, g, b); GLES20.glUniform1f(uS, spec)
             GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, cnt)
         }
-        val wh = 0.93f; val gr = 0.72f
-        part(0f, 0f, 0f, 0.13f, 0.17f, 0.10f, 0f, 0f, wh, wh, wh)                       // liemuo
-        part(0f, 0.03f, 0.13f, 0.125f, 0.16f, 0.065f, 0f, 0f, gr, gr, gr + 0.03f)         // kuprinė (gyvybės palaikymo sistema), išsikišusi
-        part(0f, 0.17f, 0.12f, 0.10f, 0.02f, 0.055f, 0f, 0f, 0.45f, 0.45f, 0.5f)          // kuprinės viršaus juosta
-        for (sd in intArrayOf(-1, 1)) part(sd * 0.075f, 0.19f, 0.07f, 0.016f, 0.06f, 0.016f, 0f, -35f, 0.3f, 0.3f, 0.33f) // žarnos prie šalmo
-        part(0f, 0.165f, 0f, 0.088f, 0.025f, 0.088f, 0f, 0f, 0.3f, 0.3f, 0.33f, 0.3f)      // kaklo žiedas
-        part(0f, -0.12f, 0f, 0.135f, 0.025f, 0.105f, 0f, 0f, 0.55f, 0.55f, 0.58f)           // juosmens juosta
-        part(0f, 0.25f, 0f, 0.095f, 0.10f, 0.095f, 0f, 0f, wh, wh, wh, 0.35f)            // šalmas
-        part(0f, 0.25f, -0.06f, 0.075f, 0.065f, 0.05f, 0f, 0f, 0.95f, 0.72f, 0.2f, 0.9f)  // auksinis antveidis (priekyje)
+        // skafandras: audinys – šiltai baltas, matinis; sujungimai (žiedai) – pilki, blizgūs
+        val wh = 0.92f; val wg = 0.90f; val wb = 0.86f
+        fun suit(px: Float, py: Float, pz: Float, sx: Float, sy: Float, sz: Float, rz: Float = 0f, rx: Float = 0f) = part(px, py, pz, sx, sy, sz, rz, rx, wh, wg, wb, 0.05f)
+        fun ring(px: Float, py: Float, pz: Float, sx: Float, sy: Float, sz: Float, rz: Float = 0f) = part(px, py, pz, sx, sy, sz, rz, 0f, 0.55f, 0.57f, 0.62f, 0.5f)
+        suit(0f, 0.05f, 0f, 0.14f, 0.12f, 0.105f)                                   // krūtinė
+        suit(0f, -0.07f, 0f, 0.12f, 0.10f, 0.095f)                                  // pilvas
+        ring(0f, -0.135f, 0f, 0.128f, 0.022f, 0.1f)                                 // juosmens žiedas
+        suit(0f, -0.19f, 0f, 0.12f, 0.07f, 0.09f)                                   // klubai
+        // kuprinė (gyvybės palaikymo sistema): dėžė iš trijų dalių, šviesiai pilka
+        part(0f, 0.04f, 0.135f, 0.13f, 0.15f, 0.06f, 0f, 0f, 0.82f, 0.83f, 0.84f, 0.12f)
+        part(0f, 0.17f, 0.13f, 0.115f, 0.035f, 0.055f, 0f, 0f, 0.78f, 0.79f, 0.8f, 0.12f)
+        part(0f, -0.10f, 0.13f, 0.115f, 0.035f, 0.055f, 0f, 0f, 0.62f, 0.63f, 0.66f, 0.2f)
+        part(0f, 0.04f, 0.195f, 0.06f, 0.07f, 0.008f, 0f, 0f, 0.35f, 0.36f, 0.4f, 0.3f)   // valdymo skydelis
+        for (sd in intArrayOf(-1, 1)) part(sd * 0.075f, 0.19f, 0.07f, 0.016f, 0.06f, 0.016f, 0f, -35f, 0.3f, 0.3f, 0.33f, 0.4f) // žarnos prie šalmo
+        // šalmas: baltas apvalkalas, pilkas kaklo žiedas, auksinis antveidis matosi pro šonus, du žibintai
+        ring(0f, 0.168f, 0f, 0.092f, 0.026f, 0.092f)
+        part(0f, 0.255f, 0f, 0.1f, 0.102f, 0.1f, 0f, 0f, wh, wh, wh, 0.45f)
+        part(0f, 0.252f, -0.035f, 0.088f, 0.075f, 0.075f, 0f, 0f, 0.95f, 0.72f, 0.22f, 0.95f)
+        ring(0f, 0.252f, 0f, 0.104f, 0.012f, 0.104f)
+        for (sd in intArrayOf(-1, 1)) part(sd * 0.085f, 0.31f, -0.02f, 0.014f, 0.014f, 0.014f, 0f, 0f, 1f, 0.97f, 0.85f, 0.9f)
         for (sd in intArrayOf(-1, 1)) {
             val a = sd * (28f + 8f * swim)
-            part(sd * 0.165f, 0.07f, 0f, 0.042f, 0.09f, 0.042f, a, 0f, wh, wh, wh)        // žastas
-            part(sd * 0.215f, -0.06f, -0.01f, 0.037f, 0.08f, 0.037f, a * 0.6f, 10f, wh, wh, wh)   // dilbis
-            part(sd * 0.24f, -0.15f, -0.02f, 0.035f, 0.035f, 0.035f, 0f, 0f, 0.85f, 0.85f, 0.85f) // pirštinė
-            part(sd * 0.192f, 0.0f, -0.005f, 0.045f, 0.018f, 0.045f, a * 0.8f, 0f, 0.55f, 0.55f, 0.58f) // alkūnės juosta
+            ring(sd * 0.145f, 0.12f, 0f, 0.05f, 0.04f, 0.05f, a)                     // peties guolis
+            suit(sd * 0.168f, 0.065f, 0f, 0.044f, 0.075f, 0.044f, a)                 // žastas
+            ring(sd * 0.192f, 0.0f, -0.005f, 0.045f, 0.018f, 0.045f, a * 0.8f)       // alkūnės žiedas
+            suit(sd * 0.215f, -0.065f, -0.01f, 0.039f, 0.07f, 0.039f, a * 0.6f, 10f) // dilbis
+            part(sd * 0.232f, -0.13f, -0.015f, 0.038f, 0.012f, 0.038f, a * 0.6f, 0f, 0.25f, 0.4f, 0.75f, 0.5f) // riešo žiedas (mėlynas)
+            part(sd * 0.24f, -0.165f, -0.02f, 0.033f, 0.04f, 0.028f, 0f, 0f, 0.86f, 0.86f, 0.84f, 0.1f) // pirštinė
             val lg = sd * (6f + 4f * sin(t * 1.3f + 1.5f))
-            part(sd * 0.065f, -0.25f, 0f, 0.05f, 0.12f, 0.05f, lg, 0f, wh, wh, wh)        // šlaunis
-            part(sd * 0.07f, -0.45f, 0.015f, 0.045f, 0.11f, 0.045f, lg, -8f, wh, wh, wh)  // blauzda
-            part(sd * 0.068f, -0.355f, 0.005f, 0.054f, 0.02f, 0.054f, lg, 0f, 0.55f, 0.55f, 0.58f) // kelio juosta
-            part(sd * 0.072f, -0.57f, -0.01f, 0.048f, 0.035f, 0.065f, 0f, 0f, 0.35f, 0.35f, 0.38f) // batas
+            suit(sd * 0.065f, -0.30f, 0f, 0.052f, 0.11f, 0.052f, lg)                 // šlaunis
+            ring(sd * 0.068f, -0.41f, 0.005f, 0.053f, 0.02f, 0.053f, lg)             // kelio žiedas
+            suit(sd * 0.07f, -0.50f, 0.015f, 0.046f, 0.1f, 0.046f, lg, -8f)          // blauzda
+            part(sd * 0.072f, -0.615f, -0.015f, 0.05f, 0.04f, 0.072f, 0f, 0f, 0.82f, 0.82f, 0.8f, 0.1f) // batas
+            part(sd * 0.072f, -0.65f, -0.015f, 0.052f, 0.012f, 0.074f, 0f, 0f, 0.25f, 0.25f, 0.27f, 0.2f) // pado guma
         }
         // vėliavėlė ant kairio peties (Lietuvos trispalvė)
         val fa = -(28f + 8f * swim)
@@ -3103,15 +3117,31 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
             GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE); GLES20.glDepthMask(false)
             GLES20.glUniform1f(uE, 1f)
             val idle = !left && !right
+            fun hash(x: Float) = (sin(x * 12.9898f) * 43758.547f).let { it - kotlin.math.floor(it) }
             for (sd in jets) {
-                val fl1 = 0.85f + 0.15f * sin(t * 37f + sd * 1.7f)
-                val len = (if (idle) 0.16f + 0.05f * sin(t * 3f) else 0.26f) * fl1
-                // [plotis, ilgio dalis, nepermatomumas, r, g, b]: išorinis melsvas ir vidinis baltas sluoksnis
-                for (q in listOf(floatArrayOf(0.045f, 1f, 0.35f, 0.55f, 0.75f, 1f), floatArrayOf(0.02f, 0.75f, 0.8f, 0.95f, 0.97f, 1f))) {
-                    val wd = q[0]; val lf = q[1]
-                    GLES20.glUniform1f(uA, vis * q[2])
-                    // srovė iš kuprinės apačios kampo – atgal (į stebėtoją)
-                    part(sd * 0.085f, -0.10f, 0.19f + len * lf * 0.5f, wd, wd, len * lf * 0.5f, 0f, 0f, q[3], q[4], q[5], 0f)
+                val strength = if (idle) 0.6f else 1f
+                val len = if (idle) 0.28f else 0.5f
+                // tūta – kuprinės apačios kampas; srovė atgal (į stebėtoją), šiek tiek į šoną ir žemyn
+                val nx = sd * 0.09f; val ny = -0.12f; val nz = 0.17f
+                val dx = sd * 0.28f; val dy = -0.32f; val dz = 1f
+                val dl = kotlin.math.sqrt(dx * dx + dy * dy + dz * dz)
+                // ryški tūtos šerdis
+                GLES20.glUniform1f(uA, vis * strength)
+                part(nx, ny, nz, 0.016f, 0.016f, 0.016f, 0f, 0f, 1f, 1f, 1f, 0f)
+                // dalelės: kiekviena gimsta prie tūtos, skrenda srove, plečiasi ir išblėsta
+                val nP = 42
+                for (i2 in 0 until nP) {
+                    val seed = i2 * 1.37f + sd * 9.1f
+                    val ph = ((t * (1.6f + 0.6f * hash(seed)) + i2.toFloat() / nP + hash(seed + 3f)) % 1f)
+                    val sprd = (0.04f + 0.3f * ph) * len
+                    val ox = (hash(seed + 5f) - 0.5f) * 2f * sprd; val oy = (hash(seed + 7f) - 0.5f) * 2f * sprd
+                    val d = ph * len
+                    val px = nx + dx / dl * d + ox; val py = ny + dy / dl * d + oy; val pz = nz + dz / dl * d
+                    val fade = (1f - ph).let { it * kotlin.math.sqrt(it) } * strength
+                    val sz = 0.007f + 0.022f * ph
+                    GLES20.glUniform1f(uA, vis * fade * 0.55f)
+                    // šalia tūtos – baltos, toliau – melsvos
+                    part(px, py, pz, sz, sz, sz, 0f, 0f, 1f - 0.4f * ph, 1f - 0.2f * ph, 1f, 0f)
                 }
             }
             GLES20.glUniform1f(uE, 0f); GLES20.glUniform1f(uA, vis)
@@ -3744,7 +3774,8 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         val camG = FloatArray(3) { k -> ((gl[3 * k] * camRel[0] + gl[3 * k + 1] * camRel[1] + gl[3 * k + 2] * camRel[2]) / kpc - (if (k == 0) GalaxyModel.R_SUN else 0.0)).toFloat() }
         val dcK = kotlin.math.sqrt(camG.sumOf { (it * it).toDouble() }).coerceAtLeast(0.5)
         val dc = dcK * kpc
-        val gain = (6.0 * (if (dcK < 20.0) Math.pow(20.0 / dcK, 0.6) else 20.0 / dcK)).toFloat()
+        // toli – paviršinis ryškumas išlieka (tolstant daugiau žvaigždžių į tašką): galaktika neblanksta, net šiek tiek ryškėja
+        val gain = (6.0 * (if (dcK < 20.0) Math.pow(20.0 / dcK, 0.6) else Math.pow(dcK / 20.0, 0.3))).toFloat()
         val pxPerUnit = lastH / (2f * kotlin.math.tan(Math.toRadians(20.0)).toFloat())
         galDbg = "galaktika: ryškumas %.2f, atstumas iki centro %.1f kpc, stiprinimas %.2f, žvaigždžių %d, dulkių debesėlių %d (Σ maks. %.2f), dulkių stiprumas %.2f, kamera z %.2f kpc".format(
             Locale.US, a, dcK, gain, galN, dustN, dustSigMax, dustK, camG[2])

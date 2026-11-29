@@ -3016,7 +3016,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         val p = FloatArray(16); Matrix.perspectiveM(p, 0, 40f, aspectNow, 0.05f, 20f)
         // išskridimas iš ekrano: per pirmas 2,5 s nuo kameros tolyn
         val k = sstep(0f, 1f, (fl.tau / 2.5).toFloat().coerceIn(0f, 1f))
-        val ez = -0.45f - 1.25f * k; val ey = -0.12f - 0.30f * k
+        val ez = -0.45f - 1.25f * k; val ey = -0.10f - 0.20f * k
         // apsivertimas į galaktiką: kai kamera sukasi žemyn, kosmonautas pasisuka pirmas (iki 40°)
         val tp = PolarFlight.turn(PolarFlight.dist(fl.tau, GAL_G.toDouble()) / GAL_G)
         // stačias (šiek tiek pasviręs pirmyn); atsigręžiant – pasisuka per dešinę ranką pirmas (iki 70°), kamera – iš paskos
@@ -3038,7 +3038,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         val uC = GLES20.glGetUniformLocation(prog, "uColor"); val uA = GLES20.glGetUniformLocation(prog, "uAlpha"); val uS = GLES20.glGetUniformLocation(prog, "uSpec")
         GLES20.glUniform1f(uA, vis)
         val m = FloatArray(16); val mvp = FloatArray(16); val nm = FloatArray(9)
-        val sc = 0.42f
+        val sc = 0.25f                                         // ~40 % mažesnis – matosi visas, nuo šalmo iki batų
         // dalis: vieta (kūno sistemoje: +Y – galva, +Z – nugara), mastelis, pasukimas apie Z (rankos, kojos), spalva, blizgesys
         fun part(px: Float, py: Float, pz: Float, sx: Float, sy: Float, sz: Float, rz: Float, rx: Float, r: Float, g: Float, b: Float, spec: Float = 0.15f) {
             Matrix.setIdentityM(m, 0)
@@ -3061,7 +3061,11 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         }
         val wh = 0.93f; val gr = 0.72f
         part(0f, 0f, 0f, 0.13f, 0.17f, 0.10f, 0f, 0f, wh, wh, wh)                       // liemuo
-        part(0f, 0.02f, 0.11f, 0.12f, 0.14f, 0.055f, 0f, 0f, gr, gr, gr + 0.03f)          // kuprinė (gyvybės palaikymo sistema)
+        part(0f, 0.03f, 0.13f, 0.125f, 0.16f, 0.065f, 0f, 0f, gr, gr, gr + 0.03f)         // kuprinė (gyvybės palaikymo sistema), išsikišusi
+        part(0f, 0.17f, 0.12f, 0.10f, 0.02f, 0.055f, 0f, 0f, 0.45f, 0.45f, 0.5f)          // kuprinės viršaus juosta
+        for (sd in intArrayOf(-1, 1)) part(sd * 0.075f, 0.19f, 0.07f, 0.016f, 0.06f, 0.016f, 0f, -35f, 0.3f, 0.3f, 0.33f) // žarnos prie šalmo
+        part(0f, 0.165f, 0f, 0.088f, 0.025f, 0.088f, 0f, 0f, 0.3f, 0.3f, 0.33f, 0.3f)      // kaklo žiedas
+        part(0f, -0.12f, 0f, 0.135f, 0.025f, 0.105f, 0f, 0f, 0.55f, 0.55f, 0.58f)           // juosmens juosta
         part(0f, 0.25f, 0f, 0.095f, 0.10f, 0.095f, 0f, 0f, wh, wh, wh, 0.35f)            // šalmas
         part(0f, 0.25f, -0.06f, 0.075f, 0.065f, 0.05f, 0f, 0f, 0.95f, 0.72f, 0.2f, 0.9f)  // auksinis antveidis (priekyje)
         for (sd in intArrayOf(-1, 1)) {
@@ -3069,11 +3073,18 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
             part(sd * 0.165f, 0.07f, 0f, 0.042f, 0.09f, 0.042f, a, 0f, wh, wh, wh)        // žastas
             part(sd * 0.215f, -0.06f, -0.01f, 0.037f, 0.08f, 0.037f, a * 0.6f, 10f, wh, wh, wh)   // dilbis
             part(sd * 0.24f, -0.15f, -0.02f, 0.035f, 0.035f, 0.035f, 0f, 0f, 0.85f, 0.85f, 0.85f) // pirštinė
+            part(sd * 0.192f, 0.0f, -0.005f, 0.045f, 0.018f, 0.045f, a * 0.8f, 0f, 0.55f, 0.55f, 0.58f) // alkūnės juosta
             val lg = sd * (6f + 4f * sin(t * 1.3f + 1.5f))
             part(sd * 0.065f, -0.25f, 0f, 0.05f, 0.12f, 0.05f, lg, 0f, wh, wh, wh)        // šlaunis
             part(sd * 0.07f, -0.45f, 0.015f, 0.045f, 0.11f, 0.045f, lg, -8f, wh, wh, wh)  // blauzda
+            part(sd * 0.068f, -0.355f, 0.005f, 0.054f, 0.02f, 0.054f, lg, 0f, 0.55f, 0.55f, 0.58f) // kelio juosta
             part(sd * 0.072f, -0.57f, -0.01f, 0.048f, 0.035f, 0.065f, 0f, 0f, 0.35f, 0.35f, 0.38f) // batas
         }
+        // vėliavėlė ant kairio peties (Lietuvos trispalvė)
+        val fa = -(28f + 8f * swim)
+        part(-0.205f, 0.115f, 0f, 0.006f, 0.008f, 0.03f, fa, 0f, 0.99f, 0.73f, 0.07f)
+        part(-0.199f, 0.100f, 0f, 0.006f, 0.008f, 0.03f, fa, 0f, 0.0f, 0.42f, 0.27f)
+        part(-0.193f, 0.085f, 0f, 0.006f, 0.008f, 0.03f, fa, 0f, 0.76f, 0.15f, 0.17f)
         GLES20.glDisableVertexAttribArray(lp); GLES20.glDisableVertexAttribArray(ln)
     }
 

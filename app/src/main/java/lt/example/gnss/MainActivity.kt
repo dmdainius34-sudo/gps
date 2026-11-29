@@ -3021,7 +3021,8 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         val tp = PolarFlight.turn(PolarFlight.dist(fl.tau, GAL_G.toDouble()) / GAL_G)
         // stačias (šiek tiek pasviręs pirmyn); atsigręžiant – pasisuka per dešinę ranką pirmas (iki 70°), kamera – iš paskos
         val pitch = -12f
-        val yawLead = -70f * sin(Math.PI * tp).toFloat()
+        @Suppress("UNUSED_VARIABLE") val unusedTp = tp
+        val yawLead = 0f                                         // pats nesisuka – sukasi kartu su telefonu (kamera)
         val swim = sin(t * 1.3f)
         GLES20.glUseProgram(prog)
         GLES20.glClear(GLES20.GL_DEPTH_BUFFER_BIT)
@@ -5159,8 +5160,9 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         val eyeF = DoubleArray(3) { head[it] + fl.pole[it] * s }
         val g = galFrame
         val gc = DoubleArray(3) { fP[it] + g[it] * GalaxyModel.R_SUN * GAL_G }
-        // atsigręžimas į galaktiką: stačias, apie galvą per dešinę ranką (ne vertimasis per galvą)
-        val (fs0, us0) = PolarFlight.turnAround(fl.f0, fl.u0, eyeF, gc, PolarFlight.turn(s / GAL_G))
+        // automatiškai nesisukama: žvilgsnis lieka skrydžio kryptimi (į polių); į galaktiką atsigręžiama patiems, sukant telefoną
+        val fs0 = fl.f0; val us0 = fl.u0
+        @Suppress("UNUSED_VARIABLE") val unusedGc = gc
         // planšetės pasukimas nuo skrydžio pradžios (sukant planšetę ar kraną galima apsidairyti, galaktika lieka vietoje)
         val lf = lookFreeSm ?: fl.dF; val uf = upFreeSm ?: fl.dU
         val dF = PolarFlight.nrm(lf); val dR = PolarFlight.nrm(PolarFlight.cross(dF, uf)); val dU = PolarFlight.cross(dR, dF)

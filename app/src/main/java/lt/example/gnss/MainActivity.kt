@@ -2832,6 +2832,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         drawPgd()
         updatePlanning()
         updateMe()
+        updateOsmScreen()
         stepFlyTo()
         drawGlobeGrid()
         updateOverlayGrid()
@@ -5921,6 +5922,27 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         var lo = lonA; k = 0
         while (lo <= lonB && k < 40) { line(false, lo, "%.${dec}f°E".format(Locale.US, lo)); lo += step; k++ }
         OverlayGrid.seg = seg.toFloatArray(); OverlayGrid.labels = labs
+    }
+
+    /** OSM kontūrai ekrane – skaičiuojami tame pačiame kadre kaip žemėlapis (kitaip trūkčioja, kai keičiasi kamera ar vieta). */
+    private fun updateOsmScreen() {
+        val alt = centreAltKm
+        if (!freeView || focus != 0 || flight != null || centreLat.isNaN() || alt.isNaN() || alt >= 2.0) { OsmBuildings.screen = null; return }
+        val near = OsmBuildings.near(centreLat, centreLon, (alt * 1000.0 * 2.5).coerceIn(300.0, 3000.0))
+        val hR = maxOf(0.0, reliefH(centreLat, centreLon))
+        val e = DoubleArray(3); val o = FloatArray(2)
+        val out = ArrayList<FloatArray>(near.size)
+        for (r in near) {
+            val f = FloatArray(r.size); var ok = true
+            for (i in 0 until r.size / 2) {
+                val la = Math.toRadians(r[2 * i]); val lo = Math.toRadians(r[2 * i + 1])
+                eyeOfDir(cos(la) * cos(lo), cos(la) * sin(lo), sin(la), hR, e)
+                if (!eyeToScreen(e, o, 0)) { ok = false; break }
+                f[2 * i] = o[0]; f[2 * i + 1] = o[1]
+            }
+            if (ok) out.add(f)
+        }
+        OsmBuildings.screen = out
     }
 
     /** Mano padėtis sluoksnyje arti žemės (GL smeigtukas būtų po planu): taškas ir tikslumo apskritimas ekrane. */

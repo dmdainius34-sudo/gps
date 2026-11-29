@@ -91,24 +91,20 @@ class OsmOverlayView(ctx: Context, private val sky: () -> SkyDomeGL?) : View(ctx
 
     /** Piešimas į svetimą drobę (PlanOverlayView – po planais, prieš žymeklį). */
     fun paint(c: Canvas, width: Int, height: Int) {
-        val s = sky()
-        if (s != null && s.wallReady()) {
-            val alt = s.centreInfo()[2]
-            if (!alt.isNaN() && alt < 2.0) s.wallToGeo(width / 2f, height / 2f)?.let { ctr ->
-                val near = OsmBuildings.near(ctr[0], ctr[1], (alt * 1000.0 * 2.5).coerceIn(300.0, 3000.0))
-                if (near.isEmpty()) {
-                    val now = System.currentTimeMillis()
-                    if (alt < 1.0 && !OsmBuildings.loading && now - dlMs > 120_000L) { dlMs = now; onNeedDownload?.invoke(ctr[0], ctr[1]) }
-                } else {
-                    c.drawColor(0x59000000)                 // ortofoto blankesnis
-                    for (r in near) {
-                        path.reset(); var ok = false
-                        for (i in 0 until r.size / 2) if (s.wallToScreen(r[2 * i], r[2 * i + 1], o)) {
-                            if (!ok) { path.moveTo(o[0], o[1]); ok = true } else path.lineTo(o[0], o[1]) }
-                        if (ok) { c.drawPath(path, pHalo); c.drawPath(path, pOsm) }
-                    }
-                }
-            }
+        val sc = OsmBuildings.screen
+        if (sc == null) return
+        if (sc.isEmpty()) {
+            // aplink pastatų dar nėra – atsisiunčiama (arti žemės, ne dažniau kaip kas 2 min.)
+            val s = sky() ?: return
+            val ci = s.centreInfo(); val now = System.currentTimeMillis()
+            if (!ci[0].isNaN() && ci[2] < 1.0 && !OsmBuildings.loading && now - dlMs > 120_000L) { dlMs = now; onNeedDownload?.invoke(ci[0], ci[1]) }
+            return
+        }
+        c.drawColor(0x59000000)                             // ortofoto blankesnis
+        for (f in sc) {
+            path.reset()
+            for (i in 0 until f.size / 2) if (i == 0) path.moveTo(f[0], f[1]) else path.lineTo(f[2 * i], f[2 * i + 1])
+            c.drawPath(path, pHalo); c.drawPath(path, pOsm)
         }
     }
 

@@ -15,6 +15,8 @@ object OsmBuildings {
     const val FILE = "osm_pastatai.txt"
     val list = ArrayList<DoubleArray>()
     @Volatile var loading = false
+    /** Kontūrai ekrano taškais (x0, y0, x1, y1, ...) – skaičiuojami GL kadre; null – nerodoma. */
+    @Volatile var screen: List<FloatArray>? = null
     private var loaded = false
 
     fun parseOverpass(text: String): List<DoubleArray> {

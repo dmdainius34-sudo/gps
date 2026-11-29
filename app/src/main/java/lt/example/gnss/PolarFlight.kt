@@ -101,7 +101,7 @@ object PolarFlight {
      * rodyklę žiūrint iš viršaus), tada žvilgsnis tik šiek tiek pakeliamas / nuleidžiamas į galaktikos centrą (jis – lift° virš ekrano vidurio).
      * x – eiga 0..1. Grąžina (žvilgsnis, viršus).
      */
-    fun turnAround(f0: DoubleArray, u0: DoubleArray, eye: DoubleArray, gc: DoubleArray, x: Double, lift: Double = 10.0): Pair<DoubleArray, DoubleArray> {
+    fun turnAround(f0: DoubleArray, u0: DoubleArray, eye: DoubleArray, gc: DoubleArray, x: Double, lift: Double = 15.0): Pair<DoubleArray, DoubleArray> {
         val u = nrm(u0)
         val g = nrm(DoubleArray(3) { gc[it] - eye[it] })
         // tikslas: galaktikos centras lift° žemiau žvilgsnio (ekrane – virš kosmonauto galvos)
@@ -109,7 +109,9 @@ object PolarFlight {
         val fh0 = nrm(DoubleArray(3) { f0[it] - dot(f0, u) * u[it] })
         var yaw = atan2s(dot(cross(fh0, gh), u), dot(fh0, gh))                     // + – į kairę (prieš laikrodžio rodyklę)
         if (yaw > 0) yaw -= 2 * Math.PI                                            // visada per dešinę ranką
-        val elT = asin(dot(g, u).coerceIn(-1.0, 1.0)) - Math.toRadians(lift)
+        // žvilgsnis lieka lygus (statmenas galvai); pakeliamas tik tiek, kad galaktikos centras liktų ekrane (lift° nuo krašto)
+        val elG = asin(dot(g, u).coerceIn(-1.0, 1.0)); val lr = Math.toRadians(lift)
+        val elT = if (elG > 0) maxOf(0.0, elG - lr) else minOf(0.0, elG + lr)
         val el0 = asin(dot(nrm(f0), u).coerceIn(-1.0, 1.0))
         val e = x * x * (3 - 2 * x)
         val a = yaw * e; val el = el0 + (elT - el0) * e

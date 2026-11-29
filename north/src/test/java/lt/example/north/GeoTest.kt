@@ -25,9 +25,9 @@ class GeoTest {
         val c = Geo.convergence(54.6872, 25.2797)
         println("konvergencija Vilniuje: %.3f°".format(java.util.Locale.US, c))
         assertEquals(1.05, c, 0.05)
-        // LKS tinklelio linija „į šiaurę“ (N didėja, E pastovus) tikrovėje pasukta į vakarus konvergencijos dydžiu
+        // LKS tinklelio linija „į šiaurę“ (N didėja, E pastovus) rytuose nuo 24° tikrovėje pasukta į rytus konvergencijos dydžiu
         val p = Geo.toLks(54.6872, 25.2797); val q = Geo.fromLks(p[0], p[1] + 500.0)
-        assertEquals(360.0 - c, Geo.azimuth(54.6872, 25.2797, q[0], q[1]), 0.02)
+        assertEquals(c, Geo.azimuth(54.6872, 25.2797, q[0], q[1]), 0.02)
     }
 
     @Test
@@ -48,8 +48,8 @@ class GeoTest {
         val ed = Buildings.nearestEdge(s[0], s[1], 5.0)
         assertNotNull(ed)
         val c = Geo.convergence(s[0], s[1])
-        // pietinė siena eina LKS „rytų“ kryptimi → tikrasis azimutas 90° − konvergencija
-        assertEquals(90.0 - c, ed!!.axis, 0.05)
+        // pietinė siena eina LKS „rytų“ kryptimi → tikrasis azimutas 90° + konvergencija
+        assertEquals(90.0 + c, ed!!.axis, 0.05)
         assertTrue(ed.len in 19.0..21.0)
         Buildings.list.clear()
     }

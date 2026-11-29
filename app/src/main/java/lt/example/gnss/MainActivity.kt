@@ -2970,7 +2970,108 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         }
 
         GLES20.glEnable(GLES20.GL_DEPTH_TEST)
+        flight?.let { drawAstronaut(it, t) }
         screenTestStep()
+    }
+
+    // ---------------- KOSMONAUTAS (skrydis pro Šiaurinę žvaigždę) ----------------
+    private var astroProg = 0
+    private val astroSphere: Pair<FloatBuffer, Int> by lazy {
+        val out = ArrayList<Float>(); val nLa = 12; val nLo = 18
+        fun v(i: Int, j: Int) { val la = Math.PI * i / nLa - Math.PI / 2; val lo = 2 * Math.PI * j / nLo
+            val x = (cos(la) * cos(lo)).toFloat(); val y = sin(la).toFloat(); val z = (cos(la) * sin(lo)).toFloat()
+            out.add(x); out.add(y); out.add(z); out.add(x); out.add(y); out.add(z) }
+        for (i in 0 until nLa) for (j in 0 until nLo) { v(i, j); v(i + 1, j); v(i + 1, j + 1); v(i, j); v(i + 1, j + 1); v(i, j + 1) }
+        floatBuf(out.toFloatArray()) to out.size / 6
+    }
+    private val ASTRO_VS = """
+        attribute vec3 aPos; attribute vec3 aNrm;
+        uniform mat4 uMVP; uniform mat3 uNrm;
+        varying vec3 vN;
+        void main() { vN = uNrm * aNrm; gl_Position = uMVP * vec4(aPos, 1.0); }
+    """
+    private val ASTRO_FS = """
+        precision mediump float;
+        varying vec3 vN; uniform vec3 uColor; uniform float uAlpha; uniform float uSpec;
+        void main() {
+            vec3 n = normalize(vN); vec3 l = normalize(vec3(-0.4, 0.7, 0.6));
+            float d = max(dot(n, l), 0.0);
+            float s = pow(max(dot(reflect(-l, n), vec3(0.0, 0.0, 1.0)), 0.0), 24.0) * uSpec;
+            vec3 c = uColor * (0.28 + 0.8 * d) + vec3(s);
+            gl_FragColor = vec4(c, uAlpha);
+        }
+    """
+
+    /**
+     * Kosmonautas skafandre prieš kamerą: nugara į stebėtoją (matosi kuprinė ir šalmo galas), galva pakelta – žvilgsnis į
+     * skrydžio trajektoriją. Pradžioje išskrenda iš ekrano tolyn; kai žvilgsnis sukamas į galaktiką, jis apsiverčia pirmas
+     * (galva žemyn, į galaktiką), kamera – iš paskos, todėl nugara visada lieka į stebėtoją.
+     */
+    private fun drawAstronaut(fl: Flight, t: Float) {
+        if (!fl.init) return
+        val vis = sstep(0f, 1f, fl.w.toFloat())
+        if (vis <= 0.01f) return
+        if (astroProg == 0) astroProg = program(ASTRO_VS, ASTRO_FS)
+        val prog = astroProg
+        val p = FloatArray(16); Matrix.perspectiveM(p, 0, 40f, aspectNow, 0.05f, 20f)
+        // išskridimas iš ekrano: per pirmas 2,5 s nuo kameros tolyn
+        val k = sstep(0f, 1f, (fl.tau / 2.5).toFloat().coerceIn(0f, 1f))
+        val ez = -0.45f - 1.25f * k; val ey = -0.10f - 0.16f * k
+        // apsivertimas į galaktiką: kai kamera sukasi žemyn, kosmonautas pasisuka pirmas (iki 40°)
+        val tp = PolarFlight.turn(PolarFlight.dist(fl.tau, GAL_G.toDouble()) / GAL_G)
+        val pitch = -60f - 40f * sin(Math.PI * tp).toFloat()
+        val swim = sin(t * 1.3f)
+        GLES20.glUseProgram(prog)
+        GLES20.glClear(GLES20.GL_DEPTH_BUFFER_BIT)
+        GLES20.glEnable(GLES20.GL_DEPTH_TEST); GLES20.glDepthMask(true)
+        GLES20.glEnable(GLES20.GL_BLEND); GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
+        resetAttribs()
+        val (buf, cnt) = astroSphere
+        val lp = GLES20.glGetAttribLocation(prog, "aPos"); val ln = GLES20.glGetAttribLocation(prog, "aNrm")
+        GLES20.glEnableVertexAttribArray(lp); GLES20.glEnableVertexAttribArray(ln)
+        buf.position(0); GLES20.glVertexAttribPointer(lp, 3, GLES20.GL_FLOAT, false, 24, buf)
+        buf.position(3); GLES20.glVertexAttribPointer(ln, 3, GLES20.GL_FLOAT, false, 24, buf)
+        buf.position(0)
+        val uM = GLES20.glGetUniformLocation(prog, "uMVP"); val uN = GLES20.glGetUniformLocation(prog, "uNrm")
+        val uC = GLES20.glGetUniformLocation(prog, "uColor"); val uA = GLES20.glGetUniformLocation(prog, "uAlpha"); val uS = GLES20.glGetUniformLocation(prog, "uSpec")
+        GLES20.glUniform1f(uA, vis)
+        val m = FloatArray(16); val mvp = FloatArray(16); val nm = FloatArray(9)
+        val sc = 0.42f
+        // dalis: vieta (kūno sistemoje: +Y – galva, +Z – nugara), mastelis, pasukimas apie Z (rankos, kojos), spalva, blizgesys
+        fun part(px: Float, py: Float, pz: Float, sx: Float, sy: Float, sz: Float, rz: Float, rx: Float, r: Float, g: Float, b: Float, spec: Float = 0.15f) {
+            Matrix.setIdentityM(m, 0)
+            Matrix.translateM(m, 0, 0f, ey, ez)
+            Matrix.rotateM(m, 0, pitch, 1f, 0f, 0f)
+            Matrix.scaleM(m, 0, sc, sc, sc)
+            Matrix.translateM(m, 0, px, py, pz)
+            if (rz != 0f) Matrix.rotateM(m, 0, rz, 0f, 0f, 1f)
+            if (rx != 0f) Matrix.rotateM(m, 0, rx, 1f, 0f, 0f)
+            Matrix.scaleM(m, 0, sx, sy, sz)
+            Matrix.multiplyMM(mvp, 0, p, 0, m, 0)
+            // normalių matrica: (R·S)⁻ᵀ = R·S⁻¹ – stulpeliai dalijami iš mastelio kvadrato
+            val s2 = floatArrayOf(sx * sx, sy * sy, sz * sz)
+            for (c in 0..2) for (rr in 0..2) nm[c * 3 + rr] = m[c * 4 + rr] / s2[c]
+            GLES20.glUniformMatrix4fv(uM, 1, false, mvp, 0)
+            GLES20.glUniformMatrix3fv(uN, 1, false, nm, 0)
+            GLES20.glUniform3f(uC, r, g, b); GLES20.glUniform1f(uS, spec)
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, cnt)
+        }
+        val wh = 0.93f; val gr = 0.72f
+        part(0f, 0f, 0f, 0.13f, 0.17f, 0.10f, 0f, 0f, wh, wh, wh)                       // liemuo
+        part(0f, 0.02f, 0.11f, 0.12f, 0.14f, 0.055f, 0f, 0f, gr, gr, gr + 0.03f)          // kuprinė (gyvybės palaikymo sistema)
+        part(0f, 0.25f, 0f, 0.095f, 0.10f, 0.095f, 0f, 0f, wh, wh, wh, 0.35f)            // šalmas
+        part(0f, 0.25f, -0.06f, 0.075f, 0.065f, 0.05f, 0f, 0f, 0.95f, 0.72f, 0.2f, 0.9f)  // auksinis antveidis (priekyje)
+        for (sd in intArrayOf(-1, 1)) {
+            val a = sd * (28f + 8f * swim)
+            part(sd * 0.165f, 0.07f, 0f, 0.042f, 0.09f, 0.042f, a, 0f, wh, wh, wh)        // žastas
+            part(sd * 0.215f, -0.06f, -0.01f, 0.037f, 0.08f, 0.037f, a * 0.6f, 10f, wh, wh, wh)   // dilbis
+            part(sd * 0.24f, -0.15f, -0.02f, 0.035f, 0.035f, 0.035f, 0f, 0f, 0.85f, 0.85f, 0.85f) // pirštinė
+            val lg = sd * (6f + 4f * sin(t * 1.3f + 1.5f))
+            part(sd * 0.065f, -0.25f, 0f, 0.05f, 0.12f, 0.05f, lg, 0f, wh, wh, wh)        // šlaunis
+            part(sd * 0.07f, -0.45f, 0.015f, 0.045f, 0.11f, 0.045f, lg, -8f, wh, wh, wh)  // blauzda
+            part(sd * 0.072f, -0.57f, -0.01f, 0.048f, 0.035f, 0.065f, 0f, 0f, 0.35f, 0.35f, 0.38f) // batas
+        }
+        GLES20.glDisableVertexAttribArray(lp); GLES20.glDisableVertexAttribArray(ln)
     }
 
     // ---------------- ŽVAIGŽDŽIŲ FONAS (vietoj CMB) ----------------

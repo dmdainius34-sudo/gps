@@ -11369,13 +11369,9 @@ class MainActivity : AppCompatActivity() {
             val chk = object : Runnable { override fun run() {
                 if (!HeadingTrust.trusted && ::skyDome.isInitialized) {
                     headingVsLog()?.let { (d, en) ->
-                        // nesutampa, bet kompasas ramus ir kalibruota čia neseniai (≤ 7 d.) – išsaugota kryptis neteisinga (planšetė pajudinta): taisoma
-                        if (kotlin.math.abs(d) > 10.0 && !MagWatch.disturbed && en.good && System.currentTimeMillis() - en.ms < 7 * 86_400_000L) {
-                            if (skyDome.nudgeNorth(d, "paleidus pagal kompasą + kalibravimų žurnalą")) {
-                                HeadingTrust.set(true, "atkurta pagal kompasą + kalibravimų žurnalą (paleidus, %+.0f°)".format(Locale.US, -d))
-                                Toast.makeText(this@MainActivity, "Šiaurė atkurta pagal kompasą (%+.0f°)".format(Locale.US, -d), Toast.LENGTH_SHORT).show()
-                            }
-                        } else if (kotlin.math.abs(d) <= 10.0) {
+                        // kompasas patalpose (armatūra, elektra) klysta dešimtimis laipsnių ir priklauso nuo telefono padėties – pagal jį
+                        // šiaurė automatiškai NEsukama (anksčiau gadindavo teisingą sienos kalibravimą); tik patvirtinama, jei sutampa ≤ 10°
+                        if (kotlin.math.abs(d) <= 10.0 && en.good) {
                             HeadingTrust.set(true, "išsaugota kryptis sutampa su magnetometru + Saulės žurnalu (%+.0f°)".format(Locale.US, d))
                             skyDome.headingEvent("patvirtinta: išsaugota kryptis ir magnetometras + Saulės žurnalas sutampa %+.1f°".format(Locale.US, d))
                             Toast.makeText(this@MainActivity, "Šiaurė patvirtinta (magnetometras + Saulės žurnalas sutampa %+.0f°) – žemėlapis mokosi".format(Locale.US, d), Toast.LENGTH_LONG).show()

@@ -36,7 +36,7 @@ class PgdEdgeTest {
             var d = a - want; if (d > 90) d -= 180; if (d < -90) d += 180
             val len = Math.hypot(ln.u2 - ln.u1, ln.v2 - ln.v1)
             println("kampas %.1f°: rasta %.2f°, ilgis %.0f px".format(java.util.Locale.US, ang, a, len))
-            assertEquals(0.0, d, 1.0)
+            assertEquals(0.0, d, 0.3)
             assertEquals(180.0, len, 15.0)
         }
     }

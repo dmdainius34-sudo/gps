@@ -60,6 +60,30 @@ object PgdEdge {
             return t }
         val a = walk(-1); val b = walk(1)
         if (a + b < 8) return null
-        return Line(bx - dx * a, by - dy * a, bx + dx * b, by + dy * b, coh)
+        // 4) patikslinimas per visą ilgį: kas 2 px skersai linijos – tamsumo centras; per taškus – tiesė (pagrindinė ašis)
+        val nx = cos(gAng); val ny = sin(gAng)
+        val pts = ArrayList<DoubleArray>()
+        var t = -a
+        while (t <= b) {
+            val x0 = bx + dx * t; val y0 = by + dy * t
+            var sw = 0.0; var ss = 0.0
+            for (k in -12..12) { val s = k * 0.5
+                val dk = 255.0 - L((x0 + nx * s + 0.5).toInt(), (y0 + ny * s + 0.5).toInt()); if (dk > 60) { sw += dk; ss += dk * s } }
+            if (sw > 0) pts.add(doubleArrayOf(x0 + nx * ss / sw, y0 + ny * ss / sw))
+            t += 2.0
+        }
+        var fx = dx; var fy = dy; var mx = bx.toDouble(); var my = by.toDouble()
+        if (pts.size >= 4) {
+            mx = pts.sumOf { it[0] } / pts.size; my = pts.sumOf { it[1] } / pts.size
+            var sxx = 0.0; var syy = 0.0; var sxy = 0.0
+            for (q in pts) { val ex = q[0] - mx; val ey = q[1] - my; sxx += ex * ex; syy += ey * ey; sxy += ex * ey }
+            val th = 0.5 * atan2(2 * sxy, sxx - syy)
+            fx = cos(th); fy = sin(th)
+        }
+        // galai – kraštutinių taškų projekcijos į tiesę
+        var lo = Double.MAX_VALUE; var hi = -Double.MAX_VALUE
+        for (q in pts) { val pr = (q[0] - mx) * fx + (q[1] - my) * fy; if (pr < lo) lo = pr; if (pr > hi) hi = pr }
+        if (pts.size < 4) { lo = -a; hi = b }
+        return Line(mx + fx * lo, my + fy * lo, mx + fx * hi, my + fy * hi, coh)
     }
 }

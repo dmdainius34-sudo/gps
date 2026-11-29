@@ -4896,7 +4896,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
     private var flyPhase = 0
     private val FLY_ALT = (412.0 / 6_371_000.0 * 0.25).toFloat()       // ~412 m: ekrano aukštyje ~300 m
     fun flyToMarker() {
-        val me = (if (NetLoc.on) NetLoc.pos() else if (ChipMode.on) ChipMode.pos() else LiveRtk.ownPos()) ?: Pdr.pos()
+        val me = (if (NetLoc.on) NetLoc.pos() else if (ChipMode.on) ChipMode.pos() else LiveRtk.ownPos())
         resetUser(); spinAngle = 0.0
         if (me == null) { centreOnMe(); return }
         // pradžioje tiek aukštai, kad žymeklis matytųsi (jei jis toli nuo stebėtojo vietos)
@@ -5949,8 +5949,8 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
     private fun updateMe() {
         // tik Vault paties sprendinys (programos padėtis / RTK), ne lusto fiksas; išjungus 🛰 – žymeklio nėra
         val gn = if (NetLoc.on) NetLoc.pos() else if (ChipMode.on) ChipMode.pos() else LiveRtk.ownPos()
-        val me = gn ?: Pdr.pos()
-        PgdOverlay.meDr = gn == null && me != null
+        val me = gn
+        PgdOverlay.meDr = false
         val mapOn = freeView && focus == 0 && flight == null && !helioMode() && !southUp && altNow() <= 0.0004 &&
             (PgdOverlay.screenCorners != null || PlanningTiles.shown.isNotEmpty() || OrthoTiles.shown.isNotEmpty())
         // planšetės krypties rodyklė (patikrai): šiaurės kampas ekrane + prietaiso kryptis; be vietos – ekrano centre
@@ -10365,7 +10365,6 @@ class MainActivity : AppCompatActivity() {
                 )
             }
             Readiness.onSats(list)
-            Pdr.onStatus(Readiness.knowledge()?.n ?: 0)
             if (::skyDome.isInitialized) skyDome.driftTick()
             indoorTick()
             CabinMap.load(this@MainActivity)
@@ -10599,7 +10598,7 @@ class MainActivity : AppCompatActivity() {
                 if (img == null) { Toast.makeText(this, "Plano vaizdo nepavyko paruošti", Toast.LENGTH_SHORT).show(); return@runOnUiThread }
                 val dp = resources.displayMetrics.density
                 val pv = PlanView(this, img) {
-                    (if (NetLoc.on) NetLoc.pos() else if (ChipMode.on) ChipMode.pos() else LiveRtk.ownPos()) ?: Pdr.pos()
+                    (if (NetLoc.on) NetLoc.pos() else if (ChipMode.on) ChipMode.pos() else LiveRtk.ownPos())
                 }
                 val dlg = android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
                 val root = android.widget.FrameLayout(this)
@@ -11453,28 +11452,6 @@ class MainActivity : AppCompatActivity() {
             box.post(tick)
             // ▶ laiko eiga – kairėje po 🚀 (ne apačioje – ten lusto duomenys)
             leftColRef?.addView(box, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, bSize).apply { topMargin = (6 * dp).toInt() })
-            // „Čia esu“ – kai palydovų nėra (bunkeryje): žemėlapio kryžiukas tampa žinoma vieta, toliau skaičiuojama žingsniais
-            val here = TextView(this).apply {
-                text = "\uD83D\uDEB6"; textSize = 16f; setTextColor(0xFFFFFFFF.toInt()); gravity = Gravity.CENTER; visibility = View.GONE
-                val p = (10 * dp).toInt(); setPadding(p, p / 2, p, p / 2)
-                background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = 16 * dp; setColor(0xAAFF9800.toInt()) }
-                setOnClickListener {
-                    keyHaptic(this)
-                    val ci = skyDome.centreInfo()
-                    if (ci[0].isNaN()) { Toast.makeText(this@MainActivity, "Priartinkite žemėlapį ir kryžiuką nustatykite ant savo vietos", Toast.LENGTH_LONG).show(); return@setOnClickListener }
-                    Pdr.setHere(ci[0], ci[1])
-                    Toast.makeText(this@MainActivity, "Vieta nustatyta ties kryžiuku (oranžinis taškas) – toliau skaičiuojama žingsniais. Ilgai palaikius 🚶 – ištrinti", Toast.LENGTH_LONG).show()
-                }
-                // ilgai palaikius – ištrinama vieta iš žingsnių ir jos duomenys
-                setOnLongClickListener { keyHaptic(this); Pdr.reset(); true }
-            }
-            leftColRef?.addView(here, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = (6 * dp).toInt() })
-            val hereTick = object : Runnable { override fun run() {
-                val noSat = !NetLoc.on && (if (ChipMode.on) ChipMode.pos() else LiveRtk.ownPos()) == null
-                here.visibility = if (skyDome.freeView && noSat) View.VISIBLE else View.GONE
-                here.postDelayed(this, 1000L)
-            } }
-            here.post(hereTick)
             homeSimReset = { skyDome.simRun = false; skyDome.simOffsetMs = 0L }
         }
         toolCol = tools
@@ -12058,7 +12035,6 @@ class MainActivity : AppCompatActivity() {
             val e = if (Etrs.enabled) Etrs.llh(Etrs.yearOf(System.currentTimeMillis()), loc.latitude, loc.longitude, if (loc.hasAltitude()) loc.altitude else 0.0)
                 else doubleArrayOf(loc.latitude, loc.longitude, loc.altitude)
             AccRef.add("Lustas (Android fiksas)", e[0], e[1], if (loc.hasAltitude()) e[2] else Double.NaN)
-            if (loc.hasAccuracy()) Pdr.onGnss(e[0], e[1], loc.accuracy.toDouble(), lastSats.count { it.used })
             // paskutinė gera vieta išsaugoma – paleidus programą patalpoje (be palydovų) magnetiniam žemėlapiui
             if (loc.hasAccuracy() && loc.accuracy <= 10f && System.currentTimeMillis() - lastPosSaveMs > 30_000L) {
                 lastPosSaveMs = System.currentTimeMillis()
@@ -12728,7 +12704,7 @@ class MainActivity : AppCompatActivity() {
         val decl = skyDome.declinationDeg()
         if (hd != null && !magHeading.isNaN()) {
             appendLine("  kompasas be pataisų: %+.1f°".format(L, d(magHeading + decl - hd)))
-            val p = Pdr.pos() ?: sp.getFloat("last_lat", Float.NaN).takeIf { !it.isNaN() }?.let { doubleArrayOf(it.toDouble(), sp.getFloat("last_lon", 0f).toDouble()) }
+            val p = sp.getFloat("last_lat", Float.NaN).takeIf { !it.isNaN() }?.let { doubleArrayOf(it.toDouble(), sp.getFloat("last_lon", 0f).toDouble()) }
             val mg = p?.let { MagGrid.errAt(it[0], it[1]) }
             if (mg != null) appendLine("  kompasas su magnetiniu žemėlapiu: %+.1f° (patikimumas %.2f)".format(L, d(magHeading + decl - mg.first - hd), mg.second))
             else appendLine("  magnetinis žemėlapis: šioje vietoje dar neišmoktas")
@@ -12941,7 +12917,7 @@ class MainActivity : AppCompatActivity() {
     private fun restoreNorthFromMagGrid(now: Long, hd: Double, decl: Double) {
         if (HeadingTrust.trusted || now - appStartMs > 10 * 60_000L) { startHist.clear(); return }
         val sp = getSharedPreferences("sky_cal", Context.MODE_PRIVATE)
-        val p = Pdr.pos() ?: sp.getFloat("last_lat", Float.NaN).takeIf { !it.isNaN() }?.let { doubleArrayOf(it.toDouble(), sp.getFloat("last_lon", 0f).toDouble()) } ?: return
+        val p = sp.getFloat("last_lat", Float.NaN).takeIf { !it.isNaN() }?.let { doubleArrayOf(it.toDouble(), sp.getFloat("last_lon", 0f).toDouble()) } ?: return
         val e = MagGrid.errAt(p[0], p[1])?.takeIf { it.second >= 0.9 } ?: return
         startHist.add(SunCal.wrap(hd - (magHeading + decl - e.first)))
         if (startHist.size < 5) return
@@ -12959,15 +12935,15 @@ class MainActivity : AppCompatActivity() {
     private fun indoorTick() {
         if (!::skyDome.isInitialized) return
         val now = System.currentTimeMillis()
-        val pos = Pdr.pos()?.takeIf { it[2] <= 3.0 } ?: (if (ChipMode.on || NetLoc.on) null else LiveRtk.ownPos())?.takeIf { it[2] <= 6.0 }
+        val pos = (if (ChipMode.on || NetLoc.on) null else LiveRtk.ownPos())?.takeIf { it[2] <= 6.0 }
         val fresh = northFresh(now)
         val hd = skyDome.headingDeg()
         if (hd != null && !magHeading.isNaN()) {
             val decl = skyDome.declinationDeg()
             restoreNorthFromMagGrid(now, hd, decl)
             if (pos != null && fresh) MagGrid.learn(pos[0], pos[1], SunCal.wrap(magHeading + decl - hd))
-            else Pdr.pos()?.let { p -> MagGrid.errAt(p[0], p[1])?.takeIf { it.second >= 0.9 }?.let { e ->
-                MagNorth.onSample(SunCal.wrap(hd - (magHeading + decl - e.first)), now)?.let { skyDome.nudgeNorth(it, "automatinė pagal magnetinį žemėlapį") } } }
+            else if (pos != null) MagGrid.errAt(pos[0], pos[1])?.takeIf { it.second >= 0.9 }?.let { e ->
+                MagNorth.onSample(SunCal.wrap(hd - (magHeading + decl - e.first)), now)?.let { skyDome.nudgeNorth(it, "automatinė pagal magnetinį žemėlapį") } }
         }
         try {
             val wm = applicationContext.getSystemService(Context.WIFI_SERVICE) as android.net.wifi.WifiManager
@@ -12976,8 +12952,7 @@ class MainActivity : AppCompatActivity() {
                 wifiReadMs = now
                 val nowUs = android.os.SystemClock.elapsedRealtime() * 1000L
                 val scan = wm.scanResults.filter { nowUs - it.timestamp < 60_000_000L }.associate { it.BSSID to it.level }
-                if (pos != null && !Pdr.active) WifiFp.record(pos[0], pos[1], scan)
-                else if (Pdr.active) WifiFp.locate(scan)?.let { Pdr.correct(it[0], it[1], 4.0) }
+                if (pos != null) WifiFp.record(pos[0], pos[1], scan)
             }
         } catch (_: Exception) {}
     }
@@ -13008,13 +12983,11 @@ class MainActivity : AppCompatActivity() {
                 }
                 Sensor.TYPE_STEP_DETECTOR -> { Steps.onStep(System.currentTimeMillis()); LiveRtk.moving = true
                     val hdS = if (::skyDome.isInitialized) skyDome.headingDeg() else null
-                    Pdr.onStep(hdS)
                     if (hdS != null) {
                         val now = System.currentTimeMillis()
                         val fresh = northFresh(now)
-                        val pos = Pdr.pos()
-                        val indoor = pos != null || (Readiness.knowledge()?.n ?: 0) < 4
-                        Hde.onStep(hdS, pos?.get(0) ?: obsLatNow, pos?.get(1) ?: obsLonNow, fresh, indoor)?.let { skyDome.nudgeNorth(it, "automatinė pagal pastato kryptis") }
+                        val indoor = (Readiness.knowledge()?.n ?: 0) < 4
+                        Hde.onStep(hdS, obsLatNow, obsLonNow, fresh, indoor)?.let { skyDome.nudgeNorth(it, "automatinė pagal pastato kryptis") }
                     } }
                 Sensor.TYPE_MAGNETIC_FIELD_UNCALIBRATED -> MagWatch.onUncal(System.currentTimeMillis(), e.values)
             }
@@ -13223,7 +13196,6 @@ class MainActivity : AppCompatActivity() {
         Readiness.shortAcc()?.let { appendLine("Tikslumas: lustas $it (skliaustuose – realus)") }
         appendLine("Magnetinis laukas: " + MagWatch.why + (if (MagWatch.disturbed) " – kompasu nepasitikima" else ""))
         appendLine("Judėjimas: " + (if (Steps.walking()) "einama" else if (LiveRtk.moving) "juda" else "stovima") + "; žingsnių nuo paleidimo ${Steps.count}")
-        appendLine(Pdr.text())
         appendLine(HeadingDrift.text())
         appendLine(Hde.text())
         appendLine(MagNorth.text())

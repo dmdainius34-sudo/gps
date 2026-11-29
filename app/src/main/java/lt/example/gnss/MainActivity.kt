@@ -4927,6 +4927,8 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
     // ◎ – nukelti tiksliai į žymeklio vietą (Vault, lusto, interneto ar žingsnių – pagal režimą), šiaurė viršuje, ~300 m aplinkos
     @Volatile private var flyTo: DoubleArray? = null
     private var flyN = 0
+    /** 0 – centruojama aukštai, 1 – nusileista, centras dar patikslinamas. */
+    private var flyPhase = 0
     private val FLY_ALT = (412.0 / 6_371_000.0 * 0.25).toFloat()       // ~412 m: ekrano aukštyje ~300 m
     fun flyToMarker() {
         val me = (if (NetLoc.on) NetLoc.pos() else if (ChipMode.on) ChipMode.pos() else LiveRtk.ownPos()) ?: Pdr.pos()
@@ -4935,7 +4937,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         // pradžioje tiek aukštai, kad žymeklis matytųsi (jei jis toli nuo stebėtojo vietos)
         val dM = kotlin.math.hypot((me[0] - obsLat) * 111_320.0, (me[1] - obsLon) * 111_320.0 * cos(Math.toRadians(me[0])))
         zoom = EARTH_R + maxOf(FLY_ALT, (dM * 2.5 / 6_371_000.0 * EARTH_R).toFloat())
-        flyTo = me; flyN = 0
+        flyTo = me; flyN = 0; flyPhase = 0
     }
     /** Kas kadrą: žymeklis traukiamas į ekrano vidurį (kaip vilkimas pirštu), sutapus – nusileidžiama iki ~300 m aplinkos. */
     private fun stepFlyTo() {
@@ -4944,9 +4946,14 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         val e = DoubleArray(3); val o = FloatArray(2)
         val la = Math.toRadians(t[0]); val lo = Math.toRadians(t[1])
         eyeOfDir(cos(la) * cos(lo), cos(la) * sin(lo), sin(la), maxOf(0.0, reliefH(t[0], t[1])), e)
-        if (!eyeToScreen(e, o, 0) || ++flyN > 300) { flyTo = null; return }
+        // nepavyko ar užtruko – vis tiek nusileidžiama (anksčiau likdavo aukštai)
+        if (!eyeToScreen(e, o, 0)) { flyTo = null; zoom = EARTH_R + FLY_ALT; spinAngle = 0.0; return }
         val dx = lastW / 2f - o[0]; val dy = lastH / 2f - o[1]
-        if (kotlin.math.hypot(dx, dy) < 1.5f) { flyTo = null; zoom = EARTH_R + FLY_ALT; spinAngle = 0.0; return }
+        if (kotlin.math.hypot(dx, dy) < 1.5f || ++flyN > 300) {
+            zoom = EARTH_R + FLY_ALT; spinAngle = 0.0
+            if (flyPhase == 0) { flyPhase = 1; flyN = 0 } else flyTo = null      // nusileidus – centras patikslinamas dar kartą
+            return
+        }
         dragGlobe(dx * 0.5f, dy * 0.5f); spinAngle = 0.0
     }
 

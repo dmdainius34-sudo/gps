@@ -23,6 +23,17 @@ object PgdOverlay {
     @Volatile var visible = true
     /** Tamsus (naktinis) režimas kaip AlpineQuest: šviesumas apverčiamas, spalvos (atspalviai) išlieka. */
     @Volatile var dark = false
+    /** „Įsipaišo“ į žemėlapį (kaip AlpineQuest Darken): baltas lapas tampa permatomas, lieka linijos ir spalvos. */
+    @Volatile var blend = true
+    /** Spalva → permatomumas: kuo šviesesnis taškas, tuo permatomesnis (balta – visai), spalvos nepakinta. */
+    val blendFilter: android.graphics.ColorMatrixColorFilter by lazy {
+        val k = 1.5f
+        android.graphics.ColorMatrixColorFilter(floatArrayOf(
+            1f, 0f, 0f, 0f, 0f,
+            0f, 1f, 0f, 0f, 0f,
+            0f, 0f, 1f, 0f, 0f,
+            -0.299f * k, -0.587f * k, -0.114f * k, 0f, 255f * k))
+    }
     /** Plano nepermatomumas 0,1..1 (NLO šliaužiklis) – kad po planu matytųsi ortofoto ir būtų galima įvertinti plano poslinkį. */
     @Volatile var alpha = 1f
     /** Apversto šviesumo filtras: inversija + atspalvio pasukimas 180° (raudona lieka raudona, balta tampa juoda). */

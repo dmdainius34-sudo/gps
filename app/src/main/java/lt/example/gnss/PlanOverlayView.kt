@@ -20,6 +20,8 @@ class PlanOverlayView(ctx: Context) : View(ctx) {
     private val smooth = Paint().apply { isFilterBitmap = true }
     private val darkSharp = Paint().apply { isFilterBitmap = false; colorFilter = PgdOverlay.darkFilter }
     private val darkSmooth = Paint().apply { isFilterBitmap = true; colorFilter = PgdOverlay.darkFilter }
+    private val blendSharp = Paint().apply { isFilterBitmap = false; colorFilter = PgdOverlay.blendFilter }
+    private val blendSmooth = Paint().apply { isFilterBitmap = true; colorFilter = PgdOverlay.blendFilter }
     @Volatile private var img: Bitmap? = null
     @Volatile private var loading = false
     private var ver = -1
@@ -125,7 +127,8 @@ class PlanOverlayView(ctx: Context) : View(ctx) {
         if (!m.setPolyToPoly(floatArrayOf(0f, 0f, w, 0f, w, h, 0f, h), 0, sc, 0, 4)) return
         // ekrane vienas plano taškas didesnis nei ~2 px – ryškūs kvadratėliai (kaip AlpineQuest)
         val scale = kotlin.math.hypot(sc[2] - sc[0], sc[3] - sc[1]) / w
-        val pnt = if (PgdOverlay.dark) (if (scale > 2f) darkSharp else darkSmooth) else if (scale > 2f) sharp else smooth
+        val pnt = if (PgdOverlay.dark) (if (scale > 2f) darkSharp else darkSmooth)
+            else if (PgdOverlay.blend) (if (scale > 2f) blendSharp else blendSmooth) else if (scale > 2f) sharp else smooth
         val al = (PgdOverlay.alpha * 255).toInt().coerceIn(25, 255)
         pnt.alpha = al
         c.drawBitmap(b, m, pnt)

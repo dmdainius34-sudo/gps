@@ -6066,13 +6066,17 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         GLES20.glEnableVertexAttribArray(lp); GLES20.glEnableVertexAttribArray(lu)
         val depthWas = GLES20.glIsEnabled(GLES20.GL_DEPTH_TEST); val blendWas = GLES20.glIsEnabled(GLES20.GL_BLEND)
         GLES20.glDisable(GLES20.GL_DEPTH_TEST)
-        GLES20.glEnable(GLES20.GL_BLEND); GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
+        GLES20.glEnable(GLES20.GL_BLEND)
+        // įsipaišymas (Darken): daugyba su žemėlapiu – baltas lapas nieko nekeičia, linijos patamsina
+        if (PgdOverlay.blend && !PgdOverlay.dark) GLES20.glBlendFunc(GLES20.GL_DST_COLOR, GLES20.GL_ZERO)
+        else GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, pgdTex)
         vbo.position(0); GLES20.glVertexAttribPointer(lp, 3, GLES20.GL_FLOAT, false, 20, vbo)
         vbo.position(3); GLES20.glVertexAttribPointer(lu, 2, GLES20.GL_FLOAT, false, 20, vbo)
         vbo.position(0); tileIdx.position(0)
         GLES20.glDrawElements(GLES20.GL_TRIANGLES, TILE_N * TILE_N * 6, GLES20.GL_UNSIGNED_SHORT, tileIdx)
         if (depthWas) GLES20.glEnable(GLES20.GL_DEPTH_TEST)
+        GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
         if (!blendWas) GLES20.glDisable(GLES20.GL_BLEND)
     }
 
@@ -6435,6 +6439,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         GlobeTiles.enabled = appCtx.getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getBoolean("sat_img", true)
         OrthoTiles.enabled = appCtx.getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getBoolean("ortho", false)
         PgdOverlay.dark = appCtx.getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getBoolean("pgd_dark", false)
+        PgdOverlay.blend = appCtx.getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getBoolean("pgd_blend", true)
         PgdOverlay.alpha = appCtx.getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getFloat("pgd_alpha", 1f)
         PlanningTiles.enabled = appCtx.getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getBoolean("planning", false)
         Thread { try { if (PgdOverlay.bitmap == null) PgdOverlay.restore(appCtx) } catch (_: Exception) {} }.start()
@@ -9397,6 +9402,7 @@ class DraggablePanel(
     val pgdAlphaLbl = TextView(context).apply { textSize = 12f; setTextColor(Color.DKGRAY) }
     val pgdAlphaSeek = SeekBar(context).apply { max = 90 }
     val pgdDarkCb = CheckBox(context).apply { text = "PGD planas tamsus (naktinis, kaip AlpineQuest)"; textSize = 13f }
+    val pgdBlendCb = CheckBox(context).apply { text = "PGD planas įsipaišo į žemėlapį (be balto lapo, kaip AlpineQuest Darken)"; textSize = 13f }
     /** Žemės aukščio šaltinis: pasaulinis / FABDEM. */
     val demGroup = android.widget.RadioGroup(context).apply {
         orientation = android.widget.RadioGroup.VERTICAL
@@ -9513,6 +9519,7 @@ class DraggablePanel(
         bodyInner.addView(pgdAlphaLbl)
         bodyInner.addView(pgdAlphaSeek)
         bodyInner.addView(pgdDarkCb)
+        bodyInner.addView(pgdBlendCb)
         bodyInner.addView(demGroup)
         bodyInner.addView(satImgCb)
         bodyInner.addView(orthoCb)
@@ -11674,6 +11681,9 @@ class MainActivity : AppCompatActivity() {
             override fun onStartTrackingTouch(sb: SeekBar) {}
             override fun onStopTrackingTouch(sb: SeekBar) {}
         })
+        panel.pgdBlendCb.isChecked = PgdOverlay.blend
+        panel.pgdBlendCb.setOnCheckedChangeListener { _, on -> PgdOverlay.blend = on
+            getSharedPreferences("sky_cal", Context.MODE_PRIVATE).edit().putBoolean("pgd_blend", on).apply() }
         panel.pgdDarkCb.isChecked = PgdOverlay.dark
         panel.pgdDarkCb.setOnCheckedChangeListener { _, on -> PgdOverlay.dark = on
             getSharedPreferences("sky_cal", Context.MODE_PRIVATE).edit().putBoolean("pgd_dark", on).apply() }

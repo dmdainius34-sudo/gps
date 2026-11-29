@@ -2992,12 +2992,12 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
     """
     private val ASTRO_FS = """
         precision mediump float;
-        varying vec3 vN; uniform vec3 uColor; uniform float uAlpha; uniform float uSpec;
+        varying vec3 vN; uniform vec3 uColor; uniform float uAlpha; uniform float uSpec; uniform float uEmit;
         void main() {
             vec3 n = normalize(vN); vec3 l = normalize(vec3(-0.4, 0.7, 0.6));
             float d = max(dot(n, l), 0.0);
             float s = pow(max(dot(reflect(-l, n), vec3(0.0, 0.0, 1.0)), 0.0), 24.0) * uSpec;
-            vec3 c = uColor * (0.28 + 0.8 * d) + vec3(s);
+            vec3 c = mix(uColor * (0.28 + 0.8 * d) + vec3(s), uColor, uEmit);
             gl_FragColor = vec4(c, uAlpha);
         }
     """
@@ -3038,6 +3038,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         val uM = GLES20.glGetUniformLocation(prog, "uMVP"); val uN = GLES20.glGetUniformLocation(prog, "uNrm")
         val uC = GLES20.glGetUniformLocation(prog, "uColor"); val uA = GLES20.glGetUniformLocation(prog, "uAlpha"); val uS = GLES20.glGetUniformLocation(prog, "uSpec")
         GLES20.glUniform1f(uA, vis)
+        val uE = GLES20.glGetUniformLocation(prog, "uEmit"); GLES20.glUniform1f(uE, 0f)
         val m = FloatArray(16); val mvp = FloatArray(16); val nm = FloatArray(9)
         val sc = 0.25f                                         // ~40 % mažesnis – matosi visas, nuo šalmo iki batų
         // dalis: vieta (kūno sistemoje: +Y – galva, +Z – nugara), mastelis, pasukimas apie Z (rankos, kojos), spalva, blizgesys
@@ -3086,6 +3087,29 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         part(-0.205f, 0.115f, 0f, 0.006f, 0.008f, 0.03f, fa, 0f, 0.99f, 0.73f, 0.07f)
         part(-0.199f, 0.100f, 0f, 0.006f, 0.008f, 0.03f, fa, 0f, 0.0f, 0.42f, 0.27f)
         part(-0.193f, 0.085f, 0f, 0.006f, 0.008f, 0.03f, fa, 0f, 0.76f, 0.15f, 0.17f)
+        // kuprinės dujų srovės: skrydžio gale – ženklas suktis su telefonu. Sukantis į dešinę pučia kairė, į kairę – dešinė,
+        // stovint – abi (pulsuoja). Sroves piešiamos šviesios, pridedamu maišymu.
+        if (!fl.back && fl.tau >= PolarFlight.T_END - 0.05) {
+            val yr = fl.yawRate
+            val left = yr < -8.0; val right = yr > 8.0
+            val jets = when { left -> intArrayOf(-1); right -> intArrayOf(1); else -> intArrayOf(-1, 1) }
+            GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE); GLES20.glDepthMask(false)
+            GLES20.glUniform1f(uE, 1f)
+            val idle = !left && !right
+            for (sd in jets) {
+                val fl1 = 0.85f + 0.15f * sin(t * 37f + sd * 1.7f)
+                val len = (if (idle) 0.16f + 0.05f * sin(t * 3f) else 0.26f) * fl1
+                // [plotis, ilgio dalis, nepermatomumas, r, g, b]: išorinis melsvas ir vidinis baltas sluoksnis
+                for (q in listOf(floatArrayOf(0.045f, 1f, 0.35f, 0.55f, 0.75f, 1f), floatArrayOf(0.02f, 0.75f, 0.8f, 0.95f, 0.97f, 1f))) {
+                    val wd = q[0]; val lf = q[1]
+                    GLES20.glUniform1f(uA, vis * q[2])
+                    // srovė iš kuprinės apačios kampo – atgal (į stebėtoją)
+                    part(sd * 0.085f, -0.10f, 0.19f + len * lf * 0.5f, wd, wd, len * lf * 0.5f, 0f, 0f, q[3], q[4], q[5], 0f)
+                }
+            }
+            GLES20.glUniform1f(uE, 0f); GLES20.glUniform1f(uA, vis)
+            GLES20.glDepthMask(true); GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
+        }
         GLES20.glDisableVertexAttribArray(lp); GLES20.glDisableVertexAttribArray(ln)
     }
 
@@ -5085,6 +5109,8 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         var dF = DoubleArray(3); var dU = DoubleArray(3); var dR = DoubleArray(3)
         var altDeg = 0.0
         var tau = 0.0; var back = false; var w = 0.0; var lastNs = 0L; var stage = 0
+        /** Kameros sukimasis apie galvą (°/s, + – į kairę) – kosmonauto dujų srovėms. */
+        var prevF: DoubleArray? = null; var prevNs = 0L; var yawRate = 0.0
     }
     @Volatile private var flight: Flight? = null
     @Volatile private var flightReq = 0
@@ -5174,6 +5200,17 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         val ws = sstep(0f, 1f, fl.w.toFloat()).toDouble()
         val (fb, ub) = PolarFlight.basis(PolarFlight.slerp(PolarFlight.quat(lookN, upN), PolarFlight.quat(fs, us), ws))
         val eye = FloatArray(3) { (eyeN[it] + (eyeF[it] - eyeN[it]) * ws).toFloat() }
+        // sukimosi greitis apie galvą (telefono sukimas) – kuprinės dujų srovėms
+        run {
+            val nowNs = System.nanoTime(); val pf = fl.prevF
+            if (pf != null && fl.prevNs != 0L) {
+                val dt = ((nowNs - fl.prevNs) / 1e9).coerceIn(1e-3, 0.2)
+                val c = PolarFlight.cross(pf, fb)
+                val a = Math.toDegrees(kotlin.math.atan2(PolarFlight.dot(c, ub), PolarFlight.dot(pf, fb))) / dt
+                fl.yawRate = fl.yawRate * 0.8 + a * 0.2
+            }
+            fl.prevF = fb.copyOf(); fl.prevNs = nowNs
+        }
         return Triple(eye, fb, ub)
     }
 

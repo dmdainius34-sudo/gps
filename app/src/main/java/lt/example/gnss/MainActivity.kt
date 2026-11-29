@@ -3910,6 +3910,21 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
             drawLines(dn.toFloatArray(), 0.85f, 0.7f, 1f, 0.18f * (1f - gf))
             drawLines(up.toFloatArray(), 0.85f, 0.7f, 1f, 0.6f * (1f - gf))
         }
+        // GC – galaktikos centro (Šaulio A*) kryptis ant punktyro: brūkšnelis skersai ir užrašas
+        if (gf < 0.95f) {
+            val gcDir = floatArrayOf((cb * g[0] + sb * g[6]).toFloat(), (cb * g[1] + sb * g[7]).toFloat(), (cb * g[2] + sb * g[8]).toFloat())
+            fun dirOff(k: Double) = floatArrayOf((gcDir[0] + k * g[6]).toFloat(), (gcDir[1] + k * g[7]).toFloat(), (gcDir[2] + k * g[8]).toFloat())
+            val p0 = skyPt(dirOff(-0.035), starR); val p1 = skyPt(dirOff(0.035), starR)
+            val vis = if (aboveHorizon(skyPt(gcDir, starR))) 0.9f else 0.35f
+            GLES20.glLineWidth(2f * density)
+            drawLines(floatArrayOf(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2]), 1f, 0.85f, 0.55f, vis * (1f - gf))
+            GLES20.glLineWidth(1f)
+            val lp = skyPt(dirOff(0.06), starR)
+            val dc = kotlin.math.sqrt(((lp[0] - camPos[0]) * (lp[0] - camPos[0]) + (lp[1] - camPos[1]) * (lp[1] - camPos[1]) + (lp[2] - camPos[2]) * (lp[2] - camPos[2])).toDouble())
+            val (tex, asp) = wideLabel("GC")
+            val h = (0.035 * dc).toFloat()
+            billboard(lp, eyeI, h * asp, h, tex, 1f, 0.85f, 0.55f, vis * (1f - gf))
+        }
         // galaktikos mastelyje – Saulės (ir Žemės) kelias aplink galaktikos centrą: ratas, kurio centras – galaktikos centras
         // (8,2 kpc nuo mūsų), o mes – ant jo krašto; punktyru
         if (gf > 0.01f) {

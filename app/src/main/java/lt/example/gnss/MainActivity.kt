@@ -3910,20 +3910,15 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
             drawLines(dn.toFloatArray(), 0.85f, 0.7f, 1f, 0.18f * (1f - gf))
             drawLines(up.toFloatArray(), 0.85f, 0.7f, 1f, 0.6f * (1f - gf))
         }
-        // GC – galaktikos centro (Šaulio A*) kryptis ant punktyro: brūkšnelis skersai ir užrašas
+        // galaktikos centras (Šaulio A*) ant punktyro: maža neryški juodoji skylė – tamsus diskas su blankiu švytinčiu žiedu, be užrašų
         if (gf < 0.95f) {
             val gcDir = floatArrayOf((cb * g[0] + sb * g[6]).toFloat(), (cb * g[1] + sb * g[7]).toFloat(), (cb * g[2] + sb * g[8]).toFloat())
-            fun dirOff(k: Double) = floatArrayOf((gcDir[0] + k * g[6]).toFloat(), (gcDir[1] + k * g[7]).toFloat(), (gcDir[2] + k * g[8]).toFloat())
-            val p0 = skyPt(dirOff(-0.035), starR); val p1 = skyPt(dirOff(0.035), starR)
-            val vis = if (aboveHorizon(skyPt(gcDir, starR))) 0.9f else 0.35f
-            GLES20.glLineWidth(2f * density)
-            drawLines(floatArrayOf(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2]), 1f, 0.85f, 0.55f, vis * (1f - gf))
-            GLES20.glLineWidth(1f)
-            val lp = skyPt(dirOff(0.06), starR)
-            val dc = kotlin.math.sqrt(((lp[0] - camPos[0]) * (lp[0] - camPos[0]) + (lp[1] - camPos[1]) * (lp[1] - camPos[1]) + (lp[2] - camPos[2]) * (lp[2] - camPos[2])).toDouble())
-            val (tex, asp) = wideLabel("GC")
-            val h = (0.035 * dc).toFloat()
-            billboard(lp, eyeI, h * asp, h, tex, 1f, 0.85f, 0.55f, vis * (1f - gf))
+            val p = skyPt(gcDir, starR)
+            val vis = if (aboveHorizon(p)) 0.75f else 0.3f
+            if (bhTex == 0) bhTex = uploadTexture(blackHoleBitmap())
+            val dc = kotlin.math.sqrt(((p[0] - camPos[0]) * (p[0] - camPos[0]) + (p[1] - camPos[1]) * (p[1] - camPos[1]) + (p[2] - camPos[2]) * (p[2] - camPos[2])).toDouble())
+            val h = (0.045 * dc).toFloat()
+            billboard(p, eyeI, h, h, bhTex, 1f, 1f, 1f, vis * (1f - gf))
         }
         // galaktikos mastelyje – Saulės (ir Žemės) kelias aplink galaktikos centrą: ratas, kurio centras – galaktikos centras
         // (8,2 kpc nuo mūsų), o mes – ant jo krašto; punktyru
@@ -3938,6 +3933,23 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
             }
             drawLines(orb.toFloatArray(), 0.85f, 0.7f, 1f, 0.55f * gf)
         }
+    }
+
+    private var bhTex = 0
+    /** Juodosios skylės paveiksliukas: juodas centras, siauras šiltas fotonų žiedas ir blanki akrecinė migla (permatomas fonas). */
+    private fun blackHoleBitmap(): Bitmap {
+        val n = 96; val px = IntArray(n * n); val c = (n - 1) / 2f
+        for (y in 0 until n) for (x in 0 until n) {
+            val r = kotlin.math.hypot((x - c).toDouble(), ((y - c) * 1.6).toDouble()) / c      // šiek tiek suplota (pasvirusi akrecija)
+            val ring = kotlin.math.exp(-((r - 0.42) / 0.07).let { it * it })                      // fotonų žiedas
+            val haze = kotlin.math.exp(-((r - 0.55) / 0.25).let { it * it }) * 0.35               // akrecinė migla
+            val glow = (ring * 0.8 + haze).coerceIn(0.0, 1.0)
+            val dark = if (r < 0.36) 0.85 else 0.0                                               // šešėlis (įvykių horizontas)
+            val a = maxOf(glow, dark)
+            val k = if (a <= 0.0) 0.0 else glow / a
+            px[y * n + x] = android.graphics.Color.argb((a * 255).toInt(), (k * 255).toInt(), (k * 190).toInt(), (k * 120).toInt())
+        }
+        return Bitmap.createBitmap(px, n, n, Bitmap.Config.ARGB_8888)
     }
 
     /** Segmentai tarp gretimų taškų, abu virš horizonto. */

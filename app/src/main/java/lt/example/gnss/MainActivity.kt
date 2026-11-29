@@ -5847,7 +5847,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
     fun geoToScreen(la: Double, lo: Double, o: FloatArray): Boolean {
         if (centreLat.isNaN() || !freeView) return false
         val e = DoubleArray(3); val a = Math.toRadians(la); val b = Math.toRadians(lo)
-        eyeOfDir(cos(a) * cos(b), cos(a) * sin(b), sin(a), maxOf(0.0, reliefH(centreLat, centreLon)), e); return eyeToScreen(e, o, 0)
+        eyeOfDir(cos(a) * cos(b), cos(a) * sin(b), sin(a), maxOf(0.0, reliefH(la, lo)), e); return eyeToScreen(e, o, 0)
     }
     /** Ekranas → žemės taškas (Niutono iteracijos su vietine projekcija). */
     fun screenToGeo(x: Float, y: Float): DoubleArray? {
@@ -5929,10 +5929,11 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         val alt = centreAltKm
         if (!freeView || focus != 0 || flight != null || centreLat.isNaN() || alt.isNaN() || alt >= 2.0) { OsmBuildings.screen = null; return }
         val near = OsmBuildings.near(centreLat, centreLon, (alt * 1000.0 * 2.5).coerceIn(300.0, 3000.0))
-        val hR = maxOf(0.0, reliefH(centreLat, centreLon))
         val e = DoubleArray(3); val o = FloatArray(2)
         val out = ArrayList<FloatArray>(near.size)
         for (r in near) {
+            // aukštis – kaip ortofoto plytelių (pagal vietą), kitaip priartinant (reljefo paryškinimas kinta) sluoksniai išsiskiria
+            val hR = maxOf(0.0, reliefH(r[0], r[1]))
             val f = FloatArray(r.size); var ok = true
             for (i in 0 until r.size / 2) {
                 val la = Math.toRadians(r[2 * i]); val lo = Math.toRadians(r[2 * i + 1])

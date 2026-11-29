@@ -3914,15 +3914,15 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         if (gf < 0.95f) {
             val gcDir = floatArrayOf((cb * g[0] + sb * g[6]).toFloat(), (cb * g[1] + sb * g[7]).toFloat(), (cb * g[2] + sb * g[8]).toFloat())
             val p = skyPt(gcDir, starR)
-            val vis = if (aboveHorizon(p)) 0.75f else 0.3f
+            val vis = if (aboveHorizon(p)) 0.4f else 0.15f                     // tik orientyras – vos matoma
             if (bhTex == 0) bhTex = uploadTexture(blackHoleBitmap())
             val dc = kotlin.math.sqrt(((p[0] - camPos[0]) * (p[0] - camPos[0]) + (p[1] - camPos[1]) * (p[1] - camPos[1]) + (p[2] - camPos[2]) * (p[2] - camPos[2])).toDouble())
-            val h = (0.045 * dc).toFloat()
+            val h = (0.012 * dc).toFloat()                                      // mažytė
             // įprastas permatomumo maišymas (juodas centras uždengia už jo esančias žvaigždes), po to – grąžinamas buvęs
             val bs = IntArray(1); val bd = IntArray(1)
             GLES20.glGetIntegerv(GLES20.GL_BLEND_SRC_RGB, bs, 0); GLES20.glGetIntegerv(GLES20.GL_BLEND_DST_RGB, bd, 0)
             GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
-            billboard(p, eyeI, h, h, bhTex, 1f, 1f, 1f, vis * (1f - gf))
+            billboard(p, eyeI, h * 2f, h, bhTex, 1f, 1f, 1f, vis * (1f - gf))
             GLES20.glBlendFunc(bs[0], bd[0])
         }
         // galaktikos mastelyje – Saulės (ir Žemės) kelias aplink galaktikos centrą: ratas, kurio centras – galaktikos centras
@@ -3941,20 +3941,33 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
     }
 
     private var bhTex = 0
-    /** Juodosios skylės paveiksliukas: juodas centras, siauras šiltas fotonų žiedas ir blanki akrecinė migla (permatomas fonas). */
+    /**
+     * Juodosios skylės paveiksliukas (kaip mokslinėse vizualizacijose): suplotas oranžinis akrecinis diskas, virš šešėlio –
+     * gravitacinio lęšio išlenktas disko lankas, plonas fotonų žiedas, juodas šešėlis; artimoji disko dalis eina prieš šešėlį.
+     * Plotis : aukštis = 2 : 1, fonas permatomas.
+     */
     private fun blackHoleBitmap(): Bitmap {
-        val n = 96; val px = IntArray(n * n); val c = (n - 1) / 2f
-        for (y in 0 until n) for (x in 0 until n) {
-            val r = kotlin.math.hypot((x - c).toDouble(), ((y - c) * 1.6).toDouble()) / c      // šiek tiek suplota (pasvirusi akrecija)
-            val ring = kotlin.math.exp(-((r - 0.42) / 0.07).let { it * it })                      // fotonų žiedas
-            val haze = kotlin.math.exp(-((r - 0.55) / 0.25).let { it * it }) * 0.35               // akrecinė migla
-            val glow = (ring * 0.8 + haze).coerceIn(0.0, 1.0)
-            val dark = if (r < 0.36) 0.85 else 0.0                                               // šešėlis (įvykių horizontas)
-            val a = maxOf(glow, dark)
-            val k = if (a <= 0.0) 0.0 else glow / a
-            px[y * n + x] = android.graphics.Color.argb((a * 255).toInt(), (k * 255).toInt(), (k * 190).toInt(), (k * 120).toInt())
+        val w = 160; val h = 80; val px = IntArray(w * h)
+        val cx = (w - 1) / 2f; val cy = (h - 1) / 2f; val rS = h * 0.5f
+        for (y in 0 until h) for (x in 0 until w) {
+            val u = (x - cx) / rS; val v = (y - cy) / rS
+            val rr = kotlin.math.hypot(u.toDouble(), v.toDouble())
+            val rd = kotlin.math.hypot(u.toDouble(), v * 3.6)                                      // disko plokštuma (stipriai suplota)
+            var disk = if (rd in 0.42..1.9) kotlin.math.exp(-((rd - 0.75) / 0.45).let { it * it }) else 0.0
+            if (u > 0) disk *= 1.0 + 0.35 * minOf(1.0, u.toDouble())                              // Doplerio paryškėjimas viena puse
+            val arc = if (v < 0.08) kotlin.math.exp(-((rr - 0.5) / 0.1).let { it * it }) * 0.9 else 0.0   // lęšio lankas viršuje
+            val photon = kotlin.math.exp(-((rr - 0.36) / 0.025).let { it * it }) * 0.7
+            val shadow = rr < 0.34
+            val front = v > 0 && disk > 0.02                                                       // artimoji disko dalis – prieš šešėlį
+            var glow = (if (shadow && !front) 0.0 else disk) + arc + if (shadow) 0.0 else photon
+            glow = glow.coerceIn(0.0, 1.0)
+            val a = if (shadow && !front) 1.0 else glow
+            // spalva: blanki – tamsiai oranžinė, ryški – gelsvai balta
+            val r = if (a <= 0.0) 0.0 else glow / a
+            val cr = (255 * minOf(1.0, r * 1.15)).toInt(); val cg = (255 * minOf(1.0, r * (0.45 + 0.45 * glow))).toInt(); val cbb = (255 * minOf(1.0, r * (0.1 + 0.5 * glow * glow))).toInt()
+            px[y * w + x] = android.graphics.Color.argb((a * 255).toInt().coerceIn(0, 255), cr, cg, cbb)
         }
-        return Bitmap.createBitmap(px, n, n, Bitmap.Config.ARGB_8888)
+        return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
     }
 
     /** Segmentai tarp gretimų taškų, abu virš horizonto. */

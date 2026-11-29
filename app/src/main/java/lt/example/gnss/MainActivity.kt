@@ -1634,6 +1634,8 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
             renderer.toggleSunBig()
         }
         override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
+            // sienos žymėjimas: bakstelėta OSM pastato siena
+            if (onWallTap?.invoke(e.x, e.y) == true) return true
             // bakstelėjus kampo matuoklį ekrano centre – planšetė sulygiuota su artimiausia tinklelio linija (N, E, S ar W)
             if (!PgdOverlay.northScr.isNaN() && !PgdOverlay.devHead.isNaN() &&
                 kotlin.math.hypot(e.x - width / 2f, e.y - height / 2f) < 70f * resources.displayMetrics.density) {
@@ -1806,6 +1808,8 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
 
     // ---- Kalibravimas pagal sieną: žemėlapyje pažymimi du sienos taškai, telefonas pridedamas prie sienos ----
     fun wallReady(): Boolean = renderer.mapNorthScreenDeg() != null
+    /** Sienos žymėjimo metu – bakstelėjimas žemėlapyje (OSM siena). */
+    var onWallTap: ((Float, Float) -> Boolean)? = null
     /** Atkarpos tarp dviejų ekrano taškų tikrasis azimutas (0–180°, sienos ašis) arba null. */
     fun wallAxis(x1: Float, y1: Float, x2: Float, y2: Float): Double? = renderer.screenSegAz(x1, y1, x2, y2)?.let { it % 180.0 }
     fun wallToScreen(la: Double, lo: Double, o: FloatArray) = renderer.geoToScreen(la, lo, o)
@@ -12652,11 +12656,31 @@ class MainActivity : AppCompatActivity() {
         if (!skyDome.wallReady()) { Toast.makeText(this, "Priartinkite žemėlapį (ortofoto)", Toast.LENGTH_LONG).show(); return }
         val dp = resources.displayMetrics.density
         val box = FrameLayout(this)
-        fun close() { (box.parent as? ViewGroup)?.removeView(box); wallBox = null }
+        fun close() { (box.parent as? ViewGroup)?.removeView(box); wallBox = null; skyDome.onWallTap = null }
         val ed = WallEditView(this, { la, lo, o -> skyDome.wallToScreen(la, lo, o) }, { x, y -> skyDome.wallToGeo(x, y) })
         val lbl = TextView(this).apply { textSize = 13f; setTextColor(0xFFD4FF1A.toInt()); setShadowLayer(4f, 0f, 0f, 0xFF000000.toInt()); gravity = Gravity.CENTER; maxLines = 3 }
+        // OSM pastatų kontūrai: bakstelėjus sieną A ir B užsideda ant jos galų
+        OsmBuildings.load(filesDir)
+        ed.outlines = { la, lo -> OsmBuildings.near(la, lo, 600.0) }
+        skyDome.wallToGeo(skyHolder.width / 2f, skyHolder.height / 2f)?.let { c ->
+            if (!OsmBuildings.hasNear(c[0], c[1], 150.0) && !OsmBuildings.loading) {
+                Toast.makeText(this, "Siunčiami OSM pastatai…", Toast.LENGTH_SHORT).show()
+                Thread { val m = OsmBuildings.download(filesDir, c[0], c[1]); runOnUiThread { Toast.makeText(this, m, Toast.LENGTH_LONG).show(); ed.invalidate() } }.start()
+            }
+        }
+        skyDome.onWallTap = { x, y ->
+            val g = skyDome.wallToGeo(x, y); val g2 = skyDome.wallToGeo(x + 30f * dp, y)
+            if (g == null || g2 == null) false else {
+                val tol = kotlin.math.hypot((g2[0] - g[0]) * 111_320.0, (g2[1] - g[1]) * 111_320.0 * kotlin.math.cos(Math.toRadians(g[0]))).coerceIn(1.0, 60.0)
+                val e = OsmBuildings.nearestEdge(g[0], g[1], tol)
+                if (e == null) false else {
+                    ed.g[0] = e[0]; ed.g[1] = e[1]; ed.g[2] = e[2]; ed.g[3] = e[3]
+                    ed.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY); ed.invalidate(); ed.onChange?.invoke(); true
+                }
+            }
+        }
         fun axis() = if (ed.g[0].isNaN() || ed.g[2].isNaN()) skyDome.wallAxis(ed.p[0], ed.p[1], ed.p[2], ed.p[3]) else skyDome.wallAxisGeo(ed.g)
-        ed.onChange = { lbl.text = "A ir B – ant sienos krašto\n" +
+        ed.onChange = { lbl.text = "Bakstelėkite sieną arba tempkite A ir B\n" +
             (axis()?.let { "Siena: %.1f° / %.1f°".format(Locale.US, it, it + 180.0) } ?: "kryptis nežinoma") }
         fun btn(t: String) = TextView(this).apply { text = t; textSize = 15f; setTextColor(0xFFFFFFFF.toInt()); gravity = Gravity.CENTER
             val p = (12 * dp).toInt(); setPadding(p, p / 2, p, p / 2)

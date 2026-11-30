@@ -500,7 +500,22 @@ object LiveRtk {
         }
         craneTurning = Crane.geoValid && now < turnUntil
         val mv = moving || dopMoveN >= 3 || craneTurning
-        val q = PosFilter.step(now, fs.lat, fs.lon, fs.h, real, mv, vNE)
+        val q0 = PosFilter.step(now, fs.lat, fs.lon, fs.h, real, mv, vNE)
+        // TDCP: poslinkis tarp sekundžių iš fazės (ADR) – jei grandinė pakankama, padėtis vidurkinama ir judant (kranui sukantis)
+        val q = try {
+            val byKey = ep.meas.associateBy { it.key }
+            val tob = f.sats.mapNotNull { s0 ->
+                val m = byKey[s0.sys.code * 1000 + s0.svid] ?: return@mapNotNull null
+                val a = m.adr ?: return@mapNotNull null
+                if ((m.adrState and Sp3V4.ADR_VALID) == 0 || (m.adrState and (Sp3V4.ADR_RESET or Sp3V4.ADR_CYCLE_SLIP)) != 0) return@mapNotNull null
+                if (m.sys == 'R') return@mapNotNull null                 // GLONASS – skirtingi dažniai, praleidžiama
+                val sp = if (s0.rp[0] == 0.0 && s0.rp[1] == 0.0) s0.pos else s0.rp
+                Tdcp.Ob(m.sys.code * 1000 + m.svid, a, sp.copyOf(), s0.clkDrift, (m.cn0 / 45.0).let { it * it })
+            }
+            val dd = Tdcp.step(ep.t, f.sol.ecef, tob)
+            val neu = dd?.let { Tdcp.toNeu(it.d, fs.lat, fs.lon) }
+            TdcpFilter.step(now, fs.lat, fs.lon, fs.h, real, neu, dd?.sigma ?: 0.0, mv, vNE) ?: q0
+        } catch (_: Exception) { q0 }
         // sąžiningas tikslumas: formalus (iš kovariacijos) per optimistiškas – kabinoje / namie žada 0,5 m, o tikra sklaida ~7 m.
         // Stovint – ne mažesnis už stebimą sklaidą per paskutines 2 min. (neišlygintos ir išlygintos padėties RMS apie medianą)
         scat(rawWin, now, fs.lat, fs.lon, mv); val sRaw = scatter(rawWin)

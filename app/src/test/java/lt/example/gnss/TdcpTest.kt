@@ -64,4 +64,30 @@ class TdcpTest {
         assertTrue(errF / nF < 1.5)
         TdcpFilter.reset()
     }
+
+    /** Ankstesnės sesijos taškas: paleidus iš naujo pirmos minutės (atspindžių poslinkis 12 m) nebeatitraukia taško. */
+    @Test
+    fun priorFromPreviousSession() {
+        val f = java.io.File.createTempFile("tdcp", ".txt"); TdcpFilter.reset(); TdcpFilter.store = f
+        val lat0 = 54.74; val lon0 = 25.25; val k = 111_320.0 * Math.cos(Math.toRadians(lat0)); val t0 = 1_000_000_000L
+        f.writeText("%.8f,%.8f,200.0,1200,%d".format(java.util.Locale.US, lat0, lon0, t0 - 3_600_000L))
+        val rnd = Random(3); var q: DoubleArray? = null
+        for (i in 0 until 90) q = TdcpFilter.step(t0 + i * 1000L, lat0 + (12.0 + rnd.nextGaussian()) / 111_320.0, lon0 + rnd.nextGaussian() / k, 200.0, 5.0,
+            doubleArrayOf(0.0, 0.0, 0.0), 0.01, false, null)
+        val err = Math.hypot((q!![0] - lat0) * 111_320.0, (q[1] - lon0) * k)
+        println("Su ankstesniu tašku po 90 s: %.1f m (be jo ~12 m)".format(java.util.Locale.US, err))
+        assertTrue(TdcpFilter.priorUsed); assertTrue(err < 6.0)
+        // kita vieta (> 25 m) – ankstesnis taškas atmetamas
+        TdcpFilter.reset()
+        for (i in 0 until 60) TdcpFilter.step(t0 + 200_000L + i * 1000L, lat0 + 80.0 / 111_320.0, lon0, 200.0, 5.0, doubleArrayOf(0.0, 0.0, 0.0), 0.01, false, null)
+        assertTrue(!TdcpFilter.priorUsed)
+        TdcpFilter.store = null; TdcpFilter.reset(); f.delete()
+    }
+
+    /** Poslinkių grandinė RTK prognozei: sumuojama tik ištisinė. */
+    @Test
+    fun chainBetweenEpochs() {
+        Tdcp.reset()
+        assertNull(Tdcp.between(0.0, 1.0))
+    }
 }

@@ -94,6 +94,7 @@ object LiveRtk {
     fun load(ctx: Context) {
         enabled = ctx.getSharedPreferences("ntrip", Context.MODE_PRIVATE).getBoolean("rtk_live", false)
         logDir = ctx.applicationContext.cacheDir
+        TdcpFilter.store = java.io.File(ctx.applicationContext.filesDir, "tdcp_taskas.txt")
     }
 
     @Synchronized fun reset() {
@@ -568,6 +569,7 @@ object LiveRtk {
             engine.qPos = if (System.currentTimeMillis() - movedMs < 5_000) 0.5 else 1e-5
             engine.mask = { az, el -> CabinMap.excluded(az, el, heading) }
             engine.extCheck = ::sppCheck
+            engine.dispFor = { a, b -> Tdcp.between(a, b) }
             val sol = try { engine.step(ep, e0, e1, bp, ::prepare) } catch (e: Exception) { null } ?: continue
             last = sol; lastMs = System.currentTimeMillis(); epochs++
             CabinMap.learnRtk(heading, engine.lastObs, sol.hacc)
@@ -639,6 +641,7 @@ object LiveRtk {
         val s = last ?: return "Gyvas RTK: laukiama (bazė ${if (basePos != null) "yra" else "nėra"}, bazės epochų ${baseEps.size}, prietaiso epochų eilėje ${rover.size})"
         return "Gyvas RTK: %s %.7f, %.7f, h %.2f m, σh %.2f m, fazės palydovų %d, ratio %.1f, prieš %d s, epochų %d, FIX epochų %d (%s)".format(Locale.US,
             if (engine.lastFix) "FIX" else "FLOAT", s.lat, s.lon, s.h, s.hacc, s.sats, engine.lastRatio, (System.currentTimeMillis() - lastMs) / 1000, epochs, engine.run.fixEpochs, source) + (if (engine.qPos > 0.1) ", judant" else ", stovint") +
+            ", TDCP prognozė %d epochų".format(Locale.US, engine.tdcpPredicts) +
             (note().let { if (it.isEmpty()) "" else "; $it" }) +
             "; nepertraukta fazė (mediana) " + engine.phaseSegMedian().let { if (it.isNaN()) "nežinoma" else "%.0f s".format(Locale.US, it) } +
             engine.phaseLongShare().let { if (it.isNaN()) "" else ", ilgose (≥ 30 s) atkarpose %.0f %% fazės".format(Locale.US, 100 * it) } +

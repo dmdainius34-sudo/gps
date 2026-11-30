@@ -189,6 +189,13 @@ object Rtk {
         /** Kodėl šioje epochoje nėra FIX (būsenos eilutei). */
         @Volatile var fixNote = ""
             private set
+        /**
+         * Poslinkis tarp epochų iš fazės (TDCP, gyvai): (t1, t2) → (ECEF poslinkis m, dispersija m²) arba null. Jei yra – prognozė
+         * pastumia padėtį tiksliai juo vietoj proceso triukšmo: kranui sukantis ar einant slankusis sprendinys neprarandamas.
+         */
+        var dispFor: ((Double, Double) -> Pair<DoubleArray, Double>?)? = null
+        var tdcpPredicts = 0
+            private set
         /** Išorinė patikra (gyvai – programos padėtis be bazės): grąžina priežastį, jei FIX su ja nesutampa. */
         var extCheck: ((DoubleArray) -> String?)? = null
         /** Nepertraukto fazės matavimo atkarpų ilgiai (epochomis) – rodo, ar RTK apskritai įmanomas. */
@@ -274,8 +281,12 @@ object Rtk {
         if (!lastT.isNaN() && t - lastT > 2.5) {
             for (id in ff.idx.keys.toList()) resetAmb(ff, id, 0.0, 1e4); run.resets++
         }
+        val disp = if (lastT.isNaN()) null else try { dispFor?.invoke(lastT, t) } catch (_: Exception) { null }
         lastT = t
-        for (i in 0..2) ff.p[i][i] += qPos * dt
+        if (disp != null) {
+            for (i in 0..2) { ff.x[i] += disp.first[i]; ff.p[i][i] += disp.second + 1e-4 * dt }
+            tdcpPredicts++
+        } else for (i in 0..2) ff.p[i][i] += qPos * dt
         // aukščiai ir vienetiniai vektoriai
         val x = doubleArrayOf(ff.x[0], ff.x[1], ff.x[2])
         class G(val o: Ob, val rho: Double, val e: DoubleArray, val el: Double, val az: Double)

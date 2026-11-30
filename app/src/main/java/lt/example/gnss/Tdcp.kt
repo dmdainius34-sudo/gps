@@ -23,7 +23,25 @@ object Tdcp {
     @Volatile var lastN = 0; private set
     @Volatile var lastSigma = Double.NaN; private set
 
-    @Synchronized fun reset() { prev = null; prevT = Double.NaN; epochs = 0; okEpochs = 0 }
+    /** Paskutiniai poslinkiai (ankstesnės epochos laikas, epochos laikas, ECEF poslinkis, σ) – RTK filtro prognozei (RTK vėluoja kelias s). */
+    private class H(val t1: Double, val t2: Double, val d: DoubleArray, val sigma: Double)
+    private val hist = ArrayDeque<H>()
+
+    @Synchronized fun reset() { prev = null; prevT = Double.NaN; epochs = 0; okEpochs = 0; hist.clear() }
+
+    /**
+     * Sukauptas poslinkis tarp epochų t1 → t2 (ECEF, m) ir jo dispersija (m²) – tik jei grandinė ištisinė (kiekviena tarpinė epocha su TDCP).
+     * Kitaip null.
+     */
+    @Synchronized fun between(t1: Double, t2: Double): Pair<DoubleArray, Double>? {
+        if (t2 <= t1) return null
+        val d = DoubleArray(3); var v = 0.0; var t = t1
+        while (t < t2 - 1e-3) {
+            val h = hist.firstOrNull { kotlin.math.abs(it.t1 - t) < 1e-3 } ?: return null
+            for (i in 0..2) d[i] += h.d[i]; v += h.sigma * h.sigma; t = h.t2
+        }
+        return if (kotlin.math.abs(t - t2) < 1e-3) d to v else null
+    }
 
     /**
      * Naujos epochos stebėjimai (t – laikas s, x – apytikslė imtuvo padėtis ECEF). Grąžina poslinkį nuo ankstesnės epochos
@@ -36,6 +54,7 @@ object Tdcp {
         if (p == null || dt.isNaN() || dt <= 0.0 || dt > 2.5) return null
         val r = solve(p, obs, x, dt) ?: return null
         okEpochs++; lastN = r.n; lastSigma = r.sigma
+        hist.addLast(H(t - dt, t, r.d, r.sigma)); while (hist.size > 40) hist.removeFirst()
         return r
     }
 
@@ -113,7 +132,30 @@ object TdcpFilter {
     @Volatile var lastN = 0; private set
     @Volatile var used = false; private set
 
-    @Synchronized fun reset() { win.clear(); lat0 = Double.NaN; cn = 0.0; ce = 0.0; cu = 0.0; cvar = 0.0; tdcpHist.clear(); used = false }
+    /**
+     * Ankstesnės sesijos nusistovėjęs taškas (failas programos aplanke): paleidus iš naujo vidurkis pradedamas nuo jo, ne nuo
+     * pirmųjų sekundžių atspindžių (kabinoje pirmos ~10 min. klysdavo 10–17 m). Naudojamas tik jei jis ≤ 12 val. senumo ir
+     * naujos padėties mediana ≤ 25 m nuo jo; svoris mažėja, kai prisipildo langas ir didėja poslinkio neapibrėžtis.
+     */
+    @Volatile var store: java.io.File? = null
+    private class Prior(val lat: Double, val lon: Double, val h: Double, val n: Int, val ms: Long)
+    private var prior: Prior? = null
+    private var priorN = 0.0; private var priorE = 0.0
+    @Volatile var priorUsed = false; private set
+    private var savedMs = 0L
+
+    private fun loadPrior(now: Long): Prior? = try {
+        val f = store; if (f == null || !f.exists()) null else f.readText().trim().split(',').let { v ->
+            Prior(v[0].toDouble(), v[1].toDouble(), v[2].toDouble(), v[3].toInt(), v[4].toLong()) }.takeIf { now - it.ms in 0..12 * 3_600_000L }
+    } catch (_: Exception) { null }
+
+    private fun savePrior(lat: Double, lon: Double, h: Double, n: Int, ms: Long) {
+        if (ms - savedMs < 30_000L) return
+        savedMs = ms
+        try { store?.writeText("%.8f,%.8f,%.2f,%d,%d".format(Locale.US, lat, lon, h, n, ms)) } catch (_: Exception) {}
+    }
+
+    @Synchronized fun reset() { win.clear(); lat0 = Double.NaN; cn = 0.0; ce = 0.0; cu = 0.0; cvar = 0.0; tdcpHist.clear(); used = false; prior = null; priorUsed = false }
 
     /**
      * disp – TDCP poslinkis nuo ankstesnės epochos (šiaurė, rytai, aukštyn, m) arba null; vel – Doplerio greitis (š, r, m/s).
@@ -122,15 +164,16 @@ object TdcpFilter {
     @Synchronized fun step(ms: Long, lat: Double, lon: Double, h: Double, real: Double, disp: DoubleArray?, dispSigma: Double,
                            moving: Boolean, vel: DoubleArray?): DoubleArray? {
         val dt = ((ms - lastMs) / 1000.0)
-        if (lat0.isNaN() || dt > 5.0 || dt <= 0.0) { reset(); lat0 = lat; lon0 = lon }
+        if (lat0.isNaN() || dt > 5.0 || dt <= 0.0) { reset(); lat0 = lat; lon0 = lon; prior = loadPrior(ms) }
         lastMs = ms
         val k = M * kotlin.math.cos(Math.toRadians(lat0))
+        prior?.let { priorN = (it.lat - lat0) * M; priorE = (it.lon - lon0) * k }
         val dts = dt.coerceIn(0.2, 5.0)
         when {
             disp != null -> { cn += disp[0]; ce += disp[1]; cu += disp[2]; cvar += dispSigma * dispSigma }
             !moving -> cvar += 0.02 * 0.02 * dts
             vel != null -> { cn += vel[0] * dts; ce += vel[1] * dts; cvar += (0.3 * dts).let { it * it } }
-            else -> { reset(); lat0 = lat; lon0 = lon; lastMs = ms }
+            else -> { reset(); lat0 = lat; lon0 = lon; lastMs = ms; prior = loadPrior(ms) }
         }
         tdcpHist.addLast(disp != null); while (tdcpHist.size > 60) tdcpHist.removeFirst()
         win.addLast(S((lat - lat0) * M - cn, (lon - lon0) * k - ce, h - cu, cvar, ms))
@@ -142,6 +185,8 @@ object TdcpFilter {
         if (!used) return null
         val ns = win.map { it.n }.sorted(); val es = win.map { it.e }.sorted()
         val mn = ns[ns.size / 2]; val me = es[es.size / 2]
+        // ankstesnės sesijos taškas per toli (kita vieta) – nenaudojamas
+        if (prior != null && win.size >= 30 && kotlin.math.hypot(priorN - mn, priorE - me) > 25.0) prior = null
         val d = win.map { kotlin.math.hypot(it.n - mn, it.e - me) }
         val mad = d.sorted()[d.size / 2].coerceAtLeast(0.5)
         var sw = 0.0; var an = 0.0; var ae = 0.0; var ah = 0.0; var cnt = 0
@@ -150,12 +195,22 @@ object TdcpFilter {
             val w = 1.0 / (1.0 + (cvar - s.cv)); sw += w; an += w * s.n; ae += w * s.e; ah += w * s.h; cnt++
         }
         if (cnt < 5) return null
+        // ankstesnės sesijos taškas – kaip pusė jos mėginių (iki 300), bet ne daugiau nei jau surinkta × 3; silpsta didėjant neapibrėžčiai
+        val pr = prior
+        priorUsed = pr != null
+        if (pr != null) {
+            val w = minOf(0.5 * pr.n, 300.0, maxOf(30.0, 3.0 * cnt)) / (1.0 + cvar)
+            sw += w; an += w * priorN; ae += w * priorE; ah += w * (pr.h - cu)
+        }
         an /= sw; ae /= sw; ah /= sw
         var rr = 0.0; for ((i, s) in win.withIndex()) if (d[i] <= 3 * mad) rr += (s.n - an).let { it * it } + (s.e - ae).let { it * it }
         val rms = sqrt(rr / cnt)
         val acc = maxOf(0.5 * real, rms / sqrt(maxOf(1.0, cnt / 30.0)), 0.5)
-        return doubleArrayOf(lat0 + (an + cn) / M, lon0 + (ae + ce) / k, ah + cu, acc)
+        val oLat = lat0 + (an + cn) / M; val oLon = lon0 + (ae + ce) / k
+        // įsimenama tik kai langas pakankamas (≥ 2 min.) – kitą kartą pradėti nuo čia
+        if (cnt >= 120) savePrior(oLat, oLon, ah + cu, cnt + (pr?.let { minOf(it.n, 600) / 2 } ?: 0), ms)
+        return doubleArrayOf(oLat, oLon, ah + cu, acc)
     }
 
-    fun text(): String = "TDCP išlyginimas: " + if (used) "naudojamas (lange %d sek.)".format(Locale.US, lastN) else "nenaudojamas (per mažai fazės poslinkių – įprastas filtras)"
+    fun text(): String = "TDCP išlyginimas: " + if (used) "naudojamas (lange %d sek.%s)".format(Locale.US, lastN, if (priorUsed) ", pradėta nuo ankstesnės sesijos taško" else "") else "nenaudojamas (per mažai fazės poslinkių – įprastas filtras)"
 }

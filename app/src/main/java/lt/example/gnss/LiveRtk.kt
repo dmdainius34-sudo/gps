@@ -96,6 +96,29 @@ object LiveRtk {
         logDir = ctx.applicationContext.cacheDir
         TdcpFilter.store = java.io.File(ctx.applicationContext.filesDir, "vietos_atmintis.csv")
         try { java.io.File(ctx.applicationContext.filesDir, "tdcp_taskas.txt").delete() } catch (_: Exception) {}
+        importHistoryOnce(ctx)
+    }
+
+    private val histStarted = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /**
+     * Vietos atmintis iš jau sukauptos istorijos (gnss_vault.csv): vieną kartą, fone – kad atmintis veiktų iš karto, ne po kelių dienų.
+     * Žymė – failas vietos_atmintis_istorija.txt (kiek sesijų įkelta).
+     */
+    private fun importHistoryOnce(ctx: Context) {
+        val app = ctx.applicationContext
+        val mark = java.io.File(app.filesDir, "vietos_atmintis_istorija.txt")
+        if (mark.exists() || !histStarted.compareAndSet(false, true)) return
+        val vault = java.io.File(app.cacheDir, VAULT_LOG)
+        val before = System.currentTimeMillis()
+        Thread {
+            try {
+                flushLog()
+                val hist = if (vault.exists()) vault.bufferedReader().useLines { SiteMemory.fromVault(it, before) } else emptyList()
+                val n = TdcpFilter.importHistory(hist)
+                mark.writeText("$n\n")
+            } catch (_: Exception) { histStarted.set(false) }
+        }.apply { isDaemon = true; name = "vietos-istorija" }.start()
     }
 
     @Synchronized fun reset() {
@@ -652,8 +675,8 @@ object LiveRtk {
     fun text(): String {
         if (!enabled) return "Gyvas RTK: išjungtas"
         val s = last ?: return "Gyvas RTK: laukiama (bazė ${if (basePos != null) "yra" else "nėra"}, bazės epochų ${baseEps.size}, prietaiso epochų eilėje ${rover.size})"
-        return "Gyvas RTK: %s %.7f, %.7f, h %.2f m, σh %.2f m, fazės palydovų %d, ratio %.1f, prieš %d s, epochų %d, FIX epochų %d (%s)".format(Locale.US,
-            if (engine.lastFix) "FIX" else "FLOAT", s.lat, s.lon, s.h, s.hacc, s.sats, engine.lastRatio, (System.currentTimeMillis() - lastMs) / 1000, epochs, engine.run.fixEpochs, source) + (if (engine.qPos > 0.1) ", judant" else ", stovint") +
+        return "Gyvas RTK: %s %.7f, %.7f, h %.2f m, σh %.2f m (formali %.2f m, kodo nukrypimų lygis %.0f m), fazės palydovų %d, ratio %.1f, prieš %d s, epochų %d, FIX epochų %d (%s)".format(Locale.US,
+            if (engine.lastFix) "FIX" else "FLOAT", s.lat, s.lon, s.h, s.hacc, engine.lastSigHFormal, engine.codeLevelM, s.sats, engine.lastRatio, (System.currentTimeMillis() - lastMs) / 1000, epochs, engine.run.fixEpochs, source) + (if (engine.qPos > 0.1) ", judant" else ", stovint") +
             ", TDCP prognozė %d epochų".format(Locale.US, engine.tdcpPredicts) +
             "; fazės šuolių patikra (TDCP): lusto žymės netikros %d, pataisyta ciklų %d, tikri šuoliai %d, nepažymėti %d; filtro paleidimų iš naujo %d, bazės persikėlimų %d%s".format(Locale.US,
                 engine.slipFalse, engine.slipRepaired, engine.slipReal, engine.slipMissed, engine.fullResets, engine.baseMoves,

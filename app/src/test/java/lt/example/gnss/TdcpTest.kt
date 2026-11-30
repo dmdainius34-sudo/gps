@@ -111,6 +111,39 @@ class TdcpTest {
         assertNull(SiteMemory.site(recs, lat0 + 0.01, lon0, 30.0, now, exclude = 99))
     }
 
+    /**
+     * Istorijos įkėlimas iš gnss_vault.csv: sesijos dalijamos iki valandos, judant (> 20 %) ir trumpos (< 2 min.) praleidžiamos,
+     * atokūs taškai neįtraukiami; su jau įsiminta sesija persidengianti dalis nekeliama antrą kartą.
+     */
+    @Test
+    fun siteMemoryFromVaultHistory() {
+        val lat0 = 54.74; val lon0 = 25.25; val k = 111_320.0 * Math.cos(Math.toRadians(lat0)); val t0 = 1_800_000_000_000L
+        val rnd = Random(21)
+        val lines = ArrayList<String>()
+        lines.add("laikas_ms,platuma,ilguma,aukstis_m,islyg_platuma,islyg_ilguma,islyg_aukstis_m,palydovu,silpnu,hacc_m,su_aukscio_riba,su_krano_riba,slenkstis_dbhz,orbitos,judama")
+        fun row(t: Long, n: Double, e: Double, mv: Int) = "%d,%.8f,%.8f,%.2f,0,0,0,20,0,1.0,0,0,20,SP3,%d".format(java.util.Locale.US, t,
+            lat0 + n / 111_320.0, lon0 + e / k, 230.0, mv)
+        // 1: 90 min. stovint 3 m į šiaurę (atokūs 1 % – 200 m) → 2 dalys; 2: 10 min. judant (50 %) → praleidžiama; 3: 60 s → per trumpa
+        var t = t0
+        for (i in 0 until 5400) { val far = i % 100 == 7; lines.add(row(t, if (far) 200.0 else 3.0 + rnd.nextGaussian(), rnd.nextGaussian(), 0)); t += 1000 }
+        t += 120_000
+        for (i in 0 until 600) { lines.add(row(t, rnd.nextGaussian(), rnd.nextGaussian(), i % 2)); t += 1000 }
+        t += 120_000
+        for (i in 0 until 60) { lines.add(row(t, 0.0, 0.0, 0)); t += 1000 }
+        val recs = SiteMemory.fromVault(lines.asSequence(), Long.MAX_VALUE)
+        assertEquals(2, recs.size)
+        for (r in recs) { assertEquals(3.0, (r.lat - lat0) * 111_320.0, 0.3); assertEquals(0.0, (r.lon - lon0) * k, 0.3); assertEquals(600, r.n) }
+        assertTrue(recs[1].key - recs[0].key >= 3_600_000L)
+        // before – tik ankstesnės epochos
+        assertEquals(1, SiteMemory.fromVault(lines.asSequence(), t0 + 3_000_000L).size)
+        // įkėlimas: persidengianti su jau įsiminta sesija dalis neįkeliama
+        val f = java.io.File.createTempFile("vietos", ".csv"); TdcpFilter.resetAll(); TdcpFilter.store = f
+        f.writeText(SiteMemory.format(SiteMemory.Rec(recs[1].key + 600_000L, recs[1].last, lat0, lon0, 230.0, 600)) + "\n")
+        assertEquals(1, TdcpFilter.importHistory(recs, recs[1].last + 1000L))
+        assertEquals(2, SiteMemory.parse(f.readLines()).size)
+        TdcpFilter.store = null; TdcpFilter.resetAll(); f.delete()
+    }
+
     /** Poslinkių grandinė RTK prognozei: sumuojama tik ištisinė. */
     @Test
     fun chainBetweenEpochs() {

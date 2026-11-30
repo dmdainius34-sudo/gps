@@ -175,7 +175,7 @@ object TdcpFilter {
     @Volatile var store: java.io.File? = null
     private var site: SiteMemory.Site? = null
     private var siteN = 0.0; private var siteE = 0.0
-    private var siteChecked = false
+    private var siteCheckMs = 0L
     @Volatile var siteUsed: SiteMemory.Site? = null; private set
     private var recs: MutableList<SiteMemory.Rec>? = null
     private var curKey = 0L
@@ -200,10 +200,33 @@ object TdcpFilter {
         try { f.writeText(all.joinToString("") { SiteMemory.format(it) + "\n" }) } catch (_: Exception) {}
     }
 
-    @Synchronized fun reset() { win.clear(); lat0 = Double.NaN; cn = 0.0; ce = 0.0; cu = 0.0; cvar = 0.0; tdcpHist.clear(); used = false; site = null; siteChecked = false; siteUsed = null }
+    @Synchronized fun reset() { win.clear(); lat0 = Double.NaN; cn = 0.0; ce = 0.0; cu = 0.0; cvar = 0.0; tdcpHist.clear(); used = false; site = null; siteCheckMs = 0L; siteUsed = null }
+
+    /** Iš istorijos įkelta sesijų (−1 – dar ne). */
+    @Volatile var histImported = -1; private set
+
+    /**
+     * Istorijos įkėlimas (vieną kartą, gnss_vault.csv): pridedamos sesijos, kurios nepersidengia su jau įsimintomis
+     * (kad ta pati sesija nebūtų skaičiuojama du kartus) ir ne senesnės nei 30 d.
+     */
+    @Synchronized fun importHistory(hist: List<SiteMemory.Rec>, now: Long = System.currentTimeMillis()): Int {
+        val all = records()
+        val have = all.toList()
+        var n = 0
+        for (r in hist) {
+            if (now - r.last > SiteMemory.MAX_AGE_MS) continue
+            if (have.any { e -> r.key <= e.last && r.last >= e.key }) continue
+            all.add(r); n++
+        }
+        all.sortBy { it.key }
+        while (all.size > 500) all.removeAt(0)
+        store?.let { f -> try { f.writeText(all.joinToString("") { SiteMemory.format(it) + "\n" }) } catch (_: Exception) {} }
+        histImported = n
+        return n
+    }
 
     /** Visiškas atstatymas (testams): ir atmintis, ir sesijos raktas. */
-    @Synchronized fun resetAll() { reset(); recs = null; curKey = 0L; savedMs = 0L }
+    @Synchronized fun resetAll() { reset(); recs = null; curKey = 0L; savedMs = 0L; histImported = -1 }
 
     /**
      * disp – TDCP poslinkis nuo ankstesnės epochos (šiaurė, rytai, aukštyn, m) arba null; vel – Doplerio greitis (š, r, m/s).
@@ -233,8 +256,9 @@ object TdcpFilter {
         if (!used) return null
         val ns = win.map { it.n }.sorted(); val es = win.map { it.e }.sorted()
         val mn = ns[ns.size / 2]; val me = es[es.size / 2]
-        // ≥ 30 mėginių: atmintis parenkama iš naujo aplink vidurkio medianą (≤ 30 m); vėliau nutolus > 30 m – nebenaudojama (kita vieta)
-        if (win.size >= 30 && !siteChecked) { siteChecked = true; site = findSite(lat0 + mn / M, lon0 + me / k, 30.0, ms) }
+        // ≥ 30 mėginių: atmintis kas minutę parenkama iš naujo aplink vidurkio medianą (≤ 30 m) – pirmųjų sekundžių mediana kabinoje
+        // gali būti nuslinkusi ~30 m (2026-11-30 17 val.); nutolus > 30 m – nenaudojama (kita vieta)
+        if (win.size >= 30 && ms - siteCheckMs >= 60_000L) { siteCheckMs = ms; site = findSite(lat0 + mn / M, lon0 + me / k, 30.0, ms) }
         site?.let { siteN = (it.lat - lat0) * M; siteE = (it.lon - lon0) * k }
         if (site != null && win.size >= 30 && kotlin.math.hypot(siteN - mn, siteE - me) > 30.0) site = null
         val d = win.map { kotlin.math.hypot(it.n - mn, it.e - me) }
@@ -247,14 +271,15 @@ object TdcpFilter {
         if (cnt < 5) return null
         // savas sesijos taškas (be atminties) – įsiminti
         val anO = an / sw; val aeO = ae / sw; val ahO = ah / sw
-        // atmintis: kiekviena ankstesnė sesija ~ kaip 10 min. langas (600 mėginių), iki 5 sesijų; silpsta didėjant poslinkio neapibrėžčiai
+        // atmintis: kiekviena ankstesnė sesija ~ kaip 10 min. langas (600 mėginių), iki 5 sesijų; silpsta didėjant poslinkio neapibrėžčiai.
+        // Tik horizontaliai: tame pačiame taške gali būti ir kabina, ir žemė prie bokšto (aukščiai skiriasi dešimtimis metrų)
         val st = site
         siteUsed = st
         if (st != null) {
             val w = 600.0 * minOf(st.sessions, 5.0) / (1.0 + cvar)
-            sw += w; an += w * siteN; ae += w * siteE; ah += w * (st.h - cu)
+            sw += w; an += w * siteN; ae += w * siteE
         }
-        an /= sw; ae /= sw; ah /= sw
+        an /= sw; ae /= sw; ah = ahO
         var rr = 0.0; for ((i, s) in win.withIndex()) if (d[i] <= 3 * mad) rr += (s.n - an).let { it * it } + (s.e - ae).let { it * it }
         val rms = sqrt(rr / cnt)
         val acc = maxOf(0.5 * real, rms / sqrt(maxOf(1.0, cnt / 30.0)), 0.5)
@@ -265,7 +290,8 @@ object TdcpFilter {
 
     fun text(): String = "TDCP išlyginimas: " + (if (used) "naudojamas (lange %d sek.)".format(Locale.US, lastN) else "nenaudojamas (per mažai fazės poslinkių – įprastas filtras)") +
         "; vietos atmintis: " + (siteUsed?.let { "naudojama – %d ankstesn. sesijų (svoris %.1f), seniausia prieš %.0f d.".format(Locale.US, it.count, it.sessions, it.oldestDays) }
-            ?: if (store == null) "išjungta" else "šioje vietoje dar nėra")
+            ?: if (store == null) "išjungta" else "šioje vietoje dar nėra") +
+        (if (histImported >= 0) " (iš istorijos įkelta sesijų: $histImported)" else "")
 }
 
 /**
@@ -286,6 +312,46 @@ object SiteMemory {
         val v = l.trim().split(','); if (v.size < 6) null else try {
             Rec(v[0].toLong(), v[1].toLong(), v[2].toDouble(), v[3].toDouble(), v[4].toDouble(), v[5].toInt())
         } catch (_: Exception) { null }
+    }
+
+    /**
+     * Istorija iš gnss_vault.csv (programos padėtis kas epochą): sesijos (tarpas > 30 s) dalijamos į iki valandos ilgio dalis,
+     * kiekvienos – neišlygintos padėties vidurkis be atokių (> 3 × medianinio nuokrypio). Dalys trumpesnės nei 2 min., judant
+     * (> 20 % epochų) ar labai išsibarsčiusios (medianinis nuokrypis > 25 m) – praleidžiamos. before – tik ankstesnės epochos.
+     */
+    fun fromVault(lines: Sequence<String>, before: Long): List<Rec> {
+        val out = ArrayList<Rec>()
+        var iMs = -1; var iLa = -1; var iLo = -1; var iH = -1; var iMv = -1
+        val ms = ArrayList<Long>(); val la = ArrayList<Double>(); val lo = ArrayList<Double>(); val hh = ArrayList<Double>(); val mv = ArrayList<Boolean>()
+        fun flush() {
+            if (ms.size >= 120 && mv.count { it } <= ms.size / 5) {
+                val idx = ms.indices.filter { !mv[it] }
+                val mLa = idx.map { la[it] }.sorted()[idx.size / 2]; val mLo = idx.map { lo[it] }.sorted()[idx.size / 2]
+                val k = M * kotlin.math.cos(Math.toRadians(mLa))
+                val d = idx.map { kotlin.math.hypot((la[it] - mLa) * M, (lo[it] - mLo) * k) }
+                val mad = d.sorted()[d.size / 2].coerceAtLeast(0.5)
+                val ins = idx.filterIndexed { j, _ -> d[j] <= 3 * mad }
+                if (mad <= 25.0 && ins.size >= 60)
+                    out.add(Rec(ms.first(), ms.last(), ins.sumOf { la[it] } / ins.size, ins.sumOf { lo[it] } / ins.size, ins.sumOf { hh[it] } / ins.size, minOf(ins.size, 600)))
+            }
+            ms.clear(); la.clear(); lo.clear(); hh.clear(); mv.clear()
+        }
+        for (l in lines) {
+            val v = l.split(',')
+            if (iMs < 0) {
+                iMs = v.indexOf("laikas_ms"); iLa = v.indexOf("platuma"); iLo = v.indexOf("ilguma"); iH = v.indexOf("aukstis_m"); iMv = v.indexOf("judama")
+                if (iMs < 0 || iLa < 0 || iLo < 0 || iH < 0) return out
+                continue
+            }
+            if (v.size <= maxOf(iMs, iLa, iLo, iH)) continue
+            val t = v[iMs].toLongOrNull() ?: continue
+            val a = v[iLa].toDoubleOrNull() ?: continue; val b = v[iLo].toDoubleOrNull() ?: continue; val c = v[iH].toDoubleOrNull() ?: continue
+            if (t <= 0L || t >= before || (a == 0.0 && b == 0.0) || a.isNaN() || b.isNaN()) continue
+            if (ms.isNotEmpty() && (t - ms.last() > 30_000L || t < ms.last() || t - ms.first() > 3_600_000L)) flush()
+            ms.add(t); la.add(a); lo.add(b); hh.add(c); mv.add(iMv >= 0 && v.getOrNull(iMv)?.trim() == "1")
+        }
+        flush()
+        return out
     }
 
     fun site(recs: List<Rec>, lat: Double, lon: Double, radius: Double, now: Long, exclude: Long): Site? {

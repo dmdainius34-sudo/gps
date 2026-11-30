@@ -163,6 +163,9 @@ object Rtk {
         private var resetAtT = Double.NaN
         var lastSigH = Double.NaN
             private set
+        /** Formali σh (iš filtro kovariacijos) – palyginimui su sąžinga lastSigH. */
+        var lastSigHFormal = Double.NaN
+            private set
         /** Kabinos kaukė: true – palydovą (azimutas, aukštis °) šioje epochoje nenaudoti. */
         var mask: ((Double, Double) -> Boolean)? = null
         /** Paskutinės epochos palydovai: id -> [azimutas °, aukštis °, C/N0, kodo DD liekana m (NaN), fazės šuolis 0/1, kaukė 0/1]. */
@@ -227,6 +230,8 @@ object Rtk {
         var fullResets = 0
             private set
         private var codeLevel = Double.NaN
+        /** Kodo inovacijų lygis (slankioji mediana, m): kabinoje ~30 m, atviroje vietoje – keli metrai. */
+        val codeLevelM get() = codeLevel
         private var bigRun = 0
         /** Bazės (VRS) persikėlimai – po jų visos dviprasmybės iš naujo. */
         var baseMoves = 0
@@ -568,12 +573,16 @@ object Rtk {
         val eN = doubleArrayOf(-sin(la) * cos(lo), -sin(la) * sin(lo), cos(la)); val eE = doubleArrayOf(-sin(lo), cos(lo), 0.0)
         val pp = pOut ?: ff.p
         fun q(a: DoubleArray) = (0..2).sumOf { i -> (0..2).sumOf { k -> a[i] * pp[i][k] * a[k] } }
-        val sh = sqrt(q(eN) + q(eE))
+        val shF = sqrt(q(eN) + q(eE))
+        // sąžinga FLOAT σh: formali (iš kovariacijos) kabinoje ~1 m, nors tikroji 2 min. vidurkių paklaida 5–30 m (11 įrašų: ~0,2–1,3 ×
+        // kodo inovacijų lygio, mediana ~0,45) – atspindžių paklaidos koreliuotos minutėmis. Todėl FLOAT – ne mažesnė už pusę to lygio;
+        // FIX – formali (ją lemia fazė). Nuo jos priklauso ir kabinos žemėlapio mokymasis iš RTK liekanų (tik kai σh < 1 m).
+        val sh = if (lastFix || codeLevel.isNaN()) shF else maxOf(shF, 0.5 * codeLevel)
         run.sigH.add(sh)
         if (run.convergedS.isNaN() && sh < 0.5) run.convergedS = t - t0
         val nPh = keep.count { it.key % 2 == 1 }
         val sol = PositionSolver.Solution(Math.toDegrees(la), Math.toDegrees(lo), llh[2], nPh, sh, xOut)
-        lastSigH = sh; lastPhase = nPh
+        lastSigH = sh; lastSigHFormal = shF; lastPhase = nPh
         return sol
         }
     }

@@ -58,6 +58,9 @@ object Rtcm3 {
         return doubleArrayOf(x, y, z)
     }
 
+    /** Bazinės stoties ID (1005/1006 ir MSM antraštėje – bitai 12–23). */
+    fun staId(p: ByteArray): Int = Bits(p).u(12, 12).toInt()
+
     /** 1032: fizinės bazinės stoties (iš kurios skaičiuojama VRS) ECEF, m; (stoties ID, koordinatės). */
     fun physStation(p: ByteArray): Pair<Int, DoubleArray>? {
         val b = Bits(p)

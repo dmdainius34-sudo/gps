@@ -41,7 +41,7 @@ class TdcpTest {
     /** Kranas sukasi: tikras judėjimas ratu, palydovų padėtis su 6 m triukšmu ir šuoliais; TDCP poslinkiai tikslūs. */
     @Test
     fun filterAveragesWhileMoving() {
-        TdcpFilter.reset()
+        TdcpFilter.resetAll()
         val rnd = Random(9)
         val lat0 = 54.74; val lon0 = 25.25; val k = 111_320.0 * Math.cos(Math.toRadians(lat0))
         var errRaw = 0.0; var errF = 0.0; var nF = 0
@@ -65,23 +65,50 @@ class TdcpTest {
         TdcpFilter.reset()
     }
 
-    /** Ankstesnės sesijos taškas: paleidus iš naujo pirmos minutės (atspindžių poslinkis 12 m) nebeatitraukia taško. */
+    /**
+     * Vietos atmintis: dvi ankstesnės sesijos šalia tikrosios vietos – naujos sesijos atspindžių poslinkis (12 m) taško nebeatitraukia;
+     * įsimenamas savas sesijos taškas (be atminties įtakos). Kita vieta (80 m) – atmintis nenaudojama.
+     */
     @Test
-    fun priorFromPreviousSession() {
-        val f = java.io.File.createTempFile("tdcp", ".txt"); TdcpFilter.reset(); TdcpFilter.store = f
+    fun siteMemoryFromPreviousSessions() {
+        val f = java.io.File.createTempFile("vietos", ".csv"); TdcpFilter.resetAll(); TdcpFilter.store = f
         val lat0 = 54.74; val lon0 = 25.25; val k = 111_320.0 * Math.cos(Math.toRadians(lat0)); val t0 = 1_000_000_000L
-        f.writeText("%.8f,%.8f,200.0,1200,%d".format(java.util.Locale.US, lat0, lon0, t0 - 3_600_000L))
+        f.writeText(listOf(
+            SiteMemory.Rec(t0 - 7_200_000L, t0 - 6_000_000L, lat0 + 2.0 / 111_320.0, lon0 - 1.0 / k, 200.0, 600),
+            SiteMemory.Rec(t0 - 3_600_000L, t0 - 2_400_000L, lat0 - 2.0 / 111_320.0, lon0 + 1.0 / k, 200.0, 600)
+        ).joinToString("") { SiteMemory.format(it) + "\n" })
         val rnd = Random(3); var q: DoubleArray? = null
-        for (i in 0 until 90) q = TdcpFilter.step(t0 + i * 1000L, lat0 + (12.0 + rnd.nextGaussian()) / 111_320.0, lon0 + rnd.nextGaussian() / k, 200.0, 5.0,
+        for (i in 0 until 150) q = TdcpFilter.step(t0 + i * 1000L, lat0 + (12.0 + rnd.nextGaussian()) / 111_320.0, lon0 + rnd.nextGaussian() / k, 200.0, 5.0,
             doubleArrayOf(0.0, 0.0, 0.0), 0.01, false, null)
         val err = Math.hypot((q!![0] - lat0) * 111_320.0, (q[1] - lon0) * k)
-        println("Su ankstesniu tašku po 90 s: %.1f m (be jo ~12 m)".format(java.util.Locale.US, err))
-        assertTrue(TdcpFilter.priorUsed); assertTrue(err < 6.0)
-        // kita vieta (> 25 m) – ankstesnis taškas atmetamas
+        println("Su vietos atmintimi po 150 s: %.1f m (be jos ~12 m)".format(java.util.Locale.US, err))
+        assertNotNull(TdcpFilter.siteUsed); assertEquals(2, TdcpFilter.siteUsed!!.count); assertTrue(err < 3.0)
+        // įsimintas savas šios sesijos taškas – ~12 m į šiaurę (ne atminties paveiktas)
+        val own = SiteMemory.parse(f.readLines()).maxByOrNull { it.last }!!
+        assertEquals(12.0, (own.lat - lat0) * 111_320.0, 1.0)
+        // kita vieta (80 m) – atmintis nenaudojama
         TdcpFilter.reset()
-        for (i in 0 until 60) TdcpFilter.step(t0 + 200_000L + i * 1000L, lat0 + 80.0 / 111_320.0, lon0, 200.0, 5.0, doubleArrayOf(0.0, 0.0, 0.0), 0.01, false, null)
-        assertTrue(!TdcpFilter.priorUsed)
-        TdcpFilter.store = null; TdcpFilter.reset(); f.delete()
+        for (i in 0 until 60) TdcpFilter.step(t0 + 400_000L + i * 1000L, lat0 + 80.0 / 111_320.0, lon0, 200.0, 5.0, doubleArrayOf(0.0, 0.0, 0.0), 0.01, false, null)
+        assertNull(TdcpFilter.siteUsed)
+        TdcpFilter.store = null; TdcpFilter.resetAll(); f.delete()
+    }
+
+    /** Vietos taškas: atokus (25 m) sesijos taškas atmetamas, senesnis nei 30 d. – neįtraukiamas, svoris pagal mėginius ir senumą. */
+    @Test
+    fun siteMemoryAveragesSessions() {
+        val lat0 = 54.74; val lon0 = 25.25; val k = 111_320.0 * Math.cos(Math.toRadians(lat0)); val now = 2_000_000_000_000L; val day = 86_400_000L
+        fun rec(key: Long, n: Double, e: Double, ageD: Double, cnt: Int = 600) =
+            SiteMemory.Rec(key, now - (ageD * day).toLong(), lat0 + n / 111_320.0, lon0 + e / k, 200.0, cnt)
+        val recs = listOf(rec(1, 3.0, 0.0, 1.0), rec(2, -3.0, 1.0, 2.0), rec(3, 0.0, -2.0, 0.5), rec(4, 25.0, 5.0, 1.0), rec(5, 1.0, 1.0, 40.0))
+        val s = SiteMemory.site(recs, lat0, lon0, 30.0, now, exclude = 99)
+        assertNotNull(s)
+        assertEquals(3, s!!.count)                        // 25 m atokus ir 40 d. senumo – ne
+        assertEquals(0.0, (s.lat - lat0) * 111_320.0, 1.5); assertEquals(-0.3, (s.lon - lon0) * k, 1.5)
+        assertTrue(s.sessions in 2.5..3.0)
+        // dabartinė sesija neįtraukiama
+        assertEquals(2, SiteMemory.site(recs, lat0, lon0, 30.0, now, exclude = 3)!!.count)
+        // per toli – nieko
+        assertNull(SiteMemory.site(recs, lat0 + 0.01, lon0, 30.0, now, exclude = 99))
     }
 
     /** Poslinkių grandinė RTK prognozei: sumuojama tik ištisinė. */
@@ -89,5 +116,45 @@ class TdcpTest {
     fun chainBetweenEpochs() {
         Tdcp.reset()
         assertNull(Tdcp.between(0.0, 1.0))
+    }
+
+    /**
+     * Fazės šuolių patikra: palydovas su lusto žyme, bet be šuolio – netikra žymė; su 2 ciklų šuoliu – pataisoma (2λ);
+     * su 7 cm (ne sveikų ciklų) šuoliu – tikras; be žymės, bet su 30 cm šuoliu – nepažymėtas (tikras).
+     */
+    @Test
+    fun slipCheckClassifiesFlags() {
+        val rnd = Random(11)
+        val lam = Rtk.LAMBDA_L1
+        val x1 = doubleArrayOf(3_330_000.0, 1_570_000.0, 5_190_000.0)
+        val d = doubleArrayOf(0.12, -0.05, 0.03)
+        val x2 = DoubleArray(3) { x1[it] + d[it] }
+        val jumps = doubleArrayOf(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2 * lam, 0.07, 0.30)
+        val flagged = setOf(6, 7, 8)                      // 6 – netikra žymė, 7 – 2 ciklai, 8 – 7 cm; 9 – be žymės 30 cm
+        val p = HashMap<Int, Tdcp.Ob>(); val o = ArrayList<Tdcp.Ob>()
+        // vietinė horizonto sistema (rytai, šiaurė, zenitas) – palydovai tolygiai aplink, 15–75° aukštyje
+        val up = DoubleArray(3) { x1[it] / norm(x1) }
+        val east = doubleArrayOf(-x1[1], x1[0], 0.0).let { e -> val n = norm(e); DoubleArray(3) { e[it] / n } }
+        val north = doubleArrayOf(up[1] * east[2] - up[2] * east[1], up[2] * east[0] - up[0] * east[2], up[0] * east[1] - up[1] * east[0])
+        for (k in jumps.indices) {
+            val az = k * 2 * Math.PI / jumps.size + 0.3; val el = Math.toRadians(15.0 + 60.0 * ((k * 7) % jumps.size) / jumps.size)
+            val dir = DoubleArray(3) { Math.cos(el) * Math.sin(az) * east[it] + Math.cos(el) * Math.cos(az) * north[it] + Math.sin(el) * up[it] }
+            val vel = DoubleArray(3) { Math.cos(az) * east[it] - Math.sin(az) * north[it] }
+            fun sat(t: Double) = DoubleArray(3) { x1[it] + 2.02e7 * dir[it] + t * 800.0 * vel[it] }
+            val s1 = sat(0.0); val s2 = sat(1.0)
+            val amb = rnd.nextDouble() * 1e5
+            val a1 = norm(DoubleArray(3) { s1[it] - x1[it] }) + amb + 0.004 * rnd.nextGaussian()
+            val a2 = norm(DoubleArray(3) { s2[it] - x2[it] }) + amb + 7.0 + jumps[k] + 0.004 * rnd.nextGaussian()
+            p[k] = Tdcp.Ob(k, a1, s1, 0.0, 1.0); o.add(Tdcp.Ob(k, a2, s2, 0.0, 1.0))
+        }
+        val c = Tdcp.check(p, o, x1, 1.0, flagged, lam)
+        assertNotNull(c)
+        for (i in 0..2) assertEquals(d[i], c!!.disp.d[i], 0.02)
+        assertEquals(0.0, c!!.jump[6]!!, 1e-9)           // netikra žymė
+        assertEquals(2 * lam, c.jump[7]!!, 1e-9)          // pataisoma 2 ciklais
+        assertTrue(8 in c.bad && 8 !in c.jump)            // tikras šuolis
+        assertTrue(9 in c.bad)                            // nepažymėtas šuolis
+        for (k in 0..5) assertEquals(0.0, c.jump[k]!!, 1e-9)
+        println("Šuolių patikra: σ %.3f m, poslinkis %.3f %.3f %.3f".format(java.util.Locale.US, c.rms, c.disp.d[0], c.disp.d[1], c.disp.d[2]))
     }
 }

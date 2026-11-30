@@ -59,8 +59,14 @@ object Tdcp {
     }
 
     /** Grynas sprendimas (testams): ankstesnė epocha p, dabartinė obs, padėtis x, tarpas dt (s). */
-    fun solve(p: Map<Int, Ob>, obs: List<Ob>, x: DoubleArray, dt: Double): Disp? {
-        class Row(val h: DoubleArray, val y: Double, val w: Double)
+    fun solve(p: Map<Int, Ob>, obs: List<Ob>, x: DoubleArray, dt: Double): Disp? =
+        fit(rows(p, obs, x, dt))?.let { Disp(doubleArrayOf(it.x[0], it.x[1], it.x[2]), maxOf(0.01, it.rms * 2.0), it.n) }
+
+    private class Row(val key: Int, val h: DoubleArray, val y: Double, val w: Double)
+    private class Fit(val x: DoubleArray, val rms: Double, val n: Int)
+
+    /** Eilutės palydovams, matytiems abiejose epochose: y = Δφ − (|s₂ − x| − |s₁ − x|) + ḋts·Δt, h = (−e₂, 1). */
+    private fun rows(p: Map<Int, Ob>, obs: List<Ob>, x: DoubleArray, dt: Double): List<Row> {
         val rows = ArrayList<Row>()
         for (o in obs) {
             val q = p[o.key] ?: continue
@@ -68,8 +74,13 @@ object Tdcp {
             val r2 = rng(o.sat); val r1 = rng(q.sat); if (r2 < 1e6) continue
             val e = DoubleArray(3) { (o.sat[it] - x[it]) / r2 }
             val y = (o.adr - q.adr) - (r2 - r1) + 0.5 * (o.clkDrift + q.clkDrift) * dt
-            rows.add(Row(doubleArrayOf(-e[0], -e[1], -e[2], 1.0), y, minOf(o.w, q.w)))
+            rows.add(Row(o.key, doubleArrayOf(-e[0], -e[1], -e[2], 1.0), y, minOf(o.w, q.w)))
         }
+        return rows
+    }
+
+    /** Mažiausi kvadratai su blogiausių liekanų atmetimu (fazės trūkis, kurio lustas nepažymėjo, ar atspindžio šuolis). */
+    private fun fit(rows: List<Row>): Fit? {
         var use: List<Row> = rows
         repeat(4) { iter ->
             if (use.size < 5) return null
@@ -81,9 +92,33 @@ object Tdcp {
             val sw = use.sumOf { it.w }
             val rms = sqrt(res.indices.sumOf { i -> use[i].w * res[i] * res[i] } / sw)
             if (rms > 0.05) return null
-            return Disp(doubleArrayOf(sol[0], sol[1], sol[2]), maxOf(0.01, rms * 2.0), use.size)
+            return Fit(sol, rms, use.size)
         }
         return null
+    }
+
+    /**
+     * Fazės šuolių patikra: poslinkis ir laikrodis sprendžiami iš palydovų be lusto šuolio žymės (flagged – su žyme), tada kiekvienam
+     * palydovui liekana v (kiek jo fazė nukrypo nuo kitų). |v| mažas – šuolio nebuvo (žymė netikra); v ≈ n·λ – šuolis n ciklų (pataisomas);
+     * kitaip – tikras šuolis (pažymėtam) ar nepažymėtas (> 10 cm). Kabinoje (2026-11-30) lustas žymėjo ~21 % fazės matavimų: ~29 % jų – netikri,
+     * ~12 % – sveikas ciklų skaičius, likusieji – tikri (ne sveikų ciklų) šuoliai.
+     */
+    class Check(val disp: Disp, val clock: Double, val rms: Double, val jump: Map<Int, Double>, val bad: Set<Int>)
+
+    fun check(p: Map<Int, Ob>, obs: List<Ob>, x: DoubleArray, dt: Double, flagged: Set<Int>, lambda: Double): Check? {
+        val all = rows(p, obs, x, dt)
+        val s = fit(all.filter { it.key !in flagged }) ?: return null
+        val tolOk = (3.0 * s.rms).coerceIn(0.02, 0.045)
+        val tolFix = (2.5 * s.rms).coerceIn(0.015, 0.035)
+        val jump = HashMap<Int, Double>(); val bad = HashSet<Int>()
+        for (r in all) {
+            val v = r.y - (0..3).sumOf { k -> r.h[k] * s.x[k] }
+            if (abs(v) <= tolOk) { jump[r.key] = 0.0; continue }
+            val n = Math.rint(v / lambda)
+            if (n != 0.0 && abs(n) <= 1000 && s.rms <= 0.02 && abs(v - n * lambda) <= tolFix) jump[r.key] = n * lambda
+            else if (r.key in flagged || abs(v) > 0.1) bad.add(r.key)
+        }
+        return Check(Disp(doubleArrayOf(s.x[0], s.x[1], s.x[2]), maxOf(0.01, s.rms * 2.0), s.n), s.x[3], s.rms, jump, bad)
     }
 
     private fun lsq(h: List<DoubleArray>, y: List<Double>, w: List<Double>): DoubleArray? {
@@ -133,29 +168,42 @@ object TdcpFilter {
     @Volatile var used = false; private set
 
     /**
-     * Ankstesnės sesijos nusistovėjęs taškas (failas programos aplanke): paleidus iš naujo vidurkis pradedamas nuo jo, ne nuo
-     * pirmųjų sekundžių atspindžių (kabinoje pirmos ~10 min. klysdavo 10–17 m). Naudojamas tik jei jis ≤ 12 val. senumo ir
-     * naujos padėties mediana ≤ 25 m nuo jo; svoris mažėja, kai prisipildo langas ir didėja poslinkio neapibrėžtis.
+     * Vietos atmintis (SiteMemory, failas programos aplanke): paleidus toje pačioje vietoje vidurkis pradedamas nuo ankstesnių sesijų
+     * taško, ne nuo pirmųjų sekundžių atspindžių, ir lieka su juo susietas – atspindžių poslinkis kiekvieną sesiją kitoks, todėl
+     * kelių sesijų vidurkis tikslesnis už vienos. Įsimenamas savas sesijos taškas (be atminties įtakos), kad sesijos liktų nepriklausomos.
      */
     @Volatile var store: java.io.File? = null
-    private class Prior(val lat: Double, val lon: Double, val h: Double, val n: Int, val ms: Long)
-    private var prior: Prior? = null
-    private var priorN = 0.0; private var priorE = 0.0
-    @Volatile var priorUsed = false; private set
+    private var site: SiteMemory.Site? = null
+    private var siteN = 0.0; private var siteE = 0.0
+    private var siteChecked = false
+    @Volatile var siteUsed: SiteMemory.Site? = null; private set
+    private var recs: MutableList<SiteMemory.Rec>? = null
+    private var curKey = 0L
     private var savedMs = 0L
 
-    private fun loadPrior(now: Long): Prior? = try {
-        val f = store; if (f == null || !f.exists()) null else f.readText().trim().split(',').let { v ->
-            Prior(v[0].toDouble(), v[1].toDouble(), v[2].toDouble(), v[3].toInt(), v[4].toLong()) }.takeIf { now - it.ms in 0..12 * 3_600_000L }
-    } catch (_: Exception) { null }
+    private fun records(): MutableList<SiteMemory.Rec> = recs ?: (try { store?.takeIf { it.exists() }?.readLines()?.let { SiteMemory.parse(it) } } catch (_: Exception) { null }
+        ?: emptyList()).toMutableList().also { recs = it }
 
-    private fun savePrior(lat: Double, lon: Double, h: Double, n: Int, ms: Long) {
+    private fun findSite(lat: Double, lon: Double, radius: Double, now: Long): SiteMemory.Site? =
+        if (store == null) null else SiteMemory.site(records(), lat, lon, radius, now, curKey)
+
+    /** Savas sesijos taškas (be atminties): kas 30 s, kai langas ≥ 2 min.; nauja sesija – kas valandą (atspindžių poslinkis keičiasi). */
+    private fun saveOwn(lat: Double, lon: Double, h: Double, n: Int, ms: Long) {
+        val f = store ?: return
         if (ms - savedMs < 30_000L) return
         savedMs = ms
-        try { store?.writeText("%.8f,%.8f,%.2f,%d,%d".format(Locale.US, lat, lon, h, n, ms)) } catch (_: Exception) {}
+        if (curKey == 0L || ms - curKey > 3_600_000L) curKey = ms
+        val all = records()
+        all.removeAll { it.key == curKey || ms - it.last > SiteMemory.MAX_AGE_MS }
+        all.add(SiteMemory.Rec(curKey, ms, lat, lon, h, n))
+        while (all.size > 500) all.removeAt(0)
+        try { f.writeText(all.joinToString("") { SiteMemory.format(it) + "\n" }) } catch (_: Exception) {}
     }
 
-    @Synchronized fun reset() { win.clear(); lat0 = Double.NaN; cn = 0.0; ce = 0.0; cu = 0.0; cvar = 0.0; tdcpHist.clear(); used = false; prior = null; priorUsed = false }
+    @Synchronized fun reset() { win.clear(); lat0 = Double.NaN; cn = 0.0; ce = 0.0; cu = 0.0; cvar = 0.0; tdcpHist.clear(); used = false; site = null; siteChecked = false; siteUsed = null }
+
+    /** Visiškas atstatymas (testams): ir atmintis, ir sesijos raktas. */
+    @Synchronized fun resetAll() { reset(); recs = null; curKey = 0L; savedMs = 0L }
 
     /**
      * disp – TDCP poslinkis nuo ankstesnės epochos (šiaurė, rytai, aukštyn, m) arba null; vel – Doplerio greitis (š, r, m/s).
@@ -164,16 +212,16 @@ object TdcpFilter {
     @Synchronized fun step(ms: Long, lat: Double, lon: Double, h: Double, real: Double, disp: DoubleArray?, dispSigma: Double,
                            moving: Boolean, vel: DoubleArray?): DoubleArray? {
         val dt = ((ms - lastMs) / 1000.0)
-        if (lat0.isNaN() || dt > 5.0 || dt <= 0.0) { reset(); lat0 = lat; lon0 = lon; prior = loadPrior(ms) }
+        // naujas kadras: kol vidurkiui per mažai mėginių – artimiausia atmintis iki 60 m nuo pirmos padėties
+        if (lat0.isNaN() || dt > 5.0 || dt <= 0.0) { reset(); lat0 = lat; lon0 = lon; site = findSite(lat, lon, 60.0, ms) }
         lastMs = ms
         val k = M * kotlin.math.cos(Math.toRadians(lat0))
-        prior?.let { priorN = (it.lat - lat0) * M; priorE = (it.lon - lon0) * k }
         val dts = dt.coerceIn(0.2, 5.0)
         when {
             disp != null -> { cn += disp[0]; ce += disp[1]; cu += disp[2]; cvar += dispSigma * dispSigma }
             !moving -> cvar += 0.02 * 0.02 * dts
             vel != null -> { cn += vel[0] * dts; ce += vel[1] * dts; cvar += (0.3 * dts).let { it * it } }
-            else -> { reset(); lat0 = lat; lon0 = lon; lastMs = ms; prior = loadPrior(ms) }
+            else -> { reset(); lat0 = lat; lon0 = lon; lastMs = ms; site = findSite(lat, lon, 60.0, ms) }
         }
         tdcpHist.addLast(disp != null); while (tdcpHist.size > 60) tdcpHist.removeFirst()
         win.addLast(S((lat - lat0) * M - cn, (lon - lon0) * k - ce, h - cu, cvar, ms))
@@ -185,8 +233,10 @@ object TdcpFilter {
         if (!used) return null
         val ns = win.map { it.n }.sorted(); val es = win.map { it.e }.sorted()
         val mn = ns[ns.size / 2]; val me = es[es.size / 2]
-        // ankstesnės sesijos taškas per toli (kita vieta) – nenaudojamas
-        if (prior != null && win.size >= 30 && kotlin.math.hypot(priorN - mn, priorE - me) > 25.0) prior = null
+        // ≥ 30 mėginių: atmintis parenkama iš naujo aplink vidurkio medianą (≤ 30 m); vėliau nutolus > 30 m – nebenaudojama (kita vieta)
+        if (win.size >= 30 && !siteChecked) { siteChecked = true; site = findSite(lat0 + mn / M, lon0 + me / k, 30.0, ms) }
+        site?.let { siteN = (it.lat - lat0) * M; siteE = (it.lon - lon0) * k }
+        if (site != null && win.size >= 30 && kotlin.math.hypot(siteN - mn, siteE - me) > 30.0) site = null
         val d = win.map { kotlin.math.hypot(it.n - mn, it.e - me) }
         val mad = d.sorted()[d.size / 2].coerceAtLeast(0.5)
         var sw = 0.0; var an = 0.0; var ae = 0.0; var ah = 0.0; var cnt = 0
@@ -195,22 +245,66 @@ object TdcpFilter {
             val w = 1.0 / (1.0 + (cvar - s.cv)); sw += w; an += w * s.n; ae += w * s.e; ah += w * s.h; cnt++
         }
         if (cnt < 5) return null
-        // ankstesnės sesijos taškas – kaip pusė jos mėginių (iki 300), bet ne daugiau nei jau surinkta × 3; silpsta didėjant neapibrėžčiai
-        val pr = prior
-        priorUsed = pr != null
-        if (pr != null) {
-            val w = minOf(0.5 * pr.n, 300.0, maxOf(30.0, 3.0 * cnt)) / (1.0 + cvar)
-            sw += w; an += w * priorN; ae += w * priorE; ah += w * (pr.h - cu)
+        // savas sesijos taškas (be atminties) – įsiminti
+        val anO = an / sw; val aeO = ae / sw; val ahO = ah / sw
+        // atmintis: kiekviena ankstesnė sesija ~ kaip 10 min. langas (600 mėginių), iki 5 sesijų; silpsta didėjant poslinkio neapibrėžčiai
+        val st = site
+        siteUsed = st
+        if (st != null) {
+            val w = 600.0 * minOf(st.sessions, 5.0) / (1.0 + cvar)
+            sw += w; an += w * siteN; ae += w * siteE; ah += w * (st.h - cu)
         }
         an /= sw; ae /= sw; ah /= sw
         var rr = 0.0; for ((i, s) in win.withIndex()) if (d[i] <= 3 * mad) rr += (s.n - an).let { it * it } + (s.e - ae).let { it * it }
         val rms = sqrt(rr / cnt)
         val acc = maxOf(0.5 * real, rms / sqrt(maxOf(1.0, cnt / 30.0)), 0.5)
         val oLat = lat0 + (an + cn) / M; val oLon = lon0 + (ae + ce) / k
-        // įsimenama tik kai langas pakankamas (≥ 2 min.) – kitą kartą pradėti nuo čia
-        if (cnt >= 120) savePrior(oLat, oLon, ah + cu, cnt + (pr?.let { minOf(it.n, 600) / 2 } ?: 0), ms)
+        if (cnt >= 120) saveOwn(lat0 + (anO + cn) / M, lon0 + (aeO + ce) / k, ahO + cu, minOf(cnt, 600), ms)
         return doubleArrayOf(oLat, oLon, ah + cu, acc)
     }
 
-    fun text(): String = "TDCP išlyginimas: " + if (used) "naudojamas (lange %d sek.%s)".format(Locale.US, lastN, if (priorUsed) ", pradėta nuo ankstesnės sesijos taško" else "") else "nenaudojamas (per mažai fazės poslinkių – įprastas filtras)"
+    fun text(): String = "TDCP išlyginimas: " + (if (used) "naudojamas (lange %d sek.)".format(Locale.US, lastN) else "nenaudojamas (per mažai fazės poslinkių – įprastas filtras)") +
+        "; vietos atmintis: " + (siteUsed?.let { "naudojama – %d ankstesn. sesijų (svoris %.1f), seniausia prieš %.0f d.".format(Locale.US, it.count, it.sessions, it.oldestDays) }
+            ?: if (store == null) "išjungta" else "šioje vietoje dar nėra")
+}
+
+/**
+ * Vietos atmintis: sesijų taškai (raktas – sesijos pradžia, paskutinis atnaujinimas, platuma, ilguma, aukštis, mėginių skaičius).
+ * Vietos taškas – ankstesnių sesijų aplink (≤ spindulys) svertinis vidurkis: svoris – mėginių dalis nuo 10 min. ir senumas (pusė per 14 d.),
+ * sesijos, nutolusios nuo svertinės medianos daugiau nei max(10 m, 3 × medianinis nuokrypis), atmetamos.
+ */
+object SiteMemory {
+    class Rec(val key: Long, val last: Long, val lat: Double, val lon: Double, val h: Double, val n: Int)
+    /** sessions – efektyvus sesijų skaičius (svorių suma), count – kiek sesijų panaudota, oldestDays – seniausios amžius. */
+    class Site(val lat: Double, val lon: Double, val h: Double, val sessions: Double, val count: Int, val oldestDays: Double)
+    const val MAX_AGE_MS = 30L * 86_400_000L
+    private const val M = 111_320.0
+
+    fun format(r: Rec) = "%d,%d,%.8f,%.8f,%.2f,%d".format(Locale.US, r.key, r.last, r.lat, r.lon, r.h, r.n)
+
+    fun parse(lines: List<String>): List<Rec> = lines.mapNotNull { l ->
+        val v = l.trim().split(','); if (v.size < 6) null else try {
+            Rec(v[0].toLong(), v[1].toLong(), v[2].toDouble(), v[3].toDouble(), v[4].toDouble(), v[5].toInt())
+        } catch (_: Exception) { null }
+    }
+
+    fun site(recs: List<Rec>, lat: Double, lon: Double, radius: Double, now: Long, exclude: Long): Site? {
+        val k = M * kotlin.math.cos(Math.toRadians(lat))
+        fun dist(r: Rec) = kotlin.math.hypot((r.lat - lat) * M, (r.lon - lon) * k)
+        val c = recs.filter { it.key != exclude && now - it.last in 0..MAX_AGE_MS && it.n >= 60 && dist(it) <= radius }
+        if (c.isEmpty()) return null
+        fun w(r: Rec) = (minOf(r.n, 600) / 600.0) * Math.pow(0.5, (now - r.last) / (14.0 * 86_400_000.0))
+        fun wmed(v: List<Pair<Double, Double>>): Double {
+            val s = v.sortedBy { it.first }; val half = s.sumOf { it.second } / 2; var acc = 0.0
+            for (p in s) { acc += p.second; if (acc >= half) return p.first }
+            return s.last().first
+        }
+        val mLat = wmed(c.map { it.lat to w(it) }); val mLon = wmed(c.map { it.lon to w(it) })
+        val d = c.map { kotlin.math.hypot((it.lat - mLat) * M, (it.lon - mLon) * k) }
+        val lim = maxOf(10.0, 3.0 * d.sorted()[d.size / 2])
+        val keep = c.filterIndexed { i, _ -> d[i] <= lim }
+        val sw = keep.sumOf { w(it) }; if (sw <= 0.0) return null
+        return Site(keep.sumOf { w(it) * it.lat } / sw, keep.sumOf { w(it) * it.lon } / sw, keep.sumOf { w(it) * it.h } / sw, sw, keep.size,
+            keep.maxOf { (now - it.last) / 86_400_000.0 })
+    }
 }

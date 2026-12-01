@@ -126,6 +126,7 @@ class NavRecordService : Service() {
         GapLog.event(this, "paslauga onTaskRemoved (programa pašalinta iš naujausių) – viskas išjungiama")
         // išmetus programą iš fono – įrašymas baigiamas ir paslauga sustabdoma (fone dirbama tik kol programa neišmesta)
         try { SessionFiles.end(this) } catch (_: Exception) {}
+        try { NtripClient.stopNow() } catch (_: Exception) {}   // kitaip NTRIP gija likdavo procese ir toliau rašė gnss_rtcm.csv
         stopForegroundCompat()
         stopSelf()
         super.onTaskRemoved(rootIntent)

@@ -13691,10 +13691,24 @@ class MainActivity : AppCompatActivity() {
             val v = l.split(','); if (v.size < 11) l else "%s: %s, %s (LKS-94 %s, %s) ±%s m, %s".format(v[1], v[2], v[3], v[5], v[6], v[7], v[8]) } } catch (_: Exception) { "" } }
         showPrev()
         val btn = Button(this).apply { isAllCaps = false; box.addView(this) }
-        fun upd() { btn.text = if (PointMeasure.active) "Baigti ir išsaugoti" else "Pradėti matavimą" }
+        val cancelBtn = Button(this).apply { isAllCaps = false; text = "Atšaukti matavimą (neišsaugoti)"; box.addView(this) }
+        // be fazės (ADR) RTK FIX ir TDCP neįmanomi – Samsung ir kt. ją teikia tik įjungus kūrėjo parinktį
+        val adrWarn = TextView(this).apply { textSize = 13f; setTextColor(0xFFFFB020.toInt()); box.addView(this) }
+        val adrBtn = Button(this).apply { isAllCaps = false; text = "Įjungti fazę: atidaryti kūrėjo parinktis"; box.addView(this)
+            setOnClickListener { openForceFullGnss() } }
+        fun upd() {
+            btn.text = if (PointMeasure.active) "Baigti ir išsaugoti" else "Pradėti matavimą"
+            cancelBtn.visibility = if (PointMeasure.active) View.VISIBLE else View.GONE
+            val now = System.currentTimeMillis()
+            val noAdr = now - measSeenMs < 10_000L && now - adrSeenMs > 60_000L
+            adrWarn.visibility = if (noAdr) View.VISIBLE else View.GONE; adrBtn.visibility = adrWarn.visibility
+            adrWarn.text = "Šis įrenginys dabar neteikia nešlio fazės – RTK FIX (centimetrai) neįmanomas, liks metrai. " +
+                "Kūrėjo parinktyse įjunkite „Priverstinai vykdyti visus GNSS matavimus“ (Force full GNSS measurements), tada grįžkite."
+        }
         upd()
         val tick = object : Runnable { override fun run() {
             if (PointMeasure.active) st.text = PointMeasure.current()?.let { PointMeasure.text(it) } ?: "Laukiama padėties…"
+            upd()
             st.postDelayed(this, 1000)
         } }
         btn.setOnClickListener {
@@ -13708,11 +13722,29 @@ class MainActivity : AppCompatActivity() {
             }
             upd()
         }
+        cancelBtn.setOnClickListener { PointMeasure.cancel(); st.text = "Matavimas atšauktas"; upd() }
         android.app.AlertDialog.Builder(this).setTitle("Taško matavimas").setView(ScrollView(this).apply { addView(box) })
             .setNegativeButton("Uždaryti", null)
             .show().also { d -> WinUtil.draggable(d); st.post(tick)
-                d.setOnDismissListener { st.removeCallbacks(tick); if (PointMeasure.active) { PointMeasure.cancel()
-                    Toast.makeText(this, "Matavimas atšauktas (neišsaugota)", Toast.LENGTH_SHORT).show() } } }
+                // uždarius langą matavimas tęsiasi fone – grįžus rodomas progresas, baigiama „Baigti ir išsaugoti“
+                d.setOnDismissListener { st.removeCallbacks(tick); if (PointMeasure.active)
+                    Toast.makeText(this, "Matavimas tęsiasi fone – baigsite atidarę „Matuoti tašką“", Toast.LENGTH_LONG).show() } }
+    }
+
+    /** Kūrėjo parinktys („Force full GNSS measurements“); jei jos neįjungtos – telefono informacija (7 kartus paspausti versijos numerį). */
+    private fun openForceFullGnss() {
+        val devOn = try { android.provider.Settings.Global.getInt(contentResolver, android.provider.Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1 } catch (_: Exception) { false }
+        try {
+            if (devOn) {
+                startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
+                Toast.makeText(this, "Raskite „Priverstinai vykdyti visus GNSS matavimus“ (Force full GNSS measurements) ir įjunkite", Toast.LENGTH_LONG).show()
+            } else {
+                startActivity(Intent(android.provider.Settings.ACTION_DEVICE_INFO_SETTINGS))
+                Toast.makeText(this, "Kūrėjo parinktys išjungtos: „Programinės įrangos informacija“ → 7 kartus paspauskite „Versijos numeris“, tada vėl šį mygtuką", Toast.LENGTH_LONG).show()
+            }
+        } catch (_: Exception) {
+            try { startActivity(Intent(android.provider.Settings.ACTION_SETTINGS)) } catch (_: Exception) {}
+        }
     }
 
     private fun showCraneDialog() {

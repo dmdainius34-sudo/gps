@@ -173,8 +173,11 @@ object TdcpFilter {
      * kelių sesijų vidurkis tikslesnis už vienos. Įsimenamas savas sesijos taškas (be atminties įtakos), kad sesijos liktų nepriklausomos.
      */
     @Volatile var store: java.io.File? = null
+    /** Naujo kadro pradžioje atmintis ieškoma iki tiek metrų nuo pirmos padėties (pirmos epochos kabinoje nukrypsta iki ~50 m). */
+    private const val START_R = 100.0
     private var site: SiteMemory.Site? = null
-    private var siteN = 0.0; private var siteE = 0.0
+    private var siteN = 0.0; private var siteE = 0.0; private var siteSet = false
+    private var siteTN = 0.0; private var siteTE = 0.0
     private var siteCheckMs = 0L
     @Volatile var siteUsed: SiteMemory.Site? = null; private set
     private var recs: MutableList<SiteMemory.Rec>? = null
@@ -200,7 +203,7 @@ object TdcpFilter {
         try { f.writeText(all.joinToString("") { SiteMemory.format(it) + "\n" }) } catch (_: Exception) {}
     }
 
-    @Synchronized fun reset() { win.clear(); lat0 = Double.NaN; cn = 0.0; ce = 0.0; cu = 0.0; cvar = 0.0; tdcpHist.clear(); used = false; site = null; siteCheckMs = 0L; siteUsed = null }
+    @Synchronized fun reset() { win.clear(); lat0 = Double.NaN; cn = 0.0; ce = 0.0; cu = 0.0; cvar = 0.0; tdcpHist.clear(); used = false; site = null; siteCheckMs = 0L; siteUsed = null; siteSet = false }
 
     /** Iš istorijos įkelta sesijų (−1 – dar ne). */
     @Volatile var histImported = -1; private set
@@ -236,7 +239,7 @@ object TdcpFilter {
                            moving: Boolean, vel: DoubleArray?): DoubleArray? {
         val dt = ((ms - lastMs) / 1000.0)
         // naujas kadras: kol vidurkiui per mažai mėginių – artimiausia atmintis iki 60 m nuo pirmos padėties
-        if (lat0.isNaN() || dt > 5.0 || dt <= 0.0) { reset(); lat0 = lat; lon0 = lon; site = findSite(lat, lon, 60.0, ms) }
+        if (lat0.isNaN() || dt > 5.0 || dt <= 0.0) { reset(); lat0 = lat; lon0 = lon; site = findSite(lat, lon, START_R, ms) }
         lastMs = ms
         val k = M * kotlin.math.cos(Math.toRadians(lat0))
         val dts = dt.coerceIn(0.2, 5.0)
@@ -244,7 +247,7 @@ object TdcpFilter {
             disp != null -> { cn += disp[0]; ce += disp[1]; cu += disp[2]; cvar += dispSigma * dispSigma }
             !moving -> cvar += 0.02 * 0.02 * dts
             vel != null -> { cn += vel[0] * dts; ce += vel[1] * dts; cvar += (0.3 * dts).let { it * it } }
-            else -> { reset(); lat0 = lat; lon0 = lon; lastMs = ms; site = findSite(lat, lon, 60.0, ms) }
+            else -> { reset(); lat0 = lat; lon0 = lon; lastMs = ms; site = findSite(lat, lon, START_R, ms) }
         }
         tdcpHist.addLast(disp != null); while (tdcpHist.size > 60) tdcpHist.removeFirst()
         win.addLast(S((lat - lat0) * M - cn, (lon - lon0) * k - ce, h - cu, cvar, ms))
@@ -252,15 +255,20 @@ object TdcpFilter {
         lastN = win.size
         // TDCP grandinė silpna (mažai epochų su fazės poslinkiu) – sprendžia įprastas filtras
         val share = tdcpHist.count { it }.toDouble() / tdcpHist.size
-        used = win.size >= 10 && share >= 0.3
+        // su vietos atmintimi – nuo pirmos sekundės (pirmųjų epochų padėtis kabinoje šokinėja ~50 m); be jos – kai ≥ 10 mėginių
+        used = (win.size >= 10 || site != null) && (share >= 0.3 || tdcpHist.size < 10)
         if (!used) return null
         val ns = win.map { it.n }.sorted(); val es = win.map { it.e }.sorted()
         val mn = ns[ns.size / 2]; val me = es[es.size / 2]
         // ≥ 30 mėginių: atmintis kas minutę parenkama iš naujo aplink vidurkio medianą (≤ 30 m) – pirmųjų sekundžių mediana kabinoje
         // gali būti nuslinkusi ~30 m (2026-11-30 17 val.); nutolus > 30 m – nenaudojama (kita vieta)
         if (win.size >= 30 && ms - siteCheckMs >= 60_000L) { siteCheckMs = ms; site = findSite(lat0 + mn / M, lon0 + me / k, 30.0, ms) }
-        site?.let { siteN = (it.lat - lat0) * M; siteE = (it.lon - lon0) * k }
-        if (site != null && win.size >= 30 && kotlin.math.hypot(siteN - mn, siteE - me) > 30.0) site = null
+        // vietos taškas perrenkant keičiasi keliais metrais – slenkama ≤ 0,2 m per epochą (be šuolio)
+        site?.let { val tn = (it.lat - lat0) * M; val te = (it.lon - lon0) * k; siteTN = tn; siteTE = te
+            if (!siteSet) { siteN = tn; siteE = te; siteSet = true }
+            else { siteN += (tn - siteN).coerceIn(-0.2, 0.2); siteE += (te - siteE).coerceIn(-0.2, 0.2) } }
+        if (site != null && win.size >= 30 && kotlin.math.hypot(siteTN - mn, siteTE - me) > 30.0) site = null
+        if (site == null) siteSet = false
         val d = win.map { kotlin.math.hypot(it.n - mn, it.e - me) }
         val mad = d.sorted()[d.size / 2].coerceAtLeast(0.5)
         var sw = 0.0; var an = 0.0; var ae = 0.0; var ah = 0.0; var cnt = 0
@@ -268,7 +276,7 @@ object TdcpFilter {
             if (d[i] > 3 * mad) continue
             val w = 1.0 / (1.0 + (cvar - s.cv)); sw += w; an += w * s.n; ae += w * s.e; ah += w * s.h; cnt++
         }
-        if (cnt < 5) return null
+        if (cnt < (if (site != null) 1 else 5)) return null
         // savas sesijos taškas (be atminties) – įsiminti
         val anO = an / sw; val aeO = ae / sw; val ahO = ah / sw
         // atmintis: kiekviena ankstesnė sesija ~ kaip 10 min. langas (600 mėginių), iki 5 sesijų; silpsta didėjant poslinkio neapibrėžčiai.

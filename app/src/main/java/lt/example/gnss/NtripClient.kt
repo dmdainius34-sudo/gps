@@ -61,6 +61,17 @@ object NtripClient {
         private set
     @Volatile var lastMsgMs = 0L
         private set
+    /** Persijungimų, iš jų dėl tylos, ir pataisų nutrūkimų (tarpas > 3 s tarp žinučių) skaičiai ataskaitai. */
+    @Volatile var reconnects = 0
+        private set
+    @Volatile var silences = 0
+        private set
+    @Volatile var outages = 0
+        private set
+    @Volatile var outageLastS = 0.0
+        private set
+    @Volatile var outageMaxS = 0.0
+        private set
     @Volatile var base: DoubleArray? = null
         private set
     /** Fizinė bazinė stotis (1032): ID ir ECEF, m. */
@@ -85,6 +96,7 @@ object NtripClient {
         val c = cfg(ctx) ?: run { status = "nenustatyta (serveris / mount point)"; return }
         val dir = ctx.applicationContext.cacheDir
         stop = false
+        lastMsgMs = 0L                                   // nauja gija: tarpas po rankinio paleidimo nėra nutrūkimas
         thread = Thread({ loop(c, dir, pos) }, "ntrip").apply { isDaemon = true; start() }
     }
 
@@ -102,7 +114,7 @@ object NtripClient {
             try {
                 status = "jungiamasi prie ${c.host}:${c.port}/${c.mount}"
                 val s = Socket(); sock = s
-                s.connect(InetSocketAddress(c.host, c.port), 10_000); s.soTimeout = 30_000
+                s.connect(InetSocketAddress(c.host, c.port), 10_000); s.soTimeout = NtripPolicy.HANDSHAKE_TIMEOUT_MS
                 val out = s.getOutputStream(); val inp = java.io.BufferedInputStream(s.getInputStream())
                 val auth = android.util.Base64.encodeToString("${c.user}:${c.pass}".toByteArray(), android.util.Base64.NO_WRAP)
                 out.write(("GET /${c.mount} HTTP/1.0\r\nUser-Agent: NTRIP GnssApp/1.0\r\nAccept: */*\r\n" +
@@ -116,7 +128,11 @@ object NtripClient {
                 val first = head.lineSequence().firstOrNull() ?: ""
                 if (!(first.startsWith("ICY 200") || first.matches(Regex("HTTP/1\\.[01] 200.*")))) {
                     status = "atmesta: ${first.ifEmpty { "nėra atsakymo" }}" + if (first.contains("401")) " (vartotojas / slaptažodis)" else ""
-                    s.close(); sleepMs(30_000); continue
+                    s.close()
+                    // konfigūracijos klaida (401 / 403 / 404 / sourcetable) – ilga pauzė; 5xx ar nėra atsakymo – trumpa su didėjimu iki 10 s
+                    val rw = NtripPolicy.rejectWait(first, wait); sleepMs(rw)
+                    if (rw == wait) wait = NtripPolicy.nextWait(wait)
+                    continue
                 }
                 if (first.startsWith("ICY")) while (true) { // ICY: likusi antraštė iki tuščios eilutės (jei yra)
                     inp.mark(2); val a = inp.read(); val b = inp.read()
@@ -125,7 +141,10 @@ object NtripClient {
                 }
                 val chunked = head.contains("chunked", ignoreCase = true)
                 status = "prisijungta (${c.mount})"
-                wait = 2000L
+                wait = NtripPolicy.START_WAIT_MS
+                s.soTimeout = NtripPolicy.FIRST_DATA_TIMEOUT_MS           // iki pirmos žinutės; paskui – trumpa tylos riba
+                var flowing = false
+                var msmType = -1; var msmLastMs = 0L; var msmAvgMs = Double.NaN      // pataisų (MSM) žinučių intervalas – tylos ribai
                 val framer = Rtcm3.Framer()
                 var lastGga = 0L
                 val buf = ByteArray(4096)
@@ -155,6 +174,22 @@ object NtripClient {
                     val tMs = System.currentTimeMillis()
                     for ((type, p) in framer.push(buf, n)) {
                         counts[type] = (counts[type] ?: 0) + 1
+                        if (!flowing) { flowing = true; s.soTimeout = NtripPolicy.STREAM_TIMEOUT_MS }
+                        if (Rtcm3.sysOf(type) != null) {
+                            if (msmType < 0) msmType = type
+                            if (type == msmType) {
+                                if (msmLastMs > 0 && tMs - msmLastMs < 60_000L) {
+                                    val g = (tMs - msmLastMs).toDouble(); msmAvgMs = if (msmAvgMs.isNaN()) g else 0.9 * msmAvgMs + 0.1 * g
+                                    val to = NtripPolicy.streamTimeoutMs(msmAvgMs)
+                                    if (kotlin.math.abs(to - s.soTimeout) >= 1_000) s.soTimeout = to
+                                }
+                                msmLastMs = tMs
+                            }
+                        }
+                        // pataisų nutrūkimas (tarpas tarp žinučių): skaičius, paskutinis ir ilgiausias – ataskaitai
+                        if (lastMsgMs > 0 && tMs - lastMsgMs > NtripPolicy.OUTAGE_MIN_MS) {
+                            outages++; outageLastS = (tMs - lastMsgMs) / 1000.0; outageMaxS = maxOf(outageMaxS, outageLastS)
+                        }
                         lastMsgMs = tMs
                         RtcmRecorder.append(dir, tMs, type, p)
                         try { LiveRtk.onRtcm(type, p) } catch (_: Exception) {}
@@ -167,10 +202,15 @@ object NtripClient {
                 }
                 s.close()
                 if (!stop) status = "ryšys nutrūko, jungiamasi iš naujo"
+            } catch (e: java.net.SocketTimeoutException) {
+                if (!stop) { silences++; status = "tyla (nėra pataisų), jungiamasi iš naujo" }
             } catch (e: Exception) {
                 if (!stop) status = "klaida: ${e.javaClass.simpleName} ${e.message ?: ""}".trim()
+            } finally {
+                // senas lizdas visada uždaromas: kai kurie NTRIP serveriai leidžia vieną ryšį vienam vartotojui – neuždarytas lizdas užblokuotų naują
+                try { sock?.close() } catch (_: Exception) {}
             }
-            if (!stop) { sleepMs(wait); wait = minOf(wait * 2, 60_000L) }
+            if (!stop) { reconnects++; sleepMs(wait); wait = NtripPolicy.nextWait(wait) }
         }
     }
 
@@ -193,6 +233,8 @@ object NtripClient {
             if (lat != null && lon != null) append(", %.1f km".format(Locale.US, PositionSolver.horizDist(lat, lon, Math.toDegrees(l[0]), Math.toDegrees(l[1])) / 1000.0))
         }
         if (lastMsgMs > 0) append("; paskutinė žinutė prieš %d s".format(Locale.US, (System.currentTimeMillis() - lastMsgMs) / 1000))
+        if (outages > 0 || reconnects > 0) append("; nutrūkimų %d (paskutinis %.0f s, ilgiausias %.0f s), persijungimų %d (dėl tylos %d; tyla aptinkama po %d s)".format(Locale.US,
+            outages, outageLastS, outageMaxS, reconnects, silences, NtripPolicy.STREAM_TIMEOUT_MS / 1000))
         if (bytes > 0) append("\n" + bdsText())
     }
 

@@ -49,7 +49,7 @@ object LiveRtk {
                 val f = java.io.File(d, AB_LOG); if (f.exists() && f.length() > 20_000_000L) f.delete()
                 val fresh = !f.exists()
                 abW = java.io.BufferedWriter(java.io.FileWriter(f, true)).also { if (fresh) it.write(
-                    "laikas_ms,app_platuma,app_ilguma,app_aukstis,app_liek_rms,app_pal,be_zemelapio_platuma,be_zemelapio_ilguma,be_zemelapio_aukstis,be_zemelapio_liek_rms,be_zemelapio_pal,be_dgnss_platuma,be_dgnss_ilguma,be_dgnss_aukstis,be_dgnss_liek_rms,be_dgnss_pal\n") }
+                    "laikas_ms,app_platuma,app_ilguma,app_aukstis,app_liek_rms,app_pal,be_zemelapio_platuma,be_zemelapio_ilguma,be_zemelapio_aukstis,be_zemelapio_liek_rms,be_zemelapio_pal,be_dgnss_platuma,be_dgnss_ilguma,be_dgnss_aukstis,be_dgnss_liek_rms,be_dgnss_pal,patikimas_platuma,patikimas_ilguma,patikimas_aukstis,patikimas_liek_rms,patikimas_pal\n") }
             }
             val sb = StringBuilder().append(ms)
             for (f in v) {
@@ -558,7 +558,14 @@ object LiveRtk {
             val fNoMap = Sp3V5.solveSats(ep.tow, noMap, isb = true, raim = true, hCon = hc)
             val fNoDg = if (obs !== dObs || r != null) null else
                 Sp3V5.solveSats(ep.tow, prepareBroadcast(ep.t, obs0).onEach { it.wMul = if (it.cn0 < CnoMask.min) WEAK_W else 1.0 }, isb = true, raim = true, hCon = hc)
-            abLog(ep.timeMs, f, fNoMap, fNoDg)
+            // patikimas variantas (be žemėlapio): Huber 1,0 + lusto neapibrėžtis kaip papildoma dispersija + GLONASS ×0,2 (liekanų RMS ~2,4× didesnis nei kitų sistemų)
+            val unc = ep.meas.associateBy { it.key }
+            val rob = f.sats.map { s -> Sp3V5.SatEp(s.sys, s.svid, s.pos, s.vel, s.prc, s.tau0, s.cn0, s.clkDrift, s.prr).also {
+                it.ifree = s.ifree; it.l5 = s.l5; it.dgnss = s.dgnss
+                it.wMul = (if (s.cn0 < CnoMask.min) WEAK_W else 1.0) * (if (s.sys == 'R') 0.2 else 1.0)
+                unc[s.sys.code * 1000 + s.svid]?.uncNs?.takeIf { u -> !u.isNaN() }?.let { u -> it.extraVar = (0.3 * u) * (0.3 * u) } } }
+            val fRob = Sp3V5.solveSats(ep.tow, rob, isb = true, raim = true, hCon = hc, huber = 1.0)
+            abLog(ep.timeMs, f, fNoMap, fNoDg, fRob)
         } catch (_: Exception) {}
         // kabinos mokymasis be RTK: laukiamas signalas, kodo–fazės (Doplerio) paklaida, klasifikatoriaus pavyzdžiai iš žinomos vietos
         try {

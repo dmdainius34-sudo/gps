@@ -27,6 +27,8 @@ object Sp3V5 {
         var pr5: Double? = null
         /** L5 / E5a / B2a signalo stiprumas (dB-Hz), jei yra. */
         var cn05 = 0.0
+        /** Lusto nurodyta palydovo siuntimo laiko neapibrėžtis (ns; 1 ns ≈ 0,3 m), NaN – nėra. */
+        var uncNs = Double.NaN
         val key get() = sys.code * 1000 + svid
         val id get() = "%c%02d".format(Locale.US, sys, svid)
     }
@@ -93,7 +95,7 @@ object Sp3V5 {
             val iMs = idx("laikas_ms"); val iC = idx("konstelacija"); val iSv = idx("svid"); val iSig = idx("signalas")
             val iTn = idx("time_nanos"); val iFb = idx("full_bias_nanos"); val iB = idx("bias_nanos"); val iOff = idx("time_offset_ns")
             val iSt = idx("state"); val iSvt = idx("recv_sv_time_ns"); val iCn = idx("cn0_dbhz")
-            val iAdr = idx("adr_m"); val iAs = idx("adr_state"); val iMp = idx("multipath"); val iPrr = idx("doplerio_mps")
+            val iAdr = idx("adr_m"); val iAs = idx("adr_state"); val iMp = idx("multipath"); val iPrr = idx("doplerio_mps"); val iUnc = idx("recv_sv_time_unc_ns")
             if (listOf(iMs, iC, iSv, iSig, iTn, iFb, iB, iSt, iSvt, iCn).any { it < 0 }) return
             var curTn = Long.MIN_VALUE; var curMs = 0L; var curWeek = 0; var curTow = 0.0
             val list = ArrayList<M>()
@@ -134,7 +136,7 @@ object Sp3V5 {
                     if (iMp >= 0) p.getOrNull(iMp)?.toIntOrNull() ?: 0 else 0,
                     if (iAdr >= 0) p.getOrNull(iAdr)?.toDoubleOrNull() else null,
                     if (iAs >= 0) p.getOrNull(iAs)?.toIntOrNull() ?: 0 else 0,
-                    if (iPrr >= 0) p.getOrNull(iPrr)?.toDoubleOrNull() else null))
+                    if (iPrr >= 0) p.getOrNull(iPrr)?.toDoubleOrNull() else null).also { m -> if (iUnc >= 0) m.uncNs = p.getOrNull(iUnc)?.toDoubleOrNull() ?: Double.NaN })
             }
             flush()
         }
@@ -203,6 +205,8 @@ object Sp3V5 {
         var l5 = false
         /** Papildomas svorio daugiklis (1 – įprastai): bandymams – lusto paklaidos įvertis, palydovo liekanų istorija. */
         var wMul = 1.0
+        /** Papildoma matavimo dispersija (m²) prie modelio σ² (pvz., lusto nurodyta neapibrėžtis): svoris = w / (1 + w·extraVar / 9). */
+        var extraVar = 0.0
         val rp = DoubleArray(3)
         fun rotate(rx: DoubleArray) {
             val dx = rx[0] - rp[0]; val dy = rx[1] - rp[1]; val dz = rx[2] - pos[2]
@@ -238,6 +242,10 @@ object Sp3V5 {
 
     /** GLONASS svoris (FDMA: kiekvienas dažnis turi savo imtuvo poslinkį): GSDC 2023 važiavimuose geriausia /4. */
     const val GLO_W = 0.25
+    /** GLONASS svoris (bandymams keičiamas; įprastai GLO_W). */
+    @Volatile var gloW = GLO_W
+    /** Patikimas (Huber) svėrimas: didelės liekanos mažinamos iš naujo svėrimo iteracijomis (0 – išjungta; k – riba σ vienetais). */
+    @Volatile var huberK = 0.0
 
     /** res – naudotų palydovų („G05“) liekanos po sprendimo (m); palydovai, kurių nėra res, nenaudoti (žemiau 10°). */
     class Fit(val sol: PositionSolver.Solution, val clocks: Map<Char, Double>, val x: DoubleArray, val dropped: List<String>, val sats: List<SatEp>,
@@ -263,11 +271,22 @@ object Sp3V5 {
     }
 
     /** Tas pats sprendinys iš jau paruoštų palydovų (pvz. iš transliuojamų efemeridžių, kai SP3 nėra). */
-    fun solveSats(tow: Double, sats0: List<SatEp>, isb: Boolean, raim: Boolean, weighted: Boolean = true, hCon: HCon? = null): Fit? {
+    fun solveSats(tow: Double, sats0: List<SatEp>, isb: Boolean, raim: Boolean, weighted: Boolean = true, hCon: HCon? = null, huber: Double = huberK): Fit? {
         var sats = sats0
         val dropped = ArrayList<String>()
         while (true) {
-            val f = lsq(sats, tow, isb, weighted, hCon) ?: return null
+            var f = lsq(sats, tow, isb, weighted, hCon) ?: return null
+            // patikimas svėrimas (IRLS, Huber): normuota liekana a = √w·|v| / σ̂ (σ̂ = 1,4826·mediana, ne mažiau 1 – kaip RAIM); a > k – svoris × k/a
+            if (huber > 0.0 && weighted && f.res.size >= 8) repeat(4) {
+                val ids = sats.associateBy { "%c%02d".format(Locale.US, it.sys, it.svid) }
+                val u = f.res.mapNotNull { (id, v) -> ids[id]?.let { s -> f.wBase[s]?.let { w -> s to sqrt(w) * abs(v) } } }
+                if (u.size < 8) return@repeat
+                val sig = (1.4826 * u.map { it.second }.sorted()[u.size / 2]).coerceAtLeast(1.0)
+                val e = HashMap<SatEp, Double>()
+                for ((s, a0) in u) { val a = a0 / sig; if (a > huber) e[s] = huber / a }
+                if (e.isEmpty()) return@repeat
+                f = lsq(sats, tow, isb, weighted, hCon, e) ?: return@repeat
+            }
             if (!raim) return Fit(f.sol, f.clocks, f.x, dropped, sats, f.res)
             val (worst, nr) = f.worst
             if (worst == null || nr <= 3.0 || f.used - 1 < 5) return Fit(f.sol, f.clocks, f.x, dropped, sats, f.res)
@@ -277,9 +296,9 @@ object Sp3V5 {
     }
 
     private class Lsq(val sol: PositionSolver.Solution, val clocks: Map<Char, Double>, val x: DoubleArray, val worst: Pair<SatEp?, Double>, val used: Int,
-                      val res: Map<String, Double>)
+                      val res: Map<String, Double>, val wBase: Map<SatEp, Double> = emptyMap())
 
-    private fun lsq(sats: List<SatEp>, tow: Double, isb: Boolean, weighted: Boolean, hCon: HCon? = null): Lsq? {
+    private fun lsq(sats: List<SatEp>, tow: Double, isb: Boolean, weighted: Boolean, hCon: HCon? = null, extra: Map<SatEp, Double>? = null): Lsq? {
         val nc = hCon?.n ?: 0
         if (sats.size + nc < 4) return null
         // L1+L5 pataisyti palydovai – atskiras laikrodis (mažoji raidė): imtuvo L1/L5 poslinkis kitoks nei vien L1
@@ -324,6 +343,7 @@ object Sp3V5 {
             return out
         }
         sats.forEach { it.rp.fill(0.0) }
+        val wb = HashMap<SatEp, Double>()
         var lastStep = Double.MAX_VALUE
         for (iter in 0 until 40) {
             val near = lastStep < 1000.0
@@ -337,7 +357,12 @@ object Sp3V5 {
                     val l = Sp3Solver.look(x, s.rp, rho)
                     if (l[4] < MASK) continue
                     corr = if (s.dgnss) 0.0 else Sp3Solver.saastamoinen(l[0], l[2], l[4]) + (if (s.ifree) 0.0 else Sp3Solver.klobuchar(l[0], l[1], l[3], l[4], tow) * (if (s.l5) DualFreq.GAMMA else 1.0))
-                    if (weighted) w = weight(l[4], s.cn0) * (if (s.sys == 'R') GLO_W else 1.0) * s.wMul
+                    if (weighted) {
+                        w = weight(l[4], s.cn0) * (if (s.sys == 'R') gloW else 1.0) * s.wMul
+                        if (s.extraVar > 0.0) w /= (1.0 + w * s.extraVar / 9.0)
+                        wb[s] = w
+                        extra?.get(s)?.let { w *= it }
+                    }
                 }
                 val h = DoubleArray(np); h[0] = dx / rho; h[1] = dy / rho; h[2] = dz / rho
                 val ci = if (isb) systems.indexOf(ck(s)) else 0
@@ -346,7 +371,7 @@ object Sp3V5 {
             }
             // kiekvienam laikrodžiui reikia bent vieno palydovo; nenaudojamas laikrodis neįvertinamas
             val usedSys = rows.map { ck(it.first) }.toSet()
-            if (isb && systems.any { it !in usedSys }) return lsq(sats.filter { ck(it) in usedSys }, tow, isb, weighted, hCon)
+            if (isb && systems.any { it !in usedSys }) return lsq(sats.filter { ck(it) in usedSys }, tow, isb, weighted, hCon, extra)
             if (rows.size + nc < np) return null
             val con = conRows()
             val hs = rows.map { it.second } + con.map { it.first }
@@ -383,7 +408,7 @@ object Sp3V5 {
                 val clocks = if (isb) systems.indices.associate { systems[it] to x[3 + it] } else mapOf('*' to x[3])
                 return Lsq(PositionSolver.Solution(Math.toDegrees(llh[0]), Math.toDegrees(llh[1]), llh[2], rows.size, s0 * 2, doubleArrayOf(x[0], x[1], x[2])),
                     clocks, x.copyOf(), worst to nrMax, rows.size,
-                    rows.indices.associate { "%c%02d".format(Locale.US, rows[it].first.sys, rows[it].first.svid) to post[it] })
+                    rows.indices.associate { "%c%02d".format(Locale.US, rows[it].first.sys, rows[it].first.svid) to post[it] }, HashMap(wb))
             }
             lastStep = step
         }

@@ -11802,7 +11802,7 @@ class MainActivity : AppCompatActivity() {
                         (AimDiag.lastSummary(this@MainActivity).takeIf { it.isNotEmpty() }?.let { it + "\n" } ?: "") +
                         (SunCal.lastLine(this@MainActivity)?.let { "Paskutinis kalibravimas pagal Saulę (${SunCal.FILE}): ${SunCal.HEADER.trim()}\n$it\n" } ?: "Kalibravimų pagal Saulę žurnale nėra\n") +
                         (if (Uvi.enabled) Uvi.text() + "\n" else "") + SunFrame.text() + "\n" +
-                        NtripClient.text(obsLatNow, obsLonNow) + "\n" + LiveRtk.text() + "\n" + Tdcp.text() + "\n" + TdcpFilter.text() + "\n" + LiveRtk.DgnssLive.text() + "\n" + SatHealth.text() + "\n" + Crane.text(obsLatNow, obsLonNow) + "\n" + KnownPos.text() + "\n" + GlobeTiles.text() + "\n" + CabinMap.text() + "\n" +
+                        NtripClient.text(obsLatNow, obsLonNow) + "\n" + LiveRtk.text() + "\n" + Tdcp.text() + "\n" + TdcpFilter.text() + "\n" + LiveRtk.DgnssLive.text() + "\n" + PointMeasure.reportText() + "\n" + SatHealth.text() + "\n" + Crane.text(obsLatNow, obsLonNow) + "\n" + KnownPos.text() + "\n" + GlobeTiles.text() + "\n" + CabinMap.text() + "\n" +
                         KnownHeight.text() + "\n" + AppDiag.text() + SatStats.text() + (lastScreenTest?.let { "=== EKRANO TESTAS ===\n$it\n" } ?: "") +
                         (Readiness.knowledge()?.let { "Lusto žinios: ${it.text}\n" } ?: "") +
                         "Pasiruošimas: " + Readiness.state(LiveRtk.enabled, LiveRtk.last?.takeIf { System.currentTimeMillis() - LiveRtk.lastMs < 5000 }?.hacc).text + "\n" +
@@ -11841,8 +11841,8 @@ class MainActivity : AppCompatActivity() {
                             uris.add(FileProvider.getUriForFile(this@MainActivity, "$packageName.fileprovider", cf)) } } catch (e: Exception) { logError("${SunCal.FILE}: ${e.message}") }
                     try { LiveRtk.flushLog(); val af2 = File(cacheDir, LiveRtk.AB_LOG)
                         if (af2.exists()) uris.add(FileProvider.getUriForFile(this@MainActivity, "$packageName.fileprovider", af2)) } catch (_: Exception) {}
-                    try { val pf = File(filesDir, PointMeasure.FILE)
-                        if (pf.exists()) { val cf = File(cacheDir, PointMeasure.FILE); pf.copyTo(cf, true)
+                    for (pn in listOf(PointMeasure.FILE, PointMeasure.PROGRESS_FILE)) try { val pf = File(filesDir, pn)
+                        if (pf.exists()) { val cf = File(cacheDir, pn); pf.copyTo(cf, true)
                             uris.add(FileProvider.getUriForFile(this@MainActivity, "$packageName.fileprovider", cf)) } } catch (_: Exception) {}
                     try { val ff = File(filesDir, FixPoints.FILE)
                         if (ff.exists()) { val cf = File(cacheDir, FixPoints.FILE); ff.copyTo(cf, true)
@@ -12325,6 +12325,7 @@ class MainActivity : AppCompatActivity() {
         obsLatNow = loc.latitude; obsLonNow = loc.longitude
         lastFixWallMs = System.currentTimeMillis(); lastFixAcc = if (loc.hasAccuracy()) loc.accuracy.toDouble() else Double.NaN
         if (loc.hasAltitude()) obsHNow = loc.altitude
+        if (PointMeasure.active) PointMeasure.onChip(loc.latitude, loc.longitude, if (loc.hasAltitude()) loc.altitude else Double.NaN, lastFixAcc)
         if (loc.hasSpeed() && loc.hasBearing() && loc.speed >= CourseHeading.MIN_SPEED &&
             !(Build.VERSION.SDK_INT >= 26 && loc.hasBearingAccuracy() && loc.bearingAccuracyDegrees > 10f) && ::skyDome.isInitialized) {
             skyDome.headingDeg()?.let { shown ->
@@ -13715,7 +13716,7 @@ class MainActivity : AppCompatActivity() {
         } }
         btn.setOnClickListener {
             if (!PointMeasure.active) {
-                PointMeasure.start(nameIn.text.toString(), tgtIn.text.toString().replace(',', '.').toDoubleOrNull()?.coerceIn(0.02, 50.0) ?: 1.0)
+                PointMeasure.start(nameIn.text.toString(), tgtIn.text.toString().replace(',', '.').toDoubleOrNull()?.coerceIn(0.02, 50.0) ?: 1.0, dir = filesDir)
                 st.text = "Matuojama…"
             } else {
                 val r = PointMeasure.finish(filesDir)

@@ -168,6 +168,7 @@ object Sp3V5 {
             }
             val common = if (rates.size >= 4) rates.sorted()[rates.size / 2] else 0.0
             val out = HashMap<Int, Double>()
+            val integ = HashMap<Int, Double>()
             for (m in ms) {
                 val prr = m.prr
                 if (doppler && prr != null) {
@@ -176,8 +177,19 @@ object Sp3V5 {
                     acc[m.key] = doubleArrayOf(v, prr, t)
                     nDop++
                     out[m.key] = dopHatch.update(m.key, m.pr, v, Sp3V4.ADR_VALID, t)
+                    integ[m.key] = v
                 } else { nNone++; out[m.key] = m.pr }
                 last[m.key] = doubleArrayOf(m.pr, prr ?: 0.0, t)
+            }
+            // atotrūkio kontrolė (žr. Sp3V4.DRIFT_N): palydovas, kurio glodinta reikšmė nutolo nuo kodo labiau nei kiti, – iš naujo
+            if (doppler) {
+                val ds = ms.mapNotNull { m -> if (m.key in integ) dopHatch.drift(m.key)?.let { m to it } else null }
+                if (ds.size >= 4) {
+                    val med = ds.map { it.second }.sorted()[ds.size / 2]
+                    for ((m, d) in ds) if (kotlin.math.abs(d - med) > Sp3V4.DRIFT_M) {
+                        dopHatch.restart(m.key, m.pr, integ.getValue(m.key), t); out[m.key] = m.pr
+                    }
+                }
             }
             return out
         }

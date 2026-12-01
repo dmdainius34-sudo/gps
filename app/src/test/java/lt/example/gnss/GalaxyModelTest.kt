@@ -607,22 +607,38 @@ class SpaceLiveTest {
     }
 }
 
-/** Pastovus kodo ir Doplerio greičių skirtumas (patalpa / kabina): glodinta reikšmė neatsilieka nuo kodo daugiau kaip keliais metrais. */
+/** Vieno palydovo Doppler pasislinkęs (patalpa / kabina): jo glodinta reikšmė neatsilieka nuo kodo; bendras laikrodžio dreifas perkrovimų nesukelia. */
 class DopplerDriftTest {
-    @Test fun biasedDopplerDoesNotAccumulate() {
+    private fun run(biasSv1: Double): Pair<Double, Int> {
         val sm = Sp3V5.Smoother(doppler = true, useAdr = false, dopWindow = 60)
         val rnd = java.util.Random(11)
-        val v = -300.0
+        val v = doubleArrayOf(-300.0, -120.0, 50.0, 210.0, 400.0, -20.0)
         var worst = 0.0
         for (k in 0 until 300) {
             val t = 2000.0 + k
-            val truth = 23_000_000.0 + v * k
-            // Doppler pasislinkęs 0,3 m/s (atspindys) – be atotrūkio kontrolės 60 epochų langas atsiliktų ~18 m
-            val m = Sp3V5.M('C', 22, truth + rnd.nextGaussian() * 2.0, 30.0, Sp3V5.STATE_TOW_DECODED, 0, null, 0, v + 0.3 + rnd.nextGaussian() * 0.05)
-            val out = sm.apply(m, t)
-            if (k >= 60) worst = maxOf(worst, kotlin.math.abs(out - truth))
+            val clk = 0.8 * k                                     // imtuvo laikrodžio dreifas – tik kode
+            val ms = v.indices.map { i ->
+                Sp3V5.M('C', i + 1, 23_000_000.0 + i * 1e5 + v[i] * k + clk + rnd.nextGaussian() * 2.0, 30.0, Sp3V5.STATE_TOW_DECODED, 0, null, 0,
+                    v[i] + (if (i == 0) biasSv1 else 0.0) + rnd.nextGaussian() * 0.05)
+            }
+            val out = sm.applyEpoch(ms, t)
+            if (k >= 60) {
+                val e = ms.map { m -> out.getValue(m.key) - (23_000_000.0 + (m.svid - 1) * 1e5 + v[m.svid - 1] * k + clk) }
+                val mean = e.average()
+                worst = maxOf(worst, kotlin.math.abs(e[0] - mean))
+            }
         }
-        assert(worst < 8.0) { "didžiausia glodintos reikšmės paklaida %.1f m".format(worst) }
-        assert(Sp3V4.Hatch().whyText().contains("atotrūkis"))
+        return worst to sm.dopHatch.why[3]
+    }
+
+    @Test fun biasedDopplerDoesNotAccumulate() {
+        val (worst, restarts) = run(0.3)                          // be kontrolės 60 epochų langas atsiliktų ~18 m
+        assert(worst < 8.0) { "didžiausia paklaida %.1f m".format(worst) }
+        assert(restarts > 0)
+    }
+
+    @Test fun cleanDopplerNoRestarts() {
+        val (_, restarts) = run(0.0)
+        assertEquals(0, restarts)
     }
 }

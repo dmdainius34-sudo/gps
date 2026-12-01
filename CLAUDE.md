@@ -5,8 +5,16 @@ Android GNSS programa (`lt.example.gnss`), Kotlin, viena veikla `app/src/main/ja
 ## Repozitorija ir build
 
 - Darbo šaka `claude/screens-workflow-setup-9rqg9v`; GitHub `dmdainius34-sudo/gps` (paskyra atkurta) ir GitLab `gitlab.com/dmdainius34/gps` – ta pati šaka abiejose.
-- Įprastai push tik į GitHub. Į GitLab (remote `gitlab`, raktas aplinkoje) siųsti **tik kai vartotojas aiškiai paprašo** – taupyti GitLab CI minutes.
-- Build: GitHub `.github/workflows/build.yml` ir GitLab `.gitlab-ci.yml` – vienetų testai ir `app-debug` APK artifact.
+- Įprastai push tik į GitHub. Į GitLab siųsti **tik kai vartotojas aiškiai paprašo** – taupyti GitLab CI minutes. GitLab rakto aplinkoje **nėra** (remote `gitlab` nesukonfigūruotas, projektas privatus).
+- Build: GitHub `.github/workflows/build.yml` ir GitLab `.gitlab-ci.yml` – vienetų testai ir `app-debug` APK artifact. Vietoje (Termux/proot) Android SDK ir Gradle nėra – kompiliuojama tik CI.
+
+### GitHub raktas
+
+- Fine-grained token (`github_pat_…`) tik repozitorijai `dmdainius34-sudo/gps`; teisės: **Contents – Read and write** (push), **Actions – Read-only** (artifact atsisiuntimas), Metadata – Read-only.
+- Laikomas `~/.git-credentials` (proot Debian `root`, `chmod 600`), `git config --global credential.helper store` – `git push` veikia be papildomų veiksmų.
+- Raktą rodyti, kopijuoti ar rašyti į failus/commit **draudžiama**; API užklausoms skaityti iš `~/.git-credentials` į kintamąjį.
+- Jei push grąžina 403 „Permission denied“ – raktui trūksta Contents: Read and write (vartotojas pataiso rakto nustatymuose, raktas nesikeičia).
+- APK į planšetę: Actions API (`/actions/runs?head_sha=…` → `/runs/{id}/artifacts` → `app-debug` zip) atsisiųsti į scratchpad, tada `adb install -r` (duomenys išlieka).
 
 ## Įrenginys ir GPS sprendinys
 

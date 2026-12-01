@@ -25,7 +25,7 @@ object SessionFiles {
         "kampas_deg,azimutas_deg,fiksui," +
         "time_nanos,full_bias_nanos,bias_nanos,bias_unc_nanos,drift_nsps,time_offset_ns," +
         "state,recv_sv_time_ns,recv_sv_time_unc_ns,doplerio_mps,doplerio_unc_mps," +
-        "adr_m,adr_state,adr_unc_m,multipath,agc_db,aplinka\n"
+        "adr_m,adr_state,adr_unc_m,multipath,agc_db,aplinka," + RawPick.CODE_COL + "\n"
     val FIX_HEADER = "laikas_ms,platuma,ilguma,aukstis_elips_m,geoido_N_m,aukstis_jura_m," +
         "h_tikslumas_m,v_tikslumas_m,greitis_mps,kryptis_deg,palydovu_naudojama,palydovu_matoma," +
         "vid_cn0_naudojami,top4_cn0,pitch_deg,roll_deg,azimutas_ekrano_deg,judejimas_mps2,aplinka," +
@@ -258,7 +258,8 @@ object RawRecorder {
             .append(m.accumulatedDeltaRangeUncertaintyMeters).append(',')
             .append(m.multipathIndicator).append(',')
             .append(agc).append(',')
-            .append(SessionFiles.clean(envTag)).append('\n')
+            .append(SessionFiles.clean(envTag)).append(',')
+            .append(if (Build.VERSION.SDK_INT >= 29 && m.hasCodeType()) SessionFiles.clean(m.codeType) else "").append('\n')
     }
 
     /** Fikso eilutė, kai veiklos nėra (paslauga paleista iš naujo fone): veiklos laukai tušti, formatas tas pats. */

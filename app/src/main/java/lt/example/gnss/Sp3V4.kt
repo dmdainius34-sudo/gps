@@ -38,11 +38,12 @@ object Sp3V4 {
             val iMs = idx("laikas_ms"); val iC = idx("konstelacija"); val iSv = idx("svid"); val iSig = idx("signalas")
             val iTn = idx("time_nanos"); val iFb = idx("full_bias_nanos"); val iB = idx("bias_nanos"); val iOff = idx("time_offset_ns")
             val iSt = idx("state"); val iSvt = idx("recv_sv_time_ns"); val iCn = idx("cn0_dbhz")
-            val iAdr = idx("adr_m"); val iAs = idx("adr_state"); val iMp = idx("multipath")
+            val iAdr = idx("adr_m"); val iAs = idx("adr_state"); val iMp = idx("multipath"); val iCode = idx(RawPick.CODE_COL)
             if (listOf(iMs, iC, iSv, iSig, iTn, iFb, iB, iSt, iSvt, iCn).any { it < 0 }) return
             var curTn = Long.MIN_VALUE; var curMs = 0L; var curWeek = 0; var curTow = 0.0
             val list = ArrayList<Meas>()
-            fun flush() { if (list.isNotEmpty()) consumer(Ep(curMs, curWeek, curTow, ArrayList(list))); list.clear() }
+            val codes = ArrayList<String>()
+            fun flush() { if (list.isNotEmpty()) consumer(Ep(curMs, curWeek, curTow, ArrayList(list))); list.clear(); codes.clear() }
             br.forEachLine { line ->
                 val p = line.split(',')
                 if (p.size <= maxOf(iSvt, iSt, iTn, iCn)) return@forEachLine
@@ -60,11 +61,15 @@ object Sp3V4 {
                 curMs = p[iMs].toLongOrNull() ?: curMs
                 curWeek = r.second
                 curTow = r.third - off * 1e-9
-                if (list.any { it.svid == sv }) return@forEachLine
+                val cn = p[iCn].toDoubleOrNull() ?: 0.0
+                val code = if (iCode >= 0) p.getOrNull(iCode) ?: "" else ""
+                val dup = list.indexOfFirst { it.svid == sv }
+                if (dup >= 0 && !RawPick.better(code, cn, codes[dup], list[dup].cn0)) return@forEachLine   // GPS III: L1 C/A ir L1C – žr. RawPick
                 val adr = if (iAdr >= 0) p.getOrNull(iAdr)?.toDoubleOrNull() else null
                 val adrSt = if (iAs >= 0) p.getOrNull(iAs)?.toIntOrNull() ?: 0 else 0
                 val mp = if (iMp >= 0) p.getOrNull(iMp)?.toIntOrNull() ?: 0 else 0
-                list.add(Meas(sv, r.first, p[iCn].toDoubleOrNull() ?: 0.0, st, mp, adr, adrSt))
+                val m = Meas(sv, r.first, cn, st, mp, adr, adrSt)
+                if (dup >= 0) { list[dup] = m; codes[dup] = code } else { list.add(m); codes.add(code) }
             }
             flush()
         }

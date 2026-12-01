@@ -820,13 +820,15 @@ object PositionSolver {
         val iMs = idx("laikas_ms"); val iC = idx("konstelacija"); val iSv = idx("svid"); val iSig = idx("signalas")
         val iTn = idx("time_nanos"); val iFb = idx("full_bias_nanos"); val iB = idx("bias_nanos")
         val iOff = idx("time_offset_ns"); val iSt = idx("state"); val iSvt = idx("recv_sv_time_ns")
+        val iCn = idx("cn0_dbhz"); val iCode = idx(RawPick.CODE_COL)
         if (listOf(iMs, iC, iSv, iSig, iTn, iFb, iB, iSt, iSvt).any { it < 0 }) return
         var curTn = Long.MIN_VALUE
         var curMs = 0L; var curWeek = 0; var curTow = 0.0
         val obs = ArrayList<Obs>()
+        val pick = ArrayList<Pair<String, Double>>()     // kodo tipas ir C/N0 kiekvienam obs elementui
         fun flush() {
             if (obs.isNotEmpty()) consumer(Epoch(curWeek, curTow, curMs, ArrayList(obs)))
-            obs.clear()
+            obs.clear(); pick.clear()
         }
         br.forEachLine { line ->
             val p = line.split(',')
@@ -862,8 +864,14 @@ object PositionSolver {
             curMs = p[iMs].toLongOrNull() ?: curMs
             curWeek = r.second
             curTow = r.third - off * 1e-9               // epochos imtuvo laikas be signalo poslinkio
-            if (obs.none { it.svid == sv }) { obs.add(Obs(sv, r.first)); diag?.let { it.rawAccepted++ } }
-            else diag?.let { it.rawDuplicate++ }
+            val cn = if (iCn >= 0) p.getOrNull(iCn)?.toDoubleOrNull() ?: 0.0 else 0.0
+            val code = if (iCode >= 0) p.getOrNull(iCode) ?: "" else ""
+            val dup = obs.indexOfFirst { it.svid == sv }
+            if (dup < 0) { obs.add(Obs(sv, r.first)); pick.add(code to cn); diag?.let { it.rawAccepted++ } }
+            else {
+                diag?.let { it.rawDuplicate++ }
+                if (RawPick.better(code, cn, pick[dup].first, pick[dup].second)) { obs[dup] = Obs(sv, r.first); pick[dup] = code to cn }   // GPS III: L1 C/A ir L1C
+            }
         }
         flush()
     }

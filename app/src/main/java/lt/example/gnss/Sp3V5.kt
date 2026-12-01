@@ -95,15 +95,16 @@ object Sp3V5 {
             val iMs = idx("laikas_ms"); val iC = idx("konstelacija"); val iSv = idx("svid"); val iSig = idx("signalas")
             val iTn = idx("time_nanos"); val iFb = idx("full_bias_nanos"); val iB = idx("bias_nanos"); val iOff = idx("time_offset_ns")
             val iSt = idx("state"); val iSvt = idx("recv_sv_time_ns"); val iCn = idx("cn0_dbhz")
-            val iAdr = idx("adr_m"); val iAs = idx("adr_state"); val iMp = idx("multipath"); val iPrr = idx("doplerio_mps"); val iUnc = idx("recv_sv_time_unc_ns")
+            val iAdr = idx("adr_m"); val iAs = idx("adr_state"); val iMp = idx("multipath"); val iPrr = idx("doplerio_mps"); val iUnc = idx("recv_sv_time_unc_ns"); val iCode = idx(RawPick.CODE_COL)
             if (listOf(iMs, iC, iSv, iSig, iTn, iFb, iB, iSt, iSvt, iCn).any { it < 0 }) return
             var curTn = Long.MIN_VALUE; var curMs = 0L; var curWeek = 0; var curTow = 0.0
             val list = ArrayList<M>()
             val l5 = HashMap<Int, Double>()                                     // raktas sys*1000+svid -> L5 pseudoatstumas
             val l5cn = HashMap<Int, Double>()
+            val codes = ArrayList<String>()                                     // kodo tipas kiekvienam list elementui
             fun flush() {
                 if (list.isNotEmpty()) { list.forEach { m -> m.pr5 = l5[m.key]; m.cn05 = l5cn[m.key] ?: 0.0 }; consumer(Ep(curMs, curWeek, curTow, ArrayList(list))) }
-                list.clear(); l5.clear(); l5cn.clear()
+                list.clear(); codes.clear(); l5.clear(); l5cn.clear()
             }
             br.forEachLine { line ->
                 val p = line.split(',')
@@ -115,7 +116,8 @@ object Sp3V5 {
                     val r = pseudorange(tn, p[iFb].toLongOrNull() ?: return@forEachLine, p[iB].toDoubleOrNull() ?: 0.0,
                         if (iOff >= 0) p.getOrNull(iOff)?.toDoubleOrNull() ?: 0.0 else 0.0,
                         p[iSt].toIntOrNull() ?: return@forEachLine, p[iSvt].toLongOrNull() ?: return@forEachLine, s5.second) ?: return@forEachLine
-                    l5[s5.first.code * 1000 + sv] = r.first; l5cn[s5.first.code * 1000 + sv] = p[iCn].toDoubleOrNull() ?: 0.0
+                    val k5 = s5.first.code * 1000 + sv; val cn5 = p[iCn].toDoubleOrNull() ?: 0.0
+                    if (k5 !in l5 || cn5 > (l5cn[k5] ?: 0.0)) { l5[k5] = r.first; l5cn[k5] = cn5 }   // kelios L5 kodo rūšys (I/Q/X) – stipresnė
                     return@forEachLine
                 }
                 val sys = sysOf(p[iC], p[iSig], glo) ?: return@forEachLine
@@ -131,12 +133,16 @@ object Sp3V5 {
                 val r = (if (sys.first == 'R') pseudorangeGlo(tn, fb, b, off, st, svt) else pseudorange(tn, fb, b, off, st, svt, sys.second)) ?: return@forEachLine
                 curMs = p[iMs].toLongOrNull() ?: curMs
                 curWeek = r.second; curTow = r.third - off * 1e-9
-                if (list.any { it.sys == sys.first && it.svid == sv }) return@forEachLine
-                list.add(M(sys.first, sv, r.first, p[iCn].toDoubleOrNull() ?: 0.0, st,
+                val cn = p[iCn].toDoubleOrNull() ?: 0.0
+                val code = if (iCode >= 0) p.getOrNull(iCode) ?: "" else ""
+                val dup = list.indexOfFirst { it.sys == sys.first && it.svid == sv }
+                if (dup >= 0 && !RawPick.better(code, cn, codes[dup], list[dup].cn0)) return@forEachLine   // GPS III: L1 C/A ir L1C – žr. RawPick
+                val m = M(sys.first, sv, r.first, cn, st,
                     if (iMp >= 0) p.getOrNull(iMp)?.toIntOrNull() ?: 0 else 0,
                     if (iAdr >= 0) p.getOrNull(iAdr)?.toDoubleOrNull() else null,
                     if (iAs >= 0) p.getOrNull(iAs)?.toIntOrNull() ?: 0 else 0,
-                    if (iPrr >= 0) p.getOrNull(iPrr)?.toDoubleOrNull() else null).also { m -> if (iUnc >= 0) m.uncNs = p.getOrNull(iUnc)?.toDoubleOrNull() ?: Double.NaN })
+                    if (iPrr >= 0) p.getOrNull(iPrr)?.toDoubleOrNull() else null).also { x -> if (iUnc >= 0) x.uncNs = p.getOrNull(iUnc)?.toDoubleOrNull() ?: Double.NaN }
+                if (dup >= 0) { list[dup] = m; codes[dup] = code } else { list.add(m); codes.add(code) }
             }
             flush()
         }

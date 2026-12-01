@@ -97,11 +97,11 @@ object Sp3V4 {
     /**
      * Doplerio glodinimo atotrūkio kontrolė: patalpoje / kabinoje kodo ir Doplerio greičiai kai kuriems palydovams pastoviai skiriasi
      * (iki ~0,3 m/s), 60 epochų langas tai sukaupia iki ~20 m. Palydovo (kodas − glodinta) vidurkis per DRIFT_N epochų, atėmus visų
-     * palydovų medianą (bendrą laikrodžio dalį sugeria sprendinys), > DRIFT_M – to palydovo glodinimas iš naujo.
-     * Emuliacija su RTKLIB (patalpos įrašas 2026-12-01): neišlyginta padėtis nuo atskaitos 29 m → 10 m.
+     * palydovų medianą (bendrą laikrodžio dalį sugeria sprendinys), > DRIFT_M – to palydovo glodinta reikšmė pastumiama iki medianos.
+     * Emuliacija su RTKLIB (patalpos įrašas 2026-12-01): neišlyginta padėtis nuo atskaitos 29 m → 12 m.
      */
     const val DRIFT_N = 10
-    const val DRIFT_M = 3.0
+    const val DRIFT_M = 2.0
 
     class Hatch(val window: Int = 100, val jump: Double = 10.0, val maxGap: Double = 1.5, val innov: Boolean = false,
                 val driftN: Int = DRIFT_N, val driftM: Double = DRIFT_M) {
@@ -111,17 +111,22 @@ object Sp3V4 {
         var restarts = 0
             private set
         /** Paleidimų iš naujo priežastys (Doplerio režimas): tarpas > maxGap (sekimo praradimas, praleistos epochos), šuolis > 1 km
-         *  (laikrodžio / ms dviprasmybė), kodo ir Doplerio neatitikimas 3 epochas iš eilės, glodintos reikšmės atotrūkis nuo kodo. */
+         *  (laikrodžio / ms dviprasmybė), kodo ir Doplerio neatitikimas 3 epochas iš eilės, glodintos reikšmės atotrūkio pataisos (ne paleidimai iš naujo). */
         val why = IntArray(4)
-        fun whyText() = "tarpas / sekimo praradimas %d, laikrodžio šuolis > 1 km %d, kodo ir Doplerio neatitikimas %d, atotrūkis nuo kitų palydovų > %.0f m %d".format(java.util.Locale.US, why[0], why[1], why[2], driftM, why[3])
+        fun whyText() = "tarpas / sekimo praradimas %d, laikrodžio šuolis > 1 km %d, kodo ir Doplerio neatitikimas %d, atotrūkio pataisos (> %.0f m nuo kitų palydovų) %d".format(java.util.Locale.US, why[0], why[1], why[2], driftM, why[3])
 
         fun count(key: Int): Int = st[key]?.n ?: 0
 
         /** Atotrūkio vidurkis (kodas − glodinta), kai sukaupta ≥ driftN epochų; kitaip null. */
         fun drift(key: Int): Double? = st[key]?.takeIf { it.dk >= driftN }?.drift
 
-        /** Glodinimas iš naujo nuo kodo (atotrūkis nuo kitų palydovų). */
-        fun restart(key: Int, code: Double, phase: Double, t: Double) { restarts++; why[3]++; st[key] = St(1, code, phase, 0.0, t) }
+        /** Atotrūkio pataisa: glodinta reikšmė pastumiama delta (iki kitų palydovų atotrūkio med), langas nekeičiamas –
+         *  bendra visų palydovų dalis (laikrodis) lieka vienoda, todėl palydovai nesusipriešina. Grąžina naują glodintą reikšmę. */
+        fun shift(key: Int, delta: Double, med: Double): Double? {
+            val s = st[key] ?: return null
+            s.sm += delta; s.drift = med; why[3]++
+            return s.sm
+        }
 
         fun update(key: Int, code: Double, phase: Double?, adrState: Int, t: Double): Double {
             val ok = phase != null && (adrState and ADR_VALID) != 0 && (adrState and (ADR_RESET or ADR_CYCLE_SLIP)) == 0

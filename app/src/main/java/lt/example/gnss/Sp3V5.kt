@@ -181,14 +181,12 @@ object Sp3V5 {
                 } else { nNone++; out[m.key] = m.pr }
                 last[m.key] = doubleArrayOf(m.pr, prr ?: 0.0, t)
             }
-            // atotrūkio kontrolė (žr. Sp3V4.DRIFT_N): palydovas, kurio glodinta reikšmė nutolo nuo kodo labiau nei kiti, – iš naujo
+            // atotrūkio kontrolė (žr. Sp3V4.DRIFT_N): palydovas, kurio glodinta reikšmė nutolo nuo kodo labiau nei kiti, – pastumiamas iki kitų
             if (doppler) {
                 val ds = ms.mapNotNull { m -> if (m.key in integ) dopHatch.drift(m.key)?.let { m to it } else null }
                 if (ds.size >= 4) {
                     val med = ds.map { it.second }.sorted()[ds.size / 2]
-                    for ((m, d) in ds) if (kotlin.math.abs(d - med) > Sp3V4.DRIFT_M) {
-                        dopHatch.restart(m.key, m.pr, integ.getValue(m.key), t); out[m.key] = m.pr
-                    }
+                    for ((m, d) in ds) if (kotlin.math.abs(d - med) > Sp3V4.DRIFT_M) dopHatch.shift(m.key, d - med, med)?.let { out[m.key] = it }
                 }
             }
             return out

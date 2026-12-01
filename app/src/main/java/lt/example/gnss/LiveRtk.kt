@@ -32,6 +32,36 @@ object LiveRtk {
     private var basePos: DoubleArray? = null
     private val pending = java.util.TreeMap<Double, HashMap<String, Pair<Int, Rtcm3.Obs>>>()
     private val baseEps = ArrayDeque<Rtk.BEp>()
+    /** Doplerio glodinimo paleidimų iš naujo priežastys (L1 ir L5 kartu). */
+    fun smoothWhy(): String = "L1: " + sppSmooth.dopHatch.whyText() + "; L5: " + sppSmooth5.dopHatch.whyText()
+
+    /**
+     * A/B palyginimas tame pačiame įraše (gnss_ab.csv): programos sprendinys, tas pats be kabinos / aplinkos žemėlapio ir NLOS svorių,
+     * o DGNSS režime – ir be DGNSS. Taip kabinos žemėlapio ir DGNSS poveikis vertinamas tais pačiais matavimais, ne pagal žymeklį.
+     */
+    const val AB_LOG = "gnss_ab.csv"
+    private var abW: java.io.BufferedWriter? = null
+    private var abN = 0
+    @Synchronized private fun abLog(ms: Long, vararg v: Sp3V5.Fit?) {
+        val d = logDir ?: return
+        try {
+            if (abW == null) {
+                val f = java.io.File(d, AB_LOG); if (f.exists() && f.length() > 20_000_000L) f.delete()
+                val fresh = !f.exists()
+                abW = java.io.BufferedWriter(java.io.FileWriter(f, true)).also { if (fresh) it.write(
+                    "laikas_ms,app_platuma,app_ilguma,app_aukstis,app_liek_rms,app_pal,be_zemelapio_platuma,be_zemelapio_ilguma,be_zemelapio_aukstis,be_zemelapio_liek_rms,be_zemelapio_pal,be_dgnss_platuma,be_dgnss_ilguma,be_dgnss_aukstis,be_dgnss_liek_rms,be_dgnss_pal\n") }
+            }
+            val sb = StringBuilder().append(ms)
+            for (f in v) {
+                if (f == null) { sb.append(",,,,,"); continue }
+                val r = f.res.values; val rms = if (r.isEmpty()) Double.NaN else kotlin.math.sqrt(r.sumOf { it * it } / r.size)
+                sb.append(String.format(Locale.US, ",%.8f,%.8f,%.2f,%.2f,%d", f.sol.lat, f.sol.lon, f.sol.h, rms, r.size))
+            }
+            abW?.write(sb.append('\n').toString())
+            if (++abN % 10 == 0) abW?.flush()
+        } catch (_: Exception) {}
+    }
+
     /** Paskutinė bazės epocha (DGNSS programos padėčiai – kita gija, todėl atskiras nuoroda). */
     @Volatile private var lastBase: Rtk.BEp? = null
 
@@ -80,7 +110,7 @@ object LiveRtk {
             if (epochs % 10 == 0) logW?.flush()
         } catch (_: Exception) {}
     }
-    @Synchronized fun flushLog() { try { logW?.flush() } catch (_: Exception) {}; try { vaultW?.flush() } catch (_: Exception) {} }
+    @Synchronized fun flushLog() { try { logW?.flush() } catch (_: Exception) {}; try { vaultW?.flush() } catch (_: Exception) {}; try { abW?.flush() } catch (_: Exception) {} }
 
     /** Vault paties padėtis kas epochą (ZIP: gnss_vault.csv) – palyginimui su lustu ir krano ašimi. */
     const val VAULT_LOG = "gnss_vault.csv"
@@ -521,6 +551,15 @@ object LiveRtk {
             sppLast?.h ?: KnownHeight.deviceMsl() ?: 0.0)
         if (obs.size < (if (hc != null) 3 else 5)) { AppDiag.noPos(obs.size); flush(SatStats.NO_FIX); sppUsedKeys = emptySet(); return }
         val f = (if (hc != null) fit(hc) else free ?: fit(null)) ?: run { AppDiag.noPos(obs.size); flush(SatStats.NO_FIX); sppUsedKeys = emptySet(); return }
+        // A/B: be žemėlapio (tie patys palydovai, svoriai tik pagal signalo stiprumą) ir, DGNSS režime, be DGNSS (tik transliuojamų efemeridžių kelias)
+        try {
+            val noMap = f.sats.map { s -> Sp3V5.SatEp(s.sys, s.svid, s.pos, s.vel, s.prc, s.tau0, s.cn0, s.clkDrift, s.prr).also {
+                it.ifree = s.ifree; it.l5 = s.l5; it.dgnss = s.dgnss; it.wMul = if (s.cn0 < CnoMask.min) WEAK_W else 1.0 } }
+            val fNoMap = Sp3V5.solveSats(ep.tow, noMap, isb = true, raim = true, hCon = hc)
+            val fNoDg = if (obs !== dObs || r != null) null else
+                Sp3V5.solveSats(ep.tow, prepareBroadcast(ep.t, obs0).onEach { it.wMul = if (it.cn0 < CnoMask.min) WEAK_W else 1.0 }, isb = true, raim = true, hCon = hc)
+            abLog(ep.timeMs, f, fNoMap, fNoDg)
+        } catch (_: Exception) {}
         // kabinos mokymasis be RTK: laukiamas signalas, kodo–fazės (Doplerio) paklaida, klasifikatoriaus pavyzdžiai iš žinomos vietos
         try {
             val rx0 = f.sol.ecef

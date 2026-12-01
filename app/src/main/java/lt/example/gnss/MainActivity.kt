@@ -11839,6 +11839,8 @@ class MainActivity : AppCompatActivity() {
                     try { val sf = SunCal.file(this@MainActivity)
                         if (sf.exists()) { val cf = File(cacheDir, SunCal.FILE); sf.copyTo(cf, true)
                             uris.add(FileProvider.getUriForFile(this@MainActivity, "$packageName.fileprovider", cf)) } } catch (e: Exception) { logError("${SunCal.FILE}: ${e.message}") }
+                    try { LiveRtk.flushLog(); val af2 = File(cacheDir, LiveRtk.AB_LOG)
+                        if (af2.exists()) uris.add(FileProvider.getUriForFile(this@MainActivity, "$packageName.fileprovider", af2)) } catch (_: Exception) {}
                     try { val pf = File(filesDir, PointMeasure.FILE)
                         if (pf.exists()) { val cf = File(cacheDir, PointMeasure.FILE); pf.copyTo(cf, true)
                             uris.add(FileProvider.getUriForFile(this@MainActivity, "$packageName.fileprovider", cf)) } } catch (_: Exception) {}

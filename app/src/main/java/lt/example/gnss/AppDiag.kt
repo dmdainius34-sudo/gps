@@ -83,7 +83,7 @@ object AppDiag {
                 oj.count { it > 2.0 }, oj.count { it > 5.0 }, oj.maxOrNull() ?: 0.0))
             val sn = ok.map { it.smN }.filter { !it.isNaN() }
             if (sn.isNotEmpty()) appendLine("Glodinimas pagal Doplerį: vidutinis glodinimo ilgis %.0f s (daugiausia 60), palydovų glodinimų pradėta iš naujo %d".format(Locale.US,
-                sn.average(), restartsN))
+                sn.average(), restartsN) + " (nuo paleidimo: " + LiveRtk.smoothWhy() + ")")
             val hc = ok.filter { it.hCon }
             appendLine("Su žinomu aukščiu: ${hc.size} epochų (${pct(hc.size, ok.size)}), iš jų iš 3–4 palydovų ${hc.count { it.used <= 4 }}" +
                 (if (hc.isNotEmpty()) "; tikslumas su aukščiu mediana %.1f m, be jo %.1f m".format(Locale.US,

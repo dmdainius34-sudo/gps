@@ -94,6 +94,10 @@ object Sp3V4 {
         private val st = HashMap<Int, St>()
         var restarts = 0
             private set
+        /** Paleidimų iš naujo priežastys (Doplerio režimas): tarpas > maxGap (sekimo praradimas, praleistos epochos), šuolis > 1 km
+         *  (laikrodžio / ms dviprasmybė), kodo ir Doplerio neatitikimas 3 epochas iš eilės. */
+        val why = IntArray(3)
+        fun whyText() = "tarpas / sekimo praradimas %d, laikrodžio šuolis > 1 km %d, kodo ir Doplerio neatitikimas %d".format(java.util.Locale.US, why[0], why[1], why[2])
 
         fun count(key: Int): Int = st[key]?.n ?: 0
 
@@ -103,14 +107,14 @@ object Sp3V4 {
             val s = st[key]
             if (innov) {
                 val ph = phase!!
-                if (s == null || t - s.t > maxGap) { if (s != null) restarts++; st[key] = St(1, code, ph, 0.0, t); return code }
+                if (s == null || t - s.t > maxGap) { if (s != null) { restarts++; why[0]++ }; st[key] = St(1, code, ph, 0.0, t); return code }
                 val pred = s.sm + (ph - s.phase)
                 val e = code - pred
                 val sdI = sqrt(s.iv)
                 val lim = if (s.k < 10) 6 * jump else maxOf(3 * jump, 4 * sdI)
                 // didelis šuolis (> 1 km – laikrodžio šuolis, ms dviprasmybė) – iš naujo iš karto; vidutinis išsišokimas (atspindys) –
                 // matavimas praleidžiamas (grąžinama prognozė), tik 3 iš eilės – iš naujo (tikras pasikeitimas)
-                if (abs(e) > 1000.0 || (abs(e) > lim && s.out >= 2)) { restarts++; st[key] = St(1, code, ph, 0.0, t); return code }
+                if (abs(e) > 1000.0 || (abs(e) > lim && s.out >= 2)) { restarts++; why[if (abs(e) > 1000.0) 1 else 2]++; st[key] = St(1, code, ph, 0.0, t); return code }
                 if (abs(e) > lim) { s.out++; s.sm = pred; s.phase = ph; s.t = t; return pred }
                 s.out = 0
                 s.k++

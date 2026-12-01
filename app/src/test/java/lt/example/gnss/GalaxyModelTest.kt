@@ -606,3 +606,23 @@ class SpaceLiveTest {
         org.junit.Assert.assertTrue("passes=${ps.size}", ps.size in 2..12)
     }
 }
+
+/** Pastovus kodo ir Doplerio greičių skirtumas (patalpa / kabina): glodinta reikšmė neatsilieka nuo kodo daugiau kaip keliais metrais. */
+class DopplerDriftTest {
+    @Test fun biasedDopplerDoesNotAccumulate() {
+        val sm = Sp3V5.Smoother(doppler = true, useAdr = false, dopWindow = 60)
+        val rnd = java.util.Random(11)
+        val v = -300.0
+        var worst = 0.0
+        for (k in 0 until 300) {
+            val t = 2000.0 + k
+            val truth = 23_000_000.0 + v * k
+            // Doppler pasislinkęs 0,3 m/s (atspindys) – be atotrūkio kontrolės 60 epochų langas atsiliktų ~18 m
+            val m = Sp3V5.M('C', 22, truth + rnd.nextGaussian() * 2.0, 30.0, Sp3V5.STATE_TOW_DECODED, 0, null, 0, v + 0.3 + rnd.nextGaussian() * 0.05)
+            val out = sm.apply(m, t)
+            if (k >= 60) worst = maxOf(worst, kotlin.math.abs(out - truth))
+        }
+        assert(worst < 8.0) { "didžiausia glodintos reikšmės paklaida %.1f m".format(worst) }
+        assert(Sp3V4.Hatch().whyText().contains("atotrūkis"))
+    }
+}

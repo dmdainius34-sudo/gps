@@ -13733,11 +13733,22 @@ class MainActivity : AppCompatActivity() {
 
     /** Kūrėjo parinktys („Force full GNSS measurements“); jei jos neįjungtos – telefono informacija (7 kartus paspausti versijos numerį). */
     private fun openForceFullGnss() {
+        val key = "enable_gnss_raw_meas_full_tracking"
+        // jei programai leista (vieną kartą per kompiuterį: adb shell pm grant lt.example.gnss android.permission.WRITE_SECURE_SETTINGS) – įjungiama pati
+        try {
+            if (android.provider.Settings.Global.getInt(contentResolver, key, 0) == 1) {
+                Toast.makeText(this, "„Force full GNSS measurements“ jau įjungta – perkraukite telefoną, jei fazės vis dar nėra", Toast.LENGTH_LONG).show(); return }
+            if (android.provider.Settings.Global.putInt(contentResolver, key, 1)) {
+                Toast.makeText(this, "Įjungta „Force full GNSS measurements“ – perkraukite telefoną", Toast.LENGTH_LONG).show(); return }
+        } catch (_: Exception) {}
         val devOn = try { android.provider.Settings.Global.getInt(contentResolver, android.provider.Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1 } catch (_: Exception) { false }
         try {
             if (devOn) {
-                startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
-                Toast.makeText(this, "Raskite „Priverstinai vykdyti visus GNSS matavimus“ (Force full GNSS measurements) ir įjunkite", Toast.LENGTH_LONG).show()
+                // nuoroda tiesiai į parinktį (paryškinama, jei telefonas tai palaiko)
+                startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
+                    .putExtra(":settings:fragment_args_key", key)
+                    .putExtra(":settings:show_fragment_args", android.os.Bundle().apply { putString(":settings:fragment_args_key", key) }))
+                Toast.makeText(this, "Slinkite žemyn iki „Priverstinai vykdyti visus GNSS matavimus“ (Force full GNSS measurements) arba Nustatymų paieškoje įveskite „GNSS“", Toast.LENGTH_LONG).show()
             } else {
                 startActivity(Intent(android.provider.Settings.ACTION_DEVICE_INFO_SETTINGS))
                 Toast.makeText(this, "Kūrėjo parinktys išjungtos: „Programinės įrangos informacija“ → 7 kartus paspauskite „Versijos numeris“, tada vėl šį mygtuką", Toast.LENGTH_LONG).show()

@@ -11091,6 +11091,8 @@ class MainActivity : AppCompatActivity() {
         Crane.load(this); ManualMute.load(this)
         left.addView(Button(this).apply { text = "Krano apribojimas (bokšto ašis, spindulys)…"; setOnClickListener { showCraneDialog() } },
             LinearLayout.LayoutParams(mw, ww))
+        left.addView(Button(this).apply { text = "Matuoti tašką (kita vieta, kitas kranas)…"; setOnClickListener { showPointMeasureDialog() } },
+            LinearLayout.LayoutParams(mw, ww))
         val cbStableN = CheckBox(this).apply {
             text = "Stabili šiaurė (ignoruoti magnetometrą)"
             isChecked = getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getBoolean("stable_north", true)
@@ -11837,6 +11839,9 @@ class MainActivity : AppCompatActivity() {
                     try { val sf = SunCal.file(this@MainActivity)
                         if (sf.exists()) { val cf = File(cacheDir, SunCal.FILE); sf.copyTo(cf, true)
                             uris.add(FileProvider.getUriForFile(this@MainActivity, "$packageName.fileprovider", cf)) } } catch (e: Exception) { logError("${SunCal.FILE}: ${e.message}") }
+                    try { val pf = File(filesDir, PointMeasure.FILE)
+                        if (pf.exists()) { val cf = File(cacheDir, PointMeasure.FILE); pf.copyTo(cf, true)
+                            uris.add(FileProvider.getUriForFile(this@MainActivity, "$packageName.fileprovider", cf)) } } catch (_: Exception) {}
                     try { val ff = File(filesDir, FixPoints.FILE)
                         if (ff.exists()) { val cf = File(cacheDir, FixPoints.FILE); ff.copyTo(cf, true)
                             uris.add(FileProvider.getUriForFile(this@MainActivity, "$packageName.fileprovider", cf)) } } catch (_: Exception) {}
@@ -13665,6 +13670,51 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Krano apribojimas: bokšto ašies koordinatės, spindulys iki planšetės, aukštis (nebūtinas). */
+    /**
+     * Taško matavimas: stovint vietoje kaupiama padėtis be vietos atminties ir be krano / aukščio apribojimų (kita vieta), RTK FIX –
+     * jei pasiekiamas. Rodomas sąžiningas tikslumas; išsaugoma į matuoti_taskai.csv (ir LKS-94).
+     */
+    private fun showPointMeasureDialog() {
+        val pad = (16 * resources.displayMetrics.density).toInt()
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, pad / 2, pad, 0) }
+        val saved = File(filesDir, PointMeasure.FILE)
+        val count = try { if (saved.exists()) saved.readLines().size - 1 else 0 } catch (_: Exception) { 0 }
+        val nameIn = EditText(this).apply { hint = "Pavadinimas (pvz. Kranas 2)"; isSingleLine = true
+            setText(if (PointMeasure.active) PointMeasure.name else "Taškas ${count + 1}"); box.addView(this) }
+        val tgtIn = EditText(this).apply { hint = "Tikslumo riba, m"; isSingleLine = true; setText("%.1f".format(java.util.Locale.US, PointMeasure.target))
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL; box.addView(this) }
+        box.addView(TextView(this).apply { textSize = 12f
+            text = "Laikykite telefoną ramiai toje vietoje. Atmintis ir krano / aukščio apribojimai matuojant išjungiami. RTK FIX (su NTRIP) – centimetrai, be jo – metrai; ilgiau stovint tikslėja." })
+        val st = TextView(this).apply { textSize = 15f; setTextIsSelectable(true); setPadding(0, pad / 2, 0, pad / 2); box.addView(this) }
+        val prev = TextView(this).apply { textSize = 12f; setTextIsSelectable(true); box.addView(this) }
+        fun showPrev() { prev.text = try { if (!saved.exists()) "" else "Išsaugoti taškai:\n" + saved.readLines().drop(1).takeLast(5).joinToString("\n") { l ->
+            val v = l.split(','); if (v.size < 11) l else "%s: %s, %s (LKS-94 %s, %s) ±%s m, %s".format(v[1], v[2], v[3], v[5], v[6], v[7], v[8]) } } catch (_: Exception) { "" } }
+        showPrev()
+        val btn = Button(this).apply { isAllCaps = false; box.addView(this) }
+        fun upd() { btn.text = if (PointMeasure.active) "Baigti ir išsaugoti" else "Pradėti matavimą" }
+        upd()
+        val tick = object : Runnable { override fun run() {
+            if (PointMeasure.active) st.text = PointMeasure.current()?.let { PointMeasure.text(it) } ?: "Laukiama padėties…"
+            st.postDelayed(this, 1000)
+        } }
+        btn.setOnClickListener {
+            if (!PointMeasure.active) {
+                PointMeasure.start(nameIn.text.toString(), tgtIn.text.toString().replace(',', '.').toDoubleOrNull()?.coerceIn(0.02, 50.0) ?: 1.0)
+                st.text = "Matuojama…"
+            } else {
+                val r = PointMeasure.finish(filesDir)
+                st.text = if (r == null) "Padėties nebuvo – neišsaugota" else "Išsaugota:\n" + PointMeasure.text(r).substringAfter('\n')
+                showPrev()
+            }
+            upd()
+        }
+        android.app.AlertDialog.Builder(this).setTitle("Taško matavimas").setView(ScrollView(this).apply { addView(box) })
+            .setNegativeButton("Uždaryti", null)
+            .show().also { d -> WinUtil.draggable(d); st.post(tick)
+                d.setOnDismissListener { st.removeCallbacks(tick); if (PointMeasure.active) { PointMeasure.cancel()
+                    Toast.makeText(this, "Matavimas atšauktas (neišsaugota)", Toast.LENGTH_SHORT).show() } } }
+    }
+
     private fun showCraneDialog() {
         Crane.load(this)
         val pad = (16 * resources.displayMetrics.density).toInt()

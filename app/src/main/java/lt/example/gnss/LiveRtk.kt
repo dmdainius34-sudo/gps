@@ -488,7 +488,8 @@ object LiveRtk {
             ?: last?.takeIf { now - lastMs < 60_000L }?.let { it.lat to it.lon } ?: KnownHeight.lastLatLon()
             ?: (if (Crane.sppOn && Crane.geoValid) (Crane.lat + 1e-5) to Crane.lon else null)
         // žinomas aukštis ir (jei nustatytas) krano apskritimas aplink bokšto ašį
-        val hc = KnownPos.sppConstraint(Crane.sppConstraint(ref?.let { KnownHeight.constraint(it.first, it.second) }, ref?.first, ref?.second),
+        // taško matavimas (kita vieta) – be krano, žinomo aukščio ir žinomos vietos apribojimų
+        val hc = if (PointMeasure.active) null else KnownPos.sppConstraint(Crane.sppConstraint(ref?.let { KnownHeight.constraint(it.first, it.second) }, ref?.first, ref?.second),
             sppLast?.h ?: KnownHeight.deviceMsl() ?: 0.0)
         if (obs.size < (if (hc != null) 3 else 5)) { AppDiag.noPos(obs.size); flush(SatStats.NO_FIX); sppUsedKeys = emptySet(); return }
         val f = (if (hc != null) fit(hc) else free ?: fit(null)) ?: run { AppDiag.noPos(obs.size); flush(SatStats.NO_FIX); sppUsedKeys = emptySet(); return }
@@ -561,7 +562,8 @@ object LiveRtk {
         lastRawScatter = sRaw; lastOutScatter = sOut
         // kabinos sekimas: žinoma vieta naudojama ir sukama kartu su kranu (giroskopas) – žymeklis rodo kabiną tiesiogiai,
         // nes palydovų padėtis kabinoje (atspindžiai) krano posūkio nejaučia
-        val cab = if (KnownPos.valid && !KnownPos.conflict && (KnownPos.use || Crane.sppActive)) KnownPos.pos().takeIf { !KnownPos.rotAz.isNaN() } else null
+        if (PointMeasure.active) PointMeasure.onSpp(q[0], q[1], q[2], fs.lat, fs.lon)
+        val cab = if (!PointMeasure.active && KnownPos.valid && !KnownPos.conflict && (KnownPos.use || Crane.sppActive)) KnownPos.pos().takeIf { !KnownPos.rotAz.isNaN() } else null
         if (cab == null && KnownPos.valid) KnownPos.pos()   // krypties būsena ataskaitai
         cabinFollow = cab != null
         val sol = if (cab != null) PositionSolver.Solution(cab[0], cab[1], q[2], fs.sats, maxOf(1.0, minOf(KnownPos.sigma, accOut)), fs.ecef)
@@ -604,6 +606,7 @@ object LiveRtk {
             // stovint (≥ 5 s be judesio) – statinis filtras, judant – kinematinis
             engine.qPos = if (System.currentTimeMillis() - movedMs < 5_000) 0.5 else 1e-5
             engine.mask = { az, el -> CabinMap.excluded(az, el, heading) }
+            engine.useCrane = !PointMeasure.active; engine.useKnownH = !PointMeasure.active
             engine.extCheck = ::sppCheck
             engine.dispFor = { a, b -> Tdcp.between(a, b) }
             val sol = try { engine.step(ep, e0, e1, e1.bp ?: bp, ::prepare) } catch (e: Exception) { null } ?: continue
@@ -616,7 +619,7 @@ object LiveRtk {
             val ok = engine.lastFix && sol.hacc < 0.5 && sol.sats >= 4 &&
                 (prev == null || PositionSolver.horizDist(prev.lat, prev.lon, sol.lat, sol.lon) < maxOf(1.0, 4 * sol.hacc) || held >= 10)
             val nowMs = System.currentTimeMillis()
-            if (engine.lastFix && sol.hacc < 0.5) FixPoints.onFix(sol, nowMs)
+            if (engine.lastFix && sol.hacc < 0.5) { FixPoints.onFix(sol, nowMs); PointMeasure.onFix(sol.lat, sol.lon, sol.h, sol.hacc) }
             if (engine.lastFix && sol.hacc < 0.5 && KnownHeight.gMeasuring &&
                 KnownHeight.groundSample(nowMs, sol.lat, sol.lon, sol.h, true, Steps.walking())) groundDone = true
             if (ok) { AccRef.add(if (engine.lastFix) "RTK FIX" else "RTK FLOAT", sol.lat, sol.lon, sol.h); pushed = sol; held = 0; pushedN++; lastFixSol = sol; lastFixMs = nowMs; fixOut = sol; fixOutMs = nowMs }

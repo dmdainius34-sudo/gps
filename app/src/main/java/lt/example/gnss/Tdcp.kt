@@ -173,6 +173,8 @@ object TdcpFilter {
      * kelių sesijų vidurkis tikslesnis už vienos. Įsimenamas savas sesijos taškas (be atminties įtakos), kad sesijos liktų nepriklausomos.
      */
     @Volatile var store: java.io.File? = null
+    /** Taško matavimas (kita vieta, kitas kranas): atmintis nenaudojama ir nepildoma. */
+    @Volatile var memoryOff = false
     /** Naujo kadro pradžioje atmintis ieškoma iki tiek metrų nuo pirmos padėties (pirmos epochos kabinoje nukrypsta iki ~50 m). */
     private const val START_R = 100.0
     private var site: SiteMemory.Site? = null
@@ -188,12 +190,12 @@ object TdcpFilter {
         ?: emptyList()).toMutableList().also { recs = it }
 
     private fun findSite(lat: Double, lon: Double, radius: Double, now: Long): SiteMemory.Site? =
-        if (store == null) null else SiteMemory.site(records(), lat, lon, radius, now, curKey)
+        if (store == null || memoryOff) null else SiteMemory.site(records(), lat, lon, radius, now, curKey)
 
     /** Savas sesijos taškas (be atminties): kas 30 s, kai langas ≥ 2 min.; nauja sesija – kas valandą (atspindžių poslinkis keičiasi). */
     private fun saveOwn(lat: Double, lon: Double, h: Double, n: Int, ms: Long) {
         val f = store ?: return
-        if (ms - savedMs < 30_000L) return
+        if (memoryOff || ms - savedMs < 30_000L) return
         savedMs = ms
         if (curKey == 0L || ms - curKey > 3_600_000L) curKey = ms
         val all = records()

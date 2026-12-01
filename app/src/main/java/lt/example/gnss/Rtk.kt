@@ -35,7 +35,8 @@ object Rtk {
     const val MIN_ND = 5
 
     /** Bazės liekanos (m): kodas ir fazė be geometrijos ir palydovo laikrodžio; lock – užrakto indikatorius. */
-    class BObs(val rc: Double, val rp: Double, val lock: Int, val half: Int = 0)
+    /** rc5 – L5 / E5a kodo liekana (DGNSS antru dažniu), NaN – nėra. */
+    class BObs(val rc: Double, val rp: Double, val lock: Int, val half: Int = 0, val rc5: Double = Double.NaN)
     /** bp – bazės padėtis, kuriai skaičiuotos liekanos (VRS gali persikelti sesijos metu). */
     class BEp(val t: Double, val obs: Map<String, BObs>, val bp: DoubleArray? = null)
 
@@ -71,12 +72,7 @@ object Rtk {
                 if (t - refT > W / 2) t -= W; if (refT - t > W / 2) t += W
                 val key = Math.round(t * 1000) / 1000.0
                 pos?.let { bpOf.putIfAbsent(key, it) }
-                val map = byEpoch.getOrPut(key) { HashMap() }
-                for (o in m.obs) {
-                    val r = pick(o.sys, o.sig); if (r < 0) continue
-                    val id = "%c%02d".format(Locale.US, o.sys, o.prn)
-                    val cur = map[id]; if (cur == null || r < cur.first) map[id] = r to o
-                }
+                pickObs(m, byEpoch.getOrPut(key) { HashMap() })
             }
         }
         val bp = pos ?: return null to emptyList()
@@ -89,7 +85,9 @@ object Rtk {
     }
 
     /** Viena bazės epocha: liekanos be geometrijos ir palydovo laikrodžio (prepare – SP3 arba transliuojamos efemeridės). */
-    fun baseEpoch(t: Double, obs: Collection<Rtcm3.Obs>, bp: DoubleArray, prepare: (Double, List<Sp3V5.Ob>) -> List<Sp3V5.SatEp>): BEp? {
+    fun baseEpoch(t: Double, obs0: Collection<Rtcm3.Obs>, bp: DoubleArray, prepare: (Double, List<Sp3V5.Ob>) -> List<Sp3V5.SatEp>): BEp? {
+        val obs = obs0.filter { pick5(it.sys, it.sig) < 0 }
+        val by5 = obs0.filter { pick5(it.sys, it.sig) >= 0 }.associateBy { "%c%02d".format(Locale.US, it.sys, it.prn) }
         val byId = obs.associateBy { "%c%02d".format(Locale.US, it.sys, it.prn) }
         val sats = prepare(t, obs.map { Sp3V5.Ob(it.sys, it.prn, it.pr, it.cn0) })
         val out = HashMap<String, BObs>()
@@ -99,7 +97,8 @@ object Rtk {
             s.rp.fill(0.0); s.rotate(bp); s.rotate(bp)
             val rho = dist(bp, s.rp)
             val cdts = s.prc - o.pr
-            out[id] = BObs(s.prc - rho, if (o.phase.isNaN()) Double.NaN else o.phase + cdts - rho, o.lock, o.half)
+            out[id] = BObs(s.prc - rho, if (o.phase.isNaN()) Double.NaN else o.phase + cdts - rho, o.lock, o.half,
+                by5[id]?.let { o5 -> if (o5.pr.isNaN() || o5.pr <= 0.0) Double.NaN else o5.pr + cdts - rho } ?: Double.NaN)
         }
         return if (out.isEmpty()) null else BEp(t, out, bp.copyOf())
     }
@@ -107,10 +106,18 @@ object Rtk {
     /** Bazės matavimų pasirinkimas (GPS 1C, Galileo 1C/1X/1B) iš vienos MSM žinutės. */
     fun pickObs(m: Rtcm3.Msm, into: HashMap<String, Pair<Int, Rtcm3.Obs>>) {
         for (o in m.obs) {
-            val r = pick(o.sys, o.sig); if (r < 0) continue
             val id = "%c%02d".format(Locale.US, o.sys, o.prn)
+            val r5 = pick5(o.sys, o.sig)
+            if (r5 >= 0) { val k5 = "$id#5"; val c5 = into[k5]; if (c5 == null || r5 < c5.first) into[k5] = r5 to o; continue }
+            val r = pick(o.sys, o.sig); if (r < 0) continue
             val cur = into[id]; if (cur == null || r < cur.first) into[id] = r to o
         }
+    }
+
+    /** Bazės L5 / E5a signalų pirmenybė (DGNSS telefonams su L5). */
+    private fun pick5(sys: Char, sig: String): Int = when (sys) {
+        'G', 'E' -> when (sig) { "5X" -> 0; "5Q" -> 1; "5I" -> 2; else -> -1 }
+        else -> -1
     }
 
     private fun dist(a: DoubleArray, b: DoubleArray): Double { val x = a[0] - b[0]; val y = a[1] - b[1]; val z = a[2] - b[2]; return sqrt(x * x + y * y + z * z) }

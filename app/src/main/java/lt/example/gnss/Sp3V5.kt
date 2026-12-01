@@ -197,6 +197,8 @@ object Sp3V5 {
                 val cn0: Double, val clkDrift: Double, val prr: Double?) {
         /** Jonosfera jau pašalinta pagal L1+L5 – Klobuchar netaikomas, savas imtuvo laikrodis (kitas dažnių poslinkis). */
         var ifree = false
+        /** DGNSS: bazės pataisa jau atimta – atmosferos modeliai netaikomi, savas laikrodis (bazės laikrodis). */
+        var dgnss = false
         /** Matavimas L5 / E5a / B2a dažniu (jonosfera ×γ = (f1/f5)², savas laikrodis). */
         var l5 = false
         /** Papildomas svorio daugiklis (1 – įprastai): bandymams – lusto paklaidos įvertis, palydovo liekanų istorija. */
@@ -212,7 +214,8 @@ object Sp3V5 {
     }
 
     /** l5 – pseudoatstumas iš L5 / E5a / B2a (ne L1): savas laikrodis, jonosfera ×γ. */
-    class Ob(val sys: Char, val svid: Int, val pr: Double, val cn0: Double, val prr: Double? = null, val ifree: Boolean = false, val l5: Boolean = false)
+    class Ob(val sys: Char, val svid: Int, val pr: Double, val cn0: Double, val prr: Double? = null, val ifree: Boolean = false, val l5: Boolean = false,
+             val dgnss: Boolean = false)
 
     fun prepare(t: Double, obs: List<Ob>, sp3: Sp3Reader): List<SatEp> {
         val out = ArrayList<SatEp>()
@@ -226,7 +229,7 @@ object Sp3V5 {
             val a = sp3.positionXyz(id, w, sow - 0.5) ?: continue; val b = sp3.positionXyz(id, w, sow + 0.5) ?: continue
             val ca = sp3.clock(id, w, sow - 0.5); val cb = sp3.clock(id, w, sow + 0.5)
             val drift = if (ca != null && cb != null && !ca.isNaN() && !cb.isNaN()) (cb - ca) * 1e-6 * C else 0.0
-            out.add(SatEp(o.sys, o.svid, st.pos, DoubleArray(3) { (b[it] - a[it]) * 1000.0 }, o.pr + C * st.dts, t - tTx, o.cn0, drift, o.prr).also { it.ifree = o.ifree; it.l5 = o.l5 })
+            out.add(SatEp(o.sys, o.svid, st.pos, DoubleArray(3) { (b[it] - a[it]) * 1000.0 }, o.pr + C * st.dts, t - tTx, o.cn0, drift, o.prr).also { it.ifree = o.ifree; it.l5 = o.l5; it.dgnss = o.dgnss })
         }
         return out
     }
@@ -280,7 +283,7 @@ object Sp3V5 {
         val nc = hCon?.n ?: 0
         if (sats.size + nc < 4) return null
         // L1+L5 pataisyti palydovai – atskiras laikrodis (mažoji raidė): imtuvo L1/L5 poslinkis kitoks nei vien L1
-        fun ck(s: SatEp) = if (s.ifree || s.l5) s.sys.lowercaseChar() else s.sys
+        fun ck(s: SatEp) = if (s.dgnss) (if (s.l5) s.sys.lowercaseChar() + 100 else s.sys + 100) else if (s.ifree || s.l5) s.sys.lowercaseChar() else s.sys
         val systems = if (isb) sats.map { ck(it) }.distinct().sorted() else listOf('*')
         val np = 3 + systems.size
         val x = DoubleArray(np); x[2] = 6_378_137.0
@@ -333,7 +336,7 @@ object Sp3V5 {
                 if (near) {
                     val l = Sp3Solver.look(x, s.rp, rho)
                     if (l[4] < MASK) continue
-                    corr = Sp3Solver.saastamoinen(l[0], l[2], l[4]) + (if (s.ifree) 0.0 else Sp3Solver.klobuchar(l[0], l[1], l[3], l[4], tow) * (if (s.l5) DualFreq.GAMMA else 1.0))
+                    corr = if (s.dgnss) 0.0 else Sp3Solver.saastamoinen(l[0], l[2], l[4]) + (if (s.ifree) 0.0 else Sp3Solver.klobuchar(l[0], l[1], l[3], l[4], tow) * (if (s.l5) DualFreq.GAMMA else 1.0))
                     if (weighted) w = weight(l[4], s.cn0) * (if (s.sys == 'R') GLO_W else 1.0) * s.wMul
                 }
                 val h = DoubleArray(np); h[0] = dx / rho; h[1] = dy / rho; h[2] = dz / rho

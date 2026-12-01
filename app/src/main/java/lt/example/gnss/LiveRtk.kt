@@ -32,6 +32,17 @@ object LiveRtk {
     private var basePos: DoubleArray? = null
     private val pending = java.util.TreeMap<Double, HashMap<String, Pair<Int, Rtcm3.Obs>>>()
     private val baseEps = ArrayDeque<Rtk.BEp>()
+    /** Paskutinė bazės epocha (DGNSS programos padėčiai – kita gija, todėl atskiras nuoroda). */
+    @Volatile private var lastBase: Rtk.BEp? = null
+
+    /** Gyvas DGNSS programos padėtyje: būsena ataskaitai. */
+    /**
+     * Įprastai išjungtas: kabinoje (atspindžiai) nepagerino – 3 įrašuose 5–9 m vs 2–7 m tik su L5 (mažiau palydovų: tik GPS / Galileo su baze).
+     * Įjungiamas taško matavimui (kita vieta, dažniausiai ant žemės) – ten orbitų / atmosferos klaidos sudaro didesnę dalį.
+     */
+    object DgnssLive { @Volatile var enabled = false; @Volatile var used = 0; @Volatile var usedL5 = 0; @Volatile var ageS = Double.NaN
+        fun text() = "Gyvas DGNSS (bazės kodo pataisos programos padėčiai): " + if (used > 0) "naudojamas – %d palydovų (L5 / E5a: %d), bazės amžius %.0f s".format(Locale.US, used, usedL5, ageS)
+            else if (ageS.isNaN()) "nėra bazės (NTRIP)" else "per mažai pataisytų palydovų" }
     private val rover = ArrayDeque<Sp3V5.Ep>()
     private var lastClockNs = Long.MIN_VALUE
     @Volatile var last: PositionSolver.Solution? = null
@@ -122,7 +133,7 @@ object LiveRtk {
     }
 
     @Synchronized fun reset() {
-        engine = Rtk.Engine(1e-3, Rtk.Run("gyvas")); pending.clear(); baseEps.clear(); rover.clear(); last = null; epochs = 0; baseSta = -1
+        engine = Rtk.Engine(1e-3, Rtk.Run("gyvas")); pending.clear(); baseEps.clear(); lastBase = null; rover.clear(); last = null; epochs = 0; baseSta = -1
     }
 
     private var baseSta = -1
@@ -161,7 +172,7 @@ object LiveRtk {
         val bp = basePos ?: return
         while (pending.size > 1) {
             val (tb, map) = pending.pollFirstEntry() ?: break
-            Rtk.baseEpoch(tb, map.values.map { it.second }, bp, ::prepare)?.let { baseEps.addLast(it); if (baseEps.size > 20) baseEps.removeFirst() }
+            Rtk.baseEpoch(tb, map.values.map { it.second }, bp, ::prepare)?.let { baseEps.addLast(it); lastBase = it; if (baseEps.size > 20) baseEps.removeFirst() }
         }
         process()
     }
@@ -423,7 +434,7 @@ object LiveRtk {
             for (k in why.keys.toList()) if (why[k] == SatStats.NO_ORBIT) why[k] = all
             SatStats.epoch(now, CnoMask.min, why.map { Triple(it.key, it.value, Double.NaN) }, cn0s)
         }
-        val obs = ep.meas.filter { (if (it.sys == 'R') (it.state and Sp3V5.STATE_GLO_TOD_DECODED) else (it.state and Sp3V5.STATE_TOW_DECODED)) != 0 && !SatHealth.bad(it.sys, it.svid) &&
+        val obs0 = ep.meas.filter { (if (it.sys == 'R') (it.state and Sp3V5.STATE_GLO_TOD_DECODED) else (it.state and Sp3V5.STATE_TOW_DECODED)) != 0 && !SatHealth.bad(it.sys, it.svid) &&
                 !ManualMute.has(constOf(it.sys) + it.svid) &&
                 it.cn0 >= softMin() }
             .also { l -> sppIn = l.map { it.sys.toString() + it.svid }.toSet() }
@@ -436,12 +447,24 @@ object LiveRtk {
                 l.map { o -> if ((o.ifree || o.l5) && o.sys in few) ep.meas.first { it.sys == o.sys && it.svid == o.svid }.let { m ->
                     Sp3V5.Ob(m.sys, m.svid, pr(m) - (if (m.sys == 'R') GloBias.of(m.svid) else 0.0), m.cn0, m.prr) } else o }
             }
+        // gyvas DGNSS: bazės (NTRIP) kodo liekana kiekvienam GPS / Galileo palydovui, L1 ir L5 / E5a – orbitų, palydovų laikrodžių,
+        // jonosferos ir troposferos klaidos (~1–3 m) išnyksta. Naudojama, kai pataisytų palydovų ≥ 6 (tada tik jie – savas laikrodis)
+        val bE = lastBase?.takeIf { (DgnssLive.enabled || PointMeasure.active) && ep.t - it.t in -2.0..30.0 }
+        val dObs = if (bE == null) emptyList() else ep.meas.filter { m -> (m.sys == 'G' || m.sys == 'E') && obs0.any { it.sys == m.sys && it.svid == m.svid } }.mapNotNull { m ->
+            val b = bE.obs["%c%02d".format(Locale.US, m.sys, m.svid)] ?: return@mapNotNull null
+            val p5 = sm5[m.key]
+            if (p5 != null && !b.rc5.isNaN()) Sp3V5.Ob(m.sys, m.svid, p5 - b.rc5, m.cn05, m.prr, l5 = true, dgnss = true)
+            else if (!b.rc.isNaN()) Sp3V5.Ob(m.sys, m.svid, pr(m) - b.rc, m.cn0, m.prr, dgnss = true) else null
+        }
+        val obs = if (dObs.size >= 6) dObs else obs0
+        DgnssLive.used = if (dObs.size >= 6) dObs.size else 0; DgnssLive.usedL5 = if (dObs.size >= 6) dObs.count { it.l5 } else 0
+        DgnssLive.ageS = bE?.let { ep.t - it.t } ?: Double.NaN
         DualFreq.lastUsed = obs.count { it.ifree }; DualFreq.lastTotal = obs.size
         L5Pref.lastUsed = obs.count { it.l5 }; L5Pref.lastOf = obs.size
         // SP3 keliu – aparatūros vėlinimo pataisa (transliuojamų efemeridžių kelias ją jau turi laikrodyje)
         var tgdN = 0
         val obsSp3 = if (r == null) obs else obs.map { o ->
-            if (o.ifree || o.l5) o else groupDelay(o.sys, o.svid)?.let { g -> tgdN++; Sp3V5.Ob(o.sys, o.svid, o.pr - C * g.first, o.cn0, o.prr) } ?: o
+            if (o.ifree || o.l5 || o.dgnss) o else groupDelay(o.sys, o.svid)?.let { g -> tgdN++; Sp3V5.Ob(o.sys, o.svid, o.pr - C * g.first, o.cn0, o.prr) } ?: o
         }
         SatStats.tgdN = tgdN; SatStats.tgdOf = obs.count { (it.sys == 'G' || it.sys == 'E') && !it.ifree }
         val rx = sppLast?.ecef

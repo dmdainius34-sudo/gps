@@ -457,6 +457,8 @@ object LiveRtk {
             else if (!b.rc.isNaN()) Sp3V5.Ob(m.sys, m.svid, pr(m) - b.rc, m.cn0, m.prr, dgnss = true) else null
         }
         val obs = if (dObs.size >= 6) dObs else obs0
+        // DGNSS režime neįtraukti palydovai – ne „nėra orbitos“ (2026-12-01 ataskaitoje BeiDou ~95 % taip klaidingai pažymėti)
+        if (obs === dObs) for (o in obs0) if (dObs.none { it.sys == o.sys && it.svid == o.svid }) why[constOf(o.sys) + o.svid] = SatStats.NO_DGNSS
         DgnssLive.used = if (dObs.size >= 6) dObs.size else 0; DgnssLive.usedL5 = if (dObs.size >= 6) dObs.count { it.l5 } else 0
         DgnssLive.ageS = bE?.let { ep.t - it.t } ?: Double.NaN
         DualFreq.lastUsed = obs.count { it.ifree }; DualFreq.lastTotal = obs.size
@@ -464,7 +466,10 @@ object LiveRtk {
         // SP3 keliu – aparatūros vėlinimo pataisa (transliuojamų efemeridžių kelias ją jau turi laikrodyje)
         var tgdN = 0
         val obsSp3 = if (r == null) obs else obs.map { o ->
-            if (o.ifree || o.l5 || o.dgnss) o else groupDelay(o.sys, o.svid)?.let { g -> tgdN++; Sp3V5.Ob(o.sys, o.svid, o.pr - C * g.first, o.cn0, o.prr) } ?: o
+            if (o.ifree || o.dgnss) o
+            // L5 / E5a: vėlinimas γ·TGD (TGD apibrėžtas L1; 2026-12-01 įraše liekanos 10,2 → 9,8 m, nuo lusto 8,5 → 7,5 m), ne L1 TGD ir ne be jo
+            else if (o.l5) (if (o.sys == 'G' || o.sys == 'E') groupDelay(o.sys, o.svid)?.let { g -> tgdN++; Sp3V5.Ob(o.sys, o.svid, o.pr - C * DualFreq.GAMMA * g.first, o.cn0, o.prr, l5 = true) } else null) ?: o
+            else groupDelay(o.sys, o.svid)?.let { g -> tgdN++; Sp3V5.Ob(o.sys, o.svid, o.pr - C * g.first, o.cn0, o.prr) } ?: o
         }
         SatStats.tgdN = tgdN; SatStats.tgdOf = obs.count { (it.sys == 'G' || it.sys == 'E') && !it.ifree }
         val rx = sppLast?.ecef
@@ -671,7 +676,9 @@ object LiveRtk {
             val a = state(o.sys, o.svid, tTx - 0.5); val b = state(o.sys, o.svid, tTx + 0.5)
             val vel = if (a != null && b != null) DoubleArray(3) { b.first[it] - a.first[it] } else DoubleArray(3)
             val drift = if (a != null && b != null) (b.second - a.second) * C else 0.0
-            out.add(Sp3V5.SatEp(o.sys, o.svid, st.first, vel, o.pr + C * st.second, t - tTx, o.cn0, drift, o.prr).also { it.ifree = o.ifree; it.l5 = o.l5 })
+            // efemeridžių laikrodis turi −TGD (L1 vartotojui); L5 / E5a reikia −γ·TGD (BeiDou B2a – netaisoma: B1I TGD jam netinka)
+            val g5 = if (o.l5 && !o.dgnss && !o.ifree && (o.sys == 'G' || o.sys == 'E')) (groupDelay(o.sys, o.svid)?.first ?: 0.0) * (1.0 - DualFreq.GAMMA) else 0.0
+            out.add(Sp3V5.SatEp(o.sys, o.svid, st.first, vel, o.pr + C * (st.second + g5), t - tTx, o.cn0, drift, o.prr).also { it.ifree = o.ifree; it.l5 = o.l5; it.dgnss = o.dgnss })
         }
         return out
     }
@@ -698,11 +705,14 @@ object LiveRtk {
         return Brdc.kepler(k, t) to Brdc.clock(k, t)
     }
 
+    /** Sprendinio pavadinimas: be fazės tai kodinis DGNSS, ne RTK FLOAT. */
+    fun modeName(): String = if (engine.lastFix) "FIX" else if (engine.lastPhase > 0) "FLOAT" else "kodinis DGNSS (be fazės, ne RTK)"
+
     fun text(): String {
         if (!enabled) return "Gyvas RTK: išjungtas"
         val s = last ?: return "Gyvas RTK: laukiama (bazė ${if (basePos != null) "yra" else "nėra"}, bazės epochų ${baseEps.size}, prietaiso epochų eilėje ${rover.size})"
         return "Gyvas RTK: %s %.7f, %.7f, h %.2f m, σh %.2f m (formali %.2f m, kodo nukrypimų lygis %.0f m), fazės palydovų %d, ratio %.1f, prieš %d s, epochų %d, FIX epochų %d (%s)".format(Locale.US,
-            if (engine.lastFix) "FIX" else "FLOAT", s.lat, s.lon, s.h, s.hacc, engine.lastSigHFormal, engine.codeLevelM, s.sats, engine.lastRatio, (System.currentTimeMillis() - lastMs) / 1000, epochs, engine.run.fixEpochs, source) + (if (engine.qPos > 0.1) ", judant" else ", stovint") +
+            modeName(), s.lat, s.lon, s.h, s.hacc, engine.lastSigHFormal, engine.codeLevelM, s.sats, engine.lastRatio, (System.currentTimeMillis() - lastMs) / 1000, epochs, engine.run.fixEpochs, source) + (if (engine.qPos > 0.1) ", judant" else ", stovint") +
             ", TDCP prognozė %d epochų".format(Locale.US, engine.tdcpPredicts) +
             "; fazės šuolių patikra (TDCP): lusto žymės netikros %d, pataisyta ciklų %d, tikri šuoliai %d, nepažymėti %d; filtro paleidimų iš naujo %d, bazės persikėlimų %d%s".format(Locale.US,
                 engine.slipFalse, engine.slipRepaired, engine.slipReal, engine.slipMissed, engine.fullResets, engine.baseMoves,

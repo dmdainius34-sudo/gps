@@ -11,8 +11,10 @@ import kotlin.math.sqrt
 object SatStats {
     const val USED = 0; const val NO_TIME = 1; const val UNHEALTHY = 2; const val WEAK = 3; const val NO_ORBIT = 4
     const val LOW_EL = 5; const val RAIM = 6; const val NO_FIX = 7; const val NOT_SYS = 8; const val MANUAL = 9
-    private const val N = 10
-    private val short = arrayOf("naudotas", "nėra laiko žymos", "nesveikas", "silpnas", "nėra orbitos", "žemiau 10°", "RAIM", "nėra padėties", "sistema nenaudojama", "rankiniu būdu")
+    /** DGNSS režime (taško matavimas) bazė šiam palydovui pataisos neturi (BeiDou, GLONASS, kiti) – nenaudojamas, bet orbita yra. */
+    const val NO_DGNSS = 10
+    private const val N = 11
+    private val short = arrayOf("naudotas", "nėra laiko žymos", "nesveikas", "silpnas", "nėra orbitos", "žemiau 10°", "RAIM", "nėra padėties", "sistema nenaudojama", "rankiniu būdu", "bazė be pataisos (DGNSS)")
 
     private class B(val min: Long) { var n = 0; var used = 0; var rs = 0.0; var rq = 0.0; var cn = 0.0; val why = IntArray(N) }
     private val m = HashMap<String, ArrayDeque<B>>()

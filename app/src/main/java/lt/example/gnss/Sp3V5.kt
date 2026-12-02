@@ -160,7 +160,8 @@ object Sp3V5 {
          * greičių skirtumas (imtuvo laikrodžio dreifas ir šuoliai – mediana). Telefonuose jis ~1 m/s ir, kaupiantis skirtingai
          * kiekvienam palydovui (jų glodinimas prasideda skirtingu metu), ilgas glodinimas padėtį ne gerino, o blogino.
          */
-        fun applyEpoch(ms: List<M>, t: Double): Map<Int, Double> {
+        /** driftCtl – atotrūkio kontrolė (Sp3V4.DRIFT_N): tik judant – važiuojant padeda (GSDC), stovint kabinoje kenkia. */
+        fun applyEpoch(ms: List<M>, t: Double, driftCtl: Boolean = true): Map<Int, Double> {
             val rates = ArrayList<Double>()
             for (m in ms) {
                 val p = last[m.key] ?: continue; val prr = m.prr ?: continue
@@ -182,7 +183,7 @@ object Sp3V5 {
                 last[m.key] = doubleArrayOf(m.pr, prr ?: 0.0, t)
             }
             // atotrūkio kontrolė (žr. Sp3V4.DRIFT_N): palydovas, kurio glodinta reikšmė nutolo nuo kodo labiau nei kiti, – pastumiamas iki kitų
-            if (doppler) {
+            if (doppler && driftCtl) {
                 val ds = ms.mapNotNull { m -> if (m.key in integ) dopHatch.drift(m.key)?.let { m to it } else null }
                 if (ds.size >= 4) {
                     val med = ds.map { it.second }.sorted()[ds.size / 2]

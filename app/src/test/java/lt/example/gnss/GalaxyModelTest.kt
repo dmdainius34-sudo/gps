@@ -637,6 +637,16 @@ class DopplerDriftTest {
         assert(restarts > 0)
     }
 
+    @Test fun stationaryNoDriftControl() {
+        val sm = Sp3V5.Smoother(doppler = true, useAdr = false, dopWindow = 60)
+        val v = doubleArrayOf(-300.0, -120.0, 50.0, 210.0, 400.0, -20.0)
+        for (k in 0 until 120) {
+            val ms = v.indices.map { i -> Sp3V5.M('C', i + 1, 23_000_000.0 + i * 1e5 + v[i] * k, 30.0, Sp3V5.STATE_TOW_DECODED, 0, null, 0, v[i] + (if (i == 0) 0.3 else 0.0)) }
+            sm.applyEpoch(ms, 2000.0 + k, driftCtl = false)
+        }
+        assertEquals(0, sm.dopHatch.why[3])
+    }
+
     @Test fun cleanDopplerNoRestarts() {
         val (_, restarts) = run(0.0)
         assertEquals(0, restarts)

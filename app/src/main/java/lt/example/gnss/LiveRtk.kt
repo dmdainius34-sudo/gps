@@ -441,12 +441,12 @@ object LiveRtk {
         // slenkstis su 3 dB histereze kiekvienam palydovui: įeina nuo slenksčio, išeina tik nukritęs 3 dB žemiau –
         // ties slenksčiu mirgantys palydovai nekaitalioja rinkinio (kiekvienas pasikeitimas pastumia padėtį)
         val sm = HashMap<Int, Double>()
-        sm.putAll(sppSmooth.applyEpoch(ep.meas.filter { (if (it.sys == 'R') (it.state and Sp3V5.STATE_GLO_TOD_DECODED) else (it.state and Sp3V5.STATE_TOW_DECODED)) != 0 }, ep.t))
+        sm.putAll(sppSmooth.applyEpoch(ep.meas.filter { (if (it.sys == 'R') (it.state and Sp3V5.STATE_GLO_TOD_DECODED) else (it.state and Sp3V5.STATE_TOW_DECODED)) != 0 }, ep.t, driftCtl = moving))
         fun pr(m: Sp3V5.M) = sm[m.key] ?: m.pr
         val tsOk = { m: Sp3V5.M -> (if (m.sys == 'R') (m.state and Sp3V5.STATE_GLO_TOD_DECODED) else (m.state and Sp3V5.STATE_TOW_DECODED)) != 0 }
         val sm5: Map<Int, Double> = if (!L5Pref.enabled) emptyMap() else sppSmooth5.applyEpoch(
             ep.meas.filter { tsOk(it) && it.pr5 != null && it.cn05 >= softMin() }
-                .map { m -> Sp3V5.M(m.sys, m.svid, m.pr5!!, m.cn05, m.state, m.mp, null, 0, m.prr) }, ep.t)
+                .map { m -> Sp3V5.M(m.sys, m.svid, m.pr5!!, m.cn05, m.state, m.mp, null, 0, m.prr) }, ep.t, driftCtl = moving)
         // GLONASS įtrauktas (GSDC 2023: Pixel 7 Pro p50 2,9 → 2,6 m, p95 8,8 → 5,9 m; S22 Ultra 5,2 → 5,0 m), svoris /4 (Sp3V5.GLO_W)
         // kodėl palydovas nenaudojamas (kortelei ir ataskaitai): pirmas atmetimo žingsnis
         val why = HashMap<String, Int>()
@@ -623,7 +623,9 @@ object LiveRtk {
         craneTurning = Crane.geoValid && now < turnUntil
         val mv = moving || dopMoveN >= 3 || craneTurning
         val q0 = PosFilter.step(now, fs.lat, fs.lon, fs.h, real, mv, vNE)
-        // TDCP: poslinkis tarp sekundžių iš fazės (ADR) – jei grandinė pakankama, padėtis vidurkinama ir judant (kranui sukantis)
+        // TDCP: poslinkis tarp sekundžių iš fazės (ADR) – skaičiuojamas ataskaitai ir RTK, bet išlygintai padėčiai nebenaudojamas:
+        // perleidimas per 9 versijas (GSDC 4 važiavimai su tiesa + kabina su žinoma vieta, 2026-12-02) – su TDCP vidurkinimu
+        // GSDC (p50+p90)/2 6,12 → 5,07 m be jo, kabinoje p50 7,6 → 5,2 m, mažiau šuolių ir 2 min. poslinkių
         val q = try {
             val byKey = ep.meas.associateBy { it.key }
             val tob = f.sats.mapNotNull { s0 ->
@@ -634,9 +636,8 @@ object LiveRtk {
                 val sp = if (s0.rp[0] == 0.0 && s0.rp[1] == 0.0) s0.pos else s0.rp
                 Tdcp.Ob(m.sys.code * 1000 + m.svid, a, sp.copyOf(), s0.clkDrift, (m.cn0 / 45.0).let { it * it })
             }
-            val dd = Tdcp.step(ep.t, f.sol.ecef, tob)
-            val neu = dd?.let { Tdcp.toNeu(it.d, fs.lat, fs.lon) }
-            TdcpFilter.step(now, fs.lat, fs.lon, fs.h, real, neu, dd?.sigma ?: 0.0, mv, vNE) ?: q0
+            Tdcp.step(ep.t, f.sol.ecef, tob)   // tik statistikai (ataskaita, RTK fazės šuolių patikra)
+            q0
         } catch (_: Exception) { q0 }
         // sąžiningas tikslumas: formalus (iš kovariacijos) per optimistiškas – kabinoje / namie žada 0,5 m, o tikra sklaida ~7 m.
         // Stovint – ne mažesnis už stebimą sklaidą per paskutines 2 min. (neišlygintos ir išlygintos padėties RMS apie medianą)

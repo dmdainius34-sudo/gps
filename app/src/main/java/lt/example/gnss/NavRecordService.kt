@@ -118,6 +118,7 @@ class NavRecordService : Service() {
         super.onCreate()
         GapLog.event(this, "paslauga onCreate")
         try { CellNet.apply(this) } catch (e: Exception) { Log.w("GnssApp", "CellNet: ${e.message}") }
+        try { MotionDetect.acquire(this) } catch (e: Exception) { Log.w("GnssApp", "MotionDetect: ${e.message}") }
         FixPoints.init(filesDir)
         try { BroadcastEph.load(filesDir) } catch (e: Exception) { Log.w("GnssApp", "BroadcastEph.load: ${e.message}") }
         try { KnownHeight.load(this) } catch (_: Exception) {}
@@ -251,6 +252,7 @@ class NavRecordService : Service() {
 
     override fun onDestroy() {
         GapLog.event(this, "paslauga onDestroy")
+        try { MotionDetect.release() } catch (_: Exception) {}
         try { BroadcastEph.save(filesDir, force = true) } catch (_: Exception) {}
         unregisterAll()
         SessionFiles.flush()

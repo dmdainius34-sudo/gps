@@ -13228,10 +13228,9 @@ class MainActivity : AppCompatActivity() {
                 Sensor.TYPE_LINEAR_ACCELERATION -> {
                     val a = kotlin.math.sqrt((e.values[0] * e.values[0] + e.values[1] * e.values[1] + e.values[2] * e.values[2]).toDouble())
                     motionLevel = motionLevel * 0.9 + a * 0.1     // išlygintas judėjimo lygis
-                    // krano kabinos vibracija ~0,1–0,2 m/s² – ne judėjimas; žingsniai – tikrai einama
-                    LiveRtk.moving = motionLevel > 0.4 || Steps.walking()
+                    // judėjimo požymį (LiveRtk.moving) nustato MotionDetect – veikia ir užgesus ekranui (paslauga)
                 }
-                Sensor.TYPE_STEP_DETECTOR -> { Steps.onStep(System.currentTimeMillis()); LiveRtk.moving = true
+                Sensor.TYPE_STEP_DETECTOR -> { Steps.onStep(System.currentTimeMillis()); LiveRtk.moving = true   // iškart; toliau – MotionDetect
                     val hdS = if (::skyDome.isInitialized) skyDome.headingDeg() else null
                     if (hdS != null) {
                         val now = System.currentTimeMillis()
@@ -13248,6 +13247,7 @@ class MainActivity : AppCompatActivity() {
     private fun startDeviceSensors() {
         val sm = getSystemService(SENSOR_SERVICE) as SensorManager
         try { ImuLog.start(this) } catch (e: Exception) { logError("IMU įrašas: ${e.message}") }
+        try { MotionDetect.acquire(this) } catch (e: Exception) { logError("Judėjimo jutiklis: ${e.message}") }
         sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)?.let { sm.registerListener(devSensorListener, it, SensorManager.SENSOR_DELAY_UI) }
         sm.getDefaultSensor(Sensor.TYPE_LINEAR_ACCELERATION)?.let { sm.registerListener(devSensorListener, it, SensorManager.SENSOR_DELAY_UI) }
         sm.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD_UNCALIBRATED)?.let { sm.registerListener(devSensorListener, it, SensorManager.SENSOR_DELAY_NORMAL) }
@@ -13270,6 +13270,7 @@ class MainActivity : AppCompatActivity() {
     private fun stopDeviceSensors() {
         (getSystemService(SENSOR_SERVICE) as SensorManager).unregisterListener(devSensorListener)
         ImuLog.stop(this)
+        MotionDetect.release()
     }
 
     // ---------------- KOSMINIAI ORAI (NOAA Kp) ----------------

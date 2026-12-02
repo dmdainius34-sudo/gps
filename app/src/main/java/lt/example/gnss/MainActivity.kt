@@ -1435,6 +1435,9 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
         publish()
     }
 
+    private var magRejectLogMs = 0L
+    private var magRejectSkipped = 0
+
     fun nudgeNorth(d: Double, src: String = "pataisa"): Boolean {
         // Po kalibravimo pagal Saulę / Polaris / kamerą automatinės pataisos (magnetometras, signalai) 30 min. neleidžiamos – jos mažiau tikslios ir „nusuka“ kryptį
         val auto = src.startsWith("automatinė") || src.startsWith("po paleidimo")
@@ -1444,7 +1447,13 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
             return false
         }
         if (MagGate.isMagnetic(src)) MagGate.block()?.let { why ->
-            headingEvent("atmesta „%s“ %+.1f° – %s".format(java.util.Locale.US, src, -d, why))
+            // žurnalas neužkemšamas: tas pats atmetimas (kas ~20 s) įrašomas kartą per 10 min. su praleistų skaičiumi
+            val now = System.currentTimeMillis()
+            if (now - magRejectLogMs >= 10 * 60_000L) {
+                headingEvent("atmesta „%s“ %+.1f° – %s%s".format(java.util.Locale.US, src, -d, why,
+                    if (magRejectSkipped > 0) " (per 10 min. dar $magRejectSkipped kartų)" else ""))
+                magRejectLogMs = now; magRejectSkipped = 0
+            } else magRejectSkipped++
             return false
         }
         headingEvent("%s %+.1f°".format(java.util.Locale.US, src, -d))
@@ -10229,6 +10238,7 @@ class GradientBackground(context: Context) : View(context) {
 // ============================================================
 
 private const val REPORT_FILE = "ataskaita.txt"
+private const val LIVE_REPORT_FILE = "ataskaita_gyva.txt"
 private const val CLAUDE_LOG = "claude_atsakymai.txt"
 
 class MainActivity : AppCompatActivity() {
@@ -11015,6 +11025,7 @@ class MainActivity : AppCompatActivity() {
             if (!cp.getBoolean("learn_on_v3", false)) e.putBoolean("learn", true).putBoolean("learn_on_v3", true)
             e.apply() }
         try { CellNet.apply(this) } catch (_: Exception) {}   // „Internetas per SIM“ (NTRIP nustatymai)
+        mainHandler.removeCallbacks(liveReportTick); mainHandler.postDelayed(liveReportTick, 60_000L)   // gyva ataskaita kas 5 min.
         // krano kabinoje magnetometru šiaurės nekeisti: įvesta krano ašis ir esame ≤ 300 m nuo jos, arba aplinkos žyma „kabin…“
         MagGate.inCabin = {
             val near = LiveRtk.sppLast?.let { Crane.geoValid && PositionSolver.horizDist(Crane.lat, Crane.lon, it.lat, it.lon) < 300.0 } ?: Crane.geoValid
@@ -11812,20 +11823,7 @@ class MainActivity : AppCompatActivity() {
                 val send = {
                     val names = listOf(REPORT_FILE) + uris.mapNotNull { it.lastPathSegment }
                     val zipName = SessionZip.name(System.currentTimeMillis(), Build.MODEL)
-                    report += sunReport() + Sp3Live.text() + "\n" +
-                        (if (obsLatNow == 0.0 && obsLonNow == 0.0) "" else SpaceOrientation.report(SpaceOrientation.compute(obsLatNow, obsLonNow, System.currentTimeMillis()), obsLatNow)) +
-                        (if (::skyDome.isInitialized) skyDome.sunCalText() + "\n" + skyDome.northText(devAzimuth) + "\n" else "") +
-                        (runCatching { headingVsLog() }.getOrNull()?.let { "Kryptis pagal Saulės žurnalą + magnetometrą: vaizdo kryptis skiriasi %+.1f° (įrašas %s)".format(Locale.US, it.first,
-                            java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(java.util.Date(it.second.ms))) +
-                            (if (SunCal.lastFixMs > 0) "; paskutinė automatinė pataisa %+.1f°".format(Locale.US, -SunCal.lastFixDeg) else "") + "\n" } ?: "") +
-                        (AimDiag.lastSummary(this@MainActivity).takeIf { it.isNotEmpty() }?.let { it + "\n" } ?: "") +
-                        (SunCal.lastLine(this@MainActivity)?.let { "Paskutinis kalibravimas pagal Saulę (${SunCal.FILE}): ${SunCal.HEADER.trim()}\n$it\n" } ?: "Kalibravimų pagal Saulę žurnale nėra\n") +
-                        (if (Uvi.enabled) Uvi.text() + "\n" else "") + SunFrame.text() + "\n" +
-                        NtripClient.text(obsLatNow, obsLonNow) + "\n" + LiveRtk.text() + "\n" + Tdcp.text() + "\n" + TdcpFilter.text() + "\n" + LiveRtk.DgnssLive.text() + "\n" + PointMeasure.reportText() + "\n" + SatHealth.text() + "\n" + Crane.text(obsLatNow, obsLonNow) + "\n" + KnownPos.text() + "\n" + GlobeTiles.text() + "\n" + CabinMap.text() + "\n" +
-                        KnownHeight.text() + "\n" + AppDiag.text() + SatStats.text() + (lastScreenTest?.let { "=== EKRANO TESTAS ===\n$it\n" } ?: "") +
-                        (Readiness.knowledge()?.let { "Lusto žinios: ${it.text}\n" } ?: "") +
-                        "Pasiruošimas: " + Readiness.state(LiveRtk.enabled, LiveRtk.last?.takeIf { System.currentTimeMillis() - LiveRtk.lastMs < 5000 }?.hacc).text + "\n" +
-                        (if (::skyDome.isInitialized) skyDome.fpsText() + "\n" else "")
+                    report += reportTail()
                     report += "Eksportuota: " + names.joinToString(", ") + "\n"
                     report += "ZIP: $zipName (Download/GNSS)\nZIP failai: " + names.joinToString(", ") + "\n"
                     val shotName = shot?.lastPathSegment
@@ -12069,6 +12067,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        mainHandler.removeCallbacks(liveReportTick)
         if (::skyDome.isInitialized) skyDome.release()
         super.onDestroy()
     }
@@ -13935,6 +13934,35 @@ class MainActivity : AppCompatActivity() {
             "Kalibravimų žurnalas (paskutiniai 10):\n" + (try { SunCal.file(this).readLines().takeLast(11).joinToString("\n") } catch (_: Exception) { "nėra" }) + "\n" +
             SunFrame.text() + "\n" + CabinMap.text() + "\n" + KnownHeight.text() + "\n" + AppDiag.text() + SatStats.text() + (lastScreenTest?.let { "=== EKRANO TESTAS ===\n$it\n" } ?: "") +
             NtripClient.text(obsLatNow, obsLonNow) + "\n" + LiveRtk.text() + "\n" + SatHealth.text() + "\n" + Crane.text(obsLatNow, obsLonNow) + "\n"
+
+
+    /** Ataskaitos tęsinys (Saulė, kryptis, NTRIP, RTK, kranas, kabinos žemėlapis ir kt.) – eksportui ir gyvai ataskaitai. */
+    private fun reportTail(): String =
+        sunReport() + Sp3Live.text() + "\n" +
+                        (if (obsLatNow == 0.0 && obsLonNow == 0.0) "" else SpaceOrientation.report(SpaceOrientation.compute(obsLatNow, obsLonNow, System.currentTimeMillis()), obsLatNow)) +
+                        (if (::skyDome.isInitialized) skyDome.sunCalText() + "\n" + skyDome.northText(devAzimuth) + "\n" else "") +
+                        (runCatching { headingVsLog() }.getOrNull()?.let { "Kryptis pagal Saulės žurnalą + magnetometrą: vaizdo kryptis skiriasi %+.1f° (įrašas %s)".format(Locale.US, it.first,
+                            java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(java.util.Date(it.second.ms))) +
+                            (if (SunCal.lastFixMs > 0) "; paskutinė automatinė pataisa %+.1f°".format(Locale.US, -SunCal.lastFixDeg) else "") + "\n" } ?: "") +
+                        (AimDiag.lastSummary(this@MainActivity).takeIf { it.isNotEmpty() }?.let { it + "\n" } ?: "") +
+                        (SunCal.lastLine(this@MainActivity)?.let { "Paskutinis kalibravimas pagal Saulę (${SunCal.FILE}): ${SunCal.HEADER.trim()}\n$it\n" } ?: "Kalibravimų pagal Saulę žurnale nėra\n") +
+                        (if (Uvi.enabled) Uvi.text() + "\n" else "") + SunFrame.text() + "\n" +
+                        NtripClient.text(obsLatNow, obsLonNow) + "\n" + LiveRtk.text() + "\n" + Tdcp.text() + "\n" + TdcpFilter.text() + "\n" + LiveRtk.DgnssLive.text() + "\n" + PointMeasure.reportText() + "\n" + SatHealth.text() + "\n" + Crane.text(obsLatNow, obsLonNow) + "\n" + KnownPos.text() + "\n" + GlobeTiles.text() + "\n" + CabinMap.text() + "\n" +
+                        KnownHeight.text() + "\n" + AppDiag.text() + SatStats.text() + (lastScreenTest?.let { "=== EKRANO TESTAS ===\n$it\n" } ?: "") +
+                        (Readiness.knowledge()?.let { "Lusto žinios: ${it.text}\n" } ?: "") +
+                        "Pasiruošimas: " + Readiness.state(LiveRtk.enabled, LiveRtk.last?.takeIf { System.currentTimeMillis() - LiveRtk.lastMs < 5000 }?.hacc).text + "\n" +
+                        (if (::skyDome.isInitialized) skyDome.fpsText() + "\n" else "")
+
+    /** Gyva ataskaita: kas 5 min. cache/ataskaita_gyva.txt (tas pats turinys kaip ZIP ataskaitoje) – matoma per ADB be eksporto. */
+    private val liveReportTick = object : Runnable { override fun run() {
+        try {
+            val txt = buildReport(setOf("irenginys", "fiksas", "geoidas", "baro", "palydovai", "klaidos", "cno"), "") +
+                "\n=== ĮRAŠYMO PERTRAUKOS ===\n" + GapLog.report(this@MainActivity) + reportTail()
+            val f = File(cacheDir, LIVE_REPORT_FILE); val tmp = File(cacheDir, LIVE_REPORT_FILE + ".tmp")
+            tmp.writeText(txt); tmp.renameTo(f)
+        } catch (e: Exception) { android.util.Log.w("GnssApp", "Gyva ataskaita: ${e.message}") }
+        mainHandler.postDelayed(this, 5 * 60_000L)
+    } }
 
     private fun buildReport(sections: Set<String>, question: String): String = buildString {
         appendLine("GNSS App ataskaita")

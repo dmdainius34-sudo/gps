@@ -11003,6 +11003,7 @@ class MainActivity : AppCompatActivity() {
             val e = cp.edit().putBoolean("use", false)
             if (!cp.getBoolean("learn_on_v3", false)) e.putBoolean("learn", true).putBoolean("learn_on_v3", true)
             e.apply() }
+        try { CellNet.apply(this) } catch (_: Exception) {}   // „Internetas per SIM“ (NTRIP nustatymai)
         FixPoints.init(filesDir)
         // HDR: langas prašo HDR ryškumo atsargos (ekranas leidžia taškams šviesti ryškiau už įprastą baltą)
         if (Build.VERSION.SDK_INT >= 26 && getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getBoolean("hdr", true))
@@ -13616,6 +13617,7 @@ class MainActivity : AppCompatActivity() {
             } })
         val on = CheckBox(this).apply { text = "Jungtis (pataisos įrašomos į gnss_rtcm.csv)"; isChecked = p.getBoolean("on", false); box.addView(this) }
         val rtk = CheckBox(this).apply { text = "Gyvas RTK (nešlio fazė; planšetė)"; isChecked = p.getBoolean("rtk_live", false); box.addView(this) }
+        val sim = CheckBox(this).apply { text = "Internetas per SIM (net kai prijungtas Wi-Fi; dabar: ${CellNet.status})"; isChecked = CellNet.enabled(this@MainActivity); box.addView(this) }
         val mock = CheckBox(this).apply { text = "Perduoti programos vietą kitoms programoms (RTK, kitaip – SP3 sprendinys su realiu tikslumu; bandomoji vieta, pvz. AlpineQuest)"; isChecked = MockLoc.armed; box.addView(this) }
         val st = TextView(this).apply { text = NtripClient.text(obsLatNow, obsLonNow) + "\n" + LiveRtk.text(); textSize = 12f; box.addView(this) }
         android.app.AlertDialog.Builder(this)
@@ -13625,6 +13627,7 @@ class MainActivity : AppCompatActivity() {
                 p.edit().putString("host", host.text.toString().trim()).putInt("port", port.text.toString().toIntOrNull() ?: 2101)
                     .putString("mount", mount.text.toString().trim()).putString("user", user.text.toString())
                     .putString("pass", pass.text.toString()).putBoolean("on", on.isChecked).putBoolean("rtk_live", rtk.isChecked).apply()
+                CellNet.setEnabled(this, sim.isChecked)
                 LiveRtk.load(this); if (!rtk.isChecked) LiveRtk.reset()
                 p.edit().putBoolean("mock_on", mock.isChecked).apply()
                 if (mock.isChecked && !MockLoc.armed) {

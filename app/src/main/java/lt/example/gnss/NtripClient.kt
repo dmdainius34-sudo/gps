@@ -92,6 +92,7 @@ object NtripClient {
     /** pos – dabartinė vieta (platuma, ilguma, aukštis) GGA žinutei. */
     @Synchronized
     fun start(ctx: Context, pos: () -> DoubleArray?) {
+        try { CellNet.apply(ctx) } catch (_: Exception) {}
         if (thread?.isAlive == true) return
         val c = cfg(ctx) ?: run { status = "nenustatyta (serveris / mount point)"; return }
         val dir = ctx.applicationContext.cacheDir
@@ -218,7 +219,7 @@ object NtripClient {
 
     /** Būsenos tekstas ekranui ir ataskaitai; lat/lon – atstumui iki bazės. */
     fun text(lat: Double?, lon: Double?): String = buildString {
-        append("NTRIP: $status; gauta ${bytes / 1024} KB")
+        append("NTRIP: $status; gauta ${bytes / 1024} KB; ${CellNet.text()}")
         if (counts.isNotEmpty()) append("; žinutės: " + counts.entries.sortedBy { it.key }.joinToString(" ") { "${it.key}×${it.value}" })
         if (satsBySys.isNotEmpty()) append("; palydovų pataisose: " + satsBySys.entries.sortedBy { it.key }.joinToString(" ") { "${it.key} ${it.value}" })
         base?.let { b ->

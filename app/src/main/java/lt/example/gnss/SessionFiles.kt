@@ -115,9 +115,30 @@ object SessionFiles {
     /** Laisvo teksto laukas: be kablelių, kabučių ir eilučių pabaigų. */
     fun clean(s: String): String = s.replace(',', ';').replace('"', '\'').replace('\n', ' ').replace('\r', ' ')
 
+    /** ~11 val. matavimų (≈ 200 MB): tada gnss_raw.csv perkeliamas į gnss_raw_<laikas>.csv ir pradedamas naujas (anksčiau – perrašomas,
+     *  2026-12-02 dingo visa nakties kabinos dalis). Laikomos RAW_KEEP naujausios dalys, senesnės trinamos. */
+    const val RAW_ROTATE_ROWS = 800_000L
+    const val RAW_KEEP = 3
+
+    private fun rotateRaw(d: File) {
+        try { raw?.flush(); raw?.close() } catch (_: Exception) {}
+        raw = null
+        val cur = File(d, RAW)
+        if (cur.exists()) {
+            val stamp = java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US).format(java.util.Date())
+            if (!cur.renameTo(File(d, "gnss_raw_$stamp.csv"))) cur.delete()
+        }
+        rawParts(d).drop(RAW_KEEP).forEach { it.delete() }
+        raw = writer(cur, RAW_HEADER, false)
+    }
+
+    /** Perkeltos gnss_raw dalys, naujausia pirma. */
+    fun rawParts(d: File): List<File> =
+        (d.listFiles { f -> f.name.startsWith("gnss_raw_") && f.name.endsWith(".csv") } ?: emptyArray()).sortedByDescending { it.name }
+
     @Synchronized fun writeRaw(ctx: Context, line: String) {
         if (raw == null) open(ctx)
-        if (rawRows > 800_000) { dir?.let { raw = writer(File(it, RAW), RAW_HEADER, false) }; rawRows = 0 }
+        if (rawRows > RAW_ROTATE_ROWS) { dir?.let { rotateRaw(it) }; rawRows = 0 }
         if (fieldCount(line.trimEnd('\n')) != RAW_FIELDS) badWritten++
         try { raw?.write(line); rawRows++ } catch (_: Exception) {}
     }

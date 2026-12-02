@@ -28,3 +28,12 @@ class MotionDetectTest {
         LiveRtk.moving = false
     }
 }
+
+class RawPartsTest {
+    @Test fun newestFirst() {
+        val d = java.nio.file.Files.createTempDirectory("raw").toFile()
+        listOf("gnss_raw_20261201_230000.csv", "gnss_raw_20261202_100000.csv", "gnss_raw.csv", "gnss_fix.csv").forEach { java.io.File(d, it).writeText("x") }
+        val names = SessionFiles.rawParts(d).map { it.name }
+        org.junit.Assert.assertEquals(listOf("gnss_raw_20261202_100000.csv", "gnss_raw_20261201_230000.csv"), names)
+    }
+}

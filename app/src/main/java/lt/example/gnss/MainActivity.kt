@@ -13363,6 +13363,7 @@ class MainActivity : AppCompatActivity() {
         appendLine("Matyti dažniai: ${if (bandsSeen.isEmpty()) "—" else bandsSeen.joinToString(", ")}")
         val dual = bandsSeen.any { it.endsWith("L5") || it.endsWith("E5a") || it.endsWith("E5b") || it.endsWith("B2b") }
         appendLine("Dviejų dažnių priėmimas: ${if (dual) "taip" else "nematyta"}")
+        appendLine(AgcCheck.text())
     }
 
     /** Kortelė „Lustas“: tik tai, kas svarbu GNSS darbui (kopijuojama, kad būtų galima įklijuoti ir paklausti). */

@@ -256,6 +256,9 @@ object RawRecorder {
         val bb = if (Build.VERSION.SDK_INT >= 30 && m.hasBasebandCn0DbHz()) m.basebandCn0DbHz.toString() else ""
         @Suppress("DEPRECATION")
         val agc = if (m.hasAutomaticGainControlLevelDb()) m.automaticGainControlLevelDb.toString() else ""
+        @Suppress("DEPRECATION")
+        try { AgcCheck.add(if (m.hasAutomaticGainControlLevelDb()) m.automaticGainControlLevelDb else null, m.cn0DbHz,
+            if (Build.VERSION.SDK_INT >= 30 && m.hasBasebandCn0DbHz()) m.basebandCn0DbHz else null) } catch (_: Exception) {}
         sb.append(System.currentTimeMillis()).append(',')
             .append(c).append(',').append(m.svid).append(',').append(band).append(',')
             .append(if (m.hasCarrierFrequencyHz()) m.carrierFrequencyHz.toString() else "").append(',')

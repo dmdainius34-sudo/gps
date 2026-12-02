@@ -46,3 +46,21 @@ object Steps {
     fun onStep(ms: Long) { lastMs = ms; count++ }
     fun walking(now: Long = System.currentTimeMillis()) = now - lastMs < 3_000L
 }
+
+/**
+ * Ar magnetometru galima keisti / tvirtinti šiaurę. Krano kabinoje (2026-12-02: laukas 73 µT, metalas sukasi kartu su kabina)
+ * magnetinis žemėlapis šiaurę numušdavo 38°, o magnetometras paskui klaidingą kryptį dar „patvirtindavo“.
+ * null – galima; kitaip – priežastis (įrašoma į įvykių žurnalą).
+ */
+object MagGate {
+    @Volatile var inCabin: () -> Boolean = { false }
+
+    fun block(): String? = when {
+        inCabin() -> "krano kabina – magnetometras matuoja kabinos metalą" + (if (!MagWatch.fieldUt.isNaN()) " (%.0f µT)".format(java.util.Locale.US, MagWatch.fieldUt) else "")
+        MagWatch.disturbed -> "magnetinis trikdis: ${MagWatch.why}"
+        else -> null
+    }
+
+    /** Šaltinis remiasi magnetometru (magnetinis žemėlapis, žurnalas+magnetometras). */
+    fun isMagnetic(src: String) = src.contains("magnet", ignoreCase = true)
+}

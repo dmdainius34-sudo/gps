@@ -1443,6 +1443,10 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
             headingEvent("atmesta „%s“ %+.1f° – prieš %d min. kalibruota pagal orientyrą".format(java.util.Locale.US, src, -d, since / 60_000L))
             return false
         }
+        if (MagGate.isMagnetic(src)) MagGate.block()?.let { why ->
+            headingEvent("atmesta „%s“ %+.1f° – %s".format(java.util.Locale.US, src, -d, why))
+            return false
+        }
         headingEvent("%s %+.1f°".format(java.util.Locale.US, src, -d))
         offsetDeg += d.toFloat()
         calPrefs.edit().putFloat("offset", offsetDeg).putBoolean("north_saved", true).apply()
@@ -11011,6 +11015,11 @@ class MainActivity : AppCompatActivity() {
             if (!cp.getBoolean("learn_on_v3", false)) e.putBoolean("learn", true).putBoolean("learn_on_v3", true)
             e.apply() }
         try { CellNet.apply(this) } catch (_: Exception) {}   // „Internetas per SIM“ (NTRIP nustatymai)
+        // krano kabinoje magnetometru šiaurės nekeisti: įvesta krano ašis ir esame ≤ 300 m nuo jos, arba aplinkos žyma „kabin…“
+        MagGate.inCabin = {
+            val near = LiveRtk.sppLast?.let { Crane.geoValid && PositionSolver.horizDist(Crane.lat, Crane.lon, it.lat, it.lon) < 300.0 } ?: Crane.geoValid
+            near || RawRecorder.envTag.contains("kabin", ignoreCase = true)
+        }
         FixPoints.init(filesDir)
         // HDR: langas prašo HDR ryškumo atsargos (ekranas leidžia taškams šviesti ryškiau už įprastą baltą)
         if (Build.VERSION.SDK_INT >= 26 && getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getBoolean("hdr", true))
@@ -11381,7 +11390,9 @@ class MainActivity : AppCompatActivity() {
                     headingVsLog()?.let { (d, en) ->
                         // kompasas patalpose (armatūra, elektra) klysta dešimtimis laipsnių ir priklauso nuo telefono padėties – pagal jį
                         // šiaurė automatiškai NEsukama (anksčiau gadindavo teisingą sienos kalibravimą); tik patvirtinama, jei sutampa ≤ 10°
-                        if (kotlin.math.abs(d) <= 10.0 && en.good) {
+                        val magBlock = MagGate.block()
+                        if (kotlin.math.abs(d) <= 10.0 && en.good && magBlock != null) { tries = 99; skyDome.headingEvent("nepatvirtinta magnetometru – $magBlock") }
+                        else if (kotlin.math.abs(d) <= 10.0 && en.good) {
                             HeadingTrust.set(true, "išsaugota kryptis sutampa su magnetometru + Saulės žurnalu (%+.0f°)".format(Locale.US, d))
                             skyDome.headingEvent("patvirtinta: išsaugota kryptis ir magnetometras + Saulės žurnalas sutampa %+.1f°".format(Locale.US, d))
                             Toast.makeText(this@MainActivity, "Šiaurė patvirtinta (magnetometras + Saulės žurnalas sutampa %+.0f°) – žemėlapis mokosi".format(Locale.US, d), Toast.LENGTH_LONG).show()

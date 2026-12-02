@@ -640,6 +640,22 @@ object LiveRtk {
         val cab = if (!PointMeasure.active && KnownPos.valid && !KnownPos.conflict && (KnownPos.use || Crane.sppActive)) KnownPos.pos().takeIf { !KnownPos.rotAz.isNaN() } else null
         if (cab == null && KnownPos.valid) KnownPos.pos()   // krypties būsena ataskaitai
         cabinFollow = cab != null
+        // kabinos radaras / žemėlapis iš žinomos kabinos vietos: liekanos ties ja, kai Vault padėtis ≤ 2,5 m nuo kabinos
+        if (cab != null) try {
+            if (PositionSolver.horizDist(fs.lat, fs.lon, cab[0], cab[1]) <= 2.5) {
+                val rx = f.sol.ecef
+                val obsK = HashMap<String, DoubleArray>()
+                for (s0 in f.sats) {
+                    val id = "%c%02d".format(Locale.US, s0.sys, s0.svid)
+                    val rv = f.res[id] ?: continue
+                    val dx = s0.pos[0] - rx[0]; val dy = s0.pos[1] - rx[1]; val dz = s0.pos[2] - rx[2]
+                    val rho = kotlin.math.sqrt(dx * dx + dy * dy + dz * dz); if (rho < 1e6) continue
+                    val lk = Sp3Solver.look(rx, s0.pos, rho)
+                    obsK[id] = doubleArrayOf((Math.toDegrees(lk[3]) + 360.0) % 360.0, Math.toDegrees(lk[4]), s0.cn0, rv, 0.0, 0.0)
+                }
+                if (obsK.size >= 5) CabinMap.learnKnown(hd, obsK)
+            }
+        } catch (_: Exception) {}
         val sol = if (cab != null) PositionSolver.Solution(cab[0], cab[1], q[2], fs.sats, maxOf(1.0, minOf(KnownPos.sigma, accOut)), fs.ecef)
             else PositionSolver.Solution(q[0], q[1], q[2], fs.sats, accOut, fs.ecef)
         sppLast = sol; sppMs = now

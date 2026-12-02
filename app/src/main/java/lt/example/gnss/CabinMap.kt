@@ -234,6 +234,21 @@ object CabinMap {
         }
     }
 
+    /**
+     * Tas pats kaip learnRtk, tik liekanos skaičiuotos ties žinoma kabinos vieta (krano ašis + spindulys + kabinos sekimas),
+     * kai RTK kabinoje nesuartėja (σh 8–11 m). Kabinos vietos tikslumas ~1–3 m – radarui (dešimčių metrų atspindžiai) pakanka.
+     */
+    fun learnKnown(heading: Double?, obs: Map<String, DoubleArray>) {
+        if (!learn) return
+        for (v in obs.values) {
+            world.addRtk(v[0], v[1], v[3], false)
+            if (heading != null) cabin.addRtk(v[0] - heading, v[1], v[3], false)
+            Radar.add(v[0], v[1], v[3])
+        }
+        knownEpochs++
+    }
+    @Volatile var knownEpochs = 0L
+
     /** Signalo trūkumas iki laukiamo ir kodo–fazės paklaida (kas sekundę, be RTK): į aplinkos ir (jei kryptis patikima) kabinos žemėlapį. */
     fun learnQuality(heading: Double?, az: Double, el: Double, def: Double, mp: Double) {
         if (!learn || el < 5.0) return
@@ -306,7 +321,7 @@ object Radar {
 
     /** Atstumo mediana kiekviename 30° sektoriuje (nuo šiaurės). */
     @Synchronized fun text(): String {
-        if (pts.isEmpty()) return "Radaras: atspindžių dar nėra (reikia gyvo RTK, σh < 1 m)"
+        if (pts.isEmpty()) return "Radaras: atspindžių dar nėra (reikia gyvo RTK σh < 1 m arba kabinos sekimo; epochų iš kabinos vietos ${CabinMap.knownEpochs})"
         val s = (0 until 12).mapNotNull { k ->
             val d = pts.filter { (it.az / 30).toInt() == k }.map { it.d }.sorted()
             if (d.size < 5) null else "%d°: %.0f m (%d)".format(Locale.US, k * 30, d[d.size / 2], d.size)

@@ -1294,7 +1294,8 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
 
     /** Prietaiso kryptis (°) tokia, kokią naudoja vaizdas: žiūrėjimas pro ekraną, gulint – viršus; su šiaurės pataisomis. */
     fun saveLastHeading() {
-        headingDeg()?.let { calPrefs.edit().putFloat("last_heading", it.toFloat()).putBoolean("last_heading_trusted", HeadingTrust.trusted).apply() }
+        headingDeg()?.let { calPrefs.edit().putFloat("last_heading", it.toFloat()).putBoolean("last_heading_trusted", HeadingTrust.trusted)
+            .putLong("last_heading_ms", System.currentTimeMillis()).apply() }
     }
 
     fun headingDeg(): Double? {
@@ -2017,7 +2018,11 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
                 offsetDeg += d.toFloat()
                 publish()
                 val savedTrusted = calPrefs.getBoolean("last_heading_trusted", false)
-                HeadingTrust.set(false, "paskutinė išsaugota kryptis (paleidus" + (if (savedTrusted) ", buvo patikima" else ", nepatvirtinta") + ") – laukiama patvirtinimo pagal palydovus")
+                val ageS = (System.currentTimeMillis() - calPrefs.getLong("last_heading_ms", 0L)) / 1000L
+                // patikima ir išsaugota prieš < 10 min. (programa tik paleista iš naujo, planšetė kabinoje nejudėjo) – patikimumas atkuriamas;
+                // kitaip laukiama patvirtinimo (kabinoje magnetometru netvirtinama – be to kabinos žemėlapis nesimokytų)
+                if (savedTrusted && ageS in 0..600) HeadingTrust.set(true, "atkurta patikima kryptis (paleidus, išsaugota prieš $ageS s)")
+                else HeadingTrust.set(false, "paskutinė išsaugota kryptis (paleidus" + (if (savedTrusted) ", buvo patikima" else ", nepatvirtinta") + ") – laukiama patvirtinimo pagal palydovus")
                 headingEvent("pradinė kryptis – paskutinė išsaugota %.0f° (be magnetometro%s)".format(java.util.Locale.US, saved, if (savedTrusted) "" else ", nepatvirtinta"))
             } else {
                 HeadingTrust.set(false, "kryptis nežinoma (paleidus) – kalibruokite")

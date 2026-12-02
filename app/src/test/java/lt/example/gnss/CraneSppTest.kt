@@ -40,4 +40,9 @@ class CraneSppTest {
 
     @Test fun onCircle() { assertNotNull(run(6.0, 0.0, 1)) }
     @Test fun farFromCircleNoisy() { assertNotNull(run(20.0, 5.0, 2)) }
+    @Test fun manyCases() {
+        var bad = 0
+        for (s in 0 until 30) { val dist = doubleArrayOf(3.0, 6.0, 10.0, 20.0, 30.0, 50.0)[s % 6]; if (run(dist, doubleArrayOf(0.0, 5.0, 12.0)[s % 3], 100L + s) == null) bad++ }
+        org.junit.Assert.assertEquals(0, bad)
+    }
 }

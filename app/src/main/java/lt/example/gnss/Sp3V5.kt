@@ -393,7 +393,7 @@ object Sp3V5 {
             val hs = rows.map { it.second } + con.map { it.first }
             val ws = rows.map { it.third } + con.map { it.third }
             val rs = res + con.map { it.second }
-            val d = solveNormal(hs, rs, ws) ?: return null
+            val d = solveNormal(hs, rs, ws, craneCurv(hCon, x)) ?: return null
             for (k in 0 until np) x[k] += d[k]
             val step = sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2])
             if (near && step < 1e-3) {
@@ -447,13 +447,31 @@ object Sp3V5 {
         return Array(n) { i -> DoubleArray(n) { j -> a[i][n + j] } }
     }
 
-    private fun solveNormal(h: List<DoubleArray>, r: List<Double>, w: List<Double>): DoubleArray? {
+    /**
+     * Krano apskritimo kreivumo narys (antros eilės): kai matavimai rodo toliau nuo ašies nei r, Gauss–Newton be jo konverguoja labai
+     * lėtai (palei apskritimą) ir per 40 iteracijų nepasiekia 1 mm – kabinoje 2026-12-02 Vault padėtis su krano apribojimu dingdavo.
+     * w·(rh − r)/rh · (P − n·nᵀ), P – horizontali projekcija, n – kryptis nuo ašies; tik kai rh > r (teigiamai apibrėžtas).
+     */
+    private fun craneCurv(c: HCon?, x: DoubleArray): Array<DoubleArray>? {
+        val a = c?.axis ?: return null; val u = c.up ?: return null
+        val d = DoubleArray(3) { x[it] - a[it] }
+        val du = d[0] * u[0] + d[1] * u[1] + d[2] * u[2]
+        val hz = DoubleArray(3) { d[it] - du * u[it] }
+        val rh = sqrt(hz[0] * hz[0] + hz[1] * hz[1] + hz[2] * hz[2])
+        if (rh < 0.05 || rh <= c.r) return null
+        val s = c.rSigma.coerceAtLeast(0.1)
+        val k = 9.0 / (s * s) * (rh - c.r) / rh
+        return Array(3) { i -> DoubleArray(3) { j -> k * ((if (i == j) 1.0 else 0.0) - u[i] * u[j] - hz[i] * hz[j] / (rh * rh)) } }
+    }
+
+    private fun solveNormal(h: List<DoubleArray>, r: List<Double>, w: List<Double>, extra: Array<DoubleArray>? = null): DoubleArray? {
         val n = h[0].size
         val a = Array(n) { DoubleArray(n + 1) }
         for (i in h.indices) for (j in 0 until n) {
             for (k in 0 until n) a[j][k] += w[i] * h[i][j] * h[i][k]
             a[j][n] += w[i] * h[i][j] * r[i]
         }
+        if (extra != null) for (j in 0..2) for (k in 0..2) a[j][k] += extra[j][k]
         for (c in 0 until n) {
             var p = c
             for (k in c + 1 until n) if (abs(a[k][c]) > abs(a[p][c])) p = k

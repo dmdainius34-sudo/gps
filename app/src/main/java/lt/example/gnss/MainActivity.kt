@@ -1293,6 +1293,10 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
     val obstacleMode get() = renderer.obstacleMode
 
     /** Prietaiso kryptis (°) tokia, kokią naudoja vaizdas: žiūrėjimas pro ekraną, gulint – viršus; su šiaurės pataisomis. */
+    fun saveLastHeading() {
+        headingDeg()?.let { calPrefs.edit().putFloat("last_heading", it.toFloat()).putBoolean("last_heading_trusted", HeadingTrust.trusted).apply() }
+    }
+
     fun headingDeg(): Double? {
         val r = lastRaw
         var e = -r[2].toDouble(); var n = -r[5].toDouble()
@@ -1999,8 +2003,9 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
                 var d = (h0 - saved + 540.0) % 360.0; if (d < 0) d += 360.0; d -= 180.0
                 offsetDeg += d.toFloat()
                 publish()
-                HeadingTrust.set(false, "paskutinė išsaugota kryptis (paleidus) – laukiama patvirtinimo pagal palydovus")
-                headingEvent("pradinė kryptis – paskutinė išsaugota %.0f° (be magnetometro)".format(java.util.Locale.US, saved))
+                val savedTrusted = calPrefs.getBoolean("last_heading_trusted", false)
+                HeadingTrust.set(false, "paskutinė išsaugota kryptis (paleidus" + (if (savedTrusted) ", buvo patikima" else ", nepatvirtinta") + ") – laukiama patvirtinimo pagal palydovus")
+                headingEvent("pradinė kryptis – paskutinė išsaugota %.0f° (be magnetometro%s)".format(java.util.Locale.US, saved, if (savedTrusted) "" else ", nepatvirtinta"))
             } else {
                 HeadingTrust.set(false, "kryptis nežinoma (paleidus) – kalibruokite")
                 headingEvent("pradinė kryptis nežinoma (be magnetometro, išsaugotos nėra)")
@@ -2060,8 +2065,10 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
         }
         if (++gyroSteps % 50 == 0) orthonormalize()
         publish()
-        // kas ~2 s išsaugoma patikima kryptis – kitą kartą paleidus nuo jos pradedama (vietoj magnetometro)
-        if (gyroSteps % 400 == 0 && HeadingTrust.trusted) headingDeg()?.let { calPrefs.edit().putFloat("last_heading", it.toFloat()).apply() }
+        // kas ~2 s išsaugoma dabartinė kryptis (ir ar ji patikima) – kitą kartą paleidus nuo jos pradedama (vietoj magnetometro).
+        // Anksčiau – tik patikima: po kalibravimo ranka (planšetė laikyta į šiaurę, paskui grąžinta į rėmą) liko sena kryptis,
+        // ir paleidus iš naujo kabinoje šiaurė nuslinkdavo ~20°. Planšetė kabinoje nejuda – tęsti nuo paskutinės giroskopo krypties tiksliau.
+        if (gyroSteps % 400 == 0) saveLastHeading()
     }
 
     private fun onGravity(event: SensorEvent) {
@@ -13272,6 +13279,7 @@ class MainActivity : AppCompatActivity() {
         (getSystemService(SENSOR_SERVICE) as SensorManager).unregisterListener(devSensorListener)
         ImuLog.stop(this)
         MotionDetect.release()
+        try { if (::skyDome.isInitialized) skyDome.saveLastHeading() } catch (_: Exception) {}   // sustojant – paskutinė kryptis
     }
 
     // ---------------- KOSMINIAI ORAI (NOAA Kp) ----------------

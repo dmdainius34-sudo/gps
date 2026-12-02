@@ -47,9 +47,11 @@ object LiveRtk {
         try {
             if (abW == null) {
                 val f = java.io.File(d, AB_LOG); if (f.exists() && f.length() > 20_000_000L) f.delete()
+                // senas failas be naujo stulpelio – perkeliamas (kitaip stulpeliai nesutaptų su antrašte)
+                if (f.exists() && f.bufferedReader().use { it.readLine() }?.contains("svelnus_platuma") != true) f.renameTo(java.io.File(d, "gnss_ab_senas.csv"))
                 val fresh = !f.exists()
                 abW = java.io.BufferedWriter(java.io.FileWriter(f, true)).also { if (fresh) it.write(
-                    "laikas_ms,app_platuma,app_ilguma,app_aukstis,app_liek_rms,app_pal,be_zemelapio_platuma,be_zemelapio_ilguma,be_zemelapio_aukstis,be_zemelapio_liek_rms,be_zemelapio_pal,be_dgnss_platuma,be_dgnss_ilguma,be_dgnss_aukstis,be_dgnss_liek_rms,be_dgnss_pal,patikimas_platuma,patikimas_ilguma,patikimas_aukstis,patikimas_liek_rms,patikimas_pal\n") }
+                    "laikas_ms,app_platuma,app_ilguma,app_aukstis,app_liek_rms,app_pal,be_zemelapio_platuma,be_zemelapio_ilguma,be_zemelapio_aukstis,be_zemelapio_liek_rms,be_zemelapio_pal,be_dgnss_platuma,be_dgnss_ilguma,be_dgnss_aukstis,be_dgnss_liek_rms,be_dgnss_pal,patikimas_platuma,patikimas_ilguma,patikimas_aukstis,patikimas_liek_rms,patikimas_pal,svelnus_platuma,svelnus_ilguma,svelnus_aukstis,svelnus_liek_rms,svelnus_pal\n") }
             }
             val sb = StringBuilder().append(ms)
             for (f in v) {
@@ -565,7 +567,15 @@ object LiveRtk {
                 it.wMul = (if (s.cn0 < CnoMask.min) WEAK_W else 1.0) * (if (s.sys == 'R') 0.2 else 1.0)
                 unc[s.sys.code * 1000 + s.svid]?.uncNs?.takeIf { u -> !u.isNaN() }?.let { u -> it.extraVar = (0.3 * u) * (0.3 * u) } } }
             val fRob = Sp3V5.solveSats(ep.tow, rob, isb = true, raim = true, hCon = hc, huber = 1.0)
-            abLog(ep.timeMs, f, fNoMap, fNoDg, fRob)
+            // švelnus žemėlapis: žemėlapio / klasifikatoriaus svorio sumažinimas ×0,6 (atspindžiai ×0,15 → ×0,49), o jei sumažinta > 60 %
+            // palydovų – tik ×0,3 (kabinoje beveik visas dangus „atspindžiai“, griežti svoriai sugriauna geometriją)
+            val mf = f.sats.map { s -> val base = if (s.cn0 < CnoMask.min) WEAK_W else 1.0; (s.wMul / base).coerceIn(0.0, 1.0) }
+            val sf = if (mf.count { it < 0.9 } > 0.6 * mf.size) 0.3 else 0.6
+            val soft = f.sats.mapIndexed { i, s -> Sp3V5.SatEp(s.sys, s.svid, s.pos, s.vel, s.prc, s.tau0, s.cn0, s.clkDrift, s.prr).also {
+                it.ifree = s.ifree; it.l5 = s.l5; it.dgnss = s.dgnss
+                it.wMul = (if (s.cn0 < CnoMask.min) WEAK_W else 1.0) * (1.0 - (1.0 - mf[i]) * sf) } }
+            val fSoft = Sp3V5.solveSats(ep.tow, soft, isb = true, raim = true, hCon = hc)
+            abLog(ep.timeMs, f, fNoMap, fNoDg, fRob, fSoft)
         } catch (_: Exception) {}
         // kabinos mokymasis be RTK: laukiamas signalas, kodo–fazės (Doplerio) paklaida, klasifikatoriaus pavyzdžiai iš žinomos vietos
         try {

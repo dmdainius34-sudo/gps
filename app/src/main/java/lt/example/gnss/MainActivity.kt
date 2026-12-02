@@ -11945,10 +11945,11 @@ class MainActivity : AppCompatActivity() {
         // žemėlapyje kalibruota – įrašas žurnale (su kompaso kryptimi): paleidus iš naujo šiaurė atkuriama pagal kompasą
         if (::skyDome.isInitialized) skyDome.onCalList = { showCalUndo() }
         if (::skyDome.isInitialized) skyDome.onViewCalibrated = { az, corr, what ->
-            val ci = skyDome.centreInfo()
+            // stebėtojo (planšetės) vieta, ne žiūrimo vaizdo centras – kitaip įraše būdavo Žemės rutulio centro taškas (pvz. Filipinai)
+            val haveObs = obsLatNow != 0.0 || obsLonNow != 0.0
             val magAz = devAxisZ?.first ?: Double.NaN; val decl = skyDome.declinationDeg()
             val dev = SunCal.wrap(az - corr).let { if (it < 0) it + 360.0 else it }
-            try { SunCal.log(this, SunCal.Rec(System.currentTimeMillis(), if (ci[0].isNaN()) obsLatNow else ci[0], if (ci[1].isNaN()) obsLonNow else ci[1], obsHNow, 1.0,
+            try { SunCal.log(this, SunCal.Rec(System.currentTimeMillis(), if (haveObs) obsLatNow else Double.NaN, if (haveObs) obsLonNow else Double.NaN, obsHNow, 1.0,
                 az, 0.0, dev, 0.0, -corr, magAz, decl, devPitch, devRoll, Build.MANUFACTURER + " " + Build.MODEL, what)); calCache = 0L to null } catch (_: Exception) {}
         }
         fun pgdAlphaText() { panel.pgdAlphaLbl.text = "PGD plano nepermatomumas: %d %% (mažiau – matosi ortofoto po planu, poslinkiui įvertinti)".format(Locale.US, (PgdOverlay.alpha * 100).toInt()) }

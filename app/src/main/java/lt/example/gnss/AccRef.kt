@@ -50,14 +50,17 @@ object AccRef {
             return@buildString
         }
         if (KnownPos.valid) appendLine("Etalonas: žinomos koordinatės" + (if (KnownPos.use) " (naudojamos ir kaip apribojimas – Vault paklaida tada neobjektyvi, žiūrėkite „be apribojimų“)" else ""))
+        val craneUsed = Crane.sppActive
+        if (craneUsed) appendLine("Krano apribojimas Vault padėtyje įjungtas – Vault neišlygintos padėties nuokrypis nuo apskritimo ~0 savaime (neobjektyvus); tikrąjį vaizdą rodo „be apribojimų“")
         for ((name, s) in m) {
             val parts = ArrayList<String>()
             if (s.e.isNotEmpty()) parts.add("horizontaliai RMSE %.2f m, 95 %% %.2f m, vid. %.2f m, didž. %.1f m, vid. poslinkis į rytus %+.2f, į šiaurę %+.2f m (%d s)".format(Locale.US,
                 rms(s.e), p(s.e, 0.95), s.e.average(), s.e.maxOrNull() ?: 0.0, s.sE / s.e.size, s.sN / s.e.size, s.e.size))
             if (s.dh.isNotEmpty()) parts.add("aukštis vid. %+.2f m, RMSE %.2f m, 95 %% |%.2f| m (%d s)".format(Locale.US,
                 s.dh.average(), rms(s.dh), p(s.dh.map { abs(it) }, 0.95), s.dh.size))
-            if (s.ring.isNotEmpty()) parts.add("nuo kabinos apskritimo (apatinė riba) RMSE %.2f m, 95 %% %.2f m (%d s)".format(Locale.US,
-                rms(s.ring), p(s.ring, 0.95), s.ring.size))
+            val forced = craneUsed && name.startsWith("Vault (neišlyginta)")
+            if (s.ring.isNotEmpty()) parts.add((if (forced) "nuo kabinos apskritimo – su krano apribojimu, neobjektyvu: " else "nuo kabinos apskritimo (apatinė riba) ") +
+                "RMSE %.2f m, 95 %% %.2f m (%d s)".format(Locale.US, rms(s.ring), p(s.ring, 0.95), s.ring.size))
             if (parts.isNotEmpty()) appendLine("  $name: " + parts.joinToString("; "))
         }
         if (m.isEmpty()) appendLine("Duomenų dar nėra")

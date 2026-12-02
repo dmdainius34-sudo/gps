@@ -16,8 +16,8 @@ object AgcCheck {
 
     @Synchronized fun add(agcDb: Double?, cn0: Double, bbCn0: Double?) {
         n++
-        if (agcDb != null && !agcDb.isNaN() && agc.size < MAX_KEYS) { val k = Math.round(agcDb * 10); agc[k] = (agc[k] ?: 0) + 1 }
-        if (bbCn0 != null && !bbCn0.isNaN() && bbDiff.size < MAX_KEYS) { val k = Math.round((cn0 - bbCn0) * 10); bbDiff[k] = (bbDiff[k] ?: 0) + 1 }
+        if (agcDb != null && !agcDb.isNaN()) { val k = Math.round(agcDb * 10); if (k in agc || agc.size < MAX_KEYS) agc[k] = (agc[k] ?: 0) + 1 }
+        if (bbCn0 != null && !bbCn0.isNaN()) { val k = Math.round((cn0 - bbCn0) * 10); if (k in bbDiff || bbDiff.size < MAX_KEYS) bbDiff[k] = (bbDiff[k] ?: 0) + 1 }
     }
 
     @Synchronized fun reset() { agc.clear(); bbDiff.clear(); n = 0 }

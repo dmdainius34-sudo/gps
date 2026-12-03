@@ -402,13 +402,16 @@ object LiveRtk {
         private set
     fun velocity(): DopplerVel.Vel? = velLast?.takeIf { System.currentTimeMillis() - velMs < 3_000L }
 
-    /** FIX turi sutapti su programos padėtimi be bazės: horizontaliai ≤ 10 m, aukštis ≤ 15 m (kai ji šviežia). */
+    /** FIX turi sutapti su programos padėtimi be bazės: horizontaliai ≤ max(3 m, 2,5 × jos tikslumo), aukštis ≤ 15 m (kai ji šviežia). */
     private fun sppCheck(x: DoubleArray): String? {
         val s = sppLast ?: return null
         if (System.currentTimeMillis() - sppMs > 15_000L) return null
         val llh = PositionSolver.ecefToLlh(x[0], x[1], x[2])
         val d = PositionSolver.horizDist(s.lat, s.lon, Math.toDegrees(llh[0]), Math.toDegrees(llh[1]))
-        if (d > 10.0) return "%.0f m nuo programos padėties be bazės".format(Locale.US, d)
+        // riba – 3 m arba 2,5 × programos padėties tikslumo (KF + PosFilter kabinoje ~1–2 m): 2026-12-03 kabinoje klaidingas FIX (7,3 m nuo
+        // krano ašies, kabina – 2 m) buvo 4–5 m nuo programos padėties ir praėjo anksčiau buvusią 10 m ribą
+        val lim = maxOf(3.0, 2.5 * s.hacc).coerceAtMost(10.0)
+        if (d > lim) return "%.1f m nuo programos padėties be bazės (riba %.1f m)".format(Locale.US, d, lim)
         val dh = llh[2] - s.h
         if (kotlin.math.abs(dh) > 15.0) return "aukštis %+.0f m nuo programos padėties be bazės".format(Locale.US, dh)
         return null

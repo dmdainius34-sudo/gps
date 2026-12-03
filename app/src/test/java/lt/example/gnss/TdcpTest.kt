@@ -188,6 +188,37 @@ class TdcpTest {
         assertTrue(8 in c.bad && 8 !in c.jump)            // tikras šuolis
         assertTrue(9 in c.bad)                            // nepažymėtas šuolis
         for (k in 0..5) assertEquals(0.0, c.jump[k]!!, 1e-9)
+        // fazės tiltui: tikro šuolio dydis įvertinamas iš kitų palydovų centimetrų tikslumu
+        assertEquals(0.07, c.res[8]!!, 0.02)
+        assertEquals(0.30, c.res[9]!!, 0.02)
         println("Šuolių patikra: σ %.3f m, poslinkis %.3f %.3f %.3f".format(java.util.Locale.US, c.rms, c.disp.d[0], c.disp.d[1], c.disp.d[2]))
+    }
+
+    /** Lusto RESET (ADR pradedamas iš naujo – šuolis bet koks, ne sveikų ciklų): dydis įvertinamas, kad dviprasmybę būtų galima pernešti. */
+    @Test
+    fun resetJumpSizeForBridge() {
+        val rnd = Random(5)
+        val x1 = doubleArrayOf(3_330_000.0, 1_570_000.0, 5_190_000.0)
+        val d = doubleArrayOf(-0.04, 0.10, 0.02)
+        val x2 = DoubleArray(3) { x1[it] + d[it] }
+        val reset = -23_465.121                                    // ADR po RESET – nuo kitos pradžios
+        val up = DoubleArray(3) { x1[it] / norm(x1) }
+        val east = doubleArrayOf(-x1[1], x1[0], 0.0).let { e -> val n = norm(e); DoubleArray(3) { e[it] / n } }
+        val north = doubleArrayOf(up[1] * east[2] - up[2] * east[1], up[2] * east[0] - up[0] * east[2], up[0] * east[1] - up[1] * east[0])
+        val p = HashMap<Int, Tdcp.Ob>(); val o = ArrayList<Tdcp.Ob>()
+        for (k in 0 until 8) {
+            val az = k * 2 * Math.PI / 8 + 0.2; val el = Math.toRadians(20.0 + 50.0 * ((k * 3) % 8) / 8)
+            val dir = DoubleArray(3) { Math.cos(el) * Math.sin(az) * east[it] + Math.cos(el) * Math.cos(az) * north[it] + Math.sin(el) * up[it] }
+            val vel = DoubleArray(3) { Math.cos(az) * east[it] - Math.sin(az) * north[it] }
+            fun sat(t: Double) = DoubleArray(3) { x1[it] + 2.02e7 * dir[it] + t * 800.0 * vel[it] }
+            val s1 = sat(0.0); val s2 = sat(1.0); val amb = rnd.nextDouble() * 1e5
+            val a1 = norm(DoubleArray(3) { s1[it] - x1[it] }) + amb + 0.004 * rnd.nextGaussian()
+            val a2 = norm(DoubleArray(3) { s2[it] - x2[it] }) + amb + 3.0 + (if (k == 7) reset else 0.0) + 0.004 * rnd.nextGaussian()
+            p[k] = Tdcp.Ob(k, a1, s1, 0.0, 1.0); o.add(Tdcp.Ob(k, a2, s2, 0.0, 1.0))
+        }
+        val c = Tdcp.check(p, o, x1, 1.0, setOf(7), Rtk.LAMBDA_L1)!!
+        assertTrue(7 in c.bad)
+        assertEquals(reset, c.res[7]!!, 0.02)
+        for (i in 0..2) assertEquals(d[i], c.disp.d[i], 0.02)
     }
 }

@@ -3,7 +3,7 @@ package lt.example.gnss
 import java.util.Locale
 
 /**
- * „Ar centimetrai (RTK FIX) čia apskritai galimi?“ – gyvas rodiklis iš lusto fazės (ADR).
+ * „Ar čia yra sąlygos centimetrams (RTK FIX)?“ – gyvas rodiklis iš lusto fazės (ADR). Būtina, bet nepakankama sąlyga.
  * Sveikiesiems ciklams nustatyti reikia ≥ [NEED] palydovų, kurie vienu metu turi:
  * stiprų signalą (≥ [CN0] dB-Hz – silpnesnio fazė trūkinėja: kabinos įraše 2026-12-03 < 25 dB-Hz be šuolių 0–2 %, ≥ 30 dB-Hz ~80 %),
  * nenutrūkusią fazę ≥ [ARC_S] s, naudojami padėčiai (virš kaukės, praėjo RAIM) ir turi bazės pataisas.
@@ -63,13 +63,13 @@ object CmReady {
 
     fun verdict(): String = when {
         ms == 0L -> "nežinoma"
-        ready >= NEED -> "GALIMI"
-        ready == NEED - 1 -> "ribiniai"
-        else -> "NEGALIMI"
+        ready >= NEED -> "YRA"
+        ready == NEED - 1 -> "ribinės"
+        else -> "NĖRA"
     }
 
     fun text(): String {
-        if (ms == 0L) return "Centimetrai (RTK FIX): dar nėra matavimų"
+        if (ms == 0L) return "Sąlygos centimetrams (RTK FIX): dar nėra matavimų"
         val why = when {
             strong < NEED -> "per silpni signalai – planšetę guldyti ekranu į dangų, arčiau lango / lauke"
             phaseOk < NEED -> "fazė trūkinėja – laukti nejudinant arba atviresnė vieta"
@@ -77,10 +77,10 @@ object CmReady {
             ready < NEED -> "bazė neturi pataisų šiems palydovams (pvz. BeiDou)"
             else -> ""
         }
-        return "Centimetrai (RTK FIX): %s – palydovų su ≥ %.0f dB-Hz %d, iš jų fazė ≥ %.0f s %d, su bazės pataisomis %d (reikia ≥ %d; GLONASS neskaičiuojamas)%s%s".format(Locale.US,
+        return "Sąlygos centimetrams (RTK FIX): %s – palydovų su ≥ %.0f dB-Hz %d, iš jų fazė ≥ %.0f s %d, su bazės pataisomis %d (reikia ≥ %d; GLONASS neskaičiuojamas)%s%s".format(Locale.US,
             verdict(), CN0, strong, ARC_S, phaseOk, ready, NEED,
             share().let { if (it.isNaN()) "" else "; per 10 min. galimi %.0f %% laiko".format(Locale.US, 100 * it) },
-            if (why.isEmpty()) "" else "; trukdo: $why") +
+            if (why.isEmpty()) "; tai būtina, bet nepakankama – FIX dar turi išlaikyti ratio ir patikrą su programos padėtimi (2026-12-03 kabinoje sąlygos buvo 63 % laiko, bet teisingo FIX nebuvo)" else "; trukdo: $why") +
             (if (falseFlags > 0) "; netikrų lusto šuolio žymių (Doppler) $falseFlags" else "")
     }
 }

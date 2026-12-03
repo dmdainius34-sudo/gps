@@ -18,13 +18,13 @@ class CmReadyTest {
     @Test fun strongLongArcsWithBaseAreReady() {
         run(35.0, 70, base = true)
         assertEquals(5, CmReady.ready)                 // GLONASS neskaičiuojamas
-        assertEquals("GALIMI", CmReady.verdict())
+        assertEquals("YRA", CmReady.verdict())
     }
 
     @Test fun weakSignalsNotReady() {
         run(25.0, 70, base = true)
         assertEquals(0, CmReady.strong)
-        assertEquals("NEGALIMI", CmReady.verdict())
+        assertEquals("NĖRA", CmReady.verdict())
     }
 
     @Test fun slipRestartsArc() {

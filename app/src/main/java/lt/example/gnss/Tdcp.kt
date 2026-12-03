@@ -103,22 +103,24 @@ object Tdcp {
      * kitaip – tikras šuolis (pažymėtam) ar nepažymėtas (> 10 cm). Kabinoje (2026-11-30) lustas žymėjo ~21 % fazės matavimų: ~29 % jų – netikri,
      * ~12 % – sveikas ciklų skaičius, likusieji – tikri (ne sveikų ciklų) šuoliai.
      */
-    class Check(val disp: Disp, val clock: Double, val rms: Double, val jump: Map<Int, Double>, val bad: Set<Int>)
+    /** res – kiekvieno palydovo liekana v (m): tikro šuolio dydis, kai poslinkis ir laikrodis išspręsti iš kitų palydovų (fazės tiltui). */
+    class Check(val disp: Disp, val clock: Double, val rms: Double, val jump: Map<Int, Double>, val bad: Set<Int>, val res: Map<Int, Double> = emptyMap())
 
     fun check(p: Map<Int, Ob>, obs: List<Ob>, x: DoubleArray, dt: Double, flagged: Set<Int>, lambda: Double): Check? {
         val all = rows(p, obs, x, dt)
         val s = fit(all.filter { it.key !in flagged }) ?: return null
         val tolOk = (3.0 * s.rms).coerceIn(0.02, 0.045)
         val tolFix = (2.5 * s.rms).coerceIn(0.015, 0.035)
-        val jump = HashMap<Int, Double>(); val bad = HashSet<Int>()
+        val jump = HashMap<Int, Double>(); val bad = HashSet<Int>(); val res = HashMap<Int, Double>()
         for (r in all) {
             val v = r.y - (0..3).sumOf { k -> r.h[k] * s.x[k] }
+            res[r.key] = v
             if (abs(v) <= tolOk) { jump[r.key] = 0.0; continue }
             val n = Math.rint(v / lambda)
             if (n != 0.0 && abs(n) <= 1000 && s.rms <= 0.02 && abs(v - n * lambda) <= tolFix) jump[r.key] = n * lambda
             else if (r.key in flagged || abs(v) > 0.1) bad.add(r.key)
         }
-        return Check(Disp(doubleArrayOf(s.x[0], s.x[1], s.x[2]), maxOf(0.01, s.rms * 2.0), s.n), s.x[3], s.rms, jump, bad)
+        return Check(Disp(doubleArrayOf(s.x[0], s.x[1], s.x[2]), maxOf(0.01, s.rms * 2.0), s.n), s.x[3], s.rms, jump, bad, res)
     }
 
     private fun lsq(h: List<DoubleArray>, y: List<Double>, w: List<Double>): DoubleArray? {

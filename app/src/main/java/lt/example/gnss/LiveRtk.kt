@@ -728,7 +728,9 @@ object LiveRtk {
             var i = baseEps.indexOfFirst { it.t >= t }; if (i <= 0) continue
             val e0 = baseEps[i - 1]; val e1 = baseEps[i]
             if (e1.t - e0.t > 2.5) continue
-            if (moving) movedMs = System.currentTimeMillis()
+            // judesys: jutikliai arba planšetė sukasi (giroskopas > 2° per 5 s – kranas sukasi tolygiai, akselerometras to nemato;
+            // 2026-12-03 kabinoje kranas pasisuko 144° per ~65 s, o RTK filtras liko statinis ir 10 min. „stovėjo“ senoje vietoje)
+            if (moving || System.currentTimeMillis() < turnUntil) movedMs = System.currentTimeMillis()
             // stovint (≥ 5 s be judesio) – statinis filtras, judant – kinematinis
             engine.qPos = if (System.currentTimeMillis() - movedMs < 5_000) 0.5 else 1e-5
             engine.mask = { az, el -> CabinMap.excluded(az, el, heading) }
@@ -812,8 +814,8 @@ object LiveRtk {
         return "Gyvas RTK: %s %.7f, %.7f, h %.2f m, σh %.2f m (formali %.2f m, kodo nukrypimų lygis %.0f m), fazės palydovų %d, ratio %.1f, prieš %d s, epochų %d, FIX epochų %d (%s)".format(Locale.US,
             modeName(), s.lat, s.lon, s.h, s.hacc, engine.lastSigHFormal, engine.codeLevelM, s.sats, engine.lastRatio, (System.currentTimeMillis() - lastMs) / 1000, epochs, engine.run.fixEpochs, source) + (if (engine.qPos > 0.1) ", judant" else ", stovint") +
             ", TDCP prognozė %d epochų".format(Locale.US, engine.tdcpPredicts) +
-            "; fazės šuolių patikra (TDCP): lusto žymės netikros %d, pataisyta ciklų %d, tikri šuoliai %d, nepažymėti %d; filtro paleidimų iš naujo %d, bazės persikėlimų %d%s".format(Locale.US,
-                engine.slipFalse, engine.slipRepaired, engine.slipReal, engine.slipMissed, engine.fullResets, engine.baseMoves,
+            "; fazės šuolių patikra (TDCP): lusto žymės netikros %d, pataisyta ciklų %d, tikri šuoliai %d, nepažymėti %d, fazės tiltų (šuolio dydis iš kitų palydovų, dviprasmybė tęsiama) %d, fazių per tarpą patikrinta %d; filtro paleidimų iš naujo %d, bazės persikėlimų %d%s".format(Locale.US,
+                engine.slipFalse, engine.slipRepaired, engine.slipReal, engine.slipMissed, engine.bridges, engine.gapBridges, engine.fullResets, engine.baseMoves,
                 if (otherStaMsgs > 0) ", kitos stoties žinučių nenaudota $otherStaMsgs" else "") +
             (note().let { if (it.isEmpty()) "" else "; $it" }) +
             "; nepertraukta fazė (mediana) " + engine.phaseSegMedian().let { if (it.isNaN()) "nežinoma" else "%.0f s".format(Locale.US, it) } +

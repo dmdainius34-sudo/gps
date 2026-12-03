@@ -123,7 +123,8 @@ object Rtk {
     private fun dist(a: DoubleArray, b: DoubleArray): Double { val x = a[0] - b[0]; val y = a[1] - b[1]; val z = a[2] - b[2]; return sqrt(x * x + y * y + z * z) }
 
     // ---------------- Kalmano filtras ----------------
-    private class Filter(var x: DoubleArray, var p: Array<DoubleArray>, val idx: HashMap<String, Int>)
+    /** noInt – dviprasmybės, pernešusios fazės tiltą (šuolio dydis įvertintas centimetrų tikslumu): float tęsiamas, sveikųjų nebandoma, kol lankas nepradėtas iš naujo. */
+    private class Filter(var x: DoubleArray, var p: Array<DoubleArray>, val idx: HashMap<String, Int>, val noInt: HashSet<String> = HashSet())
 
     private fun mul(a: Array<DoubleArray>, b: Array<DoubleArray>): Array<DoubleArray> {
         val n = a.size; val m = b[0].size; val k = b.size
@@ -143,6 +144,7 @@ object Rtk {
     }
 
     private fun addAmb(f: Filter, id: String, value: Double, sigma: Double) {
+        f.noInt.remove(id)
         val n = f.x.size
         f.idx[id] = n
         f.x = f.x.copyOf(n + 1).also { it[n] = value }
@@ -150,6 +152,7 @@ object Rtk {
     }
     private fun resetAmb(f: Filter, id: String, value: Double, sigma: Double) {
         val k = f.idx[id] ?: return addAmb(f, id, value, sigma)
+        f.noInt.remove(id)
         f.x[k] = value
         for (i in f.p.indices) { f.p[i][k] = 0.0; f.p[k][i] = 0.0 }
         f.p[k][k] = sigma * sigma
@@ -230,6 +233,29 @@ object Rtk {
         /** Fazės šuolių patikra pagal TDCP (išjungus – kaip anksčiau: kiekviena lusto žymė – nauja dviprasmybė). */
         var slipCheck = true
         /**
+         * Fazės tiltas: lusto RESET / tikras (ne sveikų ciklų) šuolis – jo dydis įvertinamas iš kitų palydovų TDCP (poslinkis ir laikrodis,
+         * ~2–3 cm) ir pridedamas prie fazės pataisos, o dviprasmybė tęsiama (dispersija padidinama), ne pradedama iš kodo (σ 30 m).
+         * Kabinoje 2026-12-03 per 13 min. ~420 dviprasmybių pradėta iš naujo dėl lusto žymių ir ~170 dėl TDCP „tikrų“ šuolių – float neišsilaikydavo.
+         */
+        var bridge = true
+        var bridges = 0
+            private set
+        /**
+         * Tiltas per tarpą: šis lustas (MT6686) kelioms sekundėms žymi ADR kaip negaliojantį, o grįžus – RESET, nors fazė per tą laiką
+         * nenutrūksta (ADR toliau auga pagal Doppler). TDCP grandinė – kitų palydovų poslinkių ir laikrodžio pokyčių suma – leidžia
+         * nuspėti grįžusio palydovo fazės pokytį per tarpą: sutampa – fazė tęsiama (sveikųjų savybė išlieka), sveikas ciklų skaičius – pataisoma,
+         * kitaip – pertiltinama (kaip tiltas tarp gretimų epochų).
+         */
+        var gapBridges = 0
+            private set
+        private var chainId = 0
+        private var chainX: DoubleArray? = null
+        private var chainC = 0.0
+        private var chainV = 0.0
+        private var chainT = Double.NaN
+        private class GapMem(val chain: Int, val adr: Double, val x: DoubleArray, val c: Double, val v: Double, val sat: DoubleArray, val clkDrift: Double, val t: Double)
+        private val gapMem = HashMap<String, GapMem>()
+        /**
          * Viso filtro paleidimai iš naujo. Anksčiau – kai kodo inovacijų mediana > 30 m; kabinoje (atspindžiai) ji tokia būna pusę laiko,
          * todėl filtras pasileisdavo kas ~30 s ir RTK FLOAT šokinėjo ~15 m (11 įrašų: šuolių > 2 m dažniausiai 50–180 per sesiją). Dabar riba santykinė
          * (3 × įprasto lygio, ne mažiau 30 m) ir tik 10 epochų iš eilės – tikras nuklydimas.
@@ -297,12 +323,12 @@ object Rtk {
             if (s.sys == 'R') continue                                   // GLONASS – skirtingi dažniai
             val id = "%c%02d".format(Locale.US, s.sys, s.svid)
             val m = byId[id] ?: continue; val adr = m.adr ?: continue
-            if ((m.adrState and ADR_VALID) == 0 || (m.adrState and ADR_RESET) != 0) continue
+            if ((m.adrState and ADR_VALID) == 0 || (!bridge && (m.adrState and ADR_RESET) != 0)) continue
             val key = s.sys.code * 1000 + s.svid
             s.rp.fill(0.0); s.rotate(xr); s.rotate(xr)
             tdNow[key] = Tdcp.Ob(key, adr - (adrCorr[id] ?: 0.0), s.rp.copyOf(), s.clkDrift, (s.cn0 / 45.0).let { it * it })
             keyId[key] = id
-            if ((m.adrState and ADR_SLIP) != 0) flagged.add(key)
+            if ((m.adrState and (ADR_SLIP or ADR_RESET)) != 0) flagged.add(key)
         }
         val tdFrom = tdPrevT
         val chk = if (tdPrev.isNotEmpty() && t - tdFrom in 0.2..2.5)
@@ -322,9 +348,53 @@ object Rtk {
             }
             for (key in chk.bad) { val id = keyId[key] ?: continue; badIds.add(id); if (key in flagged) slipReal++ else slipMissed++ }
         }
+        val bridged = HashMap<String, Double>()                       // id -> pridėta dviprasmybės dispersija (m²)
+        if (bridge && chk != null && slipCheck && chk.rms <= 0.03 && chk.disp.n >= 5) for (key in chk.bad) {
+            val id = keyId[key] ?: continue
+            if (id[0] == 'C') continue                                    // BeiDou RTK be bazės pataisų – netaikoma
+            val v = chk.res[key] ?: continue
+            adrCorr[id] = (adrCorr[id] ?: 0.0) + v
+            tdNow[key]?.let { o -> tdNow[key] = Tdcp.Ob(key, o.adr - v, o.sat, o.clkDrift, o.w) }
+            badIds.remove(id); okIds.add(id)
+            val sb = maxOf(0.02, 3.0 * chk.rms); bridged[id] = sb * sb; bridges++
+        }
+        // TDCP grandinė: imtuvo poslinkių ir laikrodžio pokyčių suma (nutrūksta, jei kurioje epochoje TDCP nėra)
+        val gapOk = HashSet<String>()
+        if (bridge) {
+            val cx = chainX
+            if (chk != null && cx != null && abs(tdFrom - chainT) < 1e-3 && chk.rms <= 0.03) {
+                chainX = DoubleArray(3) { cx[it] + chk.disp.d[it] }; chainC += chk.clock; chainV += chk.disp.sigma * chk.disp.sigma
+            } else { chainId++; chainX = xr.copyOf(); chainC = 0.0; chainV = 0.0 }
+            chainT = t
+            val X = chainX!!
+            fun rng(sp: DoubleArray, x: DoubleArray) = sqrt((sp[0] - x[0]) * (sp[0] - x[0]) + (sp[1] - x[1]) * (sp[1] - x[1]) + (sp[2] - x[2]) * (sp[2] - x[2]))
+            for ((key, o) in tdNow.entries.toList()) {
+                if (key in tdPrev) continue                                // tikrinta įprastu TDCP
+                val id = keyId[key] ?: continue
+                if (id[0] == 'C') continue
+                val g = gapMem[id] ?: continue
+                if (g.chain != chainId || t - g.t > 10.0 || t - g.t < 0.5) continue
+                val pred = rng(o.sat, X) - rng(g.sat, g.x) + (chainC - g.c) - 0.5 * (o.clkDrift + g.clkDrift) * (t - g.t)
+                val v = (o.adr - g.adr) - pred
+                val sg = sqrt(maxOf(0.0, chainV - g.v)) + 0.01
+                val n = Math.rint(v / LAMBDA_L1)
+                val corr = when {
+                    abs(v) <= maxOf(0.03, 3.0 * sg) -> 0.0                                          // fazė nenutrūko
+                    sg <= 0.03 && abs(v - n * LAMBDA_L1) <= maxOf(0.02, 2.0 * sg) -> n * LAMBDA_L1    // sveikas ciklų skaičius
+                    else -> { val sb = maxOf(0.02, 3.0 * sg); bridged[id] = sb * sb; bridges++; v }      // pertiltinama
+                }
+                if (corr != 0.0) { adrCorr[id] = (adrCorr[id] ?: 0.0) + corr; tdNow[key] = Tdcp.Ob(key, o.adr - corr, o.sat, o.clkDrift, o.w) }
+                gapOk.add(id); okIds.add(id); badIds.remove(id); gapBridges++
+            }
+            // paskutinė gera kiekvieno palydovo fazė grandinėje
+            for ((key, o) in tdNow) { val id = keyId[key] ?: continue
+                if (id in badIds || (key in flagged && id !in okIds)) { gapMem.remove(id); continue }
+                gapMem[id] = GapMem(chainId, o.adr, X.copyOf(), chainC, chainV, o.sat, o.clkDrift, t) }
+            if (gapMem.size > 200) gapMem.entries.removeIf { t - it.value.t > 30.0 }
+        }
         tdPrev = tdNow; tdPrevT = t
         // matavimai: yP = P + c·dts − bazės liekana, yL = Φ + c·dts − bazės fazės liekana
-        class Ob(val id: String, val sys: Char, val s: Sp3V5.SatEp, val yP: Double, val yL: Double, val slip: Boolean, val arOk: Boolean = false)
+        class Ob(val id: String, val sys: Char, val s: Sp3V5.SatEp, val yP: Double, val yL: Double, val slip: Boolean, val arOk: Boolean = false, val bvar: Double = 0.0)
         val obs = ArrayList<Ob>()
         for (s in sats) {
             val id = "%c%02d".format(Locale.US, s.sys, s.svid)
@@ -336,14 +406,15 @@ object Rtk {
             var yL = Double.NaN; var slip = false
             // lusto šuolio žymė: jei TDCP patikrino (šuolio nebuvo ar pataisytas) – fazė tęsiama; tikras šuolis – nauja dviprasmybė iš karto
             val slipFlag = (m.adrState and ADR_SLIP) != 0
-            val adrOk = m.adr != null && (m.adrState and ADR_VALID) != 0 && (m.adrState and ADR_RESET) == 0 &&
+            // RESET leidžiamas, jei TDCP patikrino (fazė nepasikeitė, pasikeitė sveiku ciklų skaičiumi arba pertiltinta)
+            val adrOk = m.adr != null && (m.adrState and ADR_VALID) != 0 && ((m.adrState and ADR_RESET) == 0 || (bridge && id in okIds)) &&
                 (!slipFlag || id in okIds || id in badIds)
             val adrE = (m.adr ?: 0.0) - (adrCorr[id] ?: 0.0)
             if (adrOk && !b0.rp.isNaN() && !b1.rp.isNaN() && b1.lock >= b0.lock) {
                 yL = adrE + cdts - (b0.rp + (b1.rp - b0.rp) * a)
                 val prev = lastAdr[id]
-                if (prev == null || id in badIds) slip = true
-                else if (m.prr != null && !prev[1].isNaN() && t - prev[2] in 0.2..3.0) {
+                if ((prev == null && id !in gapOk) || id in badIds) slip = true
+                else if (prev != null && m.prr != null && !prev[1].isNaN() && t - prev[2] in 0.2..3.0) {
                     // fazės ir Doppler suderinamumas: ΔADR ≈ vidutinis ṙ · Δt (kitaip – nepranešta fazės trūkis)
                     val exp = 0.5 * (m.prr + prev[1]) * (t - prev[2])
                     if (abs(adrE - prev[0] - exp) > 1.0) { slip = true; dopplerSlips++ }
@@ -352,7 +423,7 @@ object Rtk {
             if (adrOk) lastAdr[id] = doubleArrayOf(adrE, m.prr ?: Double.NaN, t) else lastAdr.remove(id)
             // GLONASS (FDMA, kanalų poslinkiai) ir BeiDou (kitas bangos ilgis) – tik slankiosios dviprasmybės, be sveikųjų sprendimo
             val arOk = s.sys != 'R' && s.sys != 'C' && !yL.isNaN() && (m.adrState and 8) != 0 && b0.half == 0 && b1.half == 0
-            obs.add(Ob(id, s.sys, s, yP, yL, slip, arOk))
+            obs.add(Ob(id, s.sys, s, yP, yL, slip, arOk, if (slip || yL.isNaN()) 0.0 else bridged[id] ?: 0.0))
         }
         if (obs.size < 5) return null
         // inicializacija: bazės vieta, σ 300 m – VRS kartais toli (2026-11 įraše ~100 m), pirmos epochos kodas padėtį perkelia iš karto
@@ -397,6 +468,7 @@ object Rtk {
             val init = g.o.yL - g.o.yP
             if (g.o.id !in ff.idx) addAmb(ff, g.o.id, init, 30.0)
             else if (g.o.slip) { resetAmb(ff, g.o.id, init, 30.0); run.resets++ }
+            else if (g.o.bvar > 0.0) { val k = ff.idx[g.o.id]!!; ff.p[k][k] += g.o.bvar; ff.noInt.add(g.o.id) }
         }
         // dvigubi skirtumai kiekvienai sistemai
         // key = sistema·2 + tipas (0 kodas, 1 fazė) – kovariacijai (bendras atskaitos palydovas)
@@ -462,13 +534,25 @@ object Rtk {
         if (codeV.size >= 4) {
             val med = codeV[codeV.size / 2]
             codeLevel = if (codeLevel.isNaN()) minOf(med, 30.0) else codeLevel + 0.01 * (med - codeLevel)
-            bigRun = if (posSig < 5.0 && med > maxOf(30.0, 3.0 * codeLevel)) bigRun + 1 else 0
+            // ...bet tik jei ir fazė nesutampa: kabinoje 2026-12-03 abu viso filtro paleidimai įvyko, kai 11/11 ir 12/12 fazės DD sutapo
+            // (< 0,3 m), o kodo mediana šoktelėjo iki 60–77 m (atspindys atraminiame palydove) – paleidimas išmesdavo jau suartėjusį float
+            val phGood = dds.count { it.key % 2 == 1 && abs(it.v) < 0.3 }
+            bigRun = if (posSig < 5.0 && med > maxOf(30.0, 3.0 * codeLevel) && phGood < 4) bigRun + 1 else 0
             if (bigRun >= 10) { f = null; resetAtT = t; run.resets++; fullResets++; bigRun = 0; return null }
         }
+        // fazės inovacija: dviprasmybė pradedama iš naujo tik palydovui, kuris išsiskiria iš kitų tos sistemos (nepastebėtas šuolis);
+        // jei pasislinko visi vienodai (> 1,5 m, sklaida < 0,3 m), o atraminio palydovo dviprasmybė jau buvo tiksliai žinoma (σ < 1 m) –
+        // tai jo nepastebėtas šuolis: visi, kaip anksčiau. Jei atraminio dviprasmybė ką tik pradėta iš kodo (σ ~30 m), bendras poslinkis –
+        // jos paklaida, kurią filtras pats pataiso (2026-12-03: 145 tokie atvejai išmesdavo jau suartėjusias dviprasmybes ir FIX neatsirasdavo).
+        // Kai padėtis klysta dėl kodo atspindžių, fazės inovacijos skirtingos (pagal geometriją) – anksčiau jos visos būdavo išmetamos
+        val phStat = dds.filter { it.key % 2 == 1 }.groupBy { it.key }.mapValues { (_, l) ->
+            val m = l.map { it.v }.sorted()[l.size / 2]; m to l.map { abs(it.v - m) }.sorted()[l.size / 2] }
         val keep = dds.filter { d ->
             val isCode = d.key % 2 == 0
+            val (med, mad) = phStat[d.key] ?: (0.0 to 0.0)
+            val refKnown = phaseRef[d.key / 2]?.let { ff.idx[it] }?.let { ff.p[it][it] < 1.0 } ?: false
             if (isCode && posSig < 5.0 && abs(d.v) > maxOf(15.0, 4 * d.sI)) { run.codeRej++; false }
-            else if (!isCode && posSig < 2.0 && abs(d.v) > 1.5) { resetAmb(ff, d.id, ff.x[ff.idx[d.id]!!] + d.v, 30.0); run.resets++; false }
+            else if (!isCode && posSig < 2.0 && (if (abs(med) > 1.5 && mad < 0.3 && refKnown) abs(d.v) > 1.5 else abs(d.v - med) > 1.5)) { resetAmb(ff, d.id, ff.x[ff.idx[d.id]!!] + d.v, 30.0); run.resets++; false }
             else true
         }
         if (keep.isEmpty()) return null
@@ -506,7 +590,7 @@ object Rtk {
         if (ambRes && (resetAtT.isNaN() || t - resetAtT > 10.0)) {
             val pairs = ArrayList<IntArray>()                         // [ki, kr]
             for (sy in listOf('G', 'E')) {
-                val cand = geo.filter { it.o.sys == sy && it.o.arOk && (lockN[it.o.id] ?: 0) >= 5 && it.el >= Math.toRadians(15.0) && it.o.id in ff.idx && masks[it.o.id] != true }
+                val cand = geo.filter { it.o.sys == sy && it.o.arOk && (lockN[it.o.id] ?: 0) >= 5 && it.el >= Math.toRadians(15.0) && it.o.id in ff.idx && masks[it.o.id] != true && it.o.id !in ff.noInt }
                 if (cand.size < 2) continue
                 val ref = cand.maxByOrNull { it.el }!!
                 for (g in cand) if (g !== ref) pairs.add(intArrayOf(ff.idx[g.o.id]!!, ff.idx[ref.o.id]!!))

@@ -558,6 +558,7 @@ object LiveRtk {
             sppLast?.h ?: KnownHeight.deviceMsl() ?: 0.0)
         if (obs.size < (if (hc != null) 3 else 5)) { AppDiag.noPos(obs.size); flush(SatStats.NO_FIX); sppUsedKeys = emptySet(); return }
         val f = (if (hc != null) fit(hc) else free ?: fit(null)) ?: run { AppDiag.noPos(obs.size); flush(SatStats.NO_FIX); sppUsedKeys = emptySet(); return }
+        try { CmReady.update(ep.t, ep.meas, f.res.keys, lastBase?.takeIf { ep.t - it.t in -2.0..30.0 }?.obs?.keys) } catch (_: Exception) {}
         // A/B: be žemėlapio (tie patys palydovai, svoriai tik pagal signalo stiprumą) ir, DGNSS režime, be DGNSS (tik transliuojamų efemeridžių kelias)
         try {
             val noMap = f.sats.map { s -> Sp3V5.SatEp(s.sys, s.svid, s.pos, s.vel, s.prc, s.tau0, s.cn0, s.clkDrift, s.prr).also {
@@ -803,8 +804,8 @@ object LiveRtk {
     fun modeName(): String = if (engine.lastFix) "FIX" else if (engine.lastPhase > 0) "FLOAT" else "kodinis DGNSS (be fazės, ne RTK)"
 
     fun text(): String {
-        if (!enabled) return "Gyvas RTK: išjungtas"
-        val s = last ?: return "Gyvas RTK: laukiama (bazė ${if (basePos != null) "yra" else "nėra"}, bazės epochų ${baseEps.size}, prietaiso epochų eilėje ${rover.size})"
+        if (!enabled) return "Gyvas RTK: išjungtas\n" + CmReady.text()
+        val s = last ?: return "Gyvas RTK: laukiama (bazė ${if (basePos != null) "yra" else "nėra"}, bazės epochų ${baseEps.size}, prietaiso epochų eilėje ${rover.size})\n" + CmReady.text()
         return "Gyvas RTK: %s %.7f, %.7f, h %.2f m, σh %.2f m (formali %.2f m, kodo nukrypimų lygis %.0f m), fazės palydovų %d, ratio %.1f, prieš %d s, epochų %d, FIX epochų %d (%s)".format(Locale.US,
             modeName(), s.lat, s.lon, s.h, s.hacc, engine.lastSigHFormal, engine.codeLevelM, s.sats, engine.lastRatio, (System.currentTimeMillis() - lastMs) / 1000, epochs, engine.run.fixEpochs, source) + (if (engine.qPos > 0.1) ", judant" else ", stovint") +
             ", TDCP prognozė %d epochų".format(Locale.US, engine.tdcpPredicts) +
@@ -814,7 +815,7 @@ object LiveRtk {
             (note().let { if (it.isEmpty()) "" else "; $it" }) +
             "; nepertraukta fazė (mediana) " + engine.phaseSegMedian().let { if (it.isNaN()) "nežinoma" else "%.0f s".format(Locale.US, it) } +
             engine.phaseLongShare().let { if (it.isNaN()) "" else ", ilgose (≥ 30 s) atkarpose %.0f %% fazės".format(Locale.US, 100 * it) } +
-            "; kaukė praleido ${engine.masked} palydovų-epochų, Doppler aptiko ${engine.dopplerSlips} fazės trūkių; kitoms programoms perduota $pushedN, sulaikyta $heldN (nesuartėjęs ar šuolis); " + MockLoc.status
+            "; kaukė praleido ${engine.masked} palydovų-epochų, Doppler aptiko ${engine.dopplerSlips} fazės trūkių; kitoms programoms perduota $pushedN, sulaikyta $heldN (nesuartėjęs ar šuolis); " + MockLoc.status + "\n" + CmReady.text()
     }
 }
 

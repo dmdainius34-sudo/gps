@@ -303,6 +303,11 @@ object LiveRtk {
      * mažai triukšmo), o pats atstumas – vis lėčiau vidurkinamas kodas. Fazė (ADR) nenaudojama – planšetėje ji kabinoje trūkinėja.
      * Šuolis (kodas − integruotas Doppler nesutampa) ar > 1,5 s pertrauka – palydovo glodinimas pradedamas iš naujo.
      */
+    /** Kalmano filtras išlygintai padėčiai (VaultKf); kfRaw – nelyginti pseudoatstumai (Doppler jau filtre). */
+    @Volatile var kfOn = true
+    @Volatile var kfRaw = false
+    private val kf = VaultKf()
+    fun kfResets() = kf.resets
     private val sppSmooth = Sp3V5.Smoother(doppler = true, useAdr = false, dopWindow = 60)
     /** L5 / E5a / B2a kodo glodinimas (atskiras – kitas dažnis, kitas imtuvo poslinkis). */
     private val sppSmooth5 = Sp3V5.Smoother(doppler = true, useAdr = false, dopWindow = 60)
@@ -622,7 +627,23 @@ object LiveRtk {
         }
         craneTurning = Crane.geoValid && now < turnUntil
         val mv = moving || dopMoveN >= 3 || craneTurning
-        val q0 = PosFilter.step(now, fs.lat, fs.lon, fs.h, real, mv, vNE)
+        // Kalmano filtras (be apribojimų): kodas + Doppler kartu; jo padėtis – į PosFilter (stovint šis dar vidurkina)
+        val kfPos: PositionSolver.Solution? = if (!kfOn || hc != null) null else try {
+            val used = f.sats.filter { "%c%02d".format(Locale.US, it.sys, it.svid) in f.res }
+            val raw = ep.meas.associateBy { it.key }
+            val ks = if (!kfRaw) used else used.map { s0 ->
+                val k0 = s0.sys.code * 1000 + s0.svid
+                val d = if (s0.l5) 0.0 else raw[k0]?.let { m -> m.pr - (sm[k0] ?: m.pr) } ?: 0.0
+                Sp3V5.SatEp(s0.sys, s0.svid, s0.pos, s0.vel, s0.prc + d, s0.tau0, s0.cn0, s0.clkDrift, s0.prr).also {
+                    it.ifree = s0.ifree; it.l5 = s0.l5; it.dgnss = s0.dgnss; it.wMul = s0.wMul; it.extraVar = s0.extraVar }
+            }
+            kf.step(ep.t, ep.tow, ks, f, mv)?.let { st ->
+                val llh = PositionSolver.ecefToLlh(st[0], st[1], st[2])
+                toE(PositionSolver.Solution(Math.toDegrees(llh[0]), Math.toDegrees(llh[1]), llh[2], fs.sats, fs.hacc, doubleArrayOf(st[0], st[1], st[2])))
+            }
+        } catch (_: Exception) { null }
+        val pIn = kfPos ?: fs
+        val q0 = PosFilter.step(now, pIn.lat, pIn.lon, pIn.h, real, mv, vNE)
         // TDCP: poslinkis tarp sekundžių iš fazės (ADR) – skaičiuojamas ataskaitai ir RTK, bet išlygintai padėčiai nebenaudojamas:
         // perleidimas per 9 versijas (GSDC 4 važiavimai su tiesa + kabina su žinoma vieta, 2026-12-02) – su TDCP vidurkinimu
         // GSDC (p50+p90)/2 6,12 → 5,07 m be jo, kabinoje p50 7,6 → 5,2 m, mažiau šuolių ir 2 min. poslinkių

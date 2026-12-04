@@ -33,6 +33,8 @@ object Rtk {
     const val CONFIRM = 5
     /** Mažiausiai dvigubų skirtumų (porų) sveikųjų sprendimui: ≥ 5 – bent 6 palydovai su faze. */
     const val MIN_ND = 5
+    /** Kodo inovacijų lygis (m), virš kurio FIX neleidžiamas (žr. Engine.fixGuard). */
+    const val FIX_CODE_MAX = 10.0
 
     /** Bazės liekanos (m): kodas ir fazė be geometrijos ir palydovo laikrodžio; lock – užrakto indikatorius. */
     /** rc5 – L5 / E5a kodo liekana (DGNSS antru dažniu), NaN – nėra. */
@@ -194,6 +196,12 @@ object Rtk {
         var useKnownH = true
         /** Sveikųjų dviprasmybių sprendimas (LAMBDA). */
         var ambRes = true
+        /**
+         * FIX tik ten, kur atspindžių mažai: kai kodo inovacijų lygis > [FIX_CODE_MAX] (kabinoje 15–27 m, atvirame danguje – keli m),
+         * sveikųjų nebandoma, rodomas tik float. Patikra 2026-12-04: tas pats kabinos įrašas su skirtingomis orbitomis (ultra / BRDC / rapid)
+         * davė FIX vietas, nutolusias 1,2–1,6 m viena nuo kitos (bazė 0 km – orbitų paklaidos turėtų išsiprastinti), t. y. FIX nepatikimas.
+         */
+        var fixGuard = true
         var lastFix = false
             private set
         var lastRatio = 0.0
@@ -587,7 +595,10 @@ object Rtk {
         // ---- sveikųjų dviprasmybių sprendimas (LAMBDA, dvigubi skirtumai, dalinis, ratio testas) ----
         var xOut = doubleArrayOf(ff.x[0], ff.x[1], ff.x[2]); var pOut: Array<DoubleArray>? = null
         lastFix = false; lastRatio = 0.0; lastNFix = 0
-        if (ambRes && (resetAtT.isNaN() || t - resetAtT > 10.0)) {
+        val guarded = fixGuard && (codeLevel.isNaN() || codeLevel > FIX_CODE_MAX)
+        if (guarded) { fixRun = 0; heldInts.clear(); candRun = 0; candInts.clear() }
+        if (guarded) fixNote = "FIX neleidžiamas: stiprūs atspindžiai (kodo nukrypimų lygis %.0f m > %.0f m) – kabinoje FIX nepatikimas, rodomas float".format(Locale.US, codeLevel, FIX_CODE_MAX)
+        if (ambRes && !guarded && (resetAtT.isNaN() || t - resetAtT > 10.0)) {
             val pairs = ArrayList<IntArray>()                         // [ki, kr]
             for (sy in listOf('G', 'E')) {
                 val cand = geo.filter { it.o.sys == sy && it.o.arOk && (lockN[it.o.id] ?: 0) >= 5 && it.el >= Math.toRadians(15.0) && it.o.id in ff.idx && masks[it.o.id] != true && it.o.id !in ff.noInt }

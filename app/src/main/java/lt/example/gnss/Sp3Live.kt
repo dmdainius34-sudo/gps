@@ -23,6 +23,29 @@ object Sp3Live {
 
     fun covers(t: Double): Boolean = reader?.let { Sp3Solver.inRange(it, t) } == true
 
+    private var autoTryMs = 0L
+    /** Automatinių atsisiuntimų būsena ataskaitai. */
+    @Volatile var autoStatus = "automatinis atnaujinimas dar nebandytas"; private set
+
+    /**
+     * Ultra-rapid orbitų prognozuojama dalis sensta: 2026-12-03 14:22 įraše 02 h UTC išleista ultra nuo rapid (tikslesnės, bet tik kitą dieną)
+     * nutolo 1,2 m horizontaliai, 0,8 m aukščiu. CODE ultra leidžia 4 kartus per parą, todėl naujausias failas atsisiunčiamas, kai turimam
+     * daugiau nei [AUTO_AGE_MS]; nepavykus – bandoma ne dažniau kaip kas 30 min.
+     */
+    private fun autoDownload(ctx: Context) {
+        val dir = Sp3Aiub.dir(ctx)
+        val newest = dir.listFiles()?.filter { Sp3Locator.matches(it.name) }?.maxOfOrNull { it.lastModified() } ?: 0L
+        val now = System.currentTimeMillis()
+        if (now - newest < AUTO_AGE_MS || now - autoTryMs < 30 * 60_000L) return
+        autoTryMs = now
+        val r = Sp3Aiub.download(dir)
+        autoStatus = when (r) {
+            is Sp3Aiub.Result.Ok -> "automatiškai atsisiųsta ${r.name}".also { log(it) }
+            is Sp3Aiub.Result.Fail -> "automatinis atsisiuntimas nepavyko: ${r.message}"
+        }
+    }
+    const val AUTO_AGE_MS = 6 * 3_600_000L
+
     /** Kas 10 min. arba priverstinai (po „Atnaujinti SP3“) – fone parenka failą, kuris apima dabartį. */
     fun refresh(ctx: Context, force: Boolean = false) {
         try { Brdc.refresh(ctx.applicationContext) } catch (_: Exception) {}
@@ -38,6 +61,7 @@ object Sp3Live {
         loading = true; loadedAt = now
         Thread {
             try {
+                try { autoDownload(ctx.applicationContext) } catch (e: Exception) { android.util.Log.w("GnssApp", "Sp3Live.autoDownload: ${e.message}") }
                 val t = gpsNow()
                 val search = Sp3Storage.search(ctx.applicationContext)
                 val (f, rng) = Sp3Locator.chooseByRange(search.all, t to t) { it.open().use { s -> Sp3Reader.headerRange(s) } }
@@ -130,7 +154,7 @@ object Sp3Live {
         loadLog.addLast(java.text.SimpleDateFormat("HH:mm:ss", Locale.US).format(java.util.Date()) + " " + m)
         while (loadLog.size > 12) loadLog.removeFirst()
     }
-    @Synchronized fun loadText(): String = "SP3 įkėlimai: " + (if (loadLog.isEmpty()) "nėra" else loadLog.joinToString("; "))
+    @Synchronized fun loadText(): String = "SP3 įkėlimai: " + (if (loadLog.isEmpty()) "nėra" else loadLog.joinToString("; ")) + "; ultra kas 6 val.: $autoStatus"
 
     @Synchronized
     fun text(): String {

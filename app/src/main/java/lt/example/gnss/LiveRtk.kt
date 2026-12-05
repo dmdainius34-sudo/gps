@@ -450,6 +450,7 @@ object LiveRtk {
         return CnoMask.vdop(s).let { if (it.isInfinite() || it > 1e6) 30.0 else it }
     }
 
+    private const val MIN_DOF = 2
     private fun spp(ep: Sp3V5.Ep) {
         val now = System.currentTimeMillis()
         // SP3 (tiksliausia), o jei jo nėra ar nebeapima – efemeridės iš palydovų žinučių (ar BRDC): padėtis veikia ir be interneto
@@ -620,9 +621,11 @@ object LiveRtk {
         val tY = Etrs.yearOf(now)
         fun toE(x: PositionSolver.Solution) = if (!Etrs.enabled) x else Etrs.llh(tY, x.lat, x.lon, x.h).let { e -> PositionSolver.Solution(e[0], e[1], e[2], x.sats, x.hacc, x.ecef) }
         val fs = toE(f.sol)
-        // be pertekliaus (hacc = 0: palydovų tik tiek, kiek nežinomųjų) klaidingo palydovo aptikti neįmanoma –
-        // epocha nenaudojama (2026-12-05 18:43: 5 palydovai, padėtis 4,8 km nuo tikrosios)
-        if (!(fs.hacc > 0.0)) return
+        // perteklius = matavimai − nežinomieji (3 koordinatės + po laikrodį kiekvienai sistemai; žinomas aukštis – +1 matavimas).
+        // Kai < MIN_DOF, klaidingo palydovo aptikti ir atmesti neįmanoma – epocha nenaudojama
+        // (2026-12-05: 18:43 – 5 palydovai, 4,8 km; 19:55 – 5–7 palydovai iš 4 sistemų, 0,6–1 km, žymeklis 35 s už 600 m)
+        val dof = f.res.size - 3 - f.clocks.size + (if (hc != null && !hc.h0.isNaN()) 1 else 0)
+        if (dof < MIN_DOF) return
         val real = Readiness.realAcc().let { if (it.isNaN()) fs.hacc else maxOf(it, fs.hacc) }
         // greitis iš Doplerio – pirmiau, kad išlyginta vieta judant nevėluotų (Google GSDC važiavimai: p50 5,5 → 2,7 m)
         try { DopplerVel.solve(f.sats, f.x)?.let { velLast = it; velMs = now } } catch (_: Exception) {}

@@ -52,6 +52,10 @@ class SunCam(private val ctx: Context, private val onFrame: (Frame) -> Unit, pri
     /** Mėnuliui – rankinė trumpa ekspozicija (kitaip naktį jis perdega į didelę švytinčią dėmę). */
     @Volatile var shortExposure = false
     private var expNs = 333_333L                 // ~1/3000 s
+    /** Žvaigždei – ilga rankinė ekspozicija (~0,5–1 s) ir didelis jautrumas; taškinė žvaigždė neturi prapulti mažinant kadrą. */
+    @Volatile var starMode = false
+    private var starExpNs = 500_000_000L
+    private var isoMax = 1600
     private var manualOk = false
     private var isoMin = 100
     private var expRange: android.util.Range<Long>? = null
@@ -74,6 +78,7 @@ class SunCam(private val ctx: Context, private val onFrame: (Frame) -> Unit, pri
             val aeRange = ch.get(CameraCharacteristics.CONTROL_AE_COMPENSATION_RANGE)
             manualOk = ch.get(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES)?.contains(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES_MANUAL_SENSOR) == true
             isoMin = ch.get(CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE)?.lower ?: 100
+            isoMax = minOf(3200, ch.get(CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE)?.upper ?: 1600)
             expRange = ch.get(CameraCharacteristics.SENSOR_INFO_EXPOSURE_TIME_RANGE)
             val effW = phys.width.toDouble() * act.width() / pix.width
             val map = ch.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)!!
@@ -93,7 +98,7 @@ class SunCam(private val ctx: Context, private val onFrame: (Frame) -> Unit, pri
                 else -> { right = doubleArrayOf(0.0, -1.0, 0.0); down = doubleArrayOf(-1.0, 0.0, 0.0) }
             }
             info = "kamera $id, ${size.width}×${size.height}, f=%.1f mm, regos laukas %.0f°, orientacija $orient°".format(
-                java.util.Locale.US, focal, Math.toDegrees(2 * Math.atan(effW / (2.0 * focal)))) + (if (shortExposure) (if (manualOk) ", rankinė ekspozicija" else ", rankinė ekspozicija nepalaikoma") else "")
+                java.util.Locale.US, focal, Math.toDegrees(2 * Math.atan(effW / (2.0 * focal)))) + (if (shortExposure || starMode) (if (manualOk) ", rankinė ekspozicija" else ", rankinė ekspozicija nepalaikoma") else "")
             val th = HandlerThread("suncam").also { it.start() }; thread = th
             val h = Handler(th.looper)
             val rd = ImageReader.newInstance(size.width, size.height, ImageFormat.YUV_420_888, 2); reader = rd
@@ -113,7 +118,9 @@ class SunCam(private val ctx: Context, private val onFrame: (Frame) -> Unit, pri
                     // paieškos tinklelis ~480 px pločio (ds× mažesnis), tikslus centras – pilna raiška
                     val ds = maxOf(2, w / 480)
                     val w2 = w / ds; val h2 = hh / ds
-                    val y2 = IntArray(w2 * h2) { i -> val x = (i % w2) * ds; val y = (i / w2) * ds
+                    val y2 = if (starMode) IntArray(w2 * h2) { i -> val x0 = (i % w2) * ds; val y0 = (i / w2) * ds; var m = 0
+                            for (yy in y0 until minOf(hh, y0 + ds)) for (xx in x0 until minOf(w, x0 + ds)) { val g = arr[yy * rs + xx].toInt() and 0xFF; if (g > m) m = g }; m }
+                        else IntArray(w2 * h2) { i -> val x = (i % w2) * ds; val y = (i / w2) * ds
                         ((arr[y * rs + x].toInt() and 0xFF) + (arr[y * rs + x + 1].toInt() and 0xFF) + (arr[(y + 1) * rs + x].toInt() and 0xFF) + (arr[(y + 1) * rs + x + 1].toInt() and 0xFF)) / 4 }
                     val ii = LongArray((w2 + 1) * (h2 + 1))
                     for (y in 0 until h2) { var row = 0L; for (x in 0 until w2) { row += y2[y * w2 + x]; ii[(y + 1) * (w2 + 1) + x + 1] = ii[y * (w2 + 1) + x + 1] + row } }
@@ -146,7 +153,7 @@ class SunCam(private val ctx: Context, private val onFrame: (Frame) -> Unit, pri
                                 if (lb[j] == 0 && con[j] >= thr) { lb[j] = label; if (tail < q.size) q[tail++] = j }
                             }
                         }
-                        if (n < 2 || n * ds * ds > 12000) continue            // pavieniai karšti taškai ir dideli debesų kraštai – ne
+                        if (n < (if (starMode) 1 else 2) || n * ds * ds > (if (starMode) 2000 else 12000)) continue            // pavieniai karšti taškai ir dideli debesų kraštai – ne
                         var cx = (sx / n) * ds + ds / 2.0; var cy = (sy / n) * ds + ds / 2.0
                         // patikslinimas pilna raiška: šviesumo virš fono svoriais lange aplink dėmę
                         run {
@@ -200,6 +207,13 @@ class SunCam(private val ctx: Context, private val onFrame: (Frame) -> Unit, pri
                         else if (best == null || pk < 150) expNs = (expNs * 2).coerceAtMost(30_000_000L)
                         if (expNs != old) reqFn?.invoke()
                     }
+                    if (starMode && manualOk && ++frameNo % 2 == 0) {
+                        val bgMed = smp[smp.size / 2]; val old = starExpNs
+                        val sky = y2.copyOf().also { it.sort() }[y2.size / 2]          // dangaus fono mediana
+                        if (sky > 120) starExpNs = (starExpNs / 2).coerceAtLeast(50_000_000L)
+                        else if (best == null && sky < 40) starExpNs = (starExpNs * 3 / 2).coerceAtMost(1_000_000_000L)
+                        if (starExpNs != old && bgMed >= 0) reqFn?.invoke()
+                    }
                     val f = if (best == null) Frame(false, 0.0, 0.0, null, max, 0.0, asp, thumb, tw, tht, cands)
                         else Frame(true, best.nx, best.ny, best.vec, best.peak, 100.0 * best.n / (w * hh), asp, thumb, tw, tht, cands, crop, shape)
                     if (!closed) onFrame(f)
@@ -218,7 +232,16 @@ class SunCam(private val ctx: Context, private val onFrame: (Frame) -> Unit, pri
                                         val rq = c.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW).apply {
                                             addTarget(rd.surface)
                                             set(CaptureRequest.CONTROL_MODE, CaptureRequest.CONTROL_MODE_AUTO)
-                                            if (shortExposure && manualOk) {
+                                            if (starMode && manualOk) {
+                                                // žvaigždė: ilga ekspozicija, didelis jautrumas (kadras ~1 per s)
+                                                set(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_OFF)
+                                                val e = expRange?.let { starExpNs.coerceIn(it.lower, it.upper) } ?: starExpNs
+                                                set(CaptureRequest.SENSOR_EXPOSURE_TIME, e)
+                                                set(CaptureRequest.SENSOR_SENSITIVITY, isoMax)
+                                                set(CaptureRequest.SENSOR_FRAME_DURATION, e + 10_000_000L)
+                                                set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_OFF)
+                                                set(CaptureRequest.LENS_FOCUS_DISTANCE, 0f)          // begalybė
+                                            } else if (shortExposure && manualOk) {
                                                 // Mėnulis: rankinė ekspozicija, mažiausias ISO (fonas tamsus, diskas neperdega)
                                                 set(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_OFF)
                                                 val e = expRange?.let { expNs.coerceIn(it.lower, it.upper) } ?: expNs

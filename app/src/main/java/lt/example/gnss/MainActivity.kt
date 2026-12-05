@@ -12680,12 +12680,12 @@ class MainActivity : AppCompatActivity() {
         if (!::skyDome.isInitialized) return
         val t = SunCal.target(key)
         val tv = TextView(this).apply { setPadding(48, 8, 48, 8); textSize = 15f }
-        val aim = AimView(this)
+        val aim = AimView(this).also { it.target = key }
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(24, 16, 24, 0)
             addView(aim, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)); addView(tv) }
         val dlg = android.app.AlertDialog.Builder(this).setTitle("Kalibravimas: ${t.name}").setView(android.widget.ScrollView(this).apply { addView(box) })
             .setPositiveButton("Kalibruoti", null).setNegativeButton("Atšaukti", null)
-            .also { if (key == "sun" || key == "moon") it.setNeutralButton("Per kamerą", null) }.create()
+            .also { if (key == "sun" || key == "moon" || key == "polaris") it.setNeutralButton("Per kamerą", null) }.create()
         skyDome.sensorsOn()
         AimDiag.start(t.name)
         val ch = android.view.Choreographer.getInstance()
@@ -12796,6 +12796,7 @@ class MainActivity : AppCompatActivity() {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(24, 16, 24, 0)
             addView(status); addView(frameView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)); addView(tv) }
         tv.text = "Kamerą (nugarėlę) – į ${t.name.substringBefore(" (")}, geltoną ratą – į centrą"
+        if (key == "polaris") tv.text = "Atremkite planšetę – kadras ~1 s. Kamerą – į Šiaurinę žvaigždę"
         val dlg = android.app.AlertDialog.Builder(this).setTitle("Kalibravimas kamera: ${t.name}")
             .setView(android.widget.ScrollView(this).apply { addView(box) }).setNegativeButton("Atšaukti", null)
             .setPositiveButton("Kalibruoti", null).create()
@@ -12830,8 +12831,8 @@ class MainActivity : AppCompatActivity() {
                 frameView.nx = f.nx; frameView.ny = f.ny; frameView.aspect = f.aspect; frameView.requestLayout(); frameView.invalidate()
                 val (waz, wel) = skyDome.worldAzElOfDevice(f.vec)
                 val (taz, tel) = SunCal.targetAzEl(key, System.currentTimeMillis(), obsLatNow, obsLonNow)
-                buf.addLast(Triple(waz, wel, f.vec)); while (buf.size > 12) buf.removeFirst()
-                val spread = if (buf.size < 12) 99.0 else buf.maxOf { kotlin.math.abs(SunCal.wrap(it.first - waz)) * kotlin.math.cos(Math.toRadians(wel)) } .coerceAtLeast(buf.maxOf { kotlin.math.abs(it.second - wel) })
+                buf.addLast(Triple(waz, wel, f.vec)); val nBuf = if (key == "polaris") 4 else 12; while (buf.size > nBuf) buf.removeFirst()
+                val spread = if (buf.size < nBuf) 99.0 else buf.maxOf { kotlin.math.abs(SunCal.wrap(it.first - waz)) * kotlin.math.cos(Math.toRadians(wel)) } .coerceAtLeast(buf.maxOf { kotlin.math.abs(it.second - wel) })
                 val bigBlob = f.areaPct > 15.0
                 val shapeOk = key != "moon" || f.shape?.ok == true
                 val sh = f.shape
@@ -12872,6 +12873,14 @@ class MainActivity : AppCompatActivity() {
             kotlin.math.abs(el - SunCal.targetAzEl(key, System.currentTimeMillis(), obsLatNow, obsLonNow).second) <= 6.0 }
         // Mėnulio atpažinimas: laukiamas dydis, fazė ir Saulės kryptis dangaus plokštumoje (bazė „aukštyn“ – iš gravitacijos)
         if (key == "moon") cam.shortExposure = true
+        // žvaigždė: ilga ekspozicija (iki ~1 s), didelis jautrumas; kandidatai – tik laukiamame aukštyje ir ±25° nuo laukiamo azimuto
+        // (kitaip tame pačiame aukštyje gali būti kita ryški žvaigždė)
+        if (key == "polaris") {
+            cam.starMode = true
+            cam.accept = { vec -> val (az, el) = skyDome.worldAzElOfDevice(vec)
+                val (taz, tel) = SunCal.targetAzEl(key, System.currentTimeMillis(), obsLatNow, obsLonNow)
+                kotlin.math.abs(el - tel) <= 3.0 && kotlin.math.abs(SunCal.wrap(az - taz)) <= 25.0 }
+        }
         if (key == "moon") cam.expect = expect@{ vec ->
             val now = System.currentTimeMillis()
             val (maz, mel) = SunCal.targetAzEl("moon", now, obsLatNow, obsLonNow); val (saz, sel) = SunCal.sunAzEl(now, obsLatNow, obsLonNow)

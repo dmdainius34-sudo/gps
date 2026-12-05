@@ -230,24 +230,25 @@ object PgdOverlay {
     }
 
     /** Įkelia failą (kviesti fone); ok – išsaugo kaip dabartinį planą. Grąžina klaidos tekstą arba null. */
-    fun load(ctx: Context, bytes: ByteArray, srcName: String, save: Boolean = true): String? {
+    @Synchronized fun load(ctx: Context, bytes: ByteArray, srcName: String, save: Boolean = true): String? {
         val p = parse(bytes, srcName) ?: return "ne PGD failas arba nerasta kampų koordinačių"
         val bmp = compose(bytes, p) ?: return "nepavyko sudėti plytelių (${p.tiles.size} plytelių, laukta ${layout(p.w, p.h).size})"
         if (save) try { File(ctx.filesDir, FILE).writeBytes(bytes); ctx.getSharedPreferences("pgd", Context.MODE_PRIVATE).edit().putString("name", srcName).apply() } catch (_: Exception) {}
-        full?.recycle(); full = null; rawBytes = bytes; rawParsed = p
+        full = null; rawBytes = bytes; rawParsed = p        // be recycle(): senąjį vaizdą dar gali piešti ekrano gija
         bitmap = bmp; corners = p.corners; name = srcName; visible = true; version++
         return null
     }
 
     /** Paleidus – anksčiau atidarytas planas. */
-    fun restore(ctx: Context) {
+    @Synchronized fun restore(ctx: Context) {
+        if (bitmap != null) return                              // jau įkeltas (paleidimo metu kviečiama kelis kartus)
         val f = File(ctx.filesDir, FILE); if (!f.exists()) return
         try { load(ctx, f.readBytes(), ctx.getSharedPreferences("pgd", Context.MODE_PRIVATE).getString("name", "") ?: "", save = false) } catch (_: Exception) {}
     }
 
     fun clear(ctx: Context) {
         try { File(ctx.filesDir, FILE).delete() } catch (_: Exception) {}
-        full?.recycle(); full = null; rawBytes = null; rawParsed = null
+        full = null; rawBytes = null; rawParsed = null
         bitmap = null; corners = null; name = ""; version++
     }
 

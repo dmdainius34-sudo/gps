@@ -11144,7 +11144,7 @@ class MainActivity : AppCompatActivity() {
         CnoMask.auto = cnoSp.getBoolean("cno_auto", false)
         // signalo slenkstis reguliuojamas NLO meniu po C/N0 kriokliu (slankiklis ir juoda riba krioklyje)
         // šiaurės pataisa pagal signalų stiprumą – nuolat (kabinoje, kai patikima)
-        SignalHeading.autoFix = true
+        SignalHeading.autoFix = getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getBoolean("auto_north", true)
         SignalHeading.mapClean = getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getBoolean("cabin_clean_v2", false)
         val cbMarkers = CheckBox(this).apply {
             text = "Rodyti orientyrus"
@@ -12561,7 +12561,7 @@ class MainActivity : AppCompatActivity() {
         val names = all.map { it.second }
         val sp = getSharedPreferences("sky_cal", Context.MODE_PRIVATE)
         fun st(i: Int) = when (val k = keys[i]) {
-            "north" -> "į šiaurę"
+            "north" -> "į šiaurę · auto " + if (SignalHeading.autoFix) "● įj." else "○ išj."
             "grid" -> "pagal sieną · ilgai – tinklelis " + if (::skyDome.isInitialized && skyDome.earthGrid) "įj." else "išj."
             "orion" -> targetStatusShort("betelgeuse")
             "log" -> "peržiūra"
@@ -12580,7 +12580,15 @@ class MainActivity : AppCompatActivity() {
             sp.edit().putString("drum_last_key", keys[i]).apply()
             calDrum?.let { (it.parent as? ViewGroup)?.removeView(it) }; calDrum = null
             openCalib(keys[i])
-        }, k0, wax, { i -> if (keys[i] == "grid" && ::skyDome.isInitialized) {
+        }, k0, wax, { i -> if (keys[i] == "north") {
+            val on = !SignalHeading.autoFix
+            SignalHeading.autoFix = on; SunCal.autoFix = on
+            sp.edit().putBoolean("auto_north", on).apply()
+            try { (getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator)?.let { v ->
+                if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createWaveform(if (on) longArrayOf(0, 60, 60, 60) else longArrayOf(0, 200), -1))
+                else @Suppress("DEPRECATION") v.vibrate(150) } } catch (_: Exception) {}
+            Toast.makeText(this, if (on) "Automatinis šiaurės mokymasis įjungtas" else "Automatinis šiaurės mokymasis išjungtas", Toast.LENGTH_SHORT).show()
+        } else if (keys[i] == "grid" && ::skyDome.isInitialized) {
             skyDome.earthGrid = !skyDome.earthGrid
             Toast.makeText(this, if (skyDome.earthGrid) "Tinklelis įjungtas" else "Tinklelis išjungtas", Toast.LENGTH_SHORT).show() } })
         calDrum = drum

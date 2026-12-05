@@ -12,6 +12,7 @@ Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai
 - 1.0.907: epochos be pertekliaus (hacc = 0) nenaudojamos (18:43 – 5 palydovai, 4,8 km šuolis); replay nepakito. Bandyta praleisti 2 pirmas epochas po paleidimo – blogiau (68 → 71 šuolis), atmesta.
 - 1.0.907: kai auto šiaurė išjungta – po paleidimo kryptis nepatikima, kol nekalibruota orientyru (Saulė, Mėnulis, žvaigždės, ranka, siena); magnetometras + Saulės žurnalas ir GNSS kursas jos nebetvirtina. Kabinos žemėlapio trynimo langas – tamsus, trumpas.
 - 1.0.908: PGD planas paleidus nebeįkeliamas du kartus vienu metu, senas vaizdas neišvalomas (recycle) – buvo „getWidth() on a recycle()'d bitmap“, galimas lūžimas. Dvi vietos užklausos (langas + paslauga) ir 41 min. pertrauka (nubraukta iš naujausių) – ne klaidos.
+- 1.0.909: tikroji „recycle()'d bitmap“ priežastis – žvaigždžių fono log'e bmp.width/height po uploadTexture (ji vaizdą išvalo); matmenys dabar nuskaitomi prieš. 908 PGD pataisa palikta (apsauga nuo lūžimo).
 - Liko: įrašas kabinoje su 904 ir NTRIP baze, palyginti su zip5.
 
 ## 2026-12-05 – telefonas

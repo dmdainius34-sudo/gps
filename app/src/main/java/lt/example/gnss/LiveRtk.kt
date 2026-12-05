@@ -336,16 +336,6 @@ object LiveRtk {
     @Volatile var lastRawScatter = 0.0
     @Volatile var lastOutScatter = 0.0
     private val rawWin = ArrayDeque<DoubleArray>(); private val outWin = ArrayDeque<DoubleArray>()
-    /**
-     * Paleidimo „šilimas“: pirmųjų [WARM_MS] epochos (po paleidimo ar > 60 s pertraukos) kabinoje būna labai blogos (2026-12-04 11:52 –
-     * pirma epocha 540 m nuo krano), o išlyginimas jas vidurkindavo kelias minutes (11:55 žymeklis 31 m, neišlyginta – 9 m).
-     * Šilimo metu epochos su mažai palydovų į vidurkinimą nededamos. (Bandyta po šilimo pradėti filtrus iš naujo – perleidime kabinoje
-     * D1 p90 2,1 → 5,7 m: prarandama gera pradžia.)
-     */
-    private var warmStartMs = 0L; private var warmDone = true; private var lastEpochMs = 0L
-    private const val WARM_MS = 150_000L
-    private const val WARM_MIN_SATS = 12
-    @Volatile var warming = false; private set
     /** Rodomo tikslumo apatinė riba: išlygintos padėties nuotolis nuo pastarųjų 30 s neišlygintų padėčių medianos (m). */
     @Volatile var lastOutDev = 0.0; private set
     private fun rawMedianDev(now: Long, lat: Double, lon: Double): Double {
@@ -665,13 +655,7 @@ object LiveRtk {
             }
         } catch (_: Exception) { null }
         val pIn = kfPos ?: fs
-        if (now - lastEpochMs > 60_000L) { warmStartMs = now; warmDone = false }
-        lastEpochMs = now
-        if (!warmDone && now - warmStartMs >= WARM_MS) warmDone = true
-        warming = !warmDone
-        // šilimo metu epochos su < WARM_MIN_SATS palydovų į vidurkinimą nededamos (rodomos, bet nevidurkinamos)
-        val q0 = if (warming && f.res.size < WARM_MIN_SATS) doubleArrayOf(pIn.lat, pIn.lon, pIn.h, real)
-            else PosFilter.step(now, pIn.lat, pIn.lon, pIn.h, real, mv, vNE)
+        val q0 = PosFilter.step(now, pIn.lat, pIn.lon, pIn.h, real, mv, vNE)
         // TDCP: poslinkis tarp sekundžių iš fazės (ADR) – skaičiuojamas ataskaitai ir RTK, bet išlygintai padėčiai nebenaudojamas:
         // perleidimas per 9 versijas (GSDC 4 važiavimai su tiesa + kabina su žinoma vieta, 2026-12-02) – su TDCP vidurkinimu
         // GSDC (p50+p90)/2 6,12 → 5,07 m be jo, kabinoje p50 7,6 → 5,2 m, mažiau šuolių ir 2 min. poslinkių

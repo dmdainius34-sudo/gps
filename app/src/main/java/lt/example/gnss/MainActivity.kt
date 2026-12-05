@@ -10403,6 +10403,7 @@ class MainActivity : AppCompatActivity() {
         if (::satCountView.isInitialized) margins(satCountView.parent as? View, l, t, 0, 0)
         readyView?.let { margins(it, 0, 0, 0, m + b) }
         margins(toolCol, m, m + t, m + r, m)
+        if (::container.isInitialized) androidx.core.view.ViewCompat.requestApplyInsets(container)
     }
 
     private var immersive = false
@@ -11804,6 +11805,13 @@ class MainActivity : AppCompatActivity() {
         // paleidžiant – juodas fonas, kol įsijungia 3D vaizdas (be balto blyksnio)
         container.setBackgroundColor(0xFF000000.toInt()); bg.visibility = View.INVISIBLE; root.alpha = 0f
         setContentView(container)
+        // Android 16+ (targetSdk 36): turinys visada piešiamas iki ekrano kraštų (išjungti nebeleidžiama) –
+        // įprastame (ne viso ekrano) režime atitraukiamas nuo būsenos ir naršymo juostų bei iškirpimo
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(container) { v, wi ->
+            val i = wi.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars() or androidx.core.view.WindowInsetsCompat.Type.displayCutout())
+            if (fullscreen) v.setPadding(0, 0, 0, 0) else v.setPadding(i.left, i.top, i.right, i.bottom)
+            wi
+        }
         // Programa pradeda iš karto 3D vaizdu per visą ekraną; buvęs 2D pradžios puslapis – nustatymuose (⚙)
         fun go3d(tries: Int) {
             if (container.width <= 0 && tries > 0) { container.postDelayed({ go3d(tries - 1) }, 100L); return }

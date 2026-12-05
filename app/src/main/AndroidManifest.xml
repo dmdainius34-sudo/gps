@@ -29,6 +29,9 @@
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:theme="@style/Theme.GnssApp">
+        <!-- Android 16 (targetSdk 36): dideliuose ekranuose (planšetė) orientacijos užraktas būtų ignoruojamas –
+             taikiklis ir kalibravimas jį naudoja, todėl laikinai išlaikomas senas elgesys -->
+        <property android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" android:value="true" />
 
         <activity
             android:name=".MainActivity"

@@ -4,6 +4,8 @@ Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai
 
 ## 2026-12-05 – planšetė
 
+- Šaka `claude/android16` (bandymas): compileSdk/targetSdk 35 → 36 (AGP 8.5.2 ir Gradle 8.9 palikti – GitHub raktas be `workflow` teisės CI failo keisti negali; `android.suppressUnsupportedCompileSdk=36`); turinys atitraukiamas nuo sistemos juostų (edge-to-edge priverstinis), manifeste PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY (planšetėje išlieka orientacijos užraktas). Senoji linija – 910 šakoje `claude/screens-workflow-setup-9rqg9v`.
+- Telefonas (S25 Ultra, Android 17, Qualcomm): L1+L5 yra, fazės (ADR) ir navigacinių žinučių nėra; NTRIP neveikė dėl taško RTX_RTCM32 (tokio nėra) → VRS_RTCM32; orbitos buvo 4 d. senumo (atsisiuntimas po klaidos kartojamas tik po 30 min.). Replay 5 min. bute: L5 pirmumas žymeklis nuo taško p50 1,0 m, be L5 2,6 m, du dažniai 3,5 m.
 - 1.0.903: būgnelio mygtukas „Šiaurė“ rodo `auto ● įj. / ○ išj.`; ilgas paspaudimas (vibracija) persijungia automatinę šiaurės pataisą (SignalHeading + SunCal), saugoma `sky_cal/auto_north`.
 - 1.0.904: atšaukta šilimo taisyklė (LiveRtk). Replay 90 min.: šuoliai >2 m 68 (900) → 93 (901 šilimas); be KF 113; `kf.code=5` 78, bet maks. 42 m.
 - Planšetė (SM-X926B, MT6989 + MT6686): `MNL_Config.xml` `L5Test=1`, bet L5 matavimų nėra (tik 1575/1561/~1602 MHz); antena `null`, barometro nėra; `RfPathLossDb=5.0`.

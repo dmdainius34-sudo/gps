@@ -5,12 +5,12 @@ plugins {
 
 android {
     namespace = "lt.example.gnss"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "lt.example.gnss"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         // kiekvienas build – didesnis versijos numeris (GitHub Actions paleidimo numeris)
         val run = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         versionCode = run

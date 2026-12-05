@@ -11063,6 +11063,10 @@ class MainActivity : AppCompatActivity() {
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
 
         lm = getSystemService(LOCATION_SERVICE) as LocationManager
+        // lustas be fazės (ADR), pvz. telefono Qualcomm – RTK FIX neįmanomas; būsenos eilutė tai ir rašo
+        if (Build.VERSION.SDK_INT >= 34) try {
+            LiveRtk.chipNoAdr = (lm.gnssCapabilities.javaClass.getMethod("hasAccumulatedDeltaRange").invoke(lm.gnssCapabilities) as Int) == 2
+        } catch (_: Exception) {}
         mainExecutor = ContextCompat.getMainExecutor(this)
         baro = Barometer(this)
         // barometro ir GNSS aukščio derinys: barometro aukštis (šviežias ≤ 10 s); planšetėje barometro nėra

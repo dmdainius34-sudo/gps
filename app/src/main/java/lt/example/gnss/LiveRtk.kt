@@ -426,8 +426,11 @@ object LiveRtk {
     }
 
     /** Trumpa RTK pastaba būsenos eilutei: kodėl nėra FIX, ar fazė nutrūksta per dažnai. */
+    /** Lustas deklaruoja, kad fazės (ADR) neteikia (GnssCapabilities, Android 14+). */
+    @Volatile var chipNoAdr = false
     fun note(): String {
         if (engine.lastFix) return ""
+        if (chipNoAdr) return "FIX neįmanomas: šio prietaiso GNSS lustas fazės (ADR) neteikia – tik kodinis DGNSS"
         // kiek fazės matavimų ilgose (≥ 30 s) atkarpose – mediana klaidindavo (daug trumpai mirksinčių palydovų)
         val long = engine.phaseLongShare()
         if (!long.isNaN() && long < 0.3) return "RTK sunkus: tik %.0f %% fazės nenutrūksta ≥ 30 s".format(Locale.US, 100 * long)

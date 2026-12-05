@@ -22,6 +22,12 @@ Android GNSS programa (`lt.example.gnss`), Kotlin, viena veikla `app/src/main/ja
 - `Sp3Reader.kt`, `Sp3Solver.kt` – kol kas tik testui, pavyzdžiai `samples/`.
 - Įrašymas fone: `NavRecordService`, `SessionFiles`, `GapLog`.
 
+## Telefono ir planšetės sesijos
+
+- Sesijos vyksta dviejuose įrenginiuose (telefonas ir planšetė); bendra tik repozitorija.
+- Sesijos pradžioje: `git pull --ff-only`, tada perskaityk `SESIJOS.md` ir `git log --oneline -10` (ypač `Vault:` ir `RTK:` commit).
+- Po pakeitimų ar svarbaus radinio: viršuje `SESIJOS.md` įrašyk `## DATA – telefonas|planšetė` su trumpais punktais, commit ir push į GitHub kartu su darbu.
+
 ## Ateities idėjos
 
 - `IDEJOS.md` – atidėti darbai (krano apribojimas programos padėtyje ir kt.); daryti tik vartotojui paprašius.

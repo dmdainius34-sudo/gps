@@ -12757,7 +12757,9 @@ class MainActivity : AppCompatActivity() {
             /** Neapdoroto kadro (u, v) 0..1 -> rodomo kadro (x, y) 0..1. */
             fun map(u: Double, v: Double): Pair<Double, Double> = when (rot) { 90 -> (1 - v) to u; 180 -> (1 - u) to (1 - v); 270 -> v to (1 - u); else -> u to v }
             override fun onMeasure(w: Int, h: Int) {
-                val maxH = (420 * dp).toInt(); var sw = MeasureSpec.getSize(w); var sh = (sw / shownAspect()).toInt()
+                // gulsčias ekranas (telefonas): kadras ne aukštesnis už ~pusę ekrano – kitaip lange netelpa būsena, tekstas ir mygtukai
+                val maxH = minOf((420 * dp).toInt(), (resources.displayMetrics.heightPixels * 0.5).toInt())
+                var sw = MeasureSpec.getSize(w); var sh = (sw / shownAspect()).toInt()
                 if (sh > maxH) { sh = maxH; sw = (sh * shownAspect()).toInt() }
                 setMeasuredDimension(MeasureSpec.getSize(w), sh); fw = sw
             }

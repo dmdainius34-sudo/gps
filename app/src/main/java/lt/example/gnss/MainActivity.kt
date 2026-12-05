@@ -12645,9 +12645,27 @@ class MainActivity : AppCompatActivity() {
             "log" -> showSunLogDialog()
             "orion" -> {
                 val stars = listOf("betelgeuse", "rigel", "bellatrix", "alnilam")
-                android.app.AlertDialog.Builder(this).setTitle("\u2728 Orionas – kuri žvaigždė?")
-                    .setItems(stars.map { SunCal.target(it).name + " – " + targetStatus(it) }.toTypedArray()) { _, j -> showAimDialog(stars[j]) }
-                    .setNegativeButton("Atšaukti", null).show().also { WinUtil.draggable(it) }
+                // kiekviena eilutė – mažytė Oriono schema su paryškinta žvaigžde ir trumpas tekstas (kur ji dabar)
+                val dpx = resources.displayMetrics.density
+                lateinit var dlg: android.app.AlertDialog
+                val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding((16 * dpx).toInt(), (8 * dpx).toInt(), (16 * dpx).toInt(), 0) }
+                for (k in stars) {
+                    val (az, el) = SunCal.targetAzEl(k, System.currentTimeMillis(), obsLatNow, obsLonNow)
+                    val where = if (el < SunCal.MIN_EL) "po horizontu" else "%s %.0f°, %.0f° aukštyje".format(Locale.US, compass(az), az, el)
+                    list.addView(LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                        setPadding(0, (6 * dpx).toInt(), 0, (6 * dpx).toInt()); isClickable = true
+                        background = android.util.TypedValue().let { tv -> theme.resolveAttribute(android.R.attr.selectableItemBackground, tv, true); getDrawable(tv.resourceId) }
+                        addView(OrionMini(this@MainActivity, k))
+                        addView(TextView(this@MainActivity).apply { textSize = 16f; setPadding((12 * dpx).toInt(), 0, 0, 0)
+                            text = SunCal.target(k).name.substringBefore(" (") + "\n" + where })
+                        setOnClickListener { dlg.dismiss(); showAimDialog(k) }
+                    })
+                }
+                dlg = android.app.AlertDialog.Builder(this).setTitle("\u2728 Orionas – kuri žvaigždė?")
+                    .setView(android.widget.ScrollView(this).apply { addView(list) })
+                    .setNegativeButton("Atšaukti", null).create()
+                dlg.show(); WinUtil.draggable(dlg)
             }
             else -> showAimDialog(k)
         }

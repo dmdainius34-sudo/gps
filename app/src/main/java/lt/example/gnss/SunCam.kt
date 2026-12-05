@@ -54,7 +54,8 @@ class SunCam(private val ctx: Context, private val onFrame: (Frame) -> Unit, pri
     private var expNs = 333_333L                 // ~1/3000 s
     /** Žvaigždei – ilga rankinė ekspozicija (~0,5–1 s) ir didelis jautrumas; taškinė žvaigždė neturi prapulti mažinant kadrą. */
     @Volatile var starMode = false
-    private var starExpNs = 500_000_000L
+    private var starExpNs = 250_000_000L       // 0,25 s – 4 kadrai per s; paieška – iš kelių paskutinių kadrų sumos
+    private val starStack = ArrayDeque<IntArray>()
     private var isoMax = 1600
     private var manualOk = false
     private var isoMin = 100
@@ -118,10 +119,17 @@ class SunCam(private val ctx: Context, private val onFrame: (Frame) -> Unit, pri
                     // paieškos tinklelis ~480 px pločio (ds× mažesnis), tikslus centras – pilna raiška
                     val ds = maxOf(2, w / 480)
                     val w2 = w / ds; val h2 = hh / ds
-                    val y2 = if (starMode) IntArray(w2 * h2) { i -> val x0 = (i % w2) * ds; val y0 = (i / w2) * ds; var m = 0
+                    val y2raw = if (starMode) IntArray(w2 * h2) { i -> val x0 = (i % w2) * ds; val y0 = (i / w2) * ds; var m = 0
                             for (yy in y0 until minOf(hh, y0 + ds)) for (xx in x0 until minOf(w, x0 + ds)) { val g = arr[yy * rs + xx].toInt() and 0xFF; if (g > m) m = g }; m }
                         else IntArray(w2 * h2) { i -> val x = (i % w2) * ds; val y = (i / w2) * ds
                         ((arr[y * rs + x].toInt() and 0xFF) + (arr[y * rs + x + 1].toInt() and 0xFF) + (arr[(y + 1) * rs + x].toInt() and 0xFF) + (arr[(y + 1) * rs + x + 1].toInt() and 0xFF)) / 4 }
+                    // žvaigždė: paskutinių kadrų vidurkis (~1 s šviesos iš viso) – triukšmas mažesnis, silpna žvaigždė išryškėja
+                    val y2 = if (!starMode) y2raw else {
+                        val nStack = (1_000_000_000L / starExpNs).toInt().coerceIn(1, 4)
+                        if (starStack.isNotEmpty() && starStack.first().size != y2raw.size) starStack.clear()
+                        starStack.addLast(y2raw); while (starStack.size > nStack) starStack.removeFirst()
+                        if (starStack.size == 1) y2raw else IntArray(y2raw.size) { i -> var t = 0; for (a in starStack) t += a[i]; t / starStack.size }
+                    }
                     val ii = LongArray((w2 + 1) * (h2 + 1))
                     for (y in 0 until h2) { var row = 0L; for (x in 0 until w2) { row += y2[y * w2 + x]; ii[(y + 1) * (w2 + 1) + x + 1] = ii[y * (w2 + 1) + x + 1] + row } }
                     val rad = maxOf(4, 24 / ds)
@@ -155,8 +163,8 @@ class SunCam(private val ctx: Context, private val onFrame: (Frame) -> Unit, pri
                         }
                         if (n < (if (starMode) 1 else 2) || n * ds * ds > (if (starMode) 2000 else 12000)) continue            // pavieniai karšti taškai ir dideli debesų kraštai – ne
                         var cx = (sx / n) * ds + ds / 2.0; var cy = (sy / n) * ds + ds / 2.0
-                        // patikslinimas pilna raiška: šviesumo virš fono svoriais lange aplink dėmę
-                        run {
+                        // patikslinimas pilna raiška: šviesumo virš fono svoriais lange aplink dėmę (žvaigždei – ne: viename kadre ji per silpna)
+                        if (!starMode) run {
                             val r = (ds * 3 + 2 * sqrt(n.toDouble()) * ds).toInt().coerceIn(6, 60)
                             val x0 = (cx - r).toInt().coerceAtLeast(0); val x1 = (cx + r).toInt().coerceAtMost(w - 1)
                             val yA = (cy - r).toInt().coerceAtLeast(0); val yB = (cy + r).toInt().coerceAtMost(hh - 1)
@@ -211,7 +219,7 @@ class SunCam(private val ctx: Context, private val onFrame: (Frame) -> Unit, pri
                         val bgMed = smp[smp.size / 2]; val old = starExpNs
                         val sky = y2.copyOf().also { it.sort() }[y2.size / 2]          // dangaus fono mediana
                         if (sky > 120) starExpNs = (starExpNs / 2).coerceAtLeast(50_000_000L)
-                        else if (best == null && sky < 40) starExpNs = (starExpNs * 3 / 2).coerceAtMost(1_000_000_000L)
+                        else if (best == null && sky < 40 && frameNo % 8 == 0) starExpNs = (starExpNs * 2).coerceAtMost(1_000_000_000L)   // nerasta ~2 s – ilgesnis kadras
                         if (starExpNs != old && bgMed >= 0) reqFn?.invoke()
                     }
                     val f = if (best == null) Frame(false, 0.0, 0.0, null, max, 0.0, asp, thumb, tw, tht, cands)

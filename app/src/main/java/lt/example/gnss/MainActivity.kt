@@ -12796,7 +12796,7 @@ class MainActivity : AppCompatActivity() {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(24, 16, 24, 0)
             addView(status); addView(frameView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)); addView(tv) }
         tv.text = "Kamerą (nugarėlę) – į ${t.name.substringBefore(" (")}, geltoną ratą – į centrą"
-        if (key == "polaris") tv.text = "Atremkite planšetę – kadras ~1 s. Kamerą – į Šiaurinę žvaigždę"
+        if (key == "polaris") tv.text = "Atremkite planšetę. Kamerą – į Šiaurinę žvaigždę"
         val dlg = android.app.AlertDialog.Builder(this).setTitle("Kalibravimas kamera: ${t.name}")
             .setView(android.widget.ScrollView(this).apply { addView(box) }).setNegativeButton("Atšaukti", null)
             .setPositiveButton("Kalibruoti", null).create()
@@ -12831,7 +12831,7 @@ class MainActivity : AppCompatActivity() {
                 frameView.nx = f.nx; frameView.ny = f.ny; frameView.aspect = f.aspect; frameView.requestLayout(); frameView.invalidate()
                 val (waz, wel) = skyDome.worldAzElOfDevice(f.vec)
                 val (taz, tel) = SunCal.targetAzEl(key, System.currentTimeMillis(), obsLatNow, obsLonNow)
-                buf.addLast(Triple(waz, wel, f.vec)); val nBuf = if (key == "polaris") 4 else 12; while (buf.size > nBuf) buf.removeFirst()
+                buf.addLast(Triple(waz, wel, f.vec)); val nBuf = if (key == "polaris") 8 else 12; while (buf.size > nBuf) buf.removeFirst()
                 val spread = if (buf.size < nBuf) 99.0 else buf.maxOf { kotlin.math.abs(SunCal.wrap(it.first - waz)) * kotlin.math.cos(Math.toRadians(wel)) } .coerceAtLeast(buf.maxOf { kotlin.math.abs(it.second - wel) })
                 val bigBlob = f.areaPct > 15.0
                 val shapeOk = key != "moon" || f.shape?.ok == true

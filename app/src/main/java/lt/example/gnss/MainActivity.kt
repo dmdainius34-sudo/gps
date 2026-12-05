@@ -3203,11 +3203,12 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
                 val opts = android.graphics.BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.RGB_565 }
                 val bmp = android.graphics.BitmapFactory.decodeStream(ins, null, opts)
                 if (bmp != null) {
+                    val bw = bmp.width; val bh = bmp.height          // matmenys – prieš uploadTexture (ji vaizdą išvalo)
                     cmbTex = uploadTexture(bmp)
                     GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, cmbTex)
                     GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR_MIPMAP_LINEAR)
                     GLES20.glGenerateMipmap(GLES20.GL_TEXTURE_2D)
-                    android.util.Log.i("GnssApp", "Žvaigždžių fonas įkeltas: ${bmp.width}x${bmp.height}")
+                    android.util.Log.i("GnssApp", "Žvaigždžių fonas įkeltas: ${bw}x${bh}")
                 } else android.util.Log.w("GnssApp", "stars_bg.jpg neskaitomas – naudojamas paprastas fonas")
             }
         } catch (e: Exception) {

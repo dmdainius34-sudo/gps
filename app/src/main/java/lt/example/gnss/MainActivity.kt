@@ -12704,16 +12704,16 @@ class MainActivity : AppCompatActivity() {
                 lastTry = now
                 if (calibrateWith(key)) { dlg.dismiss(); return }
             }
-            tv.text ="${t.name}: %s, aukštis %.1f° virš horizonto\nLaukiamas krypties tikslumas: ${SunCal.accText(el)}\nPlanšetės nugarėlė: %.1f°\n%s\n\nLaikykite planšetę ekranu į save, nugarėlę – į ${t.name.substringBefore(" (")}. Aukštį tikrina jutikliai; šonus nustatykite akimis į tikrą orientyrą. Kai aukštis sutampa, išlaikykite 2 s – kalibracija išsisaugos automatiškai.".format(Locale.US,
-                if (el < SunCal.MIN_EL) "po horizontu" else "azimutas %.0f° (%s)".format(Locale.US, az, compass(az)), el, dev.second,
-                when { el < SunCal.MIN_EL -> "Orientyras po horizontu – kalibruoti negalima"
-                    dev.second < -75.0 -> "Prietaisas guli ekranu į viršų – nugarėlė į žemę. Pakelkite jį stačiai, ekranu į save"
-                    dev.second > 75.0 -> "Nugarėlė į zenitą – nuleiskite prietaisą, kad nugarėlė žiūrėtų į orientyrą"
-                    el > SunCal.MAX_EL -> "Per aukštai (> 70°) – krypties tikslumas būtų tik ${SunCal.accText(el)}. Kalibruokite, kai orientyras bus žemiau"
-                    ok && el > 45.0 -> "✓ Aukštis sutampa. Orientyras aukštai – šoninė kryptis jautresnė (×%.1f), taikykite ypač tiksliai".format(Locale.US, 1 / kotlin.math.cos(Math.toRadians(el)))
-                    ok -> "✓ Aukštis sutampa – išlaikykite 2 s, kalibracija išsisaugos automatiškai"
-                    dEl > 0 -> "↑ Pakelkite nugarėlę %.1f°".format(Locale.US, dEl)
-                    else -> "↓ Nuleiskite nugarėlę %.1f°".format(Locale.US, -dEl) })
+            // tik nurodymas, kur nukreipti (be smulkmenų)
+            tv.text = when {
+                el < SunCal.MIN_EL -> "${t.name.substringBefore(" (")} po horizontu – kalibruoti negalima"
+                el > SunCal.MAX_EL -> "Per aukštai – kalibruokite, kai bus žemiau"
+                dev.second < -75.0 -> "Pakelkite planšetę stačiai, ekranu į save"
+                dev.second > 75.0 -> "Nuleiskite planšetę – nugarėlė į orientyrą"
+                ok -> "✓ Laikykite 2 s"
+                dEl > 0 -> "↑ Pakelkite %.0f°".format(Locale.US, dEl)
+                else -> "↓ Nuleiskite %.0f°".format(Locale.US, -dEl)
+            } + "\nNugarėlę – į ${t.name.substringBefore(" (")}, %s".format(Locale.US, if (el < SunCal.MIN_EL) "" else compass(az))
             tv.setTextColor(if (ok) 0xFF16A34A.toInt() else 0xFF111827.toInt())
             aim.ok = ok
             aim.label = if (ok) "✓ aukštis sutampa" else "aukštyn/žemyn %+.1f°".format(Locale.US, -dEl)
@@ -12795,8 +12795,7 @@ class MainActivity : AppCompatActivity() {
         val status = TextView(this).apply { setPadding(32, 0, 32, 8); textSize = 15f; setTypeface(typeface, android.graphics.Typeface.BOLD) }
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(24, 16, 24, 0)
             addView(status); addView(frameView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)); addView(tv) }
-        tv.text = "Nukreipkite planšetės NUGARĖLĘ (kamerą) į ${t.name.substringBefore(" (")}. Kadre matysite kameros vaizdą; rasta dėmė apibrėžiama geltonu ratu – atveskite ją į centrą.\n" +
-            "Saugumas: jutiklis trumpai nukreipti į Saulę – kaip fotografuojant; ilgai nelaikykite. Geriausia ant objektyvo uždėti Saulės stebėjimo plėvelę ar tamsų filtrą. Kamera išsijungs po kalibravimo ar po 40 s."
+        tv.text = "Kamerą (nugarėlę) – į ${t.name.substringBefore(" (")}, geltoną ratą – į centrą"
         val dlg = android.app.AlertDialog.Builder(this).setTitle("Kalibravimas kamera: ${t.name}")
             .setView(android.widget.ScrollView(this).apply { addView(box) }).setNegativeButton("Atšaukti", null)
             .setPositiveButton("Kalibruoti", null).create()
@@ -12825,7 +12824,7 @@ class MainActivity : AppCompatActivity() {
                     status.text = "Ieškoma: ${t.name.substringBefore(" (")} kadre nerastas"; status.setTextColor(0xFF6B7280.toInt())
                     frameView.nx = Double.NaN; buf.clear(); frameView.invalidate()
                     val tel0 = SunCal.targetAzEl(key, System.currentTimeMillis(), obsLatNow, obsLonNow).second
-                    tv.text = "${t.name.substringBefore(" (")} kadre nerastas: reikia kontrastingos dėmės %.0f° aukštyje (kontrastingų dėmių kadre: ${f.cands.size}). Lėtai pasukite planšetę į šonus, laikydami nugarėlę tame aukštyje.\n".format(Locale.US, tel0) + cam.info
+                    tv.text = "Nukreipkite %.0f° aukštyn, lėtai sukite į šonus".format(Locale.US, tel0)
                     return@post
                 }
                 frameView.nx = f.nx; frameView.ny = f.ny; frameView.aspect = f.aspect; frameView.requestLayout(); frameView.invalidate()
@@ -12842,15 +12841,13 @@ class MainActivity : AppCompatActivity() {
                     else -> "✓ dėmė ${t.name.substringBefore(" (")} aukštyje"
                 }
                 status.setTextColor(if (shapeOk && kotlin.math.abs(wel - tel) <= 8.0) 0xFF16A34A.toInt() else 0xFFDC2626.toInt())
-                tv.text = "Dėmė rasta (ryškumas ${f.peak}, plotas %.1f %%). Aukštis pagal jutiklius %.1f°, skaičiuojamas %.1f°. Laukiamas krypties tikslumas %s.\n".format(Locale.US, f.areaPct, wel, tel, SunCal.accText(tel, true)) +
-                    (f.shape?.let { (if (it.ok) "✓ " else "✗ ") + it.why + "\n" } ?: "") +
-                    when {
-                        kotlin.math.abs(wel - tel) > 8.0 -> "Aukštis neatitinka – tai greičiausiai ne ${t.name.substringBefore(" (")} (atspindys, lempa?)"
-                        !shapeOk -> "Neatpažinta kaip Mėnulis – nekalibruojama"
-                        bigBlob -> "Per daug šviesos kadre – uždenkite objektyvą filtru ar atitraukite"
-                        spread > 0.5 -> "Laikykite planšetę ramiai…"
-                        else -> "Stabilu – kalibruojama…"
-                    } + "\n" + cam.info
+                tv.text = when {
+                    kotlin.math.abs(wel - tel) > 8.0 -> "Ne ${t.name.substringBefore(" (")} (atspindys, lempa?)"
+                    !shapeOk -> "Neatpažinta – nekalibruojama"
+                    bigBlob -> "Per daug šviesos – uždenkite filtru"
+                    spread > 0.5 -> "Laikykite ramiai…"
+                    else -> "Stabilu – kalibruojama…"
+                }
                 validNow = kotlin.math.abs(wel - tel) <= 8.0 && !bigBlob && shapeOk
                 if (kotlin.math.abs(wel - tel) <= 8.0 && !bigBlob && shapeOk && spread <= 0.5 && System.currentTimeMillis() - lastTry > 5_000L) {
                     lastTry = System.currentTimeMillis()

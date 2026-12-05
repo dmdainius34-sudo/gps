@@ -1,16 +1,15 @@
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
 }
 
 android {
     namespace = "lt.example.gnss"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "lt.example.gnss"
         minSdk = 26
-        targetSdk = 36
+        targetSdk = 37
         // kiekvienas build – didesnis versijos numeris (GitHub Actions paleidimo numeris)
         val run = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         versionCode = run
@@ -39,17 +38,20 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
-        // Anthropic Java SDK atsineša naujesnę kotlin-stdlib – metaduomenų versijos patikra praleidžiama
-        freeCompilerArgs += listOf("-Xskip-metadata-version-check")
-    }
+    // jvmTarget – pagal compileOptions (17), AGP 9 nustato pats
 
     packaging {
         resources {
             excludes += setOf("META-INF/DEPENDENCIES", "META-INF/LICENSE*", "META-INF/NOTICE*", "META-INF/*.kotlin_module",
                 "META-INF/versions/9/OSGI-INF/MANIFEST.MF", "META-INF/INDEX.LIST")
         }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        // Anthropic Java SDK atsineša naujesnę kotlin-stdlib – metaduomenų versijos patikra praleidžiama
+        freeCompilerArgs.add("-Xskip-metadata-version-check")
     }
 }
 

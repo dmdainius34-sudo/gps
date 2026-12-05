@@ -4,6 +4,7 @@ Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai
 
 ## 2026-12-05 – planšetė
 
+- Šaka `claude/android17`: AGP 9.1.1 (įtrauktas Kotlin 2.2.10, be kotlin-android įskiepio), Gradle 9.3.1 (CI), compileSdk/targetSdk 37. Vault Android 17 pakeitimų (LAN leidimas, static final refleksija, MessageQueue) nenaudoja; orientacijos išimtis Android 17 įrenginiuose nebegalioja (telefonui neaktualu).
 - Šaka `claude/android16` (bandymas): compileSdk/targetSdk 35 → 36 (AGP 8.5.2 ir Gradle 8.9 palikti – GitHub raktas be `workflow` teisės CI failo keisti negali; `android.suppressUnsupportedCompileSdk=36`); turinys atitraukiamas nuo sistemos juostų (edge-to-edge priverstinis), manifeste PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY (planšetėje išlieka orientacijos užraktas). Senoji linija – 910 šakoje `claude/screens-workflow-setup-9rqg9v`.
 - Telefonas (S25 Ultra, Android 17, Qualcomm): L1+L5 yra, fazės (ADR) ir navigacinių žinučių nėra; NTRIP neveikė dėl taško RTX_RTCM32 (tokio nėra) → VRS_RTCM32; orbitos buvo 4 d. senumo (atsisiuntimas po klaidos kartojamas tik po 30 min.). Replay 5 min. bute: L5 pirmumas žymeklis nuo taško p50 1,0 m, be L5 2,6 m, du dažniai 3,5 m.
 - 1.0.903: būgnelio mygtukas „Šiaurė“ rodo `auto ● įj. / ○ išj.`; ilgas paspaudimas (vibracija) persijungia automatinę šiaurės pataisą (SignalHeading + SunCal), saugoma `sky_cal/auto_north`.

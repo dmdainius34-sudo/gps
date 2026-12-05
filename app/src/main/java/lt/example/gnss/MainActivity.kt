@@ -10393,6 +10393,12 @@ class MainActivity : AppCompatActivity() {
         }
         val ins = androidx.core.view.ViewCompat.getRootWindowInsets(window.decorView)
             ?.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars() or androidx.core.view.WindowInsetsCompat.Type.displayCutout())
+        barMargins(on, ins)
+        if (::container.isInitialized) androidx.core.view.ViewCompat.requestApplyInsets(container)
+    }
+
+    /** Užrašų ir mygtukų atitraukimas nuo sistemos juostų (viso ekrano režime); kviečiama ir kai sistema pateikia tikrus juostų dydžius. */
+    private fun barMargins(on: Boolean, ins: androidx.core.graphics.Insets?) {
         val m = (10 * resources.displayMetrics.density).toInt()
         val t = if (on) ins?.top ?: 0 else 0; val b = if (on) ins?.bottom ?: 0 else 0
         val l = if (on) ins?.left ?: 0 else 0; val r = if (on) ins?.right ?: 0 else 0
@@ -10403,7 +10409,6 @@ class MainActivity : AppCompatActivity() {
         if (::satCountView.isInitialized) margins(satCountView.parent as? View, l, t, 0, 0)
         readyView?.let { margins(it, 0, 0, 0, m + b) }
         margins(toolCol, m, m + t, m + r, m)
-        if (::container.isInitialized) androidx.core.view.ViewCompat.requestApplyInsets(container)
     }
 
     private var immersive = false
@@ -11810,6 +11815,8 @@ class MainActivity : AppCompatActivity() {
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(container) { v, wi ->
             val i = wi.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars() or androidx.core.view.WindowInsetsCompat.Type.displayCutout())
             if (fullscreen) v.setPadding(0, 0, 0, 0) else v.setPadding(i.left, i.top, i.right, i.bottom)
+            // paleidus juostų dydžiai dar nežinomi – viso ekrano užrašai atitraukiami, kai jie atsiranda
+            if (fullscreen) v.post { barMargins(true, i) }
             wi
         }
         // Programa pradeda iš karto 3D vaizdu per visą ekraną; buvęs 2D pradžios puslapis – nustatymuose (⚙)

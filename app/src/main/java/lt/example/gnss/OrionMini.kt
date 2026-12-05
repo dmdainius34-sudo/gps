@@ -16,6 +16,9 @@ class OrionMini(ctx: Context, private val sel: String) : View(ctx) {
         "betelgeuse" to "alnitak", "bellatrix" to "mintaka", "mintaka" to "alnilam", "alnilam" to "alnitak",
         "alnitak" to "saiph", "mintaka" to "rigel")
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    /** Regimieji ryškumai (mag). */
+    private val mags = mapOf("rigel" to 0.13, "betelgeuse" to 0.5, "bellatrix" to 1.64, "alnilam" to 1.69, "alnitak" to 1.77,
+        "saiph" to 2.06, "mintaka" to 2.23, "meissa" to 3.39)
     override fun onMeasure(w: Int, h: Int) { val d = (64 * resources.displayMetrics.density).toInt(); setMeasuredDimension(d, d) }
     override fun onDraw(c: Canvas) {
         val w = width.toFloat(); val h = height.toFloat(); val m = w * 0.14f
@@ -27,8 +30,12 @@ class OrionMini(ctx: Context, private val sel: String) : View(ctx) {
         for ((a, b) in lines) { val (x0, y0) = xy(a); val (x1, y1) = xy(b); c.drawLine(x0, y0, x1, y1, p) }
         p.style = Paint.Style.FILL
         for (k in st.keys) { val (x, y) = xy(k)
+            val mag = mags[k] ?: 2.0
             p.color = when (k) { "betelgeuse" -> 0xFFF97316.toInt(); "rigel" -> 0xFF93C5FD.toInt(); else -> 0xFFE5E7EB.toInt() }
-            c.drawCircle(x, y, if (k == sel) w * 0.055f else w * 0.03f, p) }
+            if (k == "meissa") p.alpha = 0x70                       // galva – silpna (3,4), mieste dažnai nematoma
+            // dydis pagal ryškumą: kuo ryškesnė (mažesnis dydis), tuo didesnis taškas
+            val r = (w * (0.05f - 0.009f * mag.toFloat())).coerceAtLeast(w * 0.014f)
+            c.drawCircle(x, y, if (k == sel) maxOf(r, w * 0.05f) else r, p); p.alpha = 0xFF }
         st[sel]?.let { val (x, y) = xy(sel)
             p.style = Paint.Style.STROKE; p.strokeWidth = w * 0.03f; p.color = 0xFFFACC15.toInt(); c.drawCircle(x, y, w * 0.11f, p) }
     }

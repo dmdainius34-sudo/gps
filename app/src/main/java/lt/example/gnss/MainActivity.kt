@@ -1924,6 +1924,7 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
      * Nepavykus – pranešimas, kodėl. Toliau kryptį laiko giroskopas.
      */
     private val reanchor: Runnable = object : Runnable { override fun run() {
+        if (!SignalHeading.autoFix) return                      // automatinis šiaurės mokymasis išjungtas – paleidimo pataisos nėra
         val e = SignalHeading.last; val h = headingDeg()
         if (e != null && System.currentTimeMillis() - e.ms <= 10_000L) { reanchorSeen++; reanchorBest = maxOf(reanchorBest, e.corr) }
         if (e != null && h != null && System.currentTimeMillis() - e.ms <= 10_000L && e.corr >= 0.6 && e.margin >= 0.15)
@@ -12582,7 +12583,7 @@ class MainActivity : AppCompatActivity() {
             openCalib(keys[i])
         }, k0, wax, { i -> if (keys[i] == "north") {
             val on = !SignalHeading.autoFix
-            SignalHeading.autoFix = on; SunCal.autoFix = on
+            SignalHeading.autoFix = on   // Saulės/magnetometro pataisa (SunCal) lieka išjungta – kabinoje magnetometras klysta
             sp.edit().putBoolean("auto_north", on).apply()
             try { (getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator)?.let { v ->
                 if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createWaveform(if (on) longArrayOf(0, 60, 60, 60) else longArrayOf(0, 200), -1))

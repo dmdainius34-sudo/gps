@@ -2022,7 +2022,9 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
                 val ageS = (System.currentTimeMillis() - calPrefs.getLong("last_heading_ms", 0L)) / 1000L
                 // patikima ir išsaugota prieš < 10 min. (programa tik paleista iš naujo, planšetė kabinoje nejudėjo) – patikimumas atkuriamas;
                 // kitaip laukiama patvirtinimo (kabinoje magnetometru netvirtinama – be to kabinos žemėlapis nesimokytų)
-                if (savedTrusted && ageS in 0..600) HeadingTrust.set(true, "atkurta patikima kryptis (paleidus, išsaugota prieš $ageS s)")
+                val autoN = calPrefs.getBoolean("auto_north", true)
+                if (!autoN) HeadingTrust.set(false, "paleidus (automatinė šiaurė išjungta) – kalibruokite orientyru")
+                else if (savedTrusted && ageS in 0..600) HeadingTrust.set(true, "atkurta patikima kryptis (paleidus, išsaugota prieš $ageS s)")
                 else HeadingTrust.set(false, "paskutinė išsaugota kryptis (paleidus" + (if (savedTrusted) ", buvo patikima" else ", nepatvirtinta") + ") – laukiama patvirtinimo pagal palydovus")
                 headingEvent("pradinė kryptis – paskutinė išsaugota %.0f° (be magnetometro%s)".format(java.util.Locale.US, saved, if (savedTrusted) "" else ", nepatvirtinta"))
             } else {
@@ -11403,7 +11405,7 @@ class MainActivity : AppCompatActivity() {
         run {
             var tries = 0
             val chk = object : Runnable { override fun run() {
-                if (!HeadingTrust.trusted && ::skyDome.isInitialized) {
+                if (!HeadingTrust.trusted && ::skyDome.isInitialized && SignalHeading.autoFix) {
                     headingVsLog()?.let { (d, en) ->
                         // kompasas patalpose (armatūra, elektra) klysta dešimtimis laipsnių ir priklauso nuo telefono padėties – pagal jį
                         // šiaurė automatiškai NEsukama (anksčiau gadindavo teisingą sienos kalibravimą); tik patvirtinama, jei sutampa ≤ 10°
@@ -11461,14 +11463,13 @@ class MainActivity : AppCompatActivity() {
             try { (getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator)?.let { v ->
                 if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 60, 80, 60), -1)) else @Suppress("DEPRECATION") v.vibrate(150) } } catch (_: Exception) {}
             // patvirtinimas – kad netyčia (kalibruojant) neištrintų išmokto
-            android.app.AlertDialog.Builder(this).setTitle("Ištrinti kabinos žemėlapį?")
-                .setMessage("Išmoktas kabinos ir aplinkos (gaublio kliūčių skliauto) žemėlapis bus ištrintas ir mokomasi iš naujo. Daryti tik perkėlus planšetę kitur kabinoje ar kitame krane.")
+            android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setMessage("Ištrinti kabinos žemėlapį?")
                 .setPositiveButton("Ištrinti") { _, _ ->
                     CabinMap.clear(); markCabinClean()   // ir aplinkos (gaublio skliauto) žemėlapis
                     CabinMap.learn = true
                     getSharedPreferences("cabin", Context.MODE_PRIVATE).edit().putBoolean("learn", true).apply()
                     cabinView?.invalidate()
-                    Toast.makeText(this, "Kabinos žemėlapis išvalytas – mokomasi iš naujo", Toast.LENGTH_LONG).show() }
+                    Toast.makeText(this, "Žemėlapis išvalytas", Toast.LENGTH_SHORT).show() }
                 .setNegativeButton("Ne", null).show()
             true
         }
@@ -12352,7 +12353,7 @@ class MainActivity : AppCompatActivity() {
         if (loc.hasAltitude()) obsHNow = loc.altitude
         if (PointMeasure.active) PointMeasure.onChip(loc.latitude, loc.longitude, if (loc.hasAltitude()) loc.altitude else Double.NaN, lastFixAcc)
         if (loc.hasSpeed() && loc.hasBearing() && loc.speed >= CourseHeading.MIN_SPEED &&
-            !(Build.VERSION.SDK_INT >= 26 && loc.hasBearingAccuracy() && loc.bearingAccuracyDegrees > 10f) && ::skyDome.isInitialized) {
+            !(Build.VERSION.SDK_INT >= 26 && loc.hasBearingAccuracy() && loc.bearingAccuracyDegrees > 10f) && ::skyDome.isInitialized && SignalHeading.autoFix) {
             skyDome.headingDeg()?.let { shown ->
                 val sp = getSharedPreferences("sky_cal", Context.MODE_PRIVATE)
                 if (CourseHeading.mountDeg.isNaN() && sp.contains("course_mount")) CourseHeading.mountDeg = sp.getFloat("course_mount", 0f).toDouble()

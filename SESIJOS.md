@@ -8,7 +8,9 @@ Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai
 - 1.0.904: atšaukta šilimo taisyklė (LiveRtk). Replay 90 min.: šuoliai >2 m 68 (900) → 93 (901 šilimas); be KF 113; `kf.code=5` 78, bet maks. 42 m.
 - Planšetė (SM-X926B, MT6989 + MT6686): `MNL_Config.xml` `L5Test=1`, bet L5 matavimų nėra (tik 1575/1561/~1602 MHz); antena `null`, barometro nėra; `RfPathLossDb=5.0`.
 - Šiaurės poslinkis dreifavo (698° → 1479° → 1490° → 1397°); auto šiaurė išjungta, kabinos žemėlapis išvalytas, kalibruota ranka.
-- 1.0.905: auto šiaurės jungiklis valdo tik signalų pataisą (SunCal visada išj. – 903 klaida), išjungtas blokuoja ir paleidimo pataisą (reanchor).
+- 1.0.906: auto šiaurės jungiklis valdo tik signalų pataisą (SunCal visada išj. – 903 klaida), išjungtas blokuoja ir paleidimo pataisą (reanchor).
+- 1.0.907: epochos be pertekliaus (hacc = 0) nenaudojamos (18:43 – 5 palydovai, 4,8 km šuolis); replay nepakito. Bandyta praleisti 2 pirmas epochas po paleidimo – blogiau (68 → 71 šuolis), atmesta.
+- 1.0.907: kai auto šiaurė išjungta – po paleidimo kryptis nepatikima, kol nekalibruota orientyru (Saulė, Mėnulis, žvaigždės, ranka, siena); magnetometras + Saulės žurnalas ir GNSS kursas jos nebetvirtina. Kabinos žemėlapio trynimo langas – tamsus, trumpas.
 - Liko: įrašas kabinoje su 904 ir NTRIP baze, palyginti su zip5.
 
 ## 2026-12-05 – telefonas

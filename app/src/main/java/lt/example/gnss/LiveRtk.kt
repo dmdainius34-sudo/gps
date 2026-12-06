@@ -369,7 +369,8 @@ object LiveRtk {
 
     /** Silpni palydovai (slenkstis − SOFT_DB … slenkstis) neišmetami, o naudojami su mažu svoriu (patalpoje kitaip lieka per mažai). */
     const val SOFT_DB = 6.0
-    const val WEAK_W = 0.3
+    /** Silpnų (< slenksčio) palydovų svoris; prop „weak.w“ – tik pakartojimui. */
+    val WEAK_W = System.getProperty("weak.w")?.toDoubleOrNull() ?: 0.3
     fun softMin() = maxOf(CnoMask.min - SOFT_DB, 12.0)
     @Volatile var weakUsed = 0
     /** Kiek palydovų paskutinėje epochoje sumažintas svoris pagal išmoktą kabinos / aplinkos žemėlapį. */
@@ -573,7 +574,19 @@ object LiveRtk {
         val rx = sppLast?.ecef
         val hd = heading?.takeIf { HeadingTrust.trusted }
         var mapW = 0; var nlosN = 0
-        fun weak(l: List<Sp3V5.SatEp>) = l.onEach {
+        // pastatų šešėlis: užstoti palydovai (pagal OSM kontūrus nuo išlygintos vietos) – mažesnis svoris; ne daugiau kaip pusė palydovų
+        val shadowOn = rx != null && BuildingShadow.enabled && sppLast?.let { BuildingShadow.prepare(it.lat, it.lon, KnownHeight.agl ?: 1.2); BuildingShadow.ready } == true
+        fun shadowed(l: List<Sp3V5.SatEp>): Set<Sp3V5.SatEp> {
+            if (!shadowOn || rx == null) return emptySet()
+            val b = l.filter { s0 ->
+                val dx = s0.pos[0] - rx[0]; val dy = s0.pos[1] - rx[1]; val dz = s0.pos[2] - rx[2]
+                val rho = kotlin.math.sqrt(dx * dx + dy * dy + dz * dz)
+                rho > 1e6 && Sp3Solver.look(rx, s0.pos, rho).let { lk -> BuildingShadow.blocked((Math.toDegrees(lk[3]) + 360.0) % 360.0, Math.toDegrees(lk[4])) }
+            }.toSet()
+            BuildingShadow.note(b.size, l.size)
+            return if (b.size > l.size / 2) emptySet() else b
+        }
+        fun weak(l: List<Sp3V5.SatEp>) = l.also { all -> val sh = shadowed(all); all.forEach { if (it in sh) it.shadow = true } }.onEach {
             it.wMul = if (it.cn0 < CnoMask.min) WEAK_W else 1.0
             // išmoktas kabinos / aplinkos žemėlapis: iš atspindžių krypčių – svoris ×0,15, iš užstotų – ×0,4
             if (rx != null && CabinMap.useInSpp) {
@@ -589,6 +602,7 @@ object LiveRtk {
             it.wMul *= CabinLearn.weight(it.sys, it.svid)
             // pastovus didelis to paties ženklo nuokrypis silpnam palydovui – atspindys
             NlosBias.weight("%c%02d".format(Locale.US, it.sys, it.svid), it.cn0).let { w -> if (w < 1.0) { it.wMul *= w; nlosN++ } }
+            if (it.shadow) it.wMul *= BuildingShadow.W
         }
         fun fit(hc: Sp3V5.HCon?) = try {
             if (r != null) {

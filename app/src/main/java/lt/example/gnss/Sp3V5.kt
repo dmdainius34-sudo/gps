@@ -222,6 +222,8 @@ object Sp3V5 {
         var l5 = false
         /** Papildomas svorio daugiklis (1 – įprastai): bandymams – lusto paklaidos įvertis, palydovo liekanų istorija. */
         var wMul = 1.0
+        /** Tiesioginį signalą užstoja pastatas (BuildingShadow). */
+        var shadow = false
         /** Papildoma matavimo dispersija (m²) prie modelio σ² (pvz., lusto nurodyta neapibrėžtis): svoris = w / (1 + w·extraVar / 9). */
         var extraVar = 0.0
         val rp = DoubleArray(3)
@@ -263,6 +265,10 @@ object Sp3V5 {
     @Volatile var gloW = GLO_W
     /** Patikimas (Huber) svėrimas: didelės liekanos mažinamos iš naujo svėrimo iteracijomis (0 – išjungta; k – riba σ vienetais). */
     @Volatile var huberK = 0.0
+    private val ONE_SIDED = System.getProperty("huber.one") == "true"
+    private val K_POS = System.getProperty("huber.kpos")?.toDoubleOrNull() ?: 1.0
+    private val K_NEG = System.getProperty("huber.kneg")?.toDoubleOrNull() ?: 0.0     // 0 – neigiamos liekanos nemažinamos
+    private val HUBER_IT = System.getProperty("huber.it")?.toIntOrNull() ?: 4
 
     /** res – naudotų palydovų („G05“) liekanos po sprendimo (m); palydovai, kurių nėra res, nenaudoti (žemiau 10°). */
     class Fit(val sol: PositionSolver.Solution, val clocks: Map<Char, Double>, val x: DoubleArray, val dropped: List<String>, val sats: List<SatEp>,
@@ -294,13 +300,18 @@ object Sp3V5 {
         while (true) {
             var f = lsq(sats, tow, isb, weighted, hCon) ?: return null
             // patikimas svėrimas (IRLS, Huber): normuota liekana a = √w·|v| / σ̂ (σ̂ = 1,4826·mediana, ne mažiau 1 – kaip RAIM); a > k – svoris × k/a
-            if (huber > 0.0 && weighted && f.res.size >= 8) repeat(4) {
+            if (huber > 0.0 && weighted && f.res.size >= 8) repeat(HUBER_IT) {
                 val ids = sats.associateBy { "%c%02d".format(Locale.US, it.sys, it.svid) }
-                val u = f.res.mapNotNull { (id, v) -> ids[id]?.let { s -> f.wBase[s]?.let { w -> s to sqrt(w) * abs(v) } } }
+                val sgn = HashMap<SatEp, Double>()
+                val u = f.res.mapNotNull { (id, v) -> ids[id]?.let { s -> f.wBase[s]?.let { w -> sgn[s] = v; s to sqrt(w) * abs(v) } } }
                 if (u.size < 8) return@repeat
                 val sig = (1.4826 * u.map { it.second }.sorted()[u.size / 2]).coerceAtLeast(1.0)
                 val e = HashMap<SatEp, Double>()
-                for ((s, a0) in u) { val a = a0 / sig; if (a > huber) e[s] = huber / a }
+                // vienpusis variantas (bandymas, prop „huber.one“): atspindys atstumą tik pailgina, todėl mažinamos tik teigiamos liekanos
+                // (išmatuota ilgiau nei tikėtasi) – tai kvadratinio programavimo su riba „atspindžio klaida ≥ 0“ sprendinys
+                for ((s, a0) in u) { val a = a0 / sig
+                    if (ONE_SIDED) { if ((sgn[s] ?: 0.0) > 0 && a > K_POS) e[s] = K_POS / a else if ((sgn[s] ?: 0.0) <= 0 && K_NEG > 0 && a > K_NEG) e[s] = K_NEG / a }
+                    else if (a > huber) e[s] = huber / a }
                 if (e.isEmpty()) return@repeat
                 f = lsq(sats, tow, isb, weighted, hCon, e) ?: return@repeat
             }

@@ -32,6 +32,8 @@ class ArTestActivity : Activity(), GLSurfaceView.Renderer {
     private var installAsked = false
     private var logW: java.io.BufferedWriter? = null
     private var lastLog = 0L
+    @Volatile private var vpsInfo = ""          // VPS aprėpties patikros rezultatas
+    private var vpsAt: DoubleArray? = null      // kur paskutinį kartą tikrinta
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
@@ -130,6 +132,7 @@ class ArTestActivity : Activity(), GLSurfaceView.Renderer {
                     val (x, y, z, w) = listOf(q[0].toDouble(), q[1].toDouble(), q[2].toDouble(), q[3].toDouble())
                     val fx = -(2 * (x * z + w * y)); val fz = -(1 - 2 * (x * x + y * y))
                     val az = (Math.toDegrees(kotlin.math.atan2(fx, -fz)) + 360.0) % 360.0
+                    checkVps(s, p.latitude, p.longitude)
                     val vp = LiveRtk.ownPos()
                     val d = vp?.let { PositionSolver.horizDist(it[0], it[1], p.latitude, p.longitude) }
                     val vh = LiveRtk.heading
@@ -143,7 +146,24 @@ class ArTestActivity : Activity(), GLSurfaceView.Renderer {
                 }
             }
         } catch (e: Exception) { "ARCore: ${e.javaClass.simpleName}: ${e.message}" }
-        runOnUiThread { tv.text = msg }
+        val full = if (vpsInfo.isNotEmpty()) "$vpsInfo\n$msg" else msg
+        runOnUiThread { tv.text = full }
+    }
+
+    /** Google VPS aprėpties patikra: ar šioje vietoje Google turi duomenų vietai atpažinti pagal kamerą. Kartojama pasislinkus >50 m. */
+    private fun checkVps(s: Session, lat: Double, lon: Double) {
+        val a = vpsAt
+        if (a != null && PositionSolver.horizDist(a[0], a[1], lat, lon) < 50.0) return
+        vpsAt = doubleArrayOf(lat, lon); vpsInfo = "VPS aprėptis: tikrinama…"
+        try {
+            s.checkVpsAvailabilityAsync(lat, lon) { r ->
+                vpsInfo = when (r) {
+                    com.google.ar.core.VpsAvailability.AVAILABLE -> "✅ VPS aprėptis: šioje vietoje YRA"
+                    com.google.ar.core.VpsAvailability.UNAVAILABLE -> "❌ VPS aprėptis: šioje vietoje NĖRA – eikite prie gatvės su Street View"
+                    else -> { vpsAt = null; "VPS aprėptis: nepavyko patikrinti ($r)" }
+                }
+            }
+        } catch (e: Exception) { vpsInfo = "VPS aprėptis: klaida ${e.javaClass.simpleName}"; }
     }
 
     private fun log(lat: Double, lon: Double, h: Double, acc: Double, az: Double, azAcc: Double, vp: DoubleArray?, vh: Double?) {

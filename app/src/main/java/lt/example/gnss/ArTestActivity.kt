@@ -7,6 +7,11 @@ import android.opengl.GLES20
 import android.opengl.GLSurfaceView
 import android.os.Bundle
 import android.view.Gravity
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.TextView
 import com.google.ar.core.ArCoreApk
@@ -20,11 +25,43 @@ import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
 
 /**
+ * Šiaurės kalibravimo pagal Google VPS perdavimas į pagrindinį langą.
+ * k = tikrasis azimutas − žaidimo (giroskopo) rėmo azimutas tuo pačiu momentu (nugarėlės ašis −Z); el – nugarėlės aukštis.
+ * Pagrindinis langas, grįžus ir atsinaujinus jutikliams, tikrąjį azimutą gauna kaip giroskopo rėmo azimutą + k.
+ */
+object VpsCal {
+    const val MAX_YAW_ACC = 3.0                  // priimama tik tada, kai VPS kryptis ±3° ar tiksliau
+    @Volatile var k: Double? = null
+    @Volatile var el = 0.0
+    @Volatile var acc = 0.0
+    @Volatile var ms = 0L
+    fun take(): Triple<Double, Double, Double>? {
+        val v = k ?: return null; k = null
+        return if (System.currentTimeMillis() - ms < 120_000L) Triple(v, el, acc) else null
+    }
+}
+
+/**
  * ARCore bandymas: Google VPS (Geospatial) pagal kameros vaizdą ir Street View nustato vietą ir kryptį – nepriklausomai nuo GNSS atspindžių.
  * Rodoma ir lyginama su Vault padėtimi bei kryptimi; įrašoma į cache/arcore_log.csv.
  * Autorizacija – be rakto (keyless): Google Cloud projekte įjungtas ARCore API ir Android OAuth klientas (paketas + SHA-1).
  */
-class ArTestActivity : Activity(), GLSurfaceView.Renderer {
+class ArTestActivity : Activity(), GLSurfaceView.Renderer, SensorEventListener {
+    private val calib by lazy { intent?.getBooleanExtra("calib", false) == true }
+    private lateinit var btn: Button
+    private val sm by lazy { getSystemService(SENSOR_SERVICE) as SensorManager }
+    private val rotM = FloatArray(9); @Volatile private var rotOk = false
+    @Volatile private var lastAz = Double.NaN; @Volatile private var lastAcc = 99.0
+    private var frames = 0L
+    private var locMs = 0L; private var prevAcc = 99.0
+    private val accHist = ArrayDeque<Pair<Long, Double>>()
+    override fun onSensorChanged(e: SensorEvent) { SensorManager.getRotationMatrixFromVector(rotM, e.values); rotOk = true }
+    override fun onAccuracyChanged(s: Sensor?, a: Int) {}
+    /** Nugarėlės (−Z) azimutas ir aukštis žaidimo (giroskopo) rėme – tas pats jutiklis kaip pagrindiniame lange. */
+    private fun gameBack(): Pair<Double, Double> {
+        val e = -rotM[2].toDouble(); val n = -rotM[5].toDouble(); val u = -rotM[8].toDouble()
+        return ((Math.toDegrees(kotlin.math.atan2(e, n)) + 360.0) % 360.0) to Math.toDegrees(kotlin.math.asin(u.coerceIn(-1.0, 1.0)))
+    }
     private var session: Session? = null
     private lateinit var gl: GLSurfaceView
     private lateinit var tv: TextView
@@ -32,6 +69,7 @@ class ArTestActivity : Activity(), GLSurfaceView.Renderer {
     private var installAsked = false
     private var logW: java.io.BufferedWriter? = null
     private var lastLog = 0L
+    @Volatile private var trend = ""
     @Volatile private var vpsInfo = ""          // VPS aprėpties patikros rezultatas
     private var vpsAt: DoubleArray? = null      // kur paskutinį kartą tikrinta
 
@@ -42,7 +80,24 @@ class ArTestActivity : Activity(), GLSurfaceView.Renderer {
         setContentView(FrameLayout(this).apply {
             addView(gl, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))   // kameros vaizdas – kad matytumėte, kur nukreipta
             addView(tv, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP))
+            btn = Button(this@ArTestActivity).apply {
+                textSize = 18f; isEnabled = false; text = "Priimti šiaurę – laukiama ±%.0f°".format(Locale.US, VpsCal.MAX_YAW_ACC)
+                visibility = if (calib) android.view.View.VISIBLE else android.view.View.GONE
+                setOnClickListener { accept() }
+            }
+            addView(btn, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = (48 * resources.displayMetrics.density).toInt() })
         })
+        (sm.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR) ?: sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR))?.let { sm.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME) }
+    }
+
+    /** Šiaurė pagal VPS: kameros (VPS) azimutas − giroskopo rėmo azimutas tuo pačiu momentu; pritaikoma grįžus į pagrindinį langą. */
+    private fun accept() {
+        val az = lastAz; val acc = lastAcc
+        if (az.isNaN() || acc > VpsCal.MAX_YAW_ACC || !rotOk) return
+        val (g, el) = gameBack()
+        if (kotlin.math.abs(el) > 45.0) { android.widget.Toast.makeText(this, "Laikykite planšetę stačią (kamera – į pastatus)", android.widget.Toast.LENGTH_SHORT).show(); return }
+        VpsCal.k = SunCal.wrap(az - g); VpsCal.el = el; VpsCal.acc = acc; VpsCal.ms = System.currentTimeMillis()
+        finish()
     }
 
     override fun onResume() {
@@ -69,6 +124,7 @@ class ArTestActivity : Activity(), GLSurfaceView.Renderer {
 
     override fun onDestroy() {
         super.onDestroy()
+        try { sm.unregisterListener(this) } catch (_: Exception) {}   // atjungiama tik dabar – pagrindinis langas jau klauso to paties jutiklio (rėmas nepasikeičia)
         try { session?.close() } catch (_: Exception) {}
         try { logW?.close() } catch (_: Exception) {}
     }
@@ -137,6 +193,18 @@ class ArTestActivity : Activity(), GLSurfaceView.Renderer {
                     val d = vp?.let { PositionSolver.horizDist(it[0], it[1], p.latitude, p.longitude) }
                     val vh = LiveRtk.heading
                     log(p.latitude, p.longitude, p.altitude, p.horizontalAccuracy, az, p.orientationYawAccuracy, vp, vh)
+                    lastAz = az; lastAcc = p.orientationYawAccuracy
+                    val nowMs = System.currentTimeMillis()
+                    if (p.orientationYawAccuracy < prevAcc - 3.0 || (p.orientationYawAccuracy < 20.0 && prevAcc >= 20.0)) locMs = nowMs   // staigus pagerėjimas – VPS atpažino
+                    prevAcc = p.orientationYawAccuracy
+                    accHist.addLast(nowMs to p.orientationYawAccuracy); while (accHist.size > 1 && nowMs - accHist.first().first > 5_000L) accHist.removeFirst()
+                    val dAcc = p.orientationYawAccuracy - accHist.first().second
+                    trend = when { dAcc < -0.3 -> "↓ gerėja"; dAcc > 0.3 -> "↑ blogėja"; else -> "→ pastovu" }
+                    if (calib) runOnUiThread {
+                        val ok = p.orientationYawAccuracy <= VpsCal.MAX_YAW_ACC
+                        btn.isEnabled = ok
+                        btn.text = if (ok) "Priimti šiaurę (±%.1f°)".format(Locale.US, p.orientationYawAccuracy) else "Priimti šiaurę – laukiama ±%.0f° (dabar ±%.0f°)".format(Locale.US, VpsCal.MAX_YAW_ACC, p.orientationYawAccuracy)
+                    }
                     (if (p.orientationYawAccuracy > 10.0) "⏳ VPS dar neatpažino vietos – kol kas GPS + kompasas.\nLėtai vedžiokite kamerą per pastatų fasadus 10–30 m atstumu…\n"
                      else "✅ Google VPS atpažino vietą pagal kamerą\n") +
                         "vieta: %.7f, %.7f  ±%.1f m\n".format(Locale.US, p.latitude, p.longitude, p.horizontalAccuracy) +
@@ -146,7 +214,11 @@ class ArTestActivity : Activity(), GLSurfaceView.Renderer {
                 }
             }
         } catch (e: Exception) { "ARCore: ${e.javaClass.simpleName}: ${e.message}" }
-        val full = if (vpsInfo.isNotEmpty()) "$vpsInfo\n$msg" else msg
+        frames++
+        val blink = if ((System.currentTimeMillis() / 500L) % 2L == 0L) "●" else "○"
+        val fixTxt = if (locMs > 0) "📍 VPS atpažino " + java.text.SimpleDateFormat("HH:mm:ss", Locale.US).format(java.util.Date(locMs)) else "📍 VPS dar neatpažino"
+        val head = "$blink veikia · kadrų $frames · $fixTxt" + (if (trend.isNotEmpty()) " · tikslumas $trend" else "")
+        val full = listOf(head, vpsInfo, msg).filter { it.isNotEmpty() }.joinToString("\n")
         runOnUiThread { tv.text = full }
     }
 

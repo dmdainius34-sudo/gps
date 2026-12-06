@@ -100,7 +100,7 @@ class CalibDrum(ctx: Context, private val icons: List<String>, private val names
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
     private fun col(a: Int, rgb: Int) = (a shl 24) or (rgb and 0xFFFFFF)
 
-    /** Piešti paveikslėliai (ne šriftas): kompaso rodyklė, Saulė su spinduliais, tikros fazės Mėnulis, Šiaurinė žvaigždė, Oriono žvaigždynas, užrašų knygelė. */
+    /** Piešti paveikslėliai (ne šriftas): kompaso rodyklė, Saulė su spinduliais, tikros fazės Mėnulis, Šiaurinė žvaigždė, Oriono žvaigždynas, daugiabutis (Google VPS), užrašų knygelė. */
     private fun drawIcon(c: Canvas, key: String, x: Float, y: Float, r: Float, a: Int) {
         fill.shader = null; fill.style = Paint.Style.FILL
         when (key) {
@@ -150,6 +150,20 @@ class CalibDrum(ctx: Context, private val icons: List<String>, private val names
                 st(0.12f, -0.05f, 0.07f, 0xFFFFFF); st(0f, 0f, 0.07f, 0xFFFFFF); st(-0.12f, 0.05f, 0.07f, 0xFFFFFF)   // juosta
                 st(pts[8], pts[9], 0.11f, 0x93C5FD)           // Rigelis
                 st(pts[10], pts[11], 0.07f, 0xE0E7FF)         // Saifas
+            }
+            "vps" -> {
+                // miniatiūrinis daugiabutis: žemesnis blokas gale, priekyje aukštas su langų tinkleliu ir durimis
+                fill.color = col((a * 0.55).toInt(), 0x64748B); c.drawRect(x - r * 0.82f, y - r * 0.30f, x - r * 0.30f, y + r * 0.80f, fill)
+                fill.color = col(a, 0xD6D3D1); c.drawRect(x - r * 0.46f, y - r * 0.82f, x + r * 0.62f, y + r * 0.80f, fill)
+                fill.color = col(a, 0x57534E); c.drawRect(x - r * 0.50f, y - r * 0.88f, x + r * 0.66f, y - r * 0.78f, fill)      // stogo kraštas
+                val cw = r * 0.16f; val chh = r * 0.13f
+                for (row in 0 until 5) for (cl in 0 until 4) {
+                    val wx = x - r * 0.36f + cl * r * 0.25f; val wy = y - r * 0.68f + row * r * 0.25f
+                    fill.color = col(a, if ((row * 4 + cl) % 5 == 1 || (row * 4 + cl) % 7 == 3) 0xFDE68A else 0x60A5FA)  // keli langai šviečia
+                    c.drawRect(wx, wy, wx + cw, wy + chh, fill)
+                }
+                fill.color = col(a, 0x78350F); c.drawRect(x + r * 0.02f, y + r * 0.56f, x + r * 0.18f, y + r * 0.80f, fill)     // durys
+                for (row in 0 until 3) { fill.color = col((a * 0.8).toInt(), 0xFDE68A); c.drawRect(x - r * 0.70f, y - r * 0.18f + row * r * 0.3f, x - r * 0.58f, y - r * 0.08f + row * r * 0.3f, fill) }
             }
             "grid" -> {
                 // tinklelis (neoninis salotinis), šiaurės rodyklė viršuje

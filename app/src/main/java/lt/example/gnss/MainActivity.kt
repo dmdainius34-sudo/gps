@@ -1378,6 +1378,20 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
         return az to el
     }
 
+    /**
+     * Kalibravimas pagal Google VPS (kamera atpažino pastatus): tikrasis nugarėlės azimutas = giroskopo (žaidimo) rėmo azimutas + k.
+     * k išmatuotas ARCore lange tuo pačiu jutikliu; grąžina null, jei orientacija dar neatsinaujino.
+     */
+    fun calibrateVps(k: Double, acc: Double): Triple<Double, Double, Double>? {
+        if (!fInit || !listening) return null
+        val e = -fR[2]; val n = -fR[5]; val u = -fR[8]
+        if (kotlin.math.hypot(e, n) < 0.5) return null                         // planšetė gulsčia – nugarėlės azimutas neapibrėžtas
+        val g = (Math.toDegrees(kotlin.math.atan2(e, n)) + 360.0) % 360.0
+        val el = Math.toDegrees(kotlin.math.asin(u.coerceIn(-1.0, 1.0)))
+        val az = ((g + k) % 360.0 + 360.0) % 360.0
+        return calibrateTo(az, el, System.currentTimeMillis(), "Google VPS (kamera ±%.1f°)".format(java.util.Locale.US, acc))
+    }
+
     /** Kalibravimas pagal Šiaurinę žvaigždę (naktį planšetės nugarėlė nukreipiama į Polaris). */
     fun calibratePolaris(lat: Double, lon: Double): Triple<Double, Double, Double>? {
         val now = System.currentTimeMillis()
@@ -11007,6 +11021,17 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        // grįžus iš „Pastatai (Google VPS)“: šiaurė pritaikoma, kai orientacija atsinaujina
+        VpsCal.take()?.let { (k, _, acc) ->
+            var tries = 0
+            fun apply() {
+                val r = if (::skyDome.isInitialized) skyDome.calibrateVps(k, acc) else null
+                if (r != null) Toast.makeText(this, "Šiaurė pagal Google VPS: pataisa %+.1f° (±%.1f°)".format(Locale.US, -r.third, acc), Toast.LENGTH_LONG).show()
+                else if (++tries < 10) window.decorView.postDelayed({ apply() }, 500L)
+                else Toast.makeText(this, "Šiaurė pagal VPS nepritaikyta – laikykite planšetę stačią ir bandykite dar kartą", Toast.LENGTH_LONG).show()
+            }
+            window.decorView.postDelayed({ apply() }, 1200L)
+        }
         // grįžus iš sistemos leidimo lango – kitas specialus leidimas
         if (specialsPending) window.decorView.postDelayed({ if (specialsPending) requestSpecials() }, 400L)
     }
@@ -12587,7 +12612,7 @@ class MainActivity : AppCompatActivity() {
         calDrum?.let { (it.parent as? ViewGroup)?.removeView(it); calDrum = null; return }
         // „Tinklelis“ – tik žemėlapyje (laisvas vaizdas arti žemės, < 10 km), 3D gaublyje / danguje jo nėra
         val mapNow = ::skyDome.isInitialized && skyDome.wallReady() && skyDome.centreInfo()[2].let { !it.isNaN() && it < 10.0 }
-        val all = listOf("north" to "Šiaurė", "grid" to "Tinklelis", "sun" to "Saulė", "moon" to "Mėnulis", "polaris" to "Šiaurinė žvaigždė", "orion" to "Orionas", "log" to "Žurnalas")
+        val all = listOf("north" to "Šiaurė", "grid" to "Tinklelis", "sun" to "Saulė", "moon" to "Mėnulis", "polaris" to "Šiaurinė žvaigždė", "orion" to "Orionas", "vps" to "Pastatai (Google VPS)", "log" to "Žurnalas")
             .filter { mapNow || it.first != "grid" }
         val keys = all.map { it.first }
         val icons = keys                                       // piešti paveikslėliai (CalibDrum.drawIcon)
@@ -12597,6 +12622,7 @@ class MainActivity : AppCompatActivity() {
             "north" -> "į šiaurę · auto " + if (SignalHeading.autoFix) "● įj." else "○ išj."
             "grid" -> "pagal sieną · ilgai – tinklelis " + if (::skyDome.isInitialized && skyDome.earthGrid) "įj." else "išj."
             "orion" -> targetStatusShort("betelgeuse")
+            "vps" -> "kamera į pastatus · priimama ±%.0f°".format(Locale.US, VpsCal.MAX_YAW_ACC)
             "log" -> "peržiūra"
             else -> targetStatusShort(k)
         }
@@ -12654,6 +12680,7 @@ class MainActivity : AppCompatActivity() {
             "north" -> showNorthDialog()
             "grid" -> showWallCal()
             "log" -> showSunLogDialog()
+            "vps" -> startActivity(android.content.Intent(this, ArTestActivity::class.java).putExtra("calib", true))
             "orion" -> {
                 val stars = listOf("betelgeuse", "rigel", "bellatrix", "alnilam")
                 // kiekviena eilutė – mažytė Oriono schema su paryškinta žvaigžde ir trumpas tekstas (kur ji dabar)

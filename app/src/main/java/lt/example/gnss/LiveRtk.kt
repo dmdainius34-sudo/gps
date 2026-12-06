@@ -377,6 +377,9 @@ object LiveRtk {
     /** Stebima sklaida stovint (m): neišlygintos ir išlygintos padėties RMS apie medianą per 2 min. */
     private var dopMoveN = 0
     @Volatile var lastRawScatter = 0.0
+    private var accPrev = 0.0; private var accPrevMs = 0L
+    /** Kiek kartų per sekundę rodoma paklaida gali sumažėti (0 – be ribos). Prop „acc.decay“ – tik pakartojimui. */
+    private val ACC_DECAY = System.getProperty("acc.decay")?.toDoubleOrNull() ?: 0.97
     @Volatile var lastOutScatter = 0.0
     private val rawWin = ArrayDeque<DoubleArray>(); private val outWin = ArrayDeque<DoubleArray>()
     /** Rodomo tikslumo apatinė riba: išlygintos padėties nuotolis nuo pastarųjų 30 s neišlygintų padėčių medianos (m). */
@@ -733,7 +736,12 @@ object LiveRtk {
         // ...ir ne mažesnis už tai, kiek išlyginta padėtis nutolusi nuo pastarųjų 30 s neišlygintų padėčių medianos
         // (2026-12-04 11:55 žymeklis buvo ~25 m nuo jos, o rodytas tikslumas – 2 m)
         val dev = rawMedianDev(now, q[0], q[1])
-        val accOut = maxOf(q[3], sOut, 0.5 * sRaw, dev)
+        val accNow = maxOf(q[3], sOut, 0.5 * sRaw, dev)
+        // sąžiningumo atmintis: paklaida negali staiga sumažėti – mažėja ne greičiau nei ×ACC_DECAY per s
+        // (2026-12-06 16:23 balkone: planšetę kilnojant judėjimas išvalydavo sklaidos langus ir ±17,7 m per sekundę tapdavo ±1,65 m, nors vieta liko 17 m šalia)
+        val accOut = if (ACC_DECAY > 0 && accPrevMs > 0 && now - accPrevMs < 30_000L)
+            maxOf(accNow, accPrev * Math.pow(ACC_DECAY, (now - accPrevMs) / 1000.0)) else accNow
+        accPrev = accOut; accPrevMs = now
         lastRawScatter = sRaw; lastOutScatter = sOut; lastOutDev = dev
         // kabinos sekimas: žinoma vieta naudojama ir sukama kartu su kranu (giroskopas) – žymeklis rodo kabiną tiesiogiai,
         // nes palydovų padėtis kabinoje (atspindžiai) krano posūkio nejaučia

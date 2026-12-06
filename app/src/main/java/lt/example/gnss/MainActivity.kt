@@ -1455,7 +1455,8 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
 
     fun nudgeNorth(d: Double, src: String = "pataisa"): Boolean {
         // Po kalibravimo pagal Saulę / Polaris / kamerą automatinės pataisos (magnetometras, signalai) 30 min. neleidžiamos – jos mažiau tikslios ir „nusuka“ kryptį
-        val auto = src.startsWith("automatinė") || src.startsWith("po paleidimo")
+        // „pagal palydovus (paleidus)“ – irgi automatinė (2026-12-06 17:13: po paleidimo 30 s po rankinio kalibravimo pasuko +8,6°)
+        val auto = src.startsWith("automatinė") || src.startsWith("po paleidimo") || src.startsWith("pagal palydovus")
         val since = System.currentTimeMillis() - calPrefs.getLong("sun_cal_ms", 0L)
         if (auto && since in 0 until LANDMARK_HOLD_MS) {
             headingEvent("atmesta „%s“ %+.1f° – prieš %d min. kalibruota pagal orientyrą".format(java.util.Locale.US, src, -d, since / 60_000L))
@@ -1950,9 +1951,10 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
             if (spread <= 8.0) {
                 val corr = e?.corr ?: 0.0
                 if (kotlin.math.abs(mean) > 2.0) {
-                    nudgeNorth(mean, "pagal palydovus (paleidus)")
-                    HeadingTrust.set(true, "pataisyta pagal palydovų signalus")
-                    android.widget.Toast.makeText(context, "Šiaurė pataisyta pagal palydovus: %+.0f° (patikimumas %.2f)".format(java.util.Locale.US, -mean, corr), android.widget.Toast.LENGTH_LONG).show()
+                    if (nudgeNorth(mean, "pagal palydovus (paleidus)")) {   // atmetama, jei neseniai kalibruota orientyru ar ranka
+                        HeadingTrust.set(true, "pataisyta pagal palydovų signalus")
+                        android.widget.Toast.makeText(context, "Šiaurė pataisyta pagal palydovus: %+.0f° (patikimumas %.2f)".format(java.util.Locale.US, -mean, corr), android.widget.Toast.LENGTH_LONG).show()
+                    }
                 } else {
                     // signalų kryptis išmokta pagal tą pačią (galbūt klaidingą) šiaurę – sutapimas jos NEpatvirtina: nieko nekeičiama ir nerodoma
                     headingEvent("palydovų signalai sutampa su dabartine kryptimi (%+.1f°) – ne nepriklausoma patikra".format(java.util.Locale.US, -mean))

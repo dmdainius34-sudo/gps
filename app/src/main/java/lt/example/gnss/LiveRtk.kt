@@ -346,6 +346,10 @@ object LiveRtk {
     @Volatile var kfOn = true
     @Volatile var kfRaw = false
     private val kf = VaultKf()
+    /** Ramus žymeklis stovint (ZUPT, „greitis = 0“ Kalmano filtre) – nustatymų varnelė. */
+    var zupt: Boolean
+        get() = kf.zupt
+        set(v) { kf.zupt = v }
     fun kfResets() = kf.resets
     private val sppSmooth = Sp3V5.Smoother(doppler = true, useAdr = false, dopWindow = 60)
     /** L5 / E5a / B2a kodo glodinimas (atskiras – kitas dažnis, kitas imtuvo poslinkis). */

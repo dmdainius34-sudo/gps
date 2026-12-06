@@ -11159,6 +11159,7 @@ class MainActivity : AppCompatActivity() {
         // signalo slenkstis reguliuojamas NLO meniu po C/N0 kriokliu (slankiklis ir juoda riba krioklyje)
         // šiaurės pataisa pagal signalų stiprumą – nuolat (kabinoje, kai patikima)
         SignalHeading.autoFix = getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getBoolean("auto_north", true)
+        LiveRtk.zupt = getSharedPreferences("cabin", Context.MODE_PRIVATE).getBoolean("zupt", false)
         SignalHeading.mapClean = getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getBoolean("cabin_clean_v2", false)
         val cbMarkers = CheckBox(this).apply {
             text = "Rodyti orientyrus"
@@ -11286,6 +11287,12 @@ class MainActivity : AppCompatActivity() {
         left.addView(CheckBox(this).apply {
             text = "Naudoti žemėlapį RTK filtruose (atspindžių kryptys nenaudojamos)"; isChecked = CabinMap.useInFilters
             setOnCheckedChangeListener { _, on -> CabinMap.useInFilters = on; cabPrefs.edit().putBoolean("use", on).apply() }
+        }, LinearLayout.LayoutParams(mw, ww))
+        // ZUPT: stovint filtras žino, kad greitis = 0 – žymeklis ramesnis (bute šuolių ~2× mažiau), bet prie sienų / kabinoje gali lėčiau priartėti
+        left.addView(CheckBox(this).apply {
+            text = "Ramus žymeklis stovint (ZUPT: greitis = 0)"; isChecked = cabPrefs.getBoolean("zupt", false)
+            LiveRtk.zupt = isChecked
+            setOnCheckedChangeListener { _, on -> LiveRtk.zupt = on; cabPrefs.edit().putBoolean("zupt", on).apply() }
         }, LinearLayout.LayoutParams(mw, ww))
         left.addView(Button(this).apply {
             val names = arrayOf("išjungtas", "kupolas", "dėžė (kabinos forma)")

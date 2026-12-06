@@ -33,6 +33,12 @@
              kalibravimas jį naudoja, todėl išlaikomas senas elgesys. Android 17 įrenginiuose (targetSdk 37) ši išimtis nebegalioja. -->
         <property android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" android:value="true" />
 
+        <!-- ARCore – neprivalomas (be jo Vault veikia kaip įprastai) -->
+        <meta-data android:name="com.google.ar.core" android:value="optional" />
+        <activity
+            android:name=".ArTestActivity"
+            android:exported="false"
+            android:screenOrientation="unspecified" />
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden"

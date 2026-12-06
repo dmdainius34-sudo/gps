@@ -1,0 +1,131 @@
+package lt.example.gnss
+
+import android.app.Activity
+import android.graphics.Color
+import android.opengl.GLES11Ext
+import android.opengl.GLES20
+import android.opengl.GLSurfaceView
+import android.os.Bundle
+import android.view.Gravity
+import android.widget.FrameLayout
+import android.widget.TextView
+import com.google.ar.core.ArCoreApk
+import com.google.ar.core.Config
+import com.google.ar.core.Earth
+import com.google.ar.core.Session
+import com.google.ar.core.TrackingState
+import java.io.File
+import java.util.Locale
+import javax.microedition.khronos.egl.EGLConfig
+import javax.microedition.khronos.opengles.GL10
+
+/**
+ * ARCore bandymas: Google VPS (Geospatial) pagal kameros vaizdą ir Street View nustato vietą ir kryptį – nepriklausomai nuo GNSS atspindžių.
+ * Rodoma ir lyginama su Vault padėtimi bei kryptimi; įrašoma į cache/arcore_log.csv.
+ * Autorizacija – be rakto (keyless): Google Cloud projekte įjungtas ARCore API ir Android OAuth klientas (paketas + SHA-1).
+ */
+class ArTestActivity : Activity(), GLSurfaceView.Renderer {
+    private var session: Session? = null
+    private lateinit var gl: GLSurfaceView
+    private lateinit var tv: TextView
+    private var tex = 0
+    private var installAsked = false
+    private var logW: java.io.BufferedWriter? = null
+    private var lastLog = 0L
+
+    override fun onCreate(b: Bundle?) {
+        super.onCreate(b)
+        gl = GLSurfaceView(this).apply { preserveEGLContextOnPause = true; setEGLContextClientVersion(2); setRenderer(this@ArTestActivity); renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY }
+        tv = TextView(this).apply { setTextColor(Color.WHITE); setBackgroundColor(0xCC0B1020.toInt()); textSize = 16f; setPadding(32, 32, 32, 32); text = "ARCore paleidžiamas…" }
+        setContentView(FrameLayout(this).apply {
+            addView(gl, FrameLayout.LayoutParams(1, 1))                 // kameros vaizdas nepiešiamas – reikia tik ARCore sesijos
+            addView(tv, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP))
+        })
+    }
+
+    override fun onResume() {
+        super.onResume()
+        try {
+            if (session == null) {
+                when (ArCoreApk.getInstance().requestInstall(this, !installAsked)) {
+                    ArCoreApk.InstallStatus.INSTALL_REQUESTED -> { installAsked = true; return }
+                    else -> {}
+                }
+                val s = Session(this)
+                if (!s.isGeospatialModeSupported(Config.GeospatialMode.ENABLED)) { tv.text = "Šis prietaisas nepalaiko ARCore Geospatial"; return }
+                s.configure(s.config.apply { geospatialMode = Config.GeospatialMode.ENABLED; focusMode = Config.FocusMode.AUTO })
+                session = s
+            }
+            session?.resume(); gl.onResume()
+        } catch (e: Exception) { tv.text = "ARCore klaida: ${e.javaClass.simpleName}: ${e.message}" }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        try { gl.onPause(); session?.pause() } catch (_: Exception) {}
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        try { session?.close() } catch (_: Exception) {}
+        try { logW?.close() } catch (_: Exception) {}
+    }
+
+    override fun onSurfaceCreated(g: GL10?, c: EGLConfig?) {
+        val ids = IntArray(1); GLES20.glGenTextures(1, ids, 0); tex = ids[0]
+        GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, tex)
+        session?.setCameraTextureName(tex)
+    }
+
+    override fun onSurfaceChanged(g: GL10?, w: Int, h: Int) { session?.setDisplayGeometry(windowManager.defaultDisplay.rotation, maxOf(w, 1), maxOf(h, 1)) }
+
+    override fun onDrawFrame(g: GL10?) {
+        val s = session ?: return
+        if (tex != 0) s.setCameraTextureName(tex)
+        val msg = try {
+            val frame = s.update()
+            val earth = s.earth
+            when {
+                frame.camera.trackingState != TrackingState.TRACKING -> "Kamera: ${frame.camera.trackingState} – lėtai pajudinkite planšetę, kad kamera matytų aplinką"
+                earth == null -> "Earth nepasiekiamas"
+                earth.earthState != Earth.EarthState.ENABLED -> "Google VPS: ${earth.earthState}" + when (earth.earthState) {
+                    Earth.EarthState.ERROR_NOT_AUTHORIZED -> "\nReikia Google Cloud projekto su ARCore API ir Android OAuth klientu (lt.example.gnss + SHA-1)"
+                    Earth.EarthState.ERROR_INTERNET -> "\nNėra interneto"
+                    else -> "" }
+                earth.trackingState != TrackingState.TRACKING -> "Google VPS: ieškoma (nukreipkite kamerą į pastatus, gatvę)…"
+                else -> {
+                    val p = earth.cameraGeospatialPose
+                    // kameros žiūrėjimo kryptis (−Z) Rytai–Viršus–Pietūs sistemoje -> azimutas nuo šiaurės
+                    val q = p.eastUpSouthQuaternion
+                    val (x, y, z, w) = listOf(q[0].toDouble(), q[1].toDouble(), q[2].toDouble(), q[3].toDouble())
+                    val fx = -(2 * (x * z + w * y)); val fz = -(1 - 2 * (x * x + y * y))
+                    val az = (Math.toDegrees(kotlin.math.atan2(fx, -fz)) + 360.0) % 360.0
+                    val vp = LiveRtk.ownPos()
+                    val d = vp?.let { PositionSolver.horizDist(it[0], it[1], p.latitude, p.longitude) }
+                    val vh = LiveRtk.heading
+                    log(p.latitude, p.longitude, p.altitude, p.horizontalAccuracy, az, p.orientationYawAccuracy, vp, vh)
+                    "Google VPS (kamera)\n" +
+                        "vieta: %.7f, %.7f  ±%.1f m\n".format(Locale.US, p.latitude, p.longitude, p.horizontalAccuracy) +
+                        "kryptis (kamera): %.1f°  ±%.1f°\n".format(Locale.US, az, p.orientationYawAccuracy) +
+                        (if (d != null) "Vault: %.7f, %.7f  ±%.1f m – skirtumas %.1f m\n".format(Locale.US, vp[0], vp[1], vp[2], d) else "Vault padėties nėra (įjunkite palydovus)\n") +
+                        (if (vh != null) "Vault kryptis: %.1f° – skirtumas %+.1f°".format(Locale.US, (vh + 360) % 360, SunCal.wrap(az - vh)) else "")
+                }
+            }
+        } catch (e: Exception) { "ARCore: ${e.javaClass.simpleName}: ${e.message}" }
+        runOnUiThread { tv.text = msg }
+    }
+
+    private fun log(lat: Double, lon: Double, h: Double, acc: Double, az: Double, azAcc: Double, vp: DoubleArray?, vh: Double?) {
+        val now = System.currentTimeMillis(); if (now - lastLog < 1_000L) return; lastLog = now
+        try {
+            if (logW == null) {
+                val f = File(cacheDir, "arcore_log.csv"); val fresh = !f.exists()
+                logW = java.io.BufferedWriter(java.io.FileWriter(f, true)).also { if (fresh) it.write("laikas_ms,vps_lat,vps_lon,vps_h,vps_hacc_m,vps_kryptis,vps_kryptis_acc,vault_lat,vault_lon,vault_hacc,vault_kryptis\n") }
+            }
+            logW?.write(String.format(Locale.US, "%d,%.8f,%.8f,%.2f,%.2f,%.2f,%.2f,%s,%s,%s,%s\n", now, lat, lon, h, acc, az, azAcc,
+                vp?.let { "%.8f".format(Locale.US, it[0]) } ?: "", vp?.let { "%.8f".format(Locale.US, it[1]) } ?: "", vp?.let { "%.2f".format(Locale.US, it[2]) } ?: "",
+                vh?.let { "%.2f".format(Locale.US, it) } ?: ""))
+            logW?.flush()
+        } catch (_: Exception) {}
+    }
+}

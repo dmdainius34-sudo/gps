@@ -11288,6 +11288,10 @@ class MainActivity : AppCompatActivity() {
             text = "Naudoti žemėlapį RTK filtruose (atspindžių kryptys nenaudojamos)"; isChecked = CabinMap.useInFilters
             setOnCheckedChangeListener { _, on -> CabinMap.useInFilters = on; cabPrefs.edit().putBoolean("use", on).apply() }
         }, LinearLayout.LayoutParams(mw, ww))
+        left.addView(Button(this).apply {
+            text = "ARCore bandymas: vieta ir kryptis pagal kamerą (Google VPS)"
+            setOnClickListener { startActivity(android.content.Intent(this@MainActivity, ArTestActivity::class.java)) }
+        }, LinearLayout.LayoutParams(mw, ww))
         // ZUPT: stovint filtras žino, kad greitis = 0 – žymeklis ramesnis (bute šuolių ~2× mažiau), bet prie sienų / kabinoje gali lėčiau priartėti
         left.addView(CheckBox(this).apply {
             text = "Ramus žymeklis stovint (ZUPT: greitis = 0)"; isChecked = cabPrefs.getBoolean("zupt", false)

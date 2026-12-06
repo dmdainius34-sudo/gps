@@ -57,6 +57,9 @@ kotlin {
 
 dependencies {
     implementation("androidx.appcompat:appcompat:1.7.0")
+    // ARCore Geospatial (Google VPS): vieta ir kryptis pagal kamerą; be rakto – per Google Play paslaugų autorizaciją
+    implementation("com.google.ar:core:1.57.0")
+    implementation("com.google.android.gms:play-services-auth:21.6.0")
     // Claude programoje (oficialus Anthropic Java SDK)
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")

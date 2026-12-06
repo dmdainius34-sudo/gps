@@ -242,7 +242,7 @@ class ArTestActivity : Activity(), GLSurfaceView.Renderer, SensorEventListener {
                         btn.text = when {
                             auto.isNotEmpty() -> auto
                             ok -> "Priimti šiaurę (±%.1f°)".format(Locale.US, p.orientationYawAccuracy)
-                            else -> "Laukiama ±%.0f° (dabar ±%.0f°) – priims automatiškai".format(Locale.US, VpsCal.MAX_YAW_ACC, p.orientationYawAccuracy)
+                            else -> "Laukiama ±%.1f° (dabar ±%.1f°) – priims automatiškai".format(Locale.US, VpsCal.MAX_YAW_ACC, p.orientationYawAccuracy)
                         }
                     }
                     (if (p.orientationYawAccuracy > 10.0) "⏳ VPS dar neatpažino vietos – kol kas GPS + kompasas.\nLėtai vedžiokite kamerą per pastatų fasadus 10–30 m atstumu…\n"

@@ -11026,7 +11026,13 @@ class MainActivity : AppCompatActivity() {
             var tries = 0
             fun apply() {
                 val r = if (::skyDome.isInitialized) skyDome.calibrateVps(k, acc) else null
-                if (r != null) Toast.makeText(this, "Šiaurė pagal Google VPS: pataisa %+.1f° (±%.1f°)".format(Locale.US, -r.third, acc), Toast.LENGTH_LONG).show()
+                if (r != null) {
+                    Toast.makeText(this, "Šiaurė pagal Google VPS: pataisa %+.1f° (±%.1f°)".format(Locale.US, -r.third, acc), Toast.LENGTH_LONG).show()
+                    // į kalibravimų žurnalą – kaip Saulė ar žvaigždės
+                    try { SunCal.log(this, SunCal.Rec(System.currentTimeMillis(), obsLatNow, obsLonNow, obsHNow, lastFixAcc, r.first, r.second,
+                        (r.first + r.third + 360.0) % 360.0, r.second, r.third, devAxisZ?.first ?: Double.NaN, skyDome.declinationDeg(), devPitch, devRoll,
+                        Build.MANUFACTURER + " " + Build.MODEL, "Google VPS (kamera ±%.1f°)".format(Locale.US, acc))); calCache = 0L to null } catch (e: Exception) { logError("Kalibravimų žurnalas: ${e.message}") }
+                }
                 else if (++tries < 10) window.decorView.postDelayed({ apply() }, 500L)
                 else Toast.makeText(this, "Šiaurė pagal VPS nepritaikyta – laikykite planšetę stačią ir bandykite dar kartą", Toast.LENGTH_LONG).show()
             }

@@ -74,7 +74,7 @@ object LiveRtk {
      */
     object DgnssLive { @Volatile var enabled = false; @Volatile var used = 0; @Volatile var usedL5 = 0; @Volatile var ageS = Double.NaN
         fun text() = "Gyvas DGNSS (bazės kodo pataisos programos padėčiai): " + if (used > 0) "naudojamas – %d palydovų (L5 / E5a: %d), bazės amžius %.0f s".format(Locale.US, used, usedL5, ageS)
-            else if (ageS.isNaN()) "nėra bazės (NTRIP)" else "per mažai pataisytų palydovų" }
+            else if (!enabled) "išjungtas (kabinoje nepagerino; NTRIP pataisos naudojamos RTK)" else if (ageS.isNaN()) "nėra bazės (NTRIP)" else "per mažai pataisytų palydovų" }
     private val rover = ArrayDeque<Sp3V5.Ep>()
     private var lastClockNs = Long.MIN_VALUE
     @Volatile var last: PositionSolver.Solution? = null

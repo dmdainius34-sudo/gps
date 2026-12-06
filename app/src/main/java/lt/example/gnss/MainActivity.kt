@@ -13309,7 +13309,7 @@ class MainActivity : AppCompatActivity() {
                     motionLevel = motionLevel * 0.9 + a * 0.1     // išlygintas judėjimo lygis
                     // judėjimo požymį (LiveRtk.moving) nustato MotionDetect – veikia ir užgesus ekranui (paslauga)
                 }
-                Sensor.TYPE_STEP_DETECTOR -> { Steps.onStep(System.currentTimeMillis()); LiveRtk.moving = true   // iškart; toliau – MotionDetect
+                Sensor.TYPE_STEP_DETECTOR -> { Steps.onStep(System.currentTimeMillis()); if (Steps.walking()) LiveRtk.moving = true   // ≥ 2 žingsniai; toliau – MotionDetect
                     val hdS = if (::skyDome.isInitialized) skyDome.headingDeg() else null
                     if (hdS != null) {
                         val now = System.currentTimeMillis()

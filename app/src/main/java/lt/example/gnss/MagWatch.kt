@@ -43,8 +43,10 @@ object MagWatch {
 object Steps {
     @Volatile var lastMs = 0L
     @Volatile var count = 0
-    fun onStep(ms: Long) { lastMs = ms; count++ }
-    fun walking(now: Long = System.currentTimeMillis()) = now - lastMs < 3_000L
+    fun onStep(ms: Long) { prevMs = lastMs; lastMs = ms; count++ }
+    @Volatile private var prevMs = 0L
+    // ėjimas – ≥ 2 žingsniai per 3 s (vienas – dažnai tik prisilietimas prie ekrano)
+    fun walking(now: Long = System.currentTimeMillis()) = now - lastMs < 3_000L && lastMs - prevMs < 3_000L
 }
 
 /**

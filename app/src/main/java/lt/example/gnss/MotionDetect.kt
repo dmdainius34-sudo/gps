@@ -50,7 +50,12 @@ object MotionDetect : SensorEventListener {
         LiveRtk.moving = false               // jutiklių nėra – „užšaldyto“ požymio nepaliekame
     }
 
-    private fun walking(now: Long) = now - lastStepMs < STEP_MS || Steps.walking(now)
+    /** Žingsniai: ≥ 2 per 3 s (vienas „žingsnis“ – dažnai tik prisilietimas prie ekrano ar stuktelėjimas). */
+    private var prevStepMs = 0L
+    private fun walking(now: Long) = (now - lastStepMs < STEP_MS && lastStepMs - prevStepMs < STEP_MS) || Steps.walking(now)
+    /** Nuo kada lygis virš ribos – judėjimu laikoma tik ≥ [SUSTAIN_MS] (prisilietimai prie ekrano trumpi). */
+    private var aboveSince = 0L
+    private const val SUSTAIN_MS = 2_000L
 
     override fun onSensorChanged(e: SensorEvent) {
         val now = System.currentTimeMillis()
@@ -59,9 +64,11 @@ object MotionDetect : SensorEventListener {
                 val a = kotlin.math.sqrt((e.values[0] * e.values[0] + e.values[1] * e.values[1] + e.values[2] * e.values[2]).toDouble())
                 level = next(level, a)
             }
-            Sensor.TYPE_STEP_DETECTOR -> lastStepMs = now
+            Sensor.TYPE_STEP_DETECTOR -> { prevStepMs = lastStepMs; lastStepMs = now }
         }
-        LiveRtk.moving = isMoving(level, walking(now))
+        if (level > LIMIT) { if (aboveSince == 0L) aboveSince = now } else aboveSince = 0L
+        val sustained = aboveSince != 0L && now - aboveSince >= SUSTAIN_MS
+        LiveRtk.moving = sustained || walking(now)
     }
 
     override fun onAccuracyChanged(s: Sensor?, a: Int) {}

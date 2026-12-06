@@ -28,6 +28,9 @@ object PeerLink {
     @Volatile private var rxThread: Thread? = null
     private var mLock: android.net.wifi.WifiManager.MulticastLock? = null
     private var logW: java.io.BufferedWriter? = null
+    /** Atsiliepę priėmėjai (adresas → kada paskutinį kartą atsiliepė). */
+    private val rcv = java.util.concurrent.ConcurrentHashMap<InetAddress, Long>()
+    private var sweepMs = 0L
     private var app: Context? = null
 
     class Peer(val rxMs: Long, val ms: Long, val lat: Double, val lon: Double, val h: Double, val hacc: Double, val sats: Int, val name: String)
@@ -36,14 +39,14 @@ object PeerLink {
     @Volatile var got = 0L; private set
     @Volatile var err = ""; private set
 
-    fun init(ctx: Context) { app = ctx.applicationContext; if (recv) startRx() }
+    fun init(ctx: Context) { app = ctx.applicationContext; if (recv || send) startRx() }
 
     /** Kito prietaiso vieta (lat, lon, tikslumas), jei gauta per paskutines 5 s. */
     fun pos(now: Long = System.currentTimeMillis()): DoubleArray? = peer?.takeIf { now - it.rxMs < 5_000L }?.let { doubleArrayOf(it.lat, it.lon, it.hacc) }
 
     /** Kas epochą: sava vieta – siunčiama (jei įjungta) ir įrašoma šalia kito prietaiso vietos. */
     fun onOwn(ms: Long, lat: Double, lon: Double, h: Double, hacc: Double, sats: Int) {
-        if (recv && rxThread == null) startRx()
+        if ((recv || send) && rxThread == null) startRx()
         if (send) exec.execute {
             try {
                 val s = out ?: DatagramSocket().also { it.broadcast = true; out = it }
@@ -51,7 +54,21 @@ object PeerLink {
                 val targets = LinkedHashSet<InetAddress>()
                 try { for (ni in NetworkInterface.getNetworkInterfaces()) if (ni.isUp && !ni.isLoopback) for (ia in ni.interfaceAddresses) ia.broadcast?.let { targets.add(it) } } catch (_: Exception) {}
                 targets.add(InetAddress.getByName("255.255.255.255"))
-                for (t in targets) try { s.send(DatagramPacket(b, b.size, t, PORT)); } catch (_: Exception) {}
+                // transliacijų maršrutizatorius gali nepraleisti (2026-12-06 namų Wi-Fi: tiesioginis paketas praėjo, transliacija – ne):
+                // priėmėjai surandami apklausa (kas 20 s, o kol nė vieno nėra – kas 4 s) ir jiems siunčiama tiesiogiai
+                val nowMs = System.currentTimeMillis()
+                rcv.entries.removeIf { nowMs - it.value > 90_000L }
+                if (nowMs - sweepMs > (if (rcv.isEmpty()) 4_000L else 20_000L)) { sweepMs = nowMs
+                    val q = "VAULTQ,$id".toByteArray()
+                    try { for (ni in NetworkInterface.getNetworkInterfaces()) if (ni.isUp && !ni.isLoopback) for (ia in ni.interfaceAddresses) {
+                        val ad = ia.address as? java.net.Inet4Address ?: continue
+                        if (!ad.isSiteLocalAddress) continue                      // tik vietinis tinklas (Wi-Fi, prieigos taškas), ne mobilusis ryšys
+                        val o = ad.address
+                        for (h in 1..254) { if (h == (o[3].toInt() and 255)) continue
+                            try { s.send(DatagramPacket(q, q.size, InetAddress.getByAddress(byteArrayOf(o[0], o[1], o[2], h.toByte())), PORT)) } catch (_: Exception) {} }
+                    } } catch (_: Exception) {}
+                }
+                for (t in targets + rcv.keys) try { s.send(DatagramPacket(b, b.size, t, PORT)); } catch (_: Exception) {}
                 sent++; err = ""
             } catch (e: Exception) { err = "siuntimas: ${e.javaClass.simpleName}"; try { out?.close() } catch (_: Exception) {}; out = null }
         }
@@ -79,11 +96,14 @@ object PeerLink {
             try {
                 sock = DatagramSocket(null).also { it.reuseAddress = true; it.broadcast = true; it.bind(InetSocketAddress(PORT)) }
                 val buf = ByteArray(512)
-                while (recv) {
+                while (recv || send) {
                     val pk = DatagramPacket(buf, buf.size); sock.soTimeout = 2_000
                     try { sock.receive(pk) } catch (_: java.net.SocketTimeoutException) { continue }
                     val f = String(pk.data, 0, pk.length).split(',')
-                    if (f.size < 9 || f[0] != TAG || f[1].toLongOrNull() == id) continue
+                    if (f.size >= 2 && f[1].toLongOrNull() == id) continue                       // savas paketas
+                    if (f[0] == "VAULTQ") { if (recv) try { val r = "VAULTA,$id".toByteArray(); sock.send(DatagramPacket(r, r.size, pk.address, PORT)) } catch (_: Exception) {}; continue }
+                    if (f[0] == "VAULTA") { if (send) rcv[pk.address] = System.currentTimeMillis(); continue }
+                    if (!recv || f.size < 9 || f[0] != TAG) continue
                     val la = f[3].toDoubleOrNull() ?: continue; val lo = f[4].toDoubleOrNull() ?: continue
                     peer = Peer(System.currentTimeMillis(), f[2].toLongOrNull() ?: 0L, la, lo, f[5].toDoubleOrNull() ?: Double.NaN, f[6].toDoubleOrNull() ?: Double.NaN, f[7].toIntOrNull() ?: 0, f[8])
                     got++; err = ""
@@ -96,7 +116,7 @@ object PeerLink {
     fun text(own: DoubleArray? = null): String {
         val now = System.currentTimeMillis()
         val p = peer
-        return "siunčiama: " + (if (send) "taip ($sent pak.)" else "ne") + "; priimama: " + (if (recv) "taip ($got pak.)" else "ne") +
+        return "siunčiama: " + (if (send) "taip ($sent pak., priėmėjų ${rcv.size})" else "ne") + "; priimama: " + (if (recv) "taip ($got pak.)" else "ne") +
             (if (p != null) "; kitas prietaisas ${p.name}: ±%.1f m, %d palyd., prieš %d s".format(Locale.US, p.hacc, p.sats, (now - p.rxMs) / 1000) +
                 (own?.let { "; skirtumas nuo savos vietos %.1f m".format(Locale.US, PositionSolver.horizDist(it[0], it[1], p.lat, p.lon)) } ?: "") else "") +
             (if (use) "; žymeklis – pagal kitą prietaisą" else "") + (if (err.isNotEmpty()) "; klaida: $err" else "")

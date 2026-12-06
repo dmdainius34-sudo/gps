@@ -2444,8 +2444,10 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
     private var fUc = doubleArrayOf(0.0, 0.0, 1.0)
     private var fQc = DoubleArray(9)
     private fun frameNow() {
+        stepObs()
+        val wall = System.currentTimeMillis()          // vienas laikrodžio nuskaitymas kadrui (kameros ir Žemės laikas sutampa tiksliai)
         run {
-            val dc = System.currentTimeMillis() / 86400000.0 + 2440587.5 - 2451545.0
+            val dc = wall / 86400000.0 + 2440587.5 - 2451545.0
             var gc = (280.46061837 + 360.98564736629 * dc) % 360.0; if (gc < 0) gc += 360.0
             fGc = Math.toRadians(gc)
             val la = Math.toRadians(obsLat); val lst = fGc + Math.toRadians(obsLon)
@@ -2454,7 +2456,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
             fUc = doubleArrayOf(cos(la) * cos(lst), cos(la) * sin(lst), sin(la))
             fQc = doubleArrayOf(e[0], n[0], fUc[0], e[1], n[1], fUc[1], e[2], n[2], fUc[2])
         }
-        val d = simNow() / 86400000.0 + 2440587.5 - 2451545.0
+        val d = (wall + simOffsetMs) / 86400000.0 + 2440587.5 - 2451545.0
         var gm = (280.46061837 + 360.98564736629 * d) % 360.0
         if (gm < 0) gm += 360.0
         fG = Math.toRadians(gm)
@@ -5116,13 +5118,22 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
      * Žymeklis piešiamas atskirai (pagal tikrą padėtį), todėl jis nevėluoja.
      */
     private var obsInit = false
-    fun setLocation(lat: Double, lon: Double) {
-        realLat = lat; realLon = lon
+    @Volatile private var obsTarget: DoubleArray? = null
+    private var obsStepNs = 0L
+    fun setLocation(lat: Double, lon: Double) { realLat = lat; realLon = lon; obsTarget = doubleArrayOf(lat, lon) }
+    /**
+     * Kadro pradžioje (piešimo gijoje): vaizdo centras artėja prie paskutinio fikso tolygiai pagal laiką (τ ≈ 3 s arti, 1 s toliau),
+     * ne šuoliais su kiekvienu fiksu – keli vietos šaltiniai, besiskiriantys keliais metrais, vaizdo nebejudina pirmyn–atgal.
+     */
+    private fun stepObs() {
+        val t = obsTarget ?: return
         if (virtualPos != null) return
-        val d = if (obsInit) PositionSolver.horizDist(obsLat, obsLon, lat, lon) else Double.MAX_VALUE
-        if (d > 50.0) { obsLat = lat; obsLon = lon; obsInit = true; return }
-        val a = if (d < 10.0) 0.05 else 0.3
-        obsLat += a * (lat - obsLat); obsLon += a * (lon - obsLon)
+        val now = System.nanoTime(); val dt = if (obsStepNs == 0L) 0.0 else ((now - obsStepNs) / 1e9).coerceIn(0.0, 1.0); obsStepNs = now
+        val d = if (obsInit) PositionSolver.horizDist(obsLat, obsLon, t[0], t[1]) else Double.MAX_VALUE
+        if (d > 50.0) { obsLat = t[0]; obsLon = t[1]; obsInit = true; return }
+        if (d < 0.02) return
+        val a = 1.0 - kotlin.math.exp(-dt / (if (d < 10.0) 3.0 else 1.0))
+        obsLat += a * (t[0] - obsLat); obsLon += a * (t[1] - obsLon)
     }
     fun setVirtual(lat: Double?, lon: Double?) {
         if (lat == null || lon == null) { virtualPos = null; obsLat = realLat; obsLon = realLon }

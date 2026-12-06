@@ -38,7 +38,7 @@ class ArTestActivity : Activity(), GLSurfaceView.Renderer {
         gl = GLSurfaceView(this).apply { preserveEGLContextOnPause = true; setEGLContextClientVersion(2); setRenderer(this@ArTestActivity); renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY }
         tv = TextView(this).apply { setTextColor(Color.WHITE); setBackgroundColor(0xCC0B1020.toInt()); textSize = 16f; setPadding(32, 32, 32, 32); text = "ARCore paleidžiamas…" }
         setContentView(FrameLayout(this).apply {
-            addView(gl, FrameLayout.LayoutParams(1, 1))                 // kameros vaizdas nepiešiamas – reikia tik ARCore sesijos
+            addView(gl, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))   // kameros vaizdas – kad matytumėte, kur nukreipta
             addView(tv, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP))
         })
     }
@@ -71,10 +71,39 @@ class ArTestActivity : Activity(), GLSurfaceView.Renderer {
         try { logW?.close() } catch (_: Exception) {}
     }
 
+    private var prog = 0
+    private val quad = floatArrayOf(-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f)
+    private val quadBuf = java.nio.ByteBuffer.allocateDirect(32).order(java.nio.ByteOrder.nativeOrder()).asFloatBuffer().apply { put(quad); position(0) }
+    private val uvBuf = java.nio.ByteBuffer.allocateDirect(32).order(java.nio.ByteOrder.nativeOrder()).asFloatBuffer()
+
     override fun onSurfaceCreated(g: GL10?, c: EGLConfig?) {
         val ids = IntArray(1); GLES20.glGenTextures(1, ids, 0); tex = ids[0]
         GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, tex)
+        GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR)
+        GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR)
+        GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
+        GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
         session?.setCameraTextureName(tex)
+        fun sh(t: Int, src: String) = GLES20.glCreateShader(t).also { GLES20.glShaderSource(it, src); GLES20.glCompileShader(it) }
+        prog = GLES20.glCreateProgram().also {
+            GLES20.glAttachShader(it, sh(GLES20.GL_VERTEX_SHADER, "attribute vec4 p; attribute vec2 t; varying vec2 v; void main(){ gl_Position = p; v = t; }"))
+            GLES20.glAttachShader(it, sh(GLES20.GL_FRAGMENT_SHADER, "#extension GL_OES_EGL_image_external : require\nprecision mediump float; varying vec2 v; uniform samplerExternalOES s; void main(){ gl_FragColor = texture2D(s, v); }"))
+            GLES20.glLinkProgram(it)
+        }
+    }
+
+    private fun drawCamera(frame: com.google.ar.core.Frame) {
+        if (prog == 0 || frame.timestamp == 0L) return
+        quadBuf.position(0); uvBuf.position(0)
+        frame.transformCoordinates2d(com.google.ar.core.Coordinates2d.OPENGL_NORMALIZED_DEVICE_COORDINATES, quadBuf, com.google.ar.core.Coordinates2d.TEXTURE_NORMALIZED, uvBuf)
+        quadBuf.position(0); uvBuf.position(0)
+        GLES20.glUseProgram(prog)
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0); GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, tex)
+        val ap = GLES20.glGetAttribLocation(prog, "p"); val at = GLES20.glGetAttribLocation(prog, "t")
+        GLES20.glVertexAttribPointer(ap, 2, GLES20.GL_FLOAT, false, 0, quadBuf); GLES20.glEnableVertexAttribArray(ap)
+        GLES20.glVertexAttribPointer(at, 2, GLES20.GL_FLOAT, false, 0, uvBuf); GLES20.glEnableVertexAttribArray(at)
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+        GLES20.glDisableVertexAttribArray(ap); GLES20.glDisableVertexAttribArray(at)
     }
 
     override fun onSurfaceChanged(g: GL10?, w: Int, h: Int) { session?.setDisplayGeometry(windowManager.defaultDisplay.rotation, maxOf(w, 1), maxOf(h, 1)) }
@@ -83,7 +112,9 @@ class ArTestActivity : Activity(), GLSurfaceView.Renderer {
         val s = session ?: return
         if (tex != 0) s.setCameraTextureName(tex)
         val msg = try {
+            GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
             val frame = s.update()
+            drawCamera(frame)
             val earth = s.earth
             when {
                 frame.camera.trackingState != TrackingState.TRACKING -> "Kamera: ${frame.camera.trackingState} – lėtai pajudinkite planšetę, kad kamera matytų aplinką"
@@ -103,7 +134,8 @@ class ArTestActivity : Activity(), GLSurfaceView.Renderer {
                     val d = vp?.let { PositionSolver.horizDist(it[0], it[1], p.latitude, p.longitude) }
                     val vh = LiveRtk.heading
                     log(p.latitude, p.longitude, p.altitude, p.horizontalAccuracy, az, p.orientationYawAccuracy, vp, vh)
-                    "Google VPS (kamera)\n" +
+                    (if (p.orientationYawAccuracy > 10.0) "⏳ VPS dar neatpažino vietos – kol kas GPS + kompasas.\nLėtai vedžiokite kamerą per pastatų fasadus 10–30 m atstumu…\n"
+                     else "✅ Google VPS atpažino vietą pagal kamerą\n") +
                         "vieta: %.7f, %.7f  ±%.1f m\n".format(Locale.US, p.latitude, p.longitude, p.horizontalAccuracy) +
                         "kryptis (kamera): %.1f°  ±%.1f°\n".format(Locale.US, az, p.orientationYawAccuracy) +
                         (if (d != null) "Vault: %.7f, %.7f  ±%.1f m – skirtumas %.1f m\n".format(Locale.US, vp[0], vp[1], vp[2], d) else "Vault padėties nėra (įjunkite palydovus)\n") +

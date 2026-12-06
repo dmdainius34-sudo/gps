@@ -10734,6 +10734,7 @@ class MainActivity : AppCompatActivity() {
             CabinMap.learnStatus(if (HeadingTrust.trusted) hd else null, list)
             cabinView?.let { it.heading = hd; it.sats = list; it.invalidate() }
             lastSats = list
+            try { LiveRtk.elevOf = list.associate { (it.const + it.svid) to it.elev } } catch (_: Exception) {}
             try { list.filter { it.used }.map { it.cn0.toDouble() }.takeIf { it.isNotEmpty() }?.let { PowerWatch.sample(System.currentTimeMillis(), it.average()) } } catch (_: Exception) {}
             // pastatų šešėliui reikia pastatų kontūrų aplink dabartinę vietą – atsisiunčiami, jei jų dar nėra (ne dažniau kaip kas 2 min.)
             try { if (BuildingShadow.enabled && (obsLatNow != 0.0 || obsLonNow != 0.0) && !OsmBuildings.loading && System.currentTimeMillis() - shadowDlMs > 120_000L &&

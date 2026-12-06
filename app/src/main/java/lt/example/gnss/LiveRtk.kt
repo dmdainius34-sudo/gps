@@ -372,6 +372,16 @@ object LiveRtk {
     /** Silpnų (< slenksčio) palydovų svoris; prop „weak.w“ – tik pakartojimui. */
     val WEAK_W = System.getProperty("weak.w")?.toDoubleOrNull() ?: 0.3
     fun softMin() = maxOf(CnoMask.min - SOFT_DB, 12.0)
+    /**
+     * Zenito taisyklė: palydovai aukščiau ZEN_EL° (pagal lusto praneštą aukštį virš horizonto) signalo stiprumo slenksčiu netildomi ir
+     * jų svoris nemažinamas – virš galvos esantis palydovas matomas virš pastatų, jo signalas tiesioginis net kai silpnas
+     * (pastato kampo įrašas 2026-12-06: 70–74° palydovų klaida ±0–1,5 m, kai 22 dB-Hz). 0 – taisyklė išjungta.
+     */
+    val ZEN_EL = System.getProperty("zen.el")?.toDoubleOrNull() ?: 70.0
+    /** Palydovų aukščiai virš horizonto iš GnssStatus (raktas „GPS12“), atnaujinami kas sekundę. */
+    @Volatile var elevOf: Map<String, Float> = emptyMap()
+    private fun zenith(key: String) = ZEN_EL > 0 && (elevOf[key] ?: 0f) >= ZEN_EL
+    @Volatile var zenKept = 0
     @Volatile var weakUsed = 0
     /** Kiek palydovų paskutinėje epochoje sumažintas svoris pagal išmoktą kabinos / aplinkos žemėlapį. */
     @Volatile var mapWeighted = 0
@@ -525,7 +535,7 @@ object LiveRtk {
                 (if (m.sys == 'R') (m.state and Sp3V5.STATE_GLO_TOD_DECODED) else (m.state and Sp3V5.STATE_TOW_DECODED)) == 0 -> SatStats.NO_TIME
                 SatHealth.bad(m.sys, m.svid) -> SatStats.UNHEALTHY
                 ManualMute.has(k) -> SatStats.MANUAL
-                m.cn0 < softMin() -> SatStats.WEAK
+                m.cn0 < softMin() && !(zenith(k) && m.cn0 >= 12.0) -> SatStats.WEAK
                 else -> SatStats.NO_ORBIT   // patikslinama po sprendimo
             }
         }
@@ -535,7 +545,7 @@ object LiveRtk {
         }
         val obs0 = ep.meas.filter { (if (it.sys == 'R') (it.state and Sp3V5.STATE_GLO_TOD_DECODED) else (it.state and Sp3V5.STATE_TOW_DECODED)) != 0 && !SatHealth.bad(it.sys, it.svid) &&
                 !ManualMute.has(constOf(it.sys) + it.svid) &&
-                it.cn0 >= softMin() }
+                (it.cn0 >= softMin() || (zenith(constOf(it.sys) + it.svid) && it.cn0 >= 12.0)) }
             .also { l -> sppIn = l.map { it.sys.toString() + it.svid }.toSet() }
             .map { m -> (if (DualFreq.enabled) DualFreq.iono(m, ep.t) else null)?.let { i -> Sp3V5.Ob(m.sys, m.svid, pr(m) - i, m.cn0, m.prr, ifree = true) }
                 ?: sm5[m.key]?.let { p5 -> Sp3V5.Ob(m.sys, m.svid, p5, m.cn05, m.prr, l5 = true) }
@@ -586,8 +596,9 @@ object LiveRtk {
             BuildingShadow.note(b.size, l.size)
             return if (b.size > l.size / 2) emptySet() else b
         }
-        fun weak(l: List<Sp3V5.SatEp>) = l.also { all -> val sh = shadowed(all); all.forEach { if (it in sh) it.shadow = true } }.onEach {
-            it.wMul = if (it.cn0 < CnoMask.min) WEAK_W else 1.0
+        fun weak(l: List<Sp3V5.SatEp>) = l.also { all -> val sh = shadowed(all); all.forEach { if (it in sh) it.shadow = true }
+            zenKept = all.count { it.cn0 < CnoMask.min && zenith(constOf(it.sys) + it.svid) } }.onEach {
+            it.wMul = if (it.cn0 < CnoMask.min && !zenith(constOf(it.sys) + it.svid)) WEAK_W else 1.0
             // išmoktas kabinos / aplinkos žemėlapis: iš atspindžių krypčių – svoris ×0,15, iš užstotų – ×0,4
             if (rx != null && CabinMap.useInSpp) {
                 val dx = it.pos[0] - rx[0]; val dy = it.pos[1] - rx[1]; val dz = it.pos[2] - rx[2]

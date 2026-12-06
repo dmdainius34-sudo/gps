@@ -20,8 +20,12 @@ class OrionMini(ctx: Context, private val sel: String) : View(ctx) {
     private val mags = mapOf("rigel" to 0.13, "betelgeuse" to 0.5, "bellatrix" to 1.64, "alnilam" to 1.69, "alnitak" to 1.77,
         "saiph" to 2.06, "mintaka" to 2.23, "meissa" to 3.39)
     override fun onMeasure(w: Int, h: Int) { val d = (64 * resources.displayMetrics.density).toInt(); setMeasuredDimension(d, d) }
-    override fun onDraw(c: Canvas) {
-        val w = width.toFloat(); val h = height.toFloat(); val m = w * 0.14f
+    override fun onDraw(c: Canvas) = draw(c, 0f, 0f, width.toFloat(), sel)
+
+    /** Schema kvadrate (x0, y0, dydis); naudoja ir taikymo schema (AimView). */
+    fun draw(c: Canvas, x0: Float, y0: Float, w: Float, sel: String) {
+        val h = w; val m = w * 0.14f
+        c.save(); c.translate(x0, y0)
         p.style = Paint.Style.FILL; p.color = 0xFF0B1020.toInt(); c.drawRoundRect(0f, 0f, w, h, w * 0.12f, w * 0.12f, p)
         val ra0 = 5.1; val ra1 = 6.05; val d0 = -11.0; val d1 = 11.0
         fun xy(k: String): Pair<Float, Float> { val (ra, de) = st.getValue(k)
@@ -38,5 +42,6 @@ class OrionMini(ctx: Context, private val sel: String) : View(ctx) {
             c.drawCircle(x, y, if (k == sel) maxOf(r, w * 0.05f) else r, p); p.alpha = 0xFF }
         st[sel]?.let { val (x, y) = xy(sel)
             p.style = Paint.Style.STROKE; p.strokeWidth = w * 0.03f; p.color = 0xFFFACC15.toInt(); c.drawCircle(x, y, w * 0.11f, p) }
+        c.restore()
     }
 }

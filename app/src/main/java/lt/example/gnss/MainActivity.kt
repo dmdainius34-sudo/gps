@@ -12716,7 +12716,7 @@ class MainActivity : AppCompatActivity() {
             val (az, el) = SunCal.targetAzEl(key, now, obsLatNow, obsLonNow)
             val dev = skyDome.deviceAim()
             val dEl = el - dev.second
-            val ok = kotlin.math.abs(dEl) <= 2.0 && kotlin.math.abs(dev.second) < 75.0
+            val ok = kotlin.math.abs(dEl) <= 2.0 && kotlin.math.abs(dev.second) < 75.0 && el >= SunCal.MIN_EL && el <= SunCal.MAX_EL
             if (!ok) okSince = 0L else if (okSince == 0L) okSince = now
             if (ok && okSince > 0L && now - okSince >= holdMs && now - lastTry >= 5_000L && skyDome.aimReady()) {
                 lastTry = now
@@ -12731,7 +12731,7 @@ class MainActivity : AppCompatActivity() {
                 ok -> "✓ Laikykite 2 s"
                 dEl > 0 -> "↑ Pakelkite %.0f°".format(Locale.US, dEl)
                 else -> "↓ Nuleiskite %.0f°".format(Locale.US, -dEl)
-            } + "\nNugarėlę – į ${t.name.substringBefore(" (")}, %s".format(Locale.US, if (el < SunCal.MIN_EL) "" else compass(az))
+            } + (if (el < SunCal.MIN_EL) "" else "\nNugarėlę – į ${t.name.substringBefore(" (")}, ${compass(az)}")
             tv.setTextColor(if (ok) 0xFF16A34A.toInt() else 0xFF111827.toInt())
             aim.ok = ok
             aim.label = if (ok) "✓ aukštis sutampa" else "aukštyn/žemyn %+.1f°".format(Locale.US, -dEl)

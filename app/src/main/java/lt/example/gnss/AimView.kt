@@ -12,6 +12,7 @@ class AimView(ctx: Context) : View(ctx) {
     /** Orientyras: "sun", "moon", "polaris", "orion" (žvaigždė) ir kt. – paveikslėlis pagal jį. */
     var target = "sun"
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val orion by lazy { OrionMini(context, "") }
 
     override fun onMeasure(w: Int, h: Int) { val s = MeasureSpec.getSize(w); setMeasuredDimension(s, (s * 0.6).toInt()) }
 
@@ -33,7 +34,10 @@ class AimView(ctx: Context) : View(ctx) {
                 p.style = Paint.Style.FILL }
             "moon" -> { p.color = 0xFFE5E7EB.toInt(); c.drawCircle(sx, sy, sr, p)
                 p.color = 0xFF0B1020.toInt(); c.drawCircle(sx + sr * 0.45f, sy - sr * 0.15f, sr * 0.9f, p) }   // pjautuvas
-            else -> {                                                   // žvaigždė (Šiaurinė, Orionas)
+            "betelgeuse", "rigel", "bellatrix", "alnilam" -> {         // Oriono žvaigždė – schema su paryškinta, kad nepamirštumėte, į kurią
+                val sz = sr * 4.2f
+                orion.draw(c, sx - sz / 2, (sy - sz / 2).coerceAtLeast(4f), sz, target) }
+            else -> {                                                   // žvaigždė (Šiaurinė)
                 val path = android.graphics.Path()
                 for (k in 0 until 10) { val r = if (k % 2 == 0) sr * 1.2f else sr * 0.45f; val a = Math.toRadians(-90.0 + k * 36.0)
                     val x = sx + (r * Math.cos(a)).toFloat(); val y = sy + (r * Math.sin(a)).toFloat(); if (k == 0) path.moveTo(x, y) else path.lineTo(x, y) }

@@ -81,7 +81,7 @@ class ArTestActivity : Activity(), GLSurfaceView.Renderer, SensorEventListener {
             addView(gl, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))   // kameros vaizdas – kad matytumėte, kur nukreipta
             addView(tv, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP))
             btn = Button(this@ArTestActivity).apply {
-                textSize = 18f; isEnabled = false; text = "Priimti šiaurę – laukiama ±%.0f°".format(Locale.US, VpsCal.MAX_YAW_ACC)
+                textSize = 18f; isEnabled = false; text = "Laukiama ±%.0f° – priims automatiškai".format(Locale.US, VpsCal.MAX_YAW_ACC)
                 visibility = if (calib) android.view.View.VISIBLE else android.view.View.GONE
                 setOnClickListener { accept() }
             }
@@ -96,7 +96,42 @@ class ArTestActivity : Activity(), GLSurfaceView.Renderer, SensorEventListener {
         if (az.isNaN() || acc > VpsCal.MAX_YAW_ACC || !rotOk) return
         val (g, el) = gameBack()
         if (kotlin.math.abs(el) > 45.0) { android.widget.Toast.makeText(this, "Laikykite planšetę stačią (kamera – į pastatus)", android.widget.Toast.LENGTH_SHORT).show(); return }
-        VpsCal.k = SunCal.wrap(az - g); VpsCal.el = el; VpsCal.acc = acc; VpsCal.ms = System.currentTimeMillis()
+        done(SunCal.wrap(az - g), el, acc)
+    }
+
+    /**
+     * Automatinis priėmimas: kiekvienu kadru k = VPS azimutas − giroskopo azimutas (tą pačią akimirką), kai VPS ±3° ar geriau,
+     * planšetė stačia ir nesisuka greitai. Surinkus ≥ AUTO_N reikšmių per ≤ 4 s su sklaida ≤ 1,5° – priimamas vidurkis.
+     */
+    private val kBuf = ArrayDeque<Pair<Long, Double>>()
+    private var gPrev = Double.NaN
+    @Volatile private var finished = false
+    private val AUTO_N = 40
+    private fun autoSample(az: Double, acc: Double, now: Long): String {
+        if (!calib || !rotOk || finished) return ""
+        val (g, el) = gameBack()
+        val dg = if (gPrev.isNaN()) 99.0 else kotlin.math.abs(SunCal.wrap(g - gPrev)); gPrev = g
+        while (kBuf.isNotEmpty() && now - kBuf.first().first > 4_000L) kBuf.removeFirst()
+        when {
+            acc > VpsCal.MAX_YAW_ACC -> { kBuf.clear(); return "" }
+            kotlin.math.abs(el) > 45.0 -> return "Laikykite planšetę stačią"
+            dg > 1.0 -> return "Sukite lėčiau…"
+        }
+        kBuf.addLast(now to SunCal.wrap(az - g))
+        // vidurkis apskritime ir didžiausias nuokrypis
+        val sx = kBuf.sumOf { kotlin.math.sin(Math.toRadians(it.second)) }; val cx = kBuf.sumOf { kotlin.math.cos(Math.toRadians(it.second)) }
+        val mean = Math.toDegrees(kotlin.math.atan2(sx, cx))
+        val dev = kBuf.maxOf { kotlin.math.abs(SunCal.wrap(it.second - mean)) }
+        if (dev > 1.5) { while (kBuf.size > 1 && kotlin.math.abs(SunCal.wrap(kBuf.first().second - kBuf.last().second)) > 1.5) kBuf.removeFirst(); return "Kalibruojama… (nestabilu, renkama iš naujo)" }
+        if (kBuf.size >= AUTO_N) { finished = true; runOnUiThread { done(mean, el, acc) }; return "✅ Priimta" }
+        return "Kalibruojama… %d%%".format(Locale.US, 100 * kBuf.size / AUTO_N)
+    }
+
+    private fun done(k: Double, el: Double, acc: Double) {
+        finished = true
+        VpsCal.k = k; VpsCal.el = el; VpsCal.acc = acc; VpsCal.ms = System.currentTimeMillis()
+        try { (getSystemService(VIBRATOR_SERVICE) as? android.os.Vibrator)?.let { v ->
+            if (android.os.Build.VERSION.SDK_INT >= 26) v.vibrate(android.os.VibrationEffect.createWaveform(longArrayOf(0, 60, 60, 60), -1)) else @Suppress("DEPRECATION") v.vibrate(150) } } catch (_: Exception) {}
         finish()
     }
 
@@ -200,10 +235,15 @@ class ArTestActivity : Activity(), GLSurfaceView.Renderer, SensorEventListener {
                     accHist.addLast(nowMs to p.orientationYawAccuracy); while (accHist.size > 1 && nowMs - accHist.first().first > 5_000L) accHist.removeFirst()
                     val dAcc = p.orientationYawAccuracy - accHist.first().second
                     trend = when { dAcc < -0.3 -> "↓ gerėja"; dAcc > 0.3 -> "↑ blogėja"; else -> "→ pastovu" }
+                    val auto = autoSample(az, p.orientationYawAccuracy, nowMs)
                     if (calib) runOnUiThread {
                         val ok = p.orientationYawAccuracy <= VpsCal.MAX_YAW_ACC
                         btn.isEnabled = ok
-                        btn.text = if (ok) "Priimti šiaurę (±%.1f°)".format(Locale.US, p.orientationYawAccuracy) else "Priimti šiaurę – laukiama ±%.0f° (dabar ±%.0f°)".format(Locale.US, VpsCal.MAX_YAW_ACC, p.orientationYawAccuracy)
+                        btn.text = when {
+                            auto.isNotEmpty() -> auto
+                            ok -> "Priimti šiaurę (±%.1f°)".format(Locale.US, p.orientationYawAccuracy)
+                            else -> "Laukiama ±%.0f° (dabar ±%.0f°) – priims automatiškai".format(Locale.US, VpsCal.MAX_YAW_ACC, p.orientationYawAccuracy)
+                        }
                     }
                     (if (p.orientationYawAccuracy > 10.0) "⏳ VPS dar neatpažino vietos – kol kas GPS + kompasas.\nLėtai vedžiokite kamerą per pastatų fasadus 10–30 m atstumu…\n"
                      else "✅ Google VPS atpažino vietą pagal kamerą\n") +

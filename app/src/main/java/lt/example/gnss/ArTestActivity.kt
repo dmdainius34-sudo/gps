@@ -90,7 +90,6 @@ class ArTestActivity : Activity(), GLSurfaceView.Renderer {
                 earth == null -> "Earth nepasiekiamas"
                 earth.earthState != Earth.EarthState.ENABLED -> "Google VPS: ${earth.earthState}" + when (earth.earthState) {
                     Earth.EarthState.ERROR_NOT_AUTHORIZED -> "\nReikia Google Cloud projekto su ARCore API ir Android OAuth klientu (lt.example.gnss + SHA-1)"
-                    Earth.EarthState.ERROR_INTERNET -> "\nNėra interneto"
                     else -> "" }
                 earth.trackingState != TrackingState.TRACKING -> "Google VPS: ieškoma (nukreipkite kamerą į pastatus, gatvę)…"
                 else -> {

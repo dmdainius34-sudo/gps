@@ -10735,6 +10735,10 @@ class MainActivity : AppCompatActivity() {
             cabinView?.let { it.heading = hd; it.sats = list; it.invalidate() }
             lastSats = list
             try { list.filter { it.used }.map { it.cn0.toDouble() }.takeIf { it.isNotEmpty() }?.let { PowerWatch.sample(System.currentTimeMillis(), it.average()) } } catch (_: Exception) {}
+            // pastatų šešėliui reikia pastatų kontūrų aplink dabartinę vietą – atsisiunčiami, jei jų dar nėra (ne dažniau kaip kas 2 min.)
+            try { if (BuildingShadow.enabled && (obsLatNow != 0.0 || obsLonNow != 0.0) && !OsmBuildings.loading && System.currentTimeMillis() - shadowDlMs > 120_000L &&
+                !OsmBuildings.hasNear(obsLatNow, obsLonNow, 150.0)) { shadowDlMs = System.currentTimeMillis(); val la = obsLatNow; val lo = obsLonNow
+                Thread { try { OsmBuildings.load(filesDir); OsmBuildings.download(filesDir, la, lo) } catch (_: Exception) {} }.start() } } catch (_: Exception) {}
             satMap.clear()
             for (x in list) satMap[x.const + x.svid] = x
             skyView.sats = list
@@ -11244,6 +11248,7 @@ class MainActivity : AppCompatActivity() {
         // šiaurės pataisa pagal signalų stiprumą – nuolat (kabinoje, kai patikima)
         SignalHeading.autoFix = getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getBoolean("auto_north", true)
         LiveRtk.zupt = getSharedPreferences("cabin", Context.MODE_PRIVATE).getBoolean("zupt", false)
+        BuildingShadow.enabled = getSharedPreferences("cabin", Context.MODE_PRIVATE).getBoolean("shadow", false)
         SignalHeading.mapClean = getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getBoolean("cabin_clean_v2", false)
         val cbMarkers = CheckBox(this).apply {
             text = "Rodyti orientyrus"
@@ -11381,6 +11386,12 @@ class MainActivity : AppCompatActivity() {
             text = "Ramus žymeklis stovint (ZUPT: greitis = 0)"; isChecked = cabPrefs.getBoolean("zupt", false)
             LiveRtk.zupt = isChecked
             setOnCheckedChangeListener { _, on -> LiveRtk.zupt = on; cabPrefs.edit().putBoolean("zupt", on).apply() }
+        }, LinearLayout.LayoutParams(mw, ww))
+        // Pastatų šešėlis: palydovai, kurių tiesioginį signalą užstoja pastatas (OSM kontūrai), nenaudojami – prie sienos žymeklis mažiau nustumiamas nuo pastato
+        left.addView(CheckBox(this).apply {
+            text = "Pastatų šešėlis: palydovai už pastato nenaudojami (prie sienų, kampų)"; isChecked = cabPrefs.getBoolean("shadow", false)
+            BuildingShadow.enabled = isChecked
+            setOnCheckedChangeListener { _, on -> BuildingShadow.enabled = on; cabPrefs.edit().putBoolean("shadow", on).apply() }
         }, LinearLayout.LayoutParams(mw, ww))
         left.addView(Button(this).apply {
             val names = arrayOf("išjungtas", "kupolas", "dėžė (kabinos forma)")
@@ -12404,6 +12415,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private var obsHNow = 0.0
+    private var shadowDlMs = 0L
     private var lastFixWallMs = 0L
     private var lastFixAcc = Double.NaN
     private var obsLatNow = 54.74

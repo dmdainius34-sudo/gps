@@ -16,14 +16,14 @@ object BuildingShadow {
     /** Numatytas pastato aukštis m (OSM aukščių dažnai nėra; 5 aukštų namas ≈ 15 m). */
     val H = System.getProperty("shadow.h")?.toDoubleOrNull() ?: 15.0
     /** Užstoto palydovo svorio daugiklis. */
-    val W = System.getProperty("shadow.w")?.toDoubleOrNull() ?: 0.05
+    val W = System.getProperty("shadow.w")?.toDoubleOrNull() ?: 0.0      // kampo įrašas: ×0,05 – 2,2 m, nenaudojami (0) – 1,9 m
     /** Kiek metrų siena turi būti toliau už stebėtoją, kad būtų laikoma kliūtimi (vietos paklaidos atsarga). */
     private const val MIN_D = 0.5
     private const val R = 150.0
     private const val M = 111_320.0
 
     private var polys: List<DoubleArray> = emptyList()      // x0, y0, x1, y1, … metrais nuo (cLat, cLon)
-    private var cLat = Double.NaN; private var cLon = Double.NaN
+    private var cLat = Double.NaN; private var cLon = Double.NaN; private var cacheMs = 0L
     private var ox = 0.0; private var oy = 0.0; private var ant = 1.2
     @Volatile var inside = false; private set
     @Volatile var ready = false; private set
@@ -33,8 +33,9 @@ object BuildingShadow {
     /** Kartą per epochą: stebėtojo vieta (išlyginta) ir antenos aukštis virš žemės. */
     @Synchronized fun prepare(lat: Double, lon: Double, antAgl: Double) {
         ready = false; if (!enabled) return
-        if (cLat.isNaN() || hypot((lat - cLat) * M, (lon - cLon) * M * cos(Math.toRadians(lat))) > 30.0) {
-            cLat = lat; cLon = lon
+        val now = System.currentTimeMillis()
+        if (cLat.isNaN() || now - cacheMs > 60_000L || hypot((lat - cLat) * M, (lon - cLon) * M * cos(Math.toRadians(lat))) > 30.0) {
+            cLat = lat; cLon = lon; cacheMs = now                    // kas minutę iš naujo – gal pastatai ką tik atsisiųsti
             val k = M * cos(Math.toRadians(lat))
             polys = OsmBuildings.near(lat, lon, R).map { p -> DoubleArray(p.size) { i -> if (i % 2 == 0) (p[i + 1] - cLon) * k else (p[i - 1] - cLat) * M } }
         }
@@ -73,5 +74,5 @@ object BuildingShadow {
 
     fun note(blockedN: Int, total: Int) { lastBlocked = blockedN; lastTotal = total }
     fun text(): String = if (!enabled) "išjungtas" else if (inside) "netaikomas – vieta pastato kontūro viduje" else if (!ready) "nėra pastatų duomenų šalia"
-        else "užstotų palydovų $lastBlocked iš $lastTotal (svoris ×$W, pastato aukštis $H m)"
+        else "užstotų palydovų $lastBlocked iš $lastTotal (" + (if (W == 0.0) "nenaudojami" else "svoris ×$W") + ", pastato aukštis $H m)"
 }

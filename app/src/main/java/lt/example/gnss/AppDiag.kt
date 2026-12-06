@@ -107,6 +107,7 @@ object AppDiag {
         appendLine("Sąžiningas tikslumas: formalus įvertis keliamas iki stebimos sklaidos stovint (2 min.); dabar sklaida neišlygintos %.1f m, išlygintos (žymeklio) %.1f m".format(Locale.US, LiveRtk.lastRawScatter, LiveRtk.lastOutScatter))
         appendLine("Išmoktas kabinos / aplinkos žemėlapis programos padėtyje: " + (if (CabinMap.useInSpp) "naudojamas (atspindžių kryptys ×0,15, užstotos ×0,4); paskutinėje epochoje sumažinta palydovų: ${LiveRtk.mapWeighted}" else "nenaudojamas"))
         appendLine("Pastovūs atspindžiai (liekana > %.0f m to paties ženklo ≥ %d epochų, C/N0 < %.0f): ".format(java.util.Locale.US, LiveRtk.NlosBias.NLOS_M, LiveRtk.NlosBias.NLOS_N, LiveRtk.NlosBias.NLOS_CN0) + if (LiveRtk.NlosBias.enabled) "svoris ×0,1; paskutinėje epochoje palydovų: ${LiveRtk.NlosBias.flagged}" else "išjungta")
+        appendLine("Pastatų šešėlis: " + BuildingShadow.text())
         append(AccRef.text())
         val th = eps.map { it.thr }
         appendLine("Slenkstis: %s, vid. %.0f, min %.0f, max %.0f dB-Hz; automatinių pakeitimų %d".format(Locale.US,

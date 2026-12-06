@@ -263,7 +263,15 @@ object LiveRtk {
     private const val COAST_MS = 30_000L
 
     /** Vault paties padėtis (lat, lon, tikslumas m): RTK FIX, kitaip programos padėtis; šviežia ≤ 2,5 s; lusto fiksai nenaudojami. */
+    /** Sava (šio prietaiso) vieta – be suliejimo. */
+    fun selfPos(now: Long = System.currentTimeMillis()): DoubleArray? {
+        fixOut?.takeIf { now - fixOutMs < 2_500L }?.let { return doubleArrayOf(it.lat, it.lon, it.hacc) }
+        sppLast?.takeIf { now - sppMs < 2_500L }?.let { return doubleArrayOf(it.lat, it.lon, it.hacc) }
+        return null
+    }
     fun ownPos(now: Long = System.currentTimeMillis()): DoubleArray? {
+        // suliejimas: žymeklis pagal kitą prietaisą (pvz. telefoną su stipresniais signalais ir L5), kol jo vieta šviežia
+        if (PeerLink.use) PeerLink.pos(now)?.let { return it }
         fixOut?.takeIf { now - fixOutMs < 2_500L }?.let { return doubleArrayOf(it.lat, it.lon, it.hacc) }
         sppLast?.takeIf { now - sppMs < 2_500L }?.let { return doubleArrayOf(it.lat, it.lon, it.hacc) }
         return null
@@ -793,6 +801,7 @@ object LiveRtk {
         val sol = if (cab != null) PositionSolver.Solution(cab[0], cab[1], q[2], fs.sats, maxOf(1.0, minOf(KnownPos.sigma, accOut)), fs.ecef)
             else PositionSolver.Solution(q[0], q[1], q[2], fs.sats, accOut, fs.ecef)
         sppLast = sol; sppMs = now
+        try { PeerLink.onOwn(now, sol.lat, sol.lon, sol.h, sol.hacc, sol.sats) } catch (_: Throwable) {}
         if (cab == null) AccRef.add("Vault (žymeklis, išlyginta)", sol.lat, sol.lon, sol.h)
         AccRef.add("Vault (neišlyginta)", fs.lat, fs.lon, fs.h)
         free?.let { toE(it.sol).let { e -> AccRef.add("Vault be apribojimų (aukščio, krano, vietos)", e.lat, e.lon, e.h) } }

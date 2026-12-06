@@ -10748,7 +10748,8 @@ class MainActivity : AppCompatActivity() {
             updateReady()
             if (::satCountView.isInitialized) satCountView.text = SatCount.count(list.map { SatCount.Sig(it.const, it.svid, it.used) })
                 .let { "Palydovų ${it.satVisible} · lustas ${it.satUsed}" + (LiveRtk.sppUsed()?.let { n -> " · programa $n" + (if (LiveRtk.sppHeightCon) KnownHeight.deviceMsl()?.let { h -> " + aukštis %.0f m".format(java.util.Locale.US, h) } ?: " + aukštis" else "") } ?: "") } +
-                    (LiveRtk.last?.takeIf { System.currentTimeMillis() - LiveRtk.lastMs < 5000 }?.let { "\nRTK %s ±%.2f m (%d palyd. su faze)%s".format(java.util.Locale.US, LiveRtk.modeName(), it.hacc, it.sats, if (MockLoc.active) " → kitoms programoms" else "") + LiveRtk.note().let { n -> if (n.isEmpty()) "" else "\n$n" } } ?: "")
+                    (LiveRtk.last?.takeIf { System.currentTimeMillis() - LiveRtk.lastMs < 5000 }?.let { "\nRTK %s ±%.2f m (%d palyd. su faze)%s".format(java.util.Locale.US, LiveRtk.modeName(), it.hacc, it.sats, if (MockLoc.active) " → kitoms programoms" else "") + LiveRtk.note().let { n -> if (n.isEmpty()) "" else "\n$n" } } ?: "") +
+                    (PeerLink.pos()?.let { pp -> "\nKitas prietaisas: ±%.1f m".format(java.util.Locale.US, pp[2]) + (LiveRtk.selfPos()?.let { o -> ", skirtumas %.1f m".format(java.util.Locale.US, PositionSolver.horizDist(o[0], o[1], pp[0], pp[1])) } ?: "") + (if (PeerLink.use) " · žymeklis pagal jį" else "") } ?: (if (PeerLink.recv) "\nKitas prietaisas: negaunama" else ""))
             val used = list.filter { it.used }
             val avg = if (used.isNotEmpty()) used.map { it.cn0.toDouble() }.average() else 0.0
             val max = list.maxOfOrNull { it.cn0 } ?: 0f
@@ -11250,6 +11251,8 @@ class MainActivity : AppCompatActivity() {
         SignalHeading.autoFix = getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getBoolean("auto_north", true)
         LiveRtk.zupt = getSharedPreferences("cabin", Context.MODE_PRIVATE).getBoolean("zupt", false)
         BuildingShadow.enabled = getSharedPreferences("cabin", Context.MODE_PRIVATE).getBoolean("shadow", false)
+        getSharedPreferences("cabin", Context.MODE_PRIVATE).let { cp -> PeerLink.send = cp.getBoolean("peer_send", false); PeerLink.recv = cp.getBoolean("peer_recv", false)
+            PeerLink.use = cp.getBoolean("peer_use", false); PeerLink.init(this) }
         SignalHeading.mapClean = getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getBoolean("cabin_clean_v2", false)
         val cbMarkers = CheckBox(this).apply {
             text = "Rodyti orientyrus"
@@ -11387,6 +11390,19 @@ class MainActivity : AppCompatActivity() {
             text = "Ramus žymeklis stovint (ZUPT: greitis = 0)"; isChecked = cabPrefs.getBoolean("zupt", false)
             LiveRtk.zupt = isChecked
             setOnCheckedChangeListener { _, on -> LiveRtk.zupt = on; cabPrefs.edit().putBoolean("zupt", on).apply() }
+        }, LinearLayout.LayoutParams(mw, ww))
+        // Dviejų prietaisų suliejimas (bandymas): telefonas siunčia savo vietą, planšetė priima ir gali pagal ją rodyti žymeklį
+        left.addView(CheckBox(this).apply {
+            text = "Suliejimas: siųsti savo vietą kitam prietaisui (žymėti telefone)"; isChecked = cabPrefs.getBoolean("peer_send", false)
+            setOnCheckedChangeListener { _, on -> PeerLink.send = on; cabPrefs.edit().putBoolean("peer_send", on).apply() }
+        }, LinearLayout.LayoutParams(mw, ww))
+        left.addView(CheckBox(this).apply {
+            text = "Suliejimas: priimti vietą iš kito prietaiso (žymėti planšetėje)"; isChecked = cabPrefs.getBoolean("peer_recv", false)
+            setOnCheckedChangeListener { _, on -> PeerLink.recv = on; cabPrefs.edit().putBoolean("peer_recv", on).apply(); if (on) PeerLink.init(this@MainActivity) }
+        }, LinearLayout.LayoutParams(mw, ww))
+        left.addView(CheckBox(this).apply {
+            text = "Suliejimas: žymeklį rodyti pagal kito prietaiso vietą"; isChecked = cabPrefs.getBoolean("peer_use", false)
+            setOnCheckedChangeListener { _, on -> PeerLink.use = on; cabPrefs.edit().putBoolean("peer_use", on).apply() }
         }, LinearLayout.LayoutParams(mw, ww))
         // Pastatų šešėlis: palydovai, kurių tiesioginį signalą užstoja pastatas (OSM kontūrai), nenaudojami – prie sienos žymeklis mažiau nustumiamas nuo pastato
         left.addView(CheckBox(this).apply {

@@ -22,6 +22,10 @@ object Tdcp {
     @Volatile var okEpochs = 0; private set
     @Volatile var lastN = 0; private set
     @Volatile var lastSigma = Double.NaN; private set
+    /** Paskutinis poslinkis (ECEF, m), jo epochos laikas ir tarpas – tyrimams (šiaurė iš krano posūkio lanko). */
+    @Volatile var last: Disp? = null; private set
+    @Volatile var lastT = Double.NaN; private set
+    @Volatile var lastDt = Double.NaN; private set
 
     /** Paskutiniai poslinkiai (ankstesnės epochos laikas, epochos laikas, ECEF poslinkis, σ) – RTK filtro prognozei (RTK vėluoja kelias s). */
     private class H(val t1: Double, val t2: Double, val d: DoubleArray, val sigma: Double)
@@ -53,7 +57,7 @@ object Tdcp {
         epochs++
         if (p == null || dt.isNaN() || dt <= 0.0 || dt > 2.5) return null
         val r = solve(p, obs, x, dt) ?: return null
-        okEpochs++; lastN = r.n; lastSigma = r.sigma
+        okEpochs++; lastN = r.n; lastSigma = r.sigma; last = r; lastT = t; lastDt = dt
         hist.addLast(H(t - dt, t, r.d, r.sigma)); while (hist.size > 40) hist.removeFirst()
         return r
     }

@@ -11061,7 +11061,7 @@ class MainActivity : AppCompatActivity() {
         handleViewIntent(intent)   // atidaryta per „Atidaryti su Vault“ (.pgd)
         // pakrovėjo poveikio matavimas (C/N0, AGC, magnetinis laukas prieš / po) – į gap_log.txt
         try {
-            PowerWatch.init(isCharging())
+            PowerWatch.init(isCharging(), this)
             val pf = android.content.IntentFilter().apply { addAction(Intent.ACTION_POWER_CONNECTED); addAction(Intent.ACTION_POWER_DISCONNECTED) }
             if (Build.VERSION.SDK_INT >= 33) registerReceiver(powerRx, pf, Context.RECEIVER_NOT_EXPORTED) else registerReceiver(powerRx, pf)
         } catch (_: Exception) {}

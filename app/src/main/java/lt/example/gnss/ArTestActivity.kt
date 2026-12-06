@@ -107,7 +107,13 @@ class ArTestActivity : Activity(), GLSurfaceView.Renderer, SensorEventListener {
     private var gPrev = Double.NaN
     @Volatile private var finished = false
     private val AUTO_N = 40
+    private var calStartMs = 0L; private var bestAcc = 99.0
+    /** Per 60 s VPS nepasiekė ±3° – kalibravimo nebus (per tamsu arba nėra atpažįstamų pastatų). */
+    private fun hopeless(now: Long) = calib && calStartMs > 0 && now - calStartMs > 60_000L && bestAcc > VpsCal.MAX_YAW_ACC
+    private val NO_CAL = "❌ Kalibravimo nebus: VPS neatpažįsta vietos (per tamsu arba nėra pastatų). Bandykite dieną"
     private fun autoSample(az: Double, acc: Double, now: Long): String {
+        if (calStartMs == 0L) calStartMs = now
+        bestAcc = minOf(bestAcc, acc)
         if (!calib || !rotOk || finished) return ""
         val (g, el) = gameBack()
         val dg = if (gPrev.isNaN()) 99.0 else kotlin.math.abs(SunCal.wrap(g - gPrev)); gPrev = g
@@ -241,6 +247,7 @@ class ArTestActivity : Activity(), GLSurfaceView.Renderer, SensorEventListener {
                         btn.isEnabled = ok
                         btn.text = when {
                             auto.isNotEmpty() -> auto
+                            hopeless(nowMs) -> "Kalibravimo nebus – bandykite dieną"
                             ok -> "Priimti šiaurę (±%.1f°)".format(Locale.US, p.orientationYawAccuracy)
                             else -> "Laukiama ±%.1f° (dabar ±%.1f°) – priims automatiškai".format(Locale.US, VpsCal.MAX_YAW_ACC, p.orientationYawAccuracy)
                         }
@@ -258,7 +265,7 @@ class ArTestActivity : Activity(), GLSurfaceView.Renderer, SensorEventListener {
         val blink = if ((System.currentTimeMillis() / 500L) % 2L == 0L) "●" else "○"
         val fixTxt = if (locMs > 0) "📍 VPS atpažino " + java.text.SimpleDateFormat("HH:mm:ss", Locale.US).format(java.util.Date(locMs)) else "📍 VPS dar neatpažino"
         val head = "$blink veikia · kadrų $frames · $fixTxt" + (if (trend.isNotEmpty()) " · tikslumas $trend" else "")
-        val full = listOf(head, vpsInfo, msg).filter { it.isNotEmpty() }.joinToString("\n")
+        val full = listOf(head, if (hopeless(System.currentTimeMillis())) NO_CAL else "", vpsInfo, msg).filter { it.isNotEmpty() }.joinToString("\n")
         runOnUiThread { tv.text = full }
     }
 

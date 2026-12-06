@@ -11028,6 +11028,14 @@ class MainActivity : AppCompatActivity() {
                 val r = if (::skyDome.isInitialized) skyDome.calibrateVps(k, acc) else null
                 if (r != null) {
                     Toast.makeText(this, "Šiaurė pagal Google VPS: pataisa %+.1f° (±%.1f°)".format(Locale.US, -r.third, acc), Toast.LENGTH_LONG).show()
+                    // vaizdinis patvirtinimas: laisvas gaublys – Žemės ašis rodo į Polaris (šiaurė dabar pagal VPS)
+                    try {
+                        if (!use3d) setGlobe(true)
+                        if (!skyDome.freeView) {
+                            getSharedPreferences("sky_cal", Context.MODE_PRIVATE).edit().putBoolean("free_view", true).apply()
+                            skyDome.setFreeView(true); modeBtn?.text = "\uD83D\uDC41"
+                        }
+                    } catch (_: Exception) {}
                     // į kalibravimų žurnalą – kaip Saulė ar žvaigždės
                     try { SunCal.log(this, SunCal.Rec(System.currentTimeMillis(), obsLatNow, obsLonNow, obsHNow, lastFixAcc, r.first, r.second,
                         (r.first + r.third + 360.0) % 360.0, r.second, r.third, devAxisZ?.first ?: Double.NaN, skyDome.declinationDeg(), devPitch, devRoll,

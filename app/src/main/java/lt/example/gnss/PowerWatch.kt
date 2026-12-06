@@ -34,6 +34,37 @@ object PowerWatch {
         return Avg(w.size, m { it.cn0 }, m { it.agc }, m { it.mag }, v)
     }
 
+    private val events = ArrayList<String>()
+
+    /** USB-C / maitinimo būsena be root: jungties tipas, įtampa, srovė (greitasis krovimas – didelė srovė), temperatūra. */
+    fun usbState(ctx: Context): String = try {
+        val b = ctx.registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
+        val bm = ctx.getSystemService(Context.BATTERY_SERVICE) as android.os.BatteryManager
+        val plug = when (b?.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, -1)) {
+            android.os.BatteryManager.BATTERY_PLUGGED_AC -> "tinklo pakrovėjas (AC)"
+            android.os.BatteryManager.BATTERY_PLUGGED_USB -> "USB (kompiuteris / USB-C be greitojo krovimo)"
+            android.os.BatteryManager.BATTERY_PLUGGED_WIRELESS -> "belaidis"
+            0 -> "neprijungta"
+            else -> "?"
+        }
+        val mv = b?.getIntExtra(android.os.BatteryManager.EXTRA_VOLTAGE, -1) ?: -1
+        val tc = (b?.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE) ?: Int.MIN_VALUE).let { if (it == Int.MIN_VALUE) Double.NaN else it / 10.0 }
+        val ua = bm.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)
+        val ma = if (ua == Int.MIN_VALUE) Double.NaN else (if (kotlin.math.abs(ua) > 20_000) ua / 1000.0 else ua.toDouble())   // kai kurie prietaisai – mA, kiti – µA
+        "maitinimas: %s, baterija %d %%, %.2f V, srovė %s mA, %.1f °C".format(Locale.US, plug,
+            bm.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY), mv / 1000.0, if (ma.isNaN()) "?" else "%+.0f".format(Locale.US, ma), tc)
+    } catch (e: Exception) { "maitinimas: nežinoma (${e.javaClass.simpleName})" }
+
+    /** Ataskaitos (NLO ZIP) skyrius. */
+    @Synchronized fun report(ctx: Context): String = buildString {
+        appendLine("=== PAKROVĖJAS IR USB-C ===")
+        appendLine("Dabar: " + usbState(ctx))
+        appendLine("Kraunama: " + when (charging) { true -> "taip"; false -> "ne"; null -> "?" })
+        if (events.isEmpty()) appendLine("Prijungimų / atjungimų nuo programos paleidimo nebuvo (matuojama 30 s prieš ir 5–35 s po; planšetę laikykite ramiai)")
+        else { appendLine("Prijungimai / atjungimai (C/N0, AGC, magnetinis laukas prieš → po):"); events.forEach { appendLine("  $it") } }
+        appendLine("Vertinimas: C/N0 kritimas > 1 dB – pakrovėjas skleidžia radijo triukšmą (vieta blogesnė, ± turi didėti); lauko pokytis > 5 µT – kompasas kraunant klysta (Vault tada magnetometro pataisų nedaro)")
+    }
+
     fun init(on: Boolean) { if (charging == null) charging = on }
 
     fun onPower(ctx: Context, on: Boolean) {
@@ -54,6 +85,8 @@ object PowerWatch {
                 ", AGC " + f(before.agc) + " → " + f(after.agc) + " dB" + df(before.agc, after.agc) +
                 ", magnetinis laukas " + f(before.mag) + " → " + f(after.mag) + " µT" + df(before.mag, after.mag) + dvTxt +
                 " (mėginių prieš ${before.n}, po ${after.n}; planšetę laikykite ramiai)"
+            lastText += "; " + usbState(app)
+            synchronized(this) { events.add(java.text.SimpleDateFormat("HH:mm:ss", Locale.US).format(java.util.Date(t0)) + " " + lastText); while (events.size > 30) events.removeAt(0) }
             try { GapLog.event(app, "PAKROVĖJAS $lastText") } catch (_: Exception) {}
         }, 35_000L)
     }

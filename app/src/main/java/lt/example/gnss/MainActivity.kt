@@ -11905,7 +11905,8 @@ class MainActivity : AppCompatActivity() {
         if (sharePanel != null) return
         val panel = DraggablePanel(this) { sections, question, wantScreenshot ->
             var report = buildReport(sections - "screenshot" - "raw", question) +
-                "\n=== ĮRAŠYMO PERTRAUKOS ===\n" + GapLog.report(this)
+                "\n=== ĮRAŠYMO PERTRAUKOS ===\n" + GapLog.report(this) +
+                "\n" + (try { PowerWatch.report(this) } catch (_: Exception) { "" })
             val finish: (Uri?) -> Unit = { shot ->
                 val uris = ArrayList<Uri>()
                 shot?.let { uris.add(it) }

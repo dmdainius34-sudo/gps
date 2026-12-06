@@ -55,7 +55,12 @@ class ArTestActivity : Activity(), GLSurfaceView.Renderer, SensorEventListener {
     private var frames = 0L
     private var locMs = 0L; private var prevAcc = 99.0
     private val accHist = ArrayDeque<Pair<Long, Double>>()
-    override fun onSensorChanged(e: SensorEvent) { SensorManager.getRotationMatrixFromVector(rotM, e.values); rotOk = true }
+    override fun onSensorChanged(e: SensorEvent) {
+        SensorManager.getRotationMatrixFromVector(rotM, e.values); rotOk = true
+        if (vh0.isNaN()) LiveRtk.heading?.let { h -> vh0 = h; g0 = gameBack().first }
+    }
+    private var vh0 = Double.NaN; private var g0 = 0.0
+    private fun liveVaultHeading(): Double? = if (vh0.isNaN() || !rotOk) null else ((vh0 + SunCal.wrap(gameBack().first - g0)) % 360.0 + 360.0) % 360.0
     override fun onAccuracyChanged(s: Sensor?, a: Int) {}
     /** Nugarėlės (−Z) azimutas ir aukštis žaidimo (giroskopo) rėme – tas pats jutiklis kaip pagrindiniame lange. */
     private fun gameBack(): Pair<Double, Double> {
@@ -232,7 +237,8 @@ class ArTestActivity : Activity(), GLSurfaceView.Renderer, SensorEventListener {
                     checkVps(s, p.latitude, p.longitude)
                     val vp = LiveRtk.ownPos()
                     val d = vp?.let { PositionSolver.horizDist(it[0], it[1], p.latitude, p.longitude) }
-                    val vh = LiveRtk.heading
+                    // Vault kryptis: pagrindinis langas sustabdytas (LiveRtk.heading nebeatnaujinama) – tęsiama giroskopu nuo atidarymo akimirkos
+                    val vh = liveVaultHeading()
                     log(p.latitude, p.longitude, p.altitude, p.horizontalAccuracy, az, p.orientationYawAccuracy, vp, vh)
                     lastAz = az; lastAcc = p.orientationYawAccuracy
                     val nowMs = System.currentTimeMillis()

@@ -2,6 +2,11 @@
 
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
+## 2026-12-06 – planšetė
+
+- 923: judėjimas – tik ≥ 2 s pagreitis arba ≥ 2 žingsniai (prisilietimai prie ekrano žymeklį šokdindavo 2–6 m); DGNSS būsena „išjungtas“.
+- Pastovūs atspindžiai (NlosBias): liekana > 20 m to paties ženklo ≥ 20 epochų, C/N0 < 20 → svoris ×0,1. Replay: 90 min. šuoliai 72 → 67, D1–D3 ir GSDC nepablogėjo, st909 p90 13,8 → 12,9 m. Variantas 12 m / 22 dB-Hz – blogesnis (st909 p50 3,9 → 6,3 m).
+- 917–922: kalibravimo langai trumpesni, Šiaurinė žvaigždė per kamerą (0,25 s kadrai + 4 kadrų vidurkis), Oriono schemos, gulsčias kameros kadras telpa.
 ## 2026-12-05 – planšetė
 
 - Šaka `claude/android17`: AGP 9.1.1 (įtrauktas Kotlin 2.2.10, be kotlin-android įskiepio), Gradle 9.3.1 (CI), compileSdk/targetSdk 37. Vault Android 17 pakeitimų (LAN leidimas, static final refleksija, MessageQueue) nenaudoja; orientacijos išimtis Android 17 įrenginiuose nebegalioja (telefonui neaktualu).

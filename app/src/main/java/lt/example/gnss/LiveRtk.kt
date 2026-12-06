@@ -67,6 +67,35 @@ object LiveRtk {
     /** Paskutinė bazės epocha (DGNSS programos padėčiai – kita gija, todėl atskiras nuoroda). */
     @Volatile private var lastBase: Rtk.BEp? = null
 
+    /**
+     * Pastovus atspindys (NLOS): palydovo liekana daug epochų iš eilės to paties ženklo ir didelė (> [NLOS_M]), signalas silpnas –
+     * atsitiktinis triukšmas svyruoja į abi puses, o atspindžio papildomas kelias pastovus. Tokiam palydovui svoris ×[NLOS_W].
+     * (2026-12-06 bute: BDS14 −28 m, GAL8 +22 m, GPS5 −21 m nuolat, naudoti 100 %.)
+     */
+    object NlosBias {
+        // griežta riba: tik akivaizdūs atspindžiai (replay 2026-12-06: 12 m / 22 dB-Hz – nevienareikšmiška)
+        val NLOS_M = System.getProperty("nlos.m")?.toDoubleOrNull() ?: 20.0
+        const val NLOS_N = 20
+        val NLOS_CN0 = System.getProperty("nlos.cn0")?.toDoubleOrNull() ?: 20.0
+        const val NLOS_W = 0.1
+        @Volatile var enabled = System.getProperty("nlos")?.let { it == "true" } ?: true
+        private val ema = HashMap<String, Double>(); private val run = HashMap<String, Int>()
+        @Volatile var flagged = 0
+        @Synchronized fun update(res: Map<String, Double>) {
+            for ((k, r) in res) {
+                val e = ema[k]?.let { it * 0.9 + r * 0.1 } ?: r; ema[k] = e
+                val prev = run[k] ?: 0
+                run[k] = if (kotlin.math.abs(r) > NLOS_M * 0.5 && (prev == 0 || kotlin.math.sign(r) == kotlin.math.sign(e))) prev + 1 else 0
+            }
+            for (k in ema.keys.filter { it !in res }) { run[k] = 0 }
+        }
+        @Synchronized fun weight(key: String, cn0: Double): Double {
+            if (!enabled || cn0 >= NLOS_CN0) return 1.0
+            val e = ema[key] ?: return 1.0
+            return if ((run[key] ?: 0) >= NLOS_N && kotlin.math.abs(e) > NLOS_M) NLOS_W else 1.0
+        }
+    }
+
     /** Gyvas DGNSS programos padėtyje: būsena ataskaitai. */
     /**
      * Įprastai išjungtas: kabinoje (atspindžiai) nepagerino – 3 įrašuose 5–9 m vs 2–7 m tik su L5 (mažiau palydovų: tik GPS / Galileo su baze).
@@ -526,7 +555,7 @@ object LiveRtk {
         SatStats.tgdN = tgdN; SatStats.tgdOf = obs.count { (it.sys == 'G' || it.sys == 'E') && !it.ifree }
         val rx = sppLast?.ecef
         val hd = heading?.takeIf { HeadingTrust.trusted }
-        var mapW = 0
+        var mapW = 0; var nlosN = 0
         fun weak(l: List<Sp3V5.SatEp>) = l.onEach {
             it.wMul = if (it.cn0 < CnoMask.min) WEAK_W else 1.0
             // išmoktas kabinos / aplinkos žemėlapis: iš atspindžių krypčių – svoris ×0,15, iš užstotų – ×0,4
@@ -541,6 +570,8 @@ object LiveRtk {
             }
             // savaime besimokantis atspindžių klasifikatorius (kai išmokęs)
             it.wMul *= CabinLearn.weight(it.sys, it.svid)
+            // pastovus didelis to paties ženklo nuokrypis silpnam palydovui – atspindys
+            NlosBias.weight("%c%02d".format(Locale.US, it.sys, it.svid), it.cn0).let { w -> if (w < 1.0) { it.wMul *= w; nlosN++ } }
         }
         fun fit(hc: Sp3V5.HCon?) = try {
             if (r != null) {
@@ -729,6 +760,7 @@ object LiveRtk {
             if (rv != null) { why[k] = SatStats.USED; resK[k] = rv } else why[k] = SatStats.LOW_EL
         }
         mapWeighted = mapW
+        NlosBias.update(f.res); NlosBias.flagged = nlosN
         weakUsed = f.sats.count { it.cn0 < CnoMask.min && "%c%02d".format(Locale.US, it.sys, it.svid) in f.res }
         if (f.dropped.none { it[0] == 'R' }) GloBias.update(f.sats.filter { it.sys == 'R' && !it.ifree }
             .mapNotNull { s -> f.res["R%02d".format(Locale.US, s.svid)]?.let { s.svid to it } }.toMap())

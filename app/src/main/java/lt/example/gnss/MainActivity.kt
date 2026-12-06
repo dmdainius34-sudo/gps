@@ -5101,7 +5101,20 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
     /** Įvestos (tariamos) stebėtojo koordinatės: smeigtukas, horizontas ir siūlai – iš ten; null – tikra vieta. */
     @Volatile var virtualPos: DoubleArray? = null
         private set
-    fun setLocation(lat: Double, lon: Double) { realLat = lat; realLon = lon; if (virtualPos == null) { obsLat = lat; obsLon = lon } }
+    /**
+     * Stebėtojo vieta vaizdui. Lusto fiksas kas sekundę šokinėja keletą metrų – tiesiogiai naudojant gaublys / žemėlapis trūkčiodavo į šonus.
+     * Todėl vaizdo centras seka sklandžiai: arti (< 10 m) – lėtai (5 % per fiksą), 10–50 m – greičiau (30 %), > 50 m ar pirmas fiksas – iš karto.
+     * Žymeklis piešiamas atskirai (pagal tikrą padėtį), todėl jis nevėluoja.
+     */
+    private var obsInit = false
+    fun setLocation(lat: Double, lon: Double) {
+        realLat = lat; realLon = lon
+        if (virtualPos != null) return
+        val d = if (obsInit) PositionSolver.horizDist(obsLat, obsLon, lat, lon) else Double.MAX_VALUE
+        if (d > 50.0) { obsLat = lat; obsLon = lon; obsInit = true; return }
+        val a = if (d < 10.0) 0.05 else 0.3
+        obsLat += a * (lat - obsLat); obsLon += a * (lon - obsLon)
+    }
     fun setVirtual(lat: Double?, lon: Double?) {
         if (lat == null || lon == null) { virtualPos = null; obsLat = realLat; obsLon = realLon }
         else { virtualPos = doubleArrayOf(lat, lon); obsLat = lat; obsLon = lon }

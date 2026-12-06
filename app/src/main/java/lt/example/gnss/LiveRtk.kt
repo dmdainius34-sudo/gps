@@ -29,6 +29,12 @@ object LiveRtk {
     @Volatile var cabinFollow = false; private set
     private var movedMs = 0L
     private var engine = Rtk.Engine(1e-3, Rtk.Run("gyvas"))
+    private val FLOAT_GUARD = System.getProperty("fguard")?.let { it == "true" } ?: true
+    private var floatBadN = 0; private var quietN = 0
+    private val G_LIM = System.getProperty("fguard.lim")?.toDoubleOrNull() ?: 30.0
+    private val G_JUMP = System.getProperty("fguard.jump")?.toDoubleOrNull() ?: 100.0
+    private val G_QUIET = System.getProperty("fguard.quiet")?.toIntOrNull() ?: 20
+    @Volatile var floatResets = 0; private set
     private var basePos: DoubleArray? = null
     private val pending = java.util.TreeMap<Double, HashMap<String, Pair<Int, Rtcm3.Obs>>>()
     private val baseEps = ArrayDeque<Rtk.BEp>()
@@ -78,6 +84,8 @@ object LiveRtk {
         const val NLOS_N = 20
         val NLOS_CN0 = System.getProperty("nlos.cn0")?.toDoubleOrNull() ?: 20.0
         const val NLOS_W = 0.1
+        /** Tik teigiama liekana (atspindys kelią tik pailgina) – bandymui (replay). */
+        val POS_ONLY = System.getProperty("nlos.pos") == "true"
         @Volatile var enabled = System.getProperty("nlos")?.let { it == "true" } ?: true
         private val ema = HashMap<String, Double>(); private val run = HashMap<String, Int>()
         @Volatile var flagged = 0
@@ -85,14 +93,16 @@ object LiveRtk {
             for ((k, r) in res) {
                 val e = ema[k]?.let { it * 0.9 + r * 0.1 } ?: r; ema[k] = e
                 val prev = run[k] ?: 0
-                run[k] = if (kotlin.math.abs(r) > NLOS_M * 0.5 && (prev == 0 || kotlin.math.sign(r) == kotlin.math.sign(e))) prev + 1 else 0
+                run[k] = if (POS_ONLY) (if (r > NLOS_M * 0.5) prev + 1 else 0)
+                    else if (kotlin.math.abs(r) > NLOS_M * 0.5 && (prev == 0 || kotlin.math.sign(r) == kotlin.math.sign(e))) prev + 1 else 0
             }
             for (k in ema.keys.filter { it !in res }) { run[k] = 0 }
         }
         @Synchronized fun weight(key: String, cn0: Double): Double {
             if (!enabled || cn0 >= NLOS_CN0) return 1.0
             val e = ema[key] ?: return 1.0
-            return if ((run[key] ?: 0) >= NLOS_N && kotlin.math.abs(e) > NLOS_M) NLOS_W else 1.0
+            val big = if (POS_ONLY) e > NLOS_M else kotlin.math.abs(e) > NLOS_M
+            return if ((run[key] ?: 0) >= NLOS_N && big) NLOS_W else 1.0
         }
     }
 
@@ -790,6 +800,17 @@ object LiveRtk {
             engine.extCheck = ::sppCheck
             engine.dispFor = { a, b -> Tdcp.between(a, b) }
             val sol = try { engine.step(ep, e0, e1, e1.bp ?: bp, ::prepare) } catch (e: Exception) { null } ?: continue
+            // RTK float sveikumo patikra pagal programos (kodo) padėtį: 2026-12-06 prie pastato kampo, netekus fazės palydovų (8 → 2),
+            // float nušoko 90 m ir 2 min. ten „stovėjo“ (σ tik 5–20 m), o paleidus iš naujo – 7,7 km šuolis. Toli nuo kodo padėties
+            // (> max(15 m, 4σ) 3 epochas iš eilės arba > 50 m iškart) – filtras paleidžiamas iš naujo, klaidingas sprendinys neskelbiamas
+            val sp = sppLast?.takeIf { System.currentTimeMillis() - sppMs < 15_000L }
+            if (FLOAT_GUARD && !engine.lastFix && sp != null) {
+                val d = PositionSolver.horizDist(sp.lat, sp.lon, sol.lat, sol.lon)
+                if (d > maxOf(G_LIM, 6 * sp.hacc)) floatBadN++ else floatBadN = 0
+                if (floatBadN >= 3 || d > G_JUMP) { engine = Rtk.Engine(1e-3, Rtk.Run("gyvas")); floatBadN = 0; floatResets++; quietN = G_QUIET; continue }
+            }
+            // po paleidimo iš naujo – kelios epochos neskelbiama (pradžioje float dar blaškosi)
+            if (quietN > 0) { quietN--; continue }
             last = sol; lastMs = System.currentTimeMillis(); epochs++
             CabinMap.learnRtk(heading, engine.lastObs, sol.hacc)
             log(ep.timeMs, sol)

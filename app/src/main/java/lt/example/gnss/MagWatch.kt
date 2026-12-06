@@ -22,9 +22,47 @@ object MagWatch {
     @Volatile var why = "dar nėra duomenų"
         private set
 
+    /** Lauko pokytis vienam baterijos srovės amperui prietaiso ašyse (µT/A); + kraunama, − eikvojama. Tik išmatuotam modeliui. */
+    private val K: DoubleArray = if (android.os.Build.MODEL == "SM-X926B") doubleArrayOf(1.58, -3.74, -8.81) else doubleArrayOf(0.0, 0.0, 0.0)
+    val hasCurrentModel get() = K.any { it != 0.0 }
+    /** Baterijos srovė A (PowerWatch, kas sekundę). */
+    @Volatile var currentA = Double.NaN
+    /** Laukas be srovės pataisos (palyginimui ir pakrovejo_log.csv). */
+    @Volatile var rawVec: DoubleArray? = null
+        private set
+    @Volatile var rawUt = Double.NaN
+        private set
+    /** Kompaso kryptis (magnetinė, °) su srovės pataisa ir be jos – ta pačia taisykle kaip vaizdo kryptis (nugarėlė; gulint – viršus). */
+    @Volatile var headingCorr = Double.NaN
+        private set
+    @Volatile var headingRaw = Double.NaN
+        private set
+
+    /** up – „aukštyn“ prietaiso ašyse (iš rotation vector matricos 3 eilutės). */
+    fun updateHeading(ux: Double, uy: Double, uz: Double) {
+        fun hd(m: DoubleArray?): Double {
+            if (m == null) return Double.NaN
+            val d = m[0] * ux + m[1] * uy + m[2] * uz
+            val n = doubleArrayOf(m[0] - d * ux, m[1] - d * uy, m[2] - d * uz)            // horizontali lauko dalis = magnetinė šiaurė
+            val nl = sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]); if (nl < 3.0) return Double.NaN
+            for (k in 0..2) n[k] /= nl
+            val e = doubleArrayOf(n[1] * uz - n[2] * uy, n[2] * ux - n[0] * uz, n[0] * uy - n[1] * ux)   // rytai = šiaurė × aukštyn
+            // nugarėlė (−Z); beveik vertikali – viršutinis kraštas (+Y) arba apatinis
+            var b = doubleArrayOf(0.0, 0.0, -1.0)
+            var be = b[0] * e[0] + b[1] * e[1] + b[2] * e[2]; var bn = b[0] * n[0] + b[1] * n[1] + b[2] * n[2]
+            if (kotlin.math.hypot(be, bn) < 0.3) { val sg = if (-uz > 0) -1.0 else 1.0; b = doubleArrayOf(0.0, sg, 0.0); be = b[1] * e[1]; bn = b[1] * n[1] }
+            return (Math.toDegrees(kotlin.math.atan2(be, bn)) + 360.0) % 360.0
+        }
+        headingCorr = hd(lastVec); headingRaw = hd(rawVec)
+    }
+
     @Synchronized fun onUncal(ms: Long, raw: FloatArray) {
         val bias = doubleArrayOf(raw[3].toDouble(), raw[4].toDouble(), raw[5].toDouble())
-        val x = raw[0] - bias[0]; val y = raw[1] - bias[1]; val z = raw[2] - bias[2]
+        val x0 = raw[0] - bias[0]; val y0 = raw[1] - bias[1]; val z0 = raw[2] - bias[2]
+        // baterijos / pakrovėjo srovės laukas atimamas (išmatuota 2026-12-06: laukas tiesiškai seka srovę, liekana σ ≈ 1–2 µT)
+        val i = currentA.let { if (it.isNaN()) 0.0 else it }
+        val x = x0 - K[0] * i; val y = y0 - K[1] * i; val z = z0 - K[2] * i
+        rawVec = doubleArrayOf(x0, y0, z0); rawUt = sqrt(x0 * x0 + y0 * y0 + z0 * z0)
         val b = sqrt(x * x + y * y + z * z)
         hist.addLast(S(ms, b, bias)); while (hist.isNotEmpty() && ms - hist.first().ms > 30_000L) hist.removeFirst()
         fieldUt = b; lastVec = doubleArrayOf(x, y, z)

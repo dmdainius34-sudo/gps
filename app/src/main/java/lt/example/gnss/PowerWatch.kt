@@ -38,15 +38,16 @@ object PowerWatch {
                 val fresh = !f.exists()
                 logW = java.io.BufferedWriter(java.io.FileWriter(f, true)).also { if (fresh) it.write("laikas_ms,kraunama,srove_ma,bx_ut,by_ut,bz_ut,b_ut,cn0_dbhz,juda\n") }
             }
-            val v = MagWatch.lastVec
+            val v = MagWatch.rawVec          // be srovės pataisos – koeficientams tikrinti
             logW?.write(String.format(Locale.US, "%d,%d,%.0f,%s,%s,%s,%.1f,%.1f,%d\n", ms, if (charging == true) 1 else 0, currentMa(c),
                 v?.let { "%.1f".format(Locale.US, it[0]) } ?: "", v?.let { "%.1f".format(Locale.US, it[1]) } ?: "", v?.let { "%.1f".format(Locale.US, it[2]) } ?: "",
-                MagWatch.fieldUt, cn0, if (LiveRtk.moving) 1 else 0))
+                MagWatch.rawUt, cn0, if (LiveRtk.moving) 1 else 0))
             logW?.flush()
         } catch (_: Exception) {}
     }
 
     @Synchronized fun sample(ms: Long, cn0Used: Double) {
+        app?.let { MagWatch.currentA = currentMa(it) / 1000.0 }
         logRow(ms, cn0Used)
         buf.addLast(S(ms, cn0Used, AgcCheck.last, MagWatch.fieldUt, MagWatch.lastVec?.copyOf()))
         while (buf.isNotEmpty() && ms - buf.first().ms > 120_000L) buf.removeFirst()
@@ -87,6 +88,9 @@ object PowerWatch {
         appendLine("=== PAKROVĖJAS IR USB-C ===")
         appendLine("Dabar: " + usbState(ctx))
         appendLine("Kraunama: " + when (charging) { true -> "taip"; false -> "ne"; null -> "?" })
+        if (MagWatch.hasCurrentModel) appendLine("Srovės pataisa magnetometrui: srovė %+.2f A; laukas be pataisos %.0f µT, su pataisa %.0f µT (Žemės ~%.0f); kompasas (magnetinis) be pataisos %.0f°, su pataisa %.0f°".format(
+            Locale.US, MagWatch.currentA, MagWatch.rawUt, MagWatch.fieldUt, MagWatch.EARTH_UT, MagWatch.headingRaw, MagWatch.headingCorr))
+        else appendLine("Srovės pataisa magnetometrui: šiam modeliui neišmatuota")
         if (events.isEmpty()) appendLine("Prijungimų / atjungimų nuo programos paleidimo nebuvo (matuojama 30 s prieš ir 5–35 s po; planšetę laikykite ramiai)")
         else { appendLine("Prijungimai / atjungimai (C/N0, AGC, magnetinis laukas prieš → po):"); events.forEach { appendLine("  $it") } }
         appendLine("Vertinimas: C/N0 kritimas > 1 dB – pakrovėjas skleidžia radijo triukšmą (vieta blogesnė, ± turi didėti); lauko pokytis > 5 µT – kompasas kraunant klysta (Vault tada magnetometro pataisų nedaro)")

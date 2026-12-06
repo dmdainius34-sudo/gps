@@ -13375,6 +13375,7 @@ class MainActivity : AppCompatActivity() {
                     magHeading = if (kotlin.math.hypot(me, mn) < 1e-3) Double.NaN else (Math.toDegrees(kotlin.math.atan2(me, mn)) + 360.0) % 360.0
                     devPitch = Math.toDegrees(o[1].toDouble())
                     devRoll = Math.toDegrees(o[2].toDouble())
+                    try { MagWatch.updateHeading(r[6].toDouble(), r[7].toDouble(), r[8].toDouble()) } catch (_: Exception) {}
                 }
                 Sensor.TYPE_LINEAR_ACCELERATION -> {
                     val a = kotlin.math.sqrt((e.values[0] * e.values[0] + e.values[1] * e.values[1] + e.values[2] * e.values[2]).toDouble())

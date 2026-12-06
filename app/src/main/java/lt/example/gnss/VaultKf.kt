@@ -19,6 +19,16 @@ class VaultKf(val slots: Int = 16) {
     var dopSigma = 0.15        // Doppler σ, m/s
     var codeGate = 5.0
     var dopGate = 6.0
+    /**
+     * Nulinio greičio pataisa (ZUPT): kai jutikliai ≥ [ZUPT_N] epochų iš eilės rodo, kad prietaisas stovi (nėra pagreičio,
+     * kranas nesisuka) – filtrui pridedamas matavimas „greitis = 0“ (σ [zuptSigma]). Padėtis toliau tikslinama kiekvienos
+     * epochos GNSS matavimais (neužšaldoma), tik atspindžiai nebegali jos „pastumti“ per greitį.
+     */
+    var zupt = System.getProperty("zupt")?.let { it == "true" } ?: true
+    var zuptSigma = 0.01
+    private val ZUPT_N = 5
+    private var stillN = 0
+    var zuptApplied = 0; private set
 
     val n = 7 + slots
     /** Laikrodžių grupės kaip Vault MKM (Sp3V5.ck): sistema, L5 / be jonosferos – mažoji raidė, DGNSS +100. */
@@ -90,6 +100,11 @@ class VaultKf(val slots: Int = 16) {
             init(fit, time); prevClk = fit.clocks; prevT = time; lastUsed = fit.sats.size; return state()
         }
         predict(time - t, moving); t = time
+        stillN = if (moving) 0 else stillN + 1
+        if (zupt && stillN >= ZUPT_N) {
+            for (k in 0..2) { val hv = DoubleArray(n); hv[3 + k] = 1.0; update(hv, -x[3 + k], zuptSigma * zuptSigma, 1e9) }
+            zuptApplied++
+        }
         if (fit != null) { prevClk = fit.clocks; prevT = time }
         realign(tow, sats, fit)
         var big = 0; var total = 0; var used = 0

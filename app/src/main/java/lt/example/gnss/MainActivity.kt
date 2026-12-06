@@ -10701,6 +10701,7 @@ class MainActivity : AppCompatActivity() {
             CabinMap.learnStatus(if (HeadingTrust.trusted) hd else null, list)
             cabinView?.let { it.heading = hd; it.sats = list; it.invalidate() }
             lastSats = list
+            try { list.filter { it.used }.map { it.cn0.toDouble() }.takeIf { it.isNotEmpty() }?.let { PowerWatch.sample(System.currentTimeMillis(), it.average()) } } catch (_: Exception) {}
             satMap.clear()
             for (x in list) satMap[x.const + x.svid] = x
             skyView.sats = list
@@ -11058,6 +11059,12 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         handleViewIntent(intent)   // atidaryta per „Atidaryti su Vault“ (.pgd)
+        // pakrovėjo poveikio matavimas (C/N0, AGC, magnetinis laukas prieš / po) – į gap_log.txt
+        try {
+            PowerWatch.init(isCharging())
+            val pf = android.content.IntentFilter().apply { addAction(Intent.ACTION_POWER_CONNECTED); addAction(Intent.ACTION_POWER_DISCONNECTED) }
+            if (Build.VERSION.SDK_INT >= 33) registerReceiver(powerRx, pf, Context.RECEIVER_NOT_EXPORTED) else registerReceiver(powerRx, pf)
+        } catch (_: Exception) {}
         // paleidimo animacija (Android 12+) rodoma ~1,1 s: pirmas kadras atidedamas, kol ji pasibaigia
         if (Build.VERSION.SDK_INT >= 31 && savedInstanceState == null) {
             val t0 = android.os.SystemClock.uptimeMillis()
@@ -12150,6 +12157,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         mainHandler.removeCallbacks(liveReportTick)
+        try { unregisterReceiver(powerRx) } catch (_: Exception) {}
         if (::skyDome.isInitialized) skyDome.release()
         super.onDestroy()
     }
@@ -13146,6 +13154,10 @@ class MainActivity : AppCompatActivity() {
 
     private var magStableAt: Pair<Long, Boolean> = 0L to false
     private fun now() = System.currentTimeMillis()
+
+    private val powerRx = object : android.content.BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) { PowerWatch.onPower(c, i.action == Intent.ACTION_POWER_CONNECTED) }
+    }
 
     private fun isCharging(): Boolean = try {
         (getSystemService(Context.BATTERY_SERVICE) as android.os.BatteryManager).isCharging

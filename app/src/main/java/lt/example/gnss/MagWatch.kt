@@ -16,6 +16,9 @@ object MagWatch {
         private set
     @Volatile var disturbed = false
         private set
+    /** Paskutinis lauko vektorius prietaiso ašyse (µT) – pakrovėjo poveikiui (PowerWatch). */
+    @Volatile var lastVec: DoubleArray? = null
+        private set
     @Volatile var why = "dar nėra duomenų"
         private set
 
@@ -24,7 +27,7 @@ object MagWatch {
         val x = raw[0] - bias[0]; val y = raw[1] - bias[1]; val z = raw[2] - bias[2]
         val b = sqrt(x * x + y * y + z * z)
         hist.addLast(S(ms, b, bias)); while (hist.isNotEmpty() && ms - hist.first().ms > 30_000L) hist.removeFirst()
-        fieldUt = b
+        fieldUt = b; lastVec = doubleArrayOf(x, y, z)
         val recent = hist.filter { ms - it.ms <= 5_000L }.map { it.b }
         val mean = recent.average(); val sd = sqrt(recent.sumOf { (it - mean) * (it - mean) } / recent.size)
         val first = hist.first().bias

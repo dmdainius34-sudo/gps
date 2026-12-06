@@ -2514,7 +2514,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
             if (g.any { it.used } && !best.used) best.copy(used = true) else best
         }
         sats = l
-        frameNow()
+        synchronized(frameLock) { frameNow() }      // ne piešimo viduryje (žr. frameLock)
         Sp3Live.refresh(appCtx)
         val tNow = Sp3Live.gpsNow()
         val useSp3 = Sp3Live.available(tNow) && earthMatLast[10] != 0f
@@ -2703,7 +2703,16 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         if (fpsOceanOff.isNaN()) "nematuota" else "%.1f kadr./s".format(java.util.Locale.US, fpsOceanOff),
         if (oceanOn) oceanLevel else 0, if (oceanLog.isEmpty()) "" else "; $oceanLog")
 
-    override fun onDrawFrame(gl: GL10?) {
+    /**
+     * Kadro būsenos užraktas. setSats (pagrindinė gija, kas sekundę su palydovų būsena) kviečia frameNow() – ji perrašo kadro laiką
+     * (Žemės pasisukimą fG, fGc, stebėtojo ašis). Jei tai nutikdavo piešimo viduryje, likę sluoksniai tame kadre būdavo piešiami
+     * su vėlesniu Žemės pasisukimu (270 m/s × keliolika ms = keli–keliolika m): tinklelis, pastatai ar žemėlapis vienam kadrui šoktelėdavo
+     * į šoną (2026-12-06 ekrano įrašas: 20 taškų šuoliai po 1 kadrą, tik įjungus palydovus).
+     */
+    private val frameLock = Any()
+    override fun onDrawFrame(gl: GL10?) { synchronized(frameLock) { drawFrame() } }
+
+    private fun drawFrame() {
         measureFps()
         updateFlight()
         updateGalFade()

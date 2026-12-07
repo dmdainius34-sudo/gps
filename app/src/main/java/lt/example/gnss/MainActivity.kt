@@ -11252,7 +11252,7 @@ class MainActivity : AppCompatActivity() {
         LiveRtk.zupt = getSharedPreferences("cabin", Context.MODE_PRIVATE).getBoolean("zupt", false)
         BuildingShadow.enabled = getSharedPreferences("cabin", Context.MODE_PRIVATE).getBoolean("shadow", false)
         getSharedPreferences("cabin", Context.MODE_PRIVATE).let { cp -> PeerLink.send = cp.getBoolean("peer_send", false); PeerLink.recv = cp.getBoolean("peer_recv", false)
-            PeerLink.use = cp.getBoolean("peer_use", false); PeerLink.init(this) }
+            PeerLink.use = cp.getBoolean("peer_use", false); PeerLink.init(this); if (PeerLink.send || PeerLink.recv) askLocalNet() }
         SignalHeading.mapClean = getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getBoolean("cabin_clean_v2", false)
         val cbMarkers = CheckBox(this).apply {
             text = "Rodyti orientyrus"
@@ -11394,11 +11394,11 @@ class MainActivity : AppCompatActivity() {
         // Dviejų prietaisų suliejimas (bandymas): telefonas siunčia savo vietą, planšetė priima ir gali pagal ją rodyti žymeklį
         left.addView(CheckBox(this).apply {
             text = "Suliejimas: siųsti savo vietą kitam prietaisui (žymėti telefone)"; isChecked = cabPrefs.getBoolean("peer_send", false)
-            setOnCheckedChangeListener { _, on -> PeerLink.send = on; cabPrefs.edit().putBoolean("peer_send", on).apply() }
+            setOnCheckedChangeListener { _, on -> PeerLink.send = on; cabPrefs.edit().putBoolean("peer_send", on).apply(); if (on) { askLocalNet(); PeerLink.init(this@MainActivity) } }
         }, LinearLayout.LayoutParams(mw, ww))
         left.addView(CheckBox(this).apply {
             text = "Suliejimas: priimti vietą iš kito prietaiso (žymėti planšetėje)"; isChecked = cabPrefs.getBoolean("peer_recv", false)
-            setOnCheckedChangeListener { _, on -> PeerLink.recv = on; cabPrefs.edit().putBoolean("peer_recv", on).apply(); if (on) PeerLink.init(this@MainActivity) }
+            setOnCheckedChangeListener { _, on -> PeerLink.recv = on; cabPrefs.edit().putBoolean("peer_recv", on).apply(); if (on) { askLocalNet(); PeerLink.init(this@MainActivity) } }
         }, LinearLayout.LayoutParams(mw, ww))
         left.addView(CheckBox(this).apply {
             text = "Suliejimas: žymeklį rodyti pagal kito prietaiso vietą"; isChecked = cabPrefs.getBoolean("peer_use", false)
@@ -13217,6 +13217,12 @@ class MainActivity : AppCompatActivity() {
 
     private var magStableAt: Pair<Long, Boolean> = 0L to false
     private fun now() = System.currentTimeMillis()
+
+    /** Android 17 (API 37): be šio leidimo paketai į vietinį tinklą ir iš jo tyliai atmetami (2026-12-07 kabinoje: telefonas siuntė, planšetė negavo). */
+    private fun askLocalNet() {
+        try { if (Build.VERSION.SDK_INT >= 37 && checkSelfPermission("android.permission.ACCESS_LOCAL_NETWORK") != PackageManager.PERMISSION_GRANTED)
+            requestPermissions(arrayOf("android.permission.ACCESS_LOCAL_NETWORK"), 78) } catch (_: Exception) {}
+    }
 
     private val powerRx = object : android.content.BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) { PowerWatch.onPower(c, i.action == Intent.ACTION_POWER_CONNECTED) }

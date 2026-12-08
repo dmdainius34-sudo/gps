@@ -2,6 +2,34 @@
 
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
+
+## 2026-12-08 – planšetė (eksperimentas: ADR šuoliai ir RTKLIB demo5)
+
+Programos kodas (MainActivity, pseudoatstumai, Rtk.kt) nekeistas. Nauji: `tools/adr_slip_check.py`, `tools/rtklib_vs_vault.py`. Duomenys tik vienas įrašas (`irasai/2026-12-02_kabina`), ne 3–5 sesijos – todėl skaičiai preliminarūs.
+
+**1. ADR šuoliai**
+- Google (`opensource/ProcessAdr.m`, `GpsAdrResiduals.m`): galioja tik bit 0 (VALID); RESET (bit 1) – fazės atskaitos iš naujo; CYCLE_SLIP (bit 2) nenaudojamas kaip sprendimas – šuolis aptinkamas iš ΔADR−∫Doplerio liekanos. Mūsų Rtk.kt: VALID, RESET, SLIP vėliavos + TDCP tarp palydovų + Doplerio patikra (|liekana| > 1 m).
+- Lustas (MT6686) SLIP vėliavą nustato ~21 % ADR matavimų (15 k iš ~70 k porų), RESET – vos keli. Tai per dažnai, kad vėliavai būtų galima tikėti be patikros.
+- Mūsų Doplerio detektorius (paprastas, kaip Rtk.kt patikra per 1 s): ΔADR ≈ ∫ṙ dt, nuolydis 0,97, švarių porų mediana 0,04 m, bet p10/p90 ±17 m (tik 14 % porų < 1 m). Bendras laikrodžio narys (mediana per 0,1 s) sumažina iki ±10 m – vis dar per didelis, kad L1 ciklas (0,19 m) būtų matomas. Išvada: 1 m slenkstis 1 s intervale pažymi ~85 % porų – suveikimai nėra patikimi.
+
+| slenkstis | mūsų suveikimų | sutapo su lustu (±1,5 s) | lustas pažymėjo, mes ne | mūsų be lusto |
+|---|---|---|---|---|
+| 0,5 m | 63 972 | 18 850 | 1 846 | 41 909 |
+| 1,0 m | 59 830 | 18 038 | 2 658 | 39 339 |
+| 2,0 m | 53 027 | 16 564 | 4 132 | 34 963 |
+
+Be tikros atskaitos (nežinomas tiesos šuolių skaičius) negalima pasakyti, kas teisingas – lentelė rodo tik apimtį. Pataisos (pvz., ±1 m liekanos → 3σ nuo bendro nario) nekomituota, laukiama patvirtinimo.
+
+**2. RTKLIB demo5 (rtklibexplorer/RTKLIB, `rnx2rtkp`/`convbin` sukompiliuoti)**
+- Konfigūracija: L1, GPS+GAL (navsys 9), kinematic, fix-and-hold, ratio 3, elmask 15, SP3 + BRDC (dienos 335–336), bazė iš gnss_rtcm.csv per convbin.
+- Sutapimas laiku: tik 1 615 epochų (roveris nuo 12-02 04:59:33; FIX mūsų – 03:40–03:59, be roverio RINEX).
+- Mūsų FIX abiejuose: 0; tik RTKLIB FIX: 92; nei vieno FIX: 1 523. RTKLIB išvestis: Q1 95, Q2 1 357, Q4 175.
+- RTKLIB FIX epochos išsibarsčiusios apie savo medianą: p50 7,1 m, p90 17,2 m – tai nėra tikras FIX. Mūsų ir RTKLIB sprendiniai skiriasi: Q1 p50 10,5 m, Q2 p50 5,5 m.
+- Hipotezė (dar nepatikrinta): RTCM 1005 bazės pozicija gali kisti (dekodavimas rodo kelias reikšmes, skirtumai metrų eilės) – o RTKLIB naudoja vieną iš antraštės. Patikrinti reikia prieš bet kokią išvadą apie RTK.
+- Išvada: RTKLIB šiuose duomenyse nepatikimas kaip atskaita; mūsų FIX negalima patvirtinti nei paneigti (nėra žinomo taško ir tinkamo laiko sutapimo).
+
+**Liko**: antras įrašas su roverio RINEX visam laikui (ne tik 04:59–05:27); bazės 1005 pozicijos patikra; 3–5 sesijos; ADR detektoriaus slenkstis po tikros atskaitos.
+
 ## 2026-12-08 – planšetė
 
 - Šaka `claude/android17` = origin (`d048b22`), planšetėje 1.0.952 (Android 17, targetSdk 37), `ACCESS_LOCAL_NETWORK` suteiktas.

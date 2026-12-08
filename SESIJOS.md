@@ -2,6 +2,20 @@
 
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
+## 2026-12-08 – planšetė
+
+- Šaka `claude/android17` = origin (`d048b22`), planšetėje 1.0.952 (Android 17, targetSdk 37), `ACCESS_LOCAL_NETWORK` suteiktas.
+- Suliejimas (PeerLink, UDP 47610) Android 17 veikia: 12-07 08:07–08:13 planšetė iš telefono (SM-S938B) gavo 344 epochas per 342 s (be pertraukų, vėlavimas p50 0,4 s); 951 be leidimo paketai nepraeidavo.
+- Tas pats įrašas (`cache/peer_log.csv`, tikro taško nėra – tik tarpusavio palyginimas): telefono ir planšetės Vault vietų skirtumas p50 15,5 m, p90 30,3 m (medianos viena nuo kitos 15,7 m, beveik tiksliai šiaurės–pietų kryptimi); sklaida apie savo medianą – telefonas p50 3,7 / p90 11,2 m, planšetė p50 6,8 / p90 17,4 m; skelbiamas tikslumas abiejų ~12,6 m; telefonas 21 palyd.
+- Dabar planšetėje `peer_recv` ir `peer_use` išjungti. „Žymeklis pagal kitą prietaisą“ vietą tiesiog pakeičia (ne sveria).
+- Liko: suliejimo įrašas žinomame taške (kadastro kampas) – kuris prietaisas arčiau tiesos; tik tada spręsti, ar verta sverti pagal tikslumą. Įrašas kabinoje su NTRIP baze (iš 12-05) – vis dar nepadarytas.
+
+## 2026-12-06 – planšetė (vakaras)
+
+- Pastatų šešėlis (`BuildingShadow`, OSM pastatai) ir vienpusis atsparus svėrimas – tik bandymams, išjungta pagal nutylėjimą (varnelė nustatymuose, eilutė ataskaitoje).
+- Zenito taisyklė: palydovai ≥ 70° signalo stiprumo slenksčiu netildomi, svoris nemažinamas.
+- Suliejimas (bandymas): 950 – transliacija; 951 – priėmėjų paieška apklausa (VAULTQ / VAULTA) ir tiesioginis siuntimas, nes namų Wi-Fi maršrutizatorius transliacijų nepraleido; 952 – Android 17 vietinio tinklo leidimas.
+
 ## 2026-12-06 – planšetė
 
 - Kampo testas (žinomas taškas iš kadastro, planšetė ant žemės prie pastato): Vault žymeklis ~2,6–3 m nuo kampo, lustas ~2 m į kitą pusę, RTK float ~7,6 m. NlosBias „tik teigiama“ variantai nepadėjo – paliktas griežtas.

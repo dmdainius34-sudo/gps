@@ -64,6 +64,9 @@ object CnoMask {
     /** Atskiras slenkstis kiekvienai sistemai (GPS, GAL, GLO, BDS…); jei nėra – bendras [min]. Tik automatiniu režimu. */
     private val perSys = HashMap<String, Double>()
 
+    /** Sistemos raidė (Sp3V5.M.sys) -> pavadinimas, kuriuo raktuojami slenksčiai. */
+    fun constOfSys(sys: Char): String = when (sys) { 'G' -> "GPS"; 'E' -> "GAL"; 'C' -> "BDS"; 'R' -> "GLO"; 'J' -> "QZS"; else -> sys.toString() }
+
     /** Slenkstis konkrečiai sistemai (dB-Hz). */
     fun minFor(const: String): Double = perSys[const] ?: min
 

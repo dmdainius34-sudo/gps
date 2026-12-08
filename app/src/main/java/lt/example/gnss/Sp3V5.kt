@@ -148,7 +148,7 @@ object Sp3V5 {
         }
     }
 
-    fun accept(m: M) = (if (m.sys == 'R') m.state and STATE_GLO_TOD_DECODED != 0 else m.state and STATE_TOW_DECODED != 0) && m.mp != 1 && m.cn0 >= 20.0
+    fun accept(m: M) = (if (m.sys == 'R') m.state and STATE_GLO_TOD_DECODED != 0 else m.state and STATE_TOW_DECODED != 0) && m.mp != 1 && m.cn0 >= CnoMask.minFor(CnoMask.constOfSys(m.sys))
 
     /** Glodinimas: ADR (fazė), kitaip integruotas Doppler; tas pats Hatch langas ir paleidimo iš naujo taisyklės. */
     class Smoother(val doppler: Boolean, val useAdr: Boolean = true, dopWindow: Int = 100) {

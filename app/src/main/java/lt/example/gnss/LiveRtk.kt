@@ -567,7 +567,7 @@ object LiveRtk {
         // gyvas DGNSS: bazės (NTRIP) kodo liekana kiekvienam GPS / Galileo palydovui, L1 ir L5 / E5a – orbitų, palydovų laikrodžių,
         // jonosferos ir troposferos klaidos (~1–3 m) išnyksta. Naudojama, kai pataisytų palydovų ≥ 6 (tada tik jie – savas laikrodis)
         val bE = lastBase?.takeIf { (DgnssLive.enabled || PointMeasure.active) && ep.t - it.t in -2.0..30.0 }
-        val dObs = if (bE == null) emptyList() else ep.meas.filter { m -> (m.sys == 'G' || m.sys == 'E') && obs0.any { it.sys == m.sys && it.svid == m.svid } }.mapNotNull { m ->
+        val dObs = if (bE == null) emptyList() else ep.meas.filter { m -> (m.sys == 'G' || m.sys == 'E') && obs0.any { it.sys == m.sys && it.svid == m.svid } && !isMuted(constOf(m.sys), m.svid, m.cn0.toFloat()) }.mapNotNull { m ->
             val b = bE.obs["%c%02d".format(Locale.US, m.sys, m.svid)] ?: return@mapNotNull null
             val p5 = sm5[m.key]
             if (p5 != null && !b.rc5.isNaN()) Sp3V5.Ob(m.sys, m.svid, p5 - b.rc5, m.cn05, m.prr, l5 = true, dgnss = true)

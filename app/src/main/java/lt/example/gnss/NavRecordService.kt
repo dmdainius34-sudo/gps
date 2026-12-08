@@ -140,6 +140,7 @@ class NavRecordService : Service() {
 
     private val callback = object : GnssNavigationMessage.Callback() {
         override fun onGnssNavigationMessageReceived(event: GnssNavigationMessage) {
+            if (!NavGate.accept(event.type, event.svid)) return
             NavRecorder.append(cacheDir, event)
             try { NavFeed.onMessage(event.type, event.svid, event.data) } catch (e: Exception) { Log.w("GnssApp", "NavFeed: ${e.message}") }
             try { BroadcastEph.save(filesDir) } catch (e: Exception) { Log.w("GnssApp", "BroadcastEph.save: ${e.message}") }

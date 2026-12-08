@@ -9372,6 +9372,7 @@ class DraggablePanel(
     private var lastPanelSats: List<Sat> = emptyList()
     fun setSats(list: List<Sat>) {
         lastPanelSats = list
+        NavGate.update(list.map { (it.const + it.svid) to it.cn0 })
         autoCno(list)
         linkQuality(list)
         if (panel.visibility == VISIBLE) { cnoFall.addSample(list); cnoInfo() }
@@ -12242,7 +12243,7 @@ class MainActivity : AppCompatActivity() {
     /** Navigacijos pranešimai 3D vaizdui ir efemeridėms – ir tada, kai įrašymas neįjungtas. */
     private val navUiCallback = object : GnssNavigationMessage.Callback() {
         override fun onGnssNavigationMessageReceived(event: GnssNavigationMessage) {
-            try { NavFeed.onMessage(event.type, event.svid, event.data) } catch (_: Exception) {}
+            if (NavGate.accept(event.type, event.svid)) try { NavFeed.onMessage(event.type, event.svid, event.data) } catch (_: Exception) {}
         }
     }
 

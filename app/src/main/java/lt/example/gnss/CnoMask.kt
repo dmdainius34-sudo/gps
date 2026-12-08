@@ -61,31 +61,41 @@ object CnoMask {
         return doubleArrayOf(a[0][4].coerceAtLeast(0.0), a[1][5].coerceAtLeast(0.0), a[2][6].coerceAtLeast(0.0))
     }
 
-    private var upN = 0
-    private var downN = 0
+    /** Atskiras slenkstis kiekvienai sistemai (GPS, GAL, GLO, BDS…); jei nėra – bendras [min]. Tik automatiniu režimu. */
+    private val perSys = HashMap<String, Double>()
+
+    /** Slenkstis konkrečiai sistemai (dB-Hz). */
+    fun minFor(const: String): Double = perSys[const] ?: min
+
+    private val upNs = HashMap<String, Int>()
+    private val downNs = HashMap<String, Int>()
 
     /**
-     * Kartą per sekundę, kai auto. Slenkstis turi būti ramus (kiekvienas pakeitimas keičia palydovų rinkinį ir pastumia padėtį):
-     *  - iš karto žemyn – tik kai dabartinis slenkstis nebeleidžia geros padėties (0 lygis);
-     *  - aukštyn – kai ≥ 20 s iš eilės leidžiama bent 2 dB aukščiau, po 1 dB (toliau kas 5 s);
-     *  - lėtai žemyn – kai ≥ 30 s dabartinis tik 1 lygio, o žemiau yra 2 lygio, po 1 dB (toliau kas 5 s).
-     * Grąžina true, jei slenkstis pasikeitė.
+     * Kartą per sekundę, kai auto – kiekvienai sistemai atskirai: tikslas = jos palydovų C/N0 mediana − 2 dB (ribos LO..HI).
+     * Keičiama lėtai, kaip ir bendras slenkstis: aukštyn po 1 dB, kai ≥ 20 s tikslas bent 2 dB aukščiau; žemyn po 1 dB, kai ≥ 30 s tikslas žemiau.
+     * Mažiau kaip 3 palydovams sistemos slenkstis nekeičiamas. Grąžina true, jei bent vienos sistemos slenkstis pasikeitė.
      */
     @Synchronized fun autoStep(sats: List<S>): Boolean {
-        if (!auto) { upN = 0; downN = 0; return false }
-        val t = target(sats)
-        val cur = level(min, sats)
-        var nw = min
-        if (cur == 0 && t < min) { nw = t; upN = 0; downN = 0 }
-        else {
-            upN = if (t >= min + 2.0) upN + 1 else 0
-            downN = if (cur < 2 && t < min) downN + 1 else 0
-            if (upN >= 20) { nw = min + 1.0; upN = 15 }
-            else if (downN >= 30) { nw = min - 1.0; downN = 25 }
+        if (!auto) { upNs.clear(); downNs.clear(); perSys.clear(); return false }
+        var changed = false
+        for (c in sats.map { it.sys }.distinct()) {
+            val cn = sats.filter { it.sys == c && it.elDeg >= 10.0 }.map { it.cn0 }.sorted()
+            if (cn.size < 3) continue
+            val cur = minFor(c)
+            val tgt = (cn[cn.size / 2] - 2.0).coerceIn(LO, HI)
+            var up = upNs[c] ?: 0
+            var down = downNs[c] ?: 0
+            var nw = cur
+            up = if (tgt >= cur + 2.0) up + 1 else 0
+            down = if (tgt < cur) down + 1 else 0
+            if (up >= 20) { nw = cur + 1.0; up = 15 }
+            else if (down >= 30) { nw = cur - 1.0; down = 25 }
+            upNs[c] = up; downNs[c] = down
+            if (nw == cur) continue
+            AppDiag.thr(cur, nw, cn.count { it >= nw })
+            perSys[c] = nw
+            changed = true
         }
-        if (nw == min) return false
-        AppDiag.thr(min, nw, sats.count { it.cn0 >= nw && it.elDeg >= 10.0 })
-        min = nw
-        return true
+        return changed
     }
 }

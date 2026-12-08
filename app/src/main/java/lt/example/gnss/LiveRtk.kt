@@ -467,7 +467,7 @@ object LiveRtk {
     }
     /** Ar programa šį palydovą „užtildė“ (neįtraukė į savo padėtį): pagal paskutinį sprendinį, kitaip – pagal signalo slenkstį. */
     fun isMuted(const: String, svid: Int, cn0: Float): Boolean =
-        if (System.currentTimeMillis() - sppMs < 5_000L && sppUsedKeys.isNotEmpty()) (const + svid) !in sppUsedKeys else cn0 < CnoMask.min
+        if (System.currentTimeMillis() - sppMs < 5_000L && sppUsedKeys.isNotEmpty()) (const + svid) !in sppUsedKeys else cn0 < CnoMask.minFor(const)
     /** Greitis ir judėjimo kryptis iš Doplerio (programos sprendinys). */
     @Volatile var velLast: DopplerVel.Vel? = null
         private set
@@ -605,8 +605,8 @@ object LiveRtk {
             return if (b.size > l.size / 2) emptySet() else b
         }
         fun weak(l: List<Sp3V5.SatEp>) = l.also { all -> val sh = shadowed(all); all.forEach { if (it in sh) it.shadow = true }
-            zenKept = all.count { it.cn0 < CnoMask.min && zenith(constOf(it.sys) + it.svid) } }.onEach {
-            it.wMul = if (it.cn0 < CnoMask.min && !zenith(constOf(it.sys) + it.svid)) WEAK_W else 1.0
+            zenKept = all.count { it.cn0 < CnoMask.minFor(constOf(it.sys)) && zenith(constOf(it.sys) + it.svid) } }.onEach {
+            it.wMul = if (it.cn0 < CnoMask.minFor(constOf(it.sys)) && !zenith(constOf(it.sys) + it.svid)) WEAK_W else 1.0
             // išmoktas kabinos / aplinkos žemėlapis: iš atspindžių krypčių – svoris ×0,15, iš užstotų – ×0,4
             if (rx != null && CabinMap.useInSpp) {
                 val dx = it.pos[0] - rx[0]; val dy = it.pos[1] - rx[1]; val dz = it.pos[2] - rx[2]
@@ -658,24 +658,24 @@ object LiveRtk {
         // A/B: be žemėlapio (tie patys palydovai, svoriai tik pagal signalo stiprumą) ir, DGNSS režime, be DGNSS (tik transliuojamų efemeridžių kelias)
         try {
             val noMap = f.sats.map { s -> Sp3V5.SatEp(s.sys, s.svid, s.pos, s.vel, s.prc, s.tau0, s.cn0, s.clkDrift, s.prr).also {
-                it.ifree = s.ifree; it.l5 = s.l5; it.dgnss = s.dgnss; it.wMul = if (s.cn0 < CnoMask.min) WEAK_W else 1.0 } }
+                it.ifree = s.ifree; it.l5 = s.l5; it.dgnss = s.dgnss; it.wMul = if (s.cn0 < CnoMask.minFor(constOf(s.sys))) WEAK_W else 1.0 } }
             val fNoMap = Sp3V5.solveSats(ep.tow, noMap, isb = true, raim = true, hCon = hc)
             val fNoDg = if (obs !== dObs || r != null) null else
-                Sp3V5.solveSats(ep.tow, prepareBroadcast(ep.t, obs0).onEach { it.wMul = if (it.cn0 < CnoMask.min) WEAK_W else 1.0 }, isb = true, raim = true, hCon = hc)
+                Sp3V5.solveSats(ep.tow, prepareBroadcast(ep.t, obs0).onEach { it.wMul = if (it.cn0 < CnoMask.minFor(constOf(it.sys))) WEAK_W else 1.0 }, isb = true, raim = true, hCon = hc)
             // patikimas variantas (be žemėlapio): Huber 1,0 + lusto neapibrėžtis kaip papildoma dispersija + GLONASS ×0,2 (liekanų RMS ~2,4× didesnis nei kitų sistemų)
             val unc = ep.meas.associateBy { it.key }
             val rob = f.sats.map { s -> Sp3V5.SatEp(s.sys, s.svid, s.pos, s.vel, s.prc, s.tau0, s.cn0, s.clkDrift, s.prr).also {
                 it.ifree = s.ifree; it.l5 = s.l5; it.dgnss = s.dgnss
-                it.wMul = (if (s.cn0 < CnoMask.min) WEAK_W else 1.0) * (if (s.sys == 'R') 0.2 else 1.0)
+                it.wMul = (if (s.cn0 < CnoMask.minFor(constOf(s.sys))) WEAK_W else 1.0) * (if (s.sys == 'R') 0.2 else 1.0)
                 unc[s.sys.code * 1000 + s.svid]?.uncNs?.takeIf { u -> !u.isNaN() }?.let { u -> it.extraVar = (0.3 * u) * (0.3 * u) } } }
             val fRob = Sp3V5.solveSats(ep.tow, rob, isb = true, raim = true, hCon = hc, huber = 1.0)
             // švelnus žemėlapis: žemėlapio / klasifikatoriaus svorio sumažinimas ×0,6 (atspindžiai ×0,15 → ×0,49), o jei sumažinta > 60 %
             // palydovų – tik ×0,3 (kabinoje beveik visas dangus „atspindžiai“, griežti svoriai sugriauna geometriją)
-            val mf = f.sats.map { s -> val base = if (s.cn0 < CnoMask.min) WEAK_W else 1.0; (s.wMul / base).coerceIn(0.0, 1.0) }
+            val mf = f.sats.map { s -> val base = if (s.cn0 < CnoMask.minFor(constOf(s.sys))) WEAK_W else 1.0; (s.wMul / base).coerceIn(0.0, 1.0) }
             val sf = if (mf.count { it < 0.9 } > 0.6 * mf.size) 0.3 else 0.6
             val soft = f.sats.mapIndexed { i, s -> Sp3V5.SatEp(s.sys, s.svid, s.pos, s.vel, s.prc, s.tau0, s.cn0, s.clkDrift, s.prr).also {
                 it.ifree = s.ifree; it.l5 = s.l5; it.dgnss = s.dgnss
-                it.wMul = (if (s.cn0 < CnoMask.min) WEAK_W else 1.0) * (1.0 - (1.0 - mf[i]) * sf) } }
+                it.wMul = (if (s.cn0 < CnoMask.minFor(constOf(s.sys))) WEAK_W else 1.0) * (1.0 - (1.0 - mf[i]) * sf) } }
             val fSoft = Sp3V5.solveSats(ep.tow, soft, isb = true, raim = true, hCon = hc)
             abLog(ep.timeMs, f, fNoMap, fNoDg, fRob, fSoft)
         } catch (_: Exception) {}
@@ -805,7 +805,7 @@ object LiveRtk {
         if (cab == null) AccRef.add("Vault (žymeklis, išlyginta)", sol.lat, sol.lon, sol.h)
         AccRef.add("Vault (neišlyginta)", fs.lat, fs.lon, fs.h)
         free?.let { toE(it.sol).let { e -> AccRef.add("Vault be apribojimų (aukščio, krano, vietos)", e.lat, e.lon, e.h) } }
-        vaultLog(now, fs, sol, fs.sats, f.sats.count { it.cn0 < CnoMask.min }, hc != null && !hc.h0.isNaN(), Crane.sppActive, CnoMask.min)
+        vaultLog(now, fs, sol, fs.sats, f.sats.count { it.cn0 < CnoMask.minFor(constOf(it.sys)) }, hc != null && !hc.h0.isNaN(), Crane.sppActive, CnoMask.min)
         AppDiag.pos(obs.size, PositionSolver.Solution(fs.lat, fs.lon, fs.h, fs.sats, maxOf(fs.hacc, lastRawScatter), f.sol.ecef), hc != null && !hc.h0.isNaN(), sol,
             obs.map { sppSmooth.dopHatch.count(it.sys.code * 1000 + it.svid).toDouble() }.average(), sppSmooth.dopHatch.restarts)
         // naudoti – tik tie, kurių liekana yra (žemiau 10° palydovai lieka f.sats, bet sprendime nedalyvauja)
@@ -817,7 +817,7 @@ object LiveRtk {
         }
         mapWeighted = mapW
         NlosBias.update(f.res); NlosBias.flagged = nlosN
-        weakUsed = f.sats.count { it.cn0 < CnoMask.min && "%c%02d".format(Locale.US, it.sys, it.svid) in f.res }
+        weakUsed = f.sats.count { it.cn0 < CnoMask.minFor(constOf(it.sys)) && "%c%02d".format(Locale.US, it.sys, it.svid) in f.res }
         if (f.dropped.none { it[0] == 'R' }) GloBias.update(f.sats.filter { it.sys == 'R' && !it.ifree }
             .mapNotNull { s -> f.res["R%02d".format(Locale.US, s.svid)]?.let { s.svid to it } }.toMap())
         for (d in f.dropped) why[constOf(d[0]) + d.substring(1).toInt()] = SatStats.RAIM
@@ -877,7 +877,7 @@ object LiveRtk {
 
     /** Palydovų būsena: SP3, jei apima; kitaip – transliuojamos efemeridės (GPS/Galileo žinutės, BRDC). */
     fun prepare(t: Double, obs0: List<Sp3V5.Ob>): List<Sp3V5.SatEp> {
-        val obs = obs0.filter { it.cn0 >= CnoMask.min && !SatHealth.bad(it.sys, it.svid) }
+        val obs = obs0.filter { it.cn0 >= CnoMask.minFor(constOf(it.sys)) && !SatHealth.bad(it.sys, it.svid) }
         val r = Sp3Live.reader
         if (r != null && Sp3Solver.inRange(r, t)) { source = "SP3"; return Sp3V5.prepare(t, obs, r) }
         source = "transliuojamos efemeridės"

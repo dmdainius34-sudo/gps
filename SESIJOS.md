@@ -6,6 +6,7 @@ Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai
 ## 2026-12-09 – planšetė (GnssLogger palyginimas)
 
 - GnssLogger kodas GitHub (google/gps-measurement-tools, GNSSLogger, 2017 m. versija): `registerGnssMeasurementsCallback` be GnssMeasurementRequest, GPS_PROVIDER kas 1 s, GnssStatus, NMEA, nav. žinutės; C/N0 grafike rodomi **visi** matavimai be filtrų (be TOW, C/N0 slenksčio, aukščio). Įdiegta versija naujesnė (raktai „E:6:E1“, „E:6:E5A“) – jos kodas viešai nerastas. Slapto būdo „matyti daugiau“ nėra – skiriasi tik tai, ką Vault atmeta.
+- Gyvas palyginimas planšetėje (~14:30, ta pati minutė): GnssLogger ir Vault gnss_raw.csv – **tie patys palydovai**: GPS 12, Galileo 12, GLONASS 10, BeiDou 13, SBAS 1 (GnssLogger S29 = Vault 129). Vault gauna viską, ką mato GnssLogger.
 - Planšetė kabinoje (ataskaita 14:22, 30 min.): matoma 58, naudojama 44. Vault atmetimo priežastys: žemiau 10°, silpnas (< slenkstis), RAIM (atspindžiai), per mažai juostos palydovų (B1C), GAL14 nesveikas.
 - **Spraga**: GPS32 (31,7 dB-Hz) nenaudojamas 98 % – „nėra orbitos“: CODE ultra SP3 jo neturi, o BRDC G32 sveikas (health 0, URA 2 m). Vault BRDC naudoja tik BeiDou, kai SP3 yra. Siūloma: GPS/Galileo palydovams, kurių nėra SP3, – transliuojamos efemeridės.
 - Telefonas po perkrovimo dalija internetą (planšetė 172.18.222.33, telefonas .34); 5555 uždarytas, belaidžio derinimo prievadas 35933 – „offline“ (belaidis derinimas veikia tik prisijungus prie Wi-Fi).

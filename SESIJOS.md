@@ -3,6 +3,19 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-09 – planšetė (telefono naktinis įrašas namuose, šiukšlinės, tildymas pagal juostas)
+
+Programos kodas nekeistas. Aukščio žymos: ~40 m – bokštinio krano kabina, ~25 m – butas 9 aukšte; naktimis nedirbama.
+
+- Telefonas (SM-S938B, 952) 12-08 23:01 – 12-09 06:18 LT gulėjo namuose (~7,3 h), paskui nuvežtas į krano aikštelę (~2,5 km). Programoje paliktas **krano aukštis 41 m** (turėjo būti 25 m) – Vault aukštis 228,9 m elips., lusto 214,8 m (≈ 25 m buto). Programa pati rodė „be aukščio −15 m nuo įvesto“, bet riba ±49 m – taikyta visą naktį.
+- Stovint: lustas sklaida p50 1,0 / p90 2,1 m, naudoja ~16 palyd.; Vault nuo lusto medianos p50 20 / p90 97 m, šuoliai > 2 m per 1 s – beveik kiekvieną epochą; Vault palydovų p50 8 (slenkstis 26 dB-Hz). Paklaida pagal palydovų sk.: 6 – p50 44 m, 7 – 28 m, 10 – 16 m, ≥ 16 – 4–5 m. RTK (be ADR) p50 4,5 m nuo lusto. Galileo telefonas nemato visai (tik GPS, GLO, BDS).
+- VRS 02:03 persikūrė (ID 646 → 647/648/650/656), pozicija pasislinko 27,6 m (`tools/rtcm_base_pos.py`).
+- **Tildymas pagal juostas nevyksta**: raktas ir priežastis – palydovui („GPS12“), ne signalui. Silpnumas tikrinamas tik pagal L1 (B1/G1) C/N0; L5 / B2a naudojamas tik jei palydovas praėjo L1 filtrą ir L5 ≥ slenkstis−6. Palydovas tik su L5 (be L1 matavimo) Sp3V5.readRaw neįtraukiamas visai. NLO automatinis slenkstis (MainActivity.autoCno) ima vieną C/N0 palydovui – pirmą pasitaikiusį GnssStatus įrašą (distinctBy), t. y. atsitiktinai L1 arba L5.
+- Naktį (kas 10-a s): 52 411 palydovų-epochų, iš jų **11 484 (22 %) tik su L5 / B2a** (GPS 6 952, BDS 4 532), visi su iššifruota laiko žyma, C/N0 p50 23,7 dB-Hz – tinkami, bet nenaudojami. L1 silpnas, o L5 stiprus – tik 140.
+- Šiukšlinės: parsiųsti 6 planšetės ir 13 telefono ZIP (11-15 … 12-07) į `irasai/siuksline` (ne repozitorijoje). Visi telefono stovėjimo įrašai su lusto fiksais: Vault 8–25 m nuo lusto medianos (lustas stovint „užšąla“ – p50 0–1,4 m, todėl tai ne tiesa, tik palyginimas).
+
+**Liko (laukia patvirtinimo)**: replay naktinio įrašo su 25 m aukščiu ir su tik-L5 palydovais; aukščio ribos atmetimas, kai GNSS aukštis skiriasi > ~10 m; tildymas / svoris pagal juostą, ne pagal palydovą.
+
 ## 2026-12-09 – planšetė (bazės 1005 pozicijos patikra)
 
 Programos kodas nekeistas. Naujas `tools/rtcm_base_pos.py` (išvestyje tik stoties ID, laikai, atstumai – be koordinačių).

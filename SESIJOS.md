@@ -3,6 +3,14 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-09 – planšetė (fazės glodinimas ir BeiDou poslinkiai – bandymai)
+
+- **Glodinimas pagal fazę (ADR)** – `Sp3V5.Smoother(adrEpoch)`, LiveRtk prop „adr.spp“ (numatyta **išjungta**, tik pakartojimui): kai ADR VALID be RESET / CYCLE_SLIP – Hatch pagal fazę, kitaip Dopleris. Replay (6 įrašai × slenkstis 20 / auto):
+  - D3 (tiesa): paklaida p50 / p90 2,0 / 8,2 → 3,4 / 10,6 m (20), 2,3 / 8,1 → 3,5 / 10,6 m (auto).
+  - D1, D2, zip (12-09 15:03–15:19) – sklaida ir atstumas nuo ašies blogesni (D2 sklaida p50 1,7 → 4,9 m); tab – šuolių mažiau (61 → 32), bet tikslumas nepagerėjo.
+  - Išvada: kabinoje fazė (lusto šuolių žymės ~21 %, nepažymėti šuoliai) glodinimui netinka – neįjungta.
+- **BeiDou pastovūs poslinkiai**: to paties palydovo liekanos mediana įrašuose keičia ženklą (BDS37: −10,8 / +13,5 / +3,6 / −0,7 m; BDS36: +7,1 / +13,3 / +0,4 m); |mediana| BeiDou 2,9–5,4 m – kaip GPS / Galileo. Tai atspindžiai, ne orbitų ar vėlinimų klaida – taisyti orbitų pusėje nėra ką. Vienintelis nuoseklus – BDS28 +2,5…+4,9 m (mažas).
+
 ## 2026-12-09 – planšetė (GPS / Galileo be SP3 – iš BRDC)
 
 - `LiveRtk.spp`: GPS ir Galileo palydovai, kurių SP3 neturi, skaičiuojami iš transliuojamų efemeridžių (kaip BeiDou), tas pats sistemos laikrodis; ataskaitoje – „GPS / Galileo, kurių nėra SP3, iš BRDC: N“.

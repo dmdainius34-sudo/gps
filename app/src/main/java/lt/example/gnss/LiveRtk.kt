@@ -359,7 +359,9 @@ object LiveRtk {
         get() = kf.zupt
         set(v) { kf.zupt = v }
     fun kfResets() = kf.resets
-    private val sppSmooth = Sp3V5.Smoother(doppler = true, useAdr = false, dopWindow = 60)
+    /** Glodinimas pagal fazę (ADR), kai ji tvarkinga – bandymui (prop „adr.spp“, numatyta išjungta). */
+    private val ADR_SPP = System.getProperty("adr.spp") == "true"
+    private val sppSmooth = Sp3V5.Smoother(doppler = true, useAdr = false, dopWindow = 60, adrEpoch = ADR_SPP)
     /** L5 / E5a / B2a kodo glodinimas (atskiras – kitas dažnis, kitas imtuvo poslinkis). */
     private val sppSmooth5 = Sp3V5.Smoother(doppler = true, useAdr = false, dopWindow = 60)
     /**

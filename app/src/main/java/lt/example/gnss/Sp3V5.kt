@@ -188,8 +188,11 @@ object Sp3V5 {
     fun accept(m: M) = (if (m.sys == 'R') m.state and STATE_GLO_TOD_DECODED != 0 else m.state and STATE_TOW_DECODED != 0) && m.mp != 1 && m.cn0 >= 20.0
 
     /** Glodinimas: ADR (fazė), kitaip integruotas Doppler; tas pats Hatch langas ir paleidimo iš naujo taisyklės. */
-    class Smoother(val doppler: Boolean, val useAdr: Boolean = true, dopWindow: Int = 100) {
+    class Smoother(val doppler: Boolean, val useAdr: Boolean = true, dopWindow: Int = 100, val adrEpoch: Boolean = false) {
         val adrHatch = Sp3V4.Hatch(); val dopHatch = Sp3V4.Hatch(window = dopWindow, innov = doppler && !useAdr)
+        /** Visos epochos glodinimas pagal fazę (ADR), kai ji tvarkinga (VALID, be RESET / CYCLE_SLIP) – bandymui (adrEpoch). */
+        val adrHatchE = Sp3V4.Hatch(window = dopWindow, innov = true)
+        var nAdrE = 0
         private val last = HashMap<Int, DoubleArray>()        // [kodas, Doppler, t] – ankstesnė epocha
 
         /**
@@ -209,7 +212,18 @@ object Sp3V5 {
             val integ = HashMap<Int, Double>()
             for (m in ms) {
                 val prr = m.prr
-                if (doppler && prr != null) {
+                // fazė (ADR) tvarkinga – glodinama pagal ją (tikslesnė už Doplerį); šuolis / atstatymas – fazės būsena išvaloma, lieka Dopleris
+                val adrOk = adrEpoch && m.adr != null && (m.adrState and Sp3V4.ADR_VALID) != 0 &&
+                    (m.adrState and (Sp3V4.ADR_RESET or Sp3V4.ADR_CYCLE_SLIP)) == 0
+                if (adrEpoch && !adrOk) adrHatchE.update(m.key, m.pr, null, 0, t)
+                if (adrOk) {
+                    nAdrE++
+                    out[m.key] = adrHatchE.update(m.key, m.pr, m.adr, m.adrState, t)
+                    // Doplerio integralas tęsiamas, kad fazei nutrūkus jis būtų paruoštas
+                    if (doppler && prr != null) { val a = acc[m.key]
+                        val v = if (a != null && t - a[2] in 0.0..1.5) a[0] + (0.5 * (prr + a[1]) + common) * (t - a[2]) else 0.0
+                        acc[m.key] = doubleArrayOf(v, prr, t); dopHatch.update(m.key, m.pr, v, Sp3V4.ADR_VALID, t) }
+                } else if (doppler && prr != null) {
                     val a = acc[m.key]
                     val v = if (a != null && t - a[2] in 0.0..1.5) a[0] + (0.5 * (prr + a[1]) + common) * (t - a[2]) else 0.0
                     acc[m.key] = doubleArrayOf(v, prr, t)

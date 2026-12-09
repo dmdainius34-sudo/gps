@@ -69,6 +69,9 @@ object ChipFix {
     val WARM_MS = System.getProperty("chip.warm")?.toLongOrNull() ?: 120_000L
     val JUMP_M = System.getProperty("chip.jump")?.toDoubleOrNull() ?: 8.0
     @Volatile var warmSkipped = 0L; private set
+    /** σ (m) pirmas WARM_MS po paleidimo. */
+    val WARM_SIG = System.getProperty("chip.warmsig")?.toDoubleOrNull() ?: 10.0
+    @Volatile private var wasWarm = false
     @Volatile var jumps = 0L; private set
 
     /** Ar ką tik (šioje epochoje naudotas) lustas pašoko – tada programos žymeklio stovėjimo vidurkis perstatomas, kad nevėluotų minutėmis. */
@@ -141,7 +144,12 @@ object ChipFix {
         if (!enabled || lat.isNaN() || now - ms > MAX_AGE_MS || now < ms - 1_000L) return base
         if (base?.pos != null) return base
         if (stale(now)) { skipped++; return base }
-        if (now - startMs < WARM_MS) { warmSkipped++; return base }
+        // pirmos 2 min. po paleidimo – lusto vieta naudojama silpnai (σ ≥ 10 m): ji gali klysti (12-09 17:43: 14 m, skelbė ±1,4 m), bet ir
+        // be jos Vault paleidus klysta (17:58: iki 40 m); pasibaigus – žymeklio vidurkis perstatomas (kaip po šuolio), kad nevėluotų minutėmis
+        val warm = now - startMs < WARM_MS
+        if (warm) warmSkipped++
+        else if (wasWarm) jumpMs = now
+        wasWarm = warm
         lastUsedMs = now
         val la = Math.toRadians(lat); val lo = Math.toRadians(lon)
         val p = PositionSolver.llhToEcef(la, lo, if (h.isNaN()) hFallback else h)
@@ -149,12 +157,12 @@ object ChipFix {
         c.pos = p
         c.east = doubleArrayOf(-sin(lo), cos(lo), 0.0)
         c.north = doubleArrayOf(-sin(la) * cos(lo), -sin(la) * sin(lo), cos(la))
-        c.pSigma = maxOf(SIG_MIN, if (acc.isNaN()) SIG_MIN else K * acc)
+        c.pSigma = maxOf(SIG_MIN, if (acc.isNaN()) SIG_MIN else K * acc, if (warm) WARM_SIG else 0.0)
         lastSigma = c.pSigma; used++
         return c
     }
 
     fun text(): String = "Lusto padėtis Vault skaičiavime: " + (if (!enabled) "išjungta" else
-        "įjungta (σ ≥ %.0f m, %.0f × lusto tikslumas); įtraukta epochų %d, praleista po judesio (lustas „miega“) %d, pirmas %d s po paleidimo %d, šuolių (žymeklis perstatytas) %d%s; šaltinis %s".format(Locale.US, SIG_MIN, K, used, skipped, WARM_MS / 1000, warmSkipped, jumps,
+        "įjungta (σ ≥ %.0f m, %.0f × lusto tikslumas); įtraukta epochų %d, praleista po judesio (lustas „miega“) %d, pirmas %d s po paleidimo (silpnai, σ ≥ 10 m) %d, šuolių (žymeklis perstatytas) %d%s; šaltinis %s".format(Locale.US, SIG_MIN, K, used, skipped, WARM_MS / 1000, warmSkipped, jumps,
             if (lastSigma.isNaN()) "" else ", paskutinė σ %.1f m".format(Locale.US, lastSigma), source.ifEmpty { "—" }))
 }

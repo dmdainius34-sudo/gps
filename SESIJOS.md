@@ -3,6 +3,21 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-09 – planšetė (tildymas pagal juostas)
+
+- Vartotojo prašymu: kiekviena palydovo juosta (L1 / B1 / G1 ir L5 / E5a / B2a) tikrinama ir tildoma atskirai – silpna juosta nebeužtildo stiprios. `Sp3V5.readRaw`: palydovai tik su L5 (be L1) – nauja `Ep.only5` (L1 keliai – RTK, glodinimas, DGNSS, kabinos mokymasis – jų nemato). `LiveRtk.spp`: palydovas naudojamas, jei tinka bent viena juosta (pirmumas L5, kaip anksčiau); „silpnas“ – tik kai silpnos abi; DGNSS L1 atsarga tik su tinkamu L1; sistemoje < 3 L5 – palydovas be tinkamo L1 praleidžiamas. NLO automatinis slenkstis (MainActivity.autoCno) ima stipriausią palydovo juostą, ne pirmą pasitaikiusią. Rankinis tildymas – kaip buvo (visam palydovui).
+- Replay, telefono naktis namuose 12-08 22–24 UTC (2 h, be aukščio ribos), nuo lusto medianos:
+
+| versija | slenkstis | p50 | p90 | p99 | sklaida p90 | šuoliai > 2 m | naud. palyd. p50 / p10 |
+|---|---|---|---|---|---|---|---|
+| prieš | 20 | 16,4 | 39,2 | 174,0 | 45,2 | 129 | 10 / 7 |
+| pagal juostas | 20 | 14,4 | 41,6 | 82,1 | 31,4 | 35 | 12 / 9 |
+| prieš | 26 | 18,2 | 64,4 | 167,1 | 70,0 | 135 | 9 / 7 |
+| pagal juostas | 26 | 17,1 | 37,0 | 102,7 | 28,8 | 39 | 11 / 9 |
+
+- GSDC (4 važiavimai su tiesa): (p50+p90)/2 4,31 → 4,30 m; S22 Ultra p50 1,47 → 1,43, p90 3,01 → 2,91 m; kiti nepakito. Planšetei (L1Only) pakeitimas nieko nekeičia.
+- Liko: tikrinti telefone (ataskaitoje L5 pirmumo eilutė, „silpnas“ priežasčių dalis); p50 namuose vis dar ~15 m – likusi priežastis silpni patalpos signalai, ne juostos.
+
 ## 2026-12-09 – planšetė (telefono naktinis įrašas namuose, šiukšlinės, tildymas pagal juostas)
 
 Programos kodas nekeistas. Aukščio žymos: ~40 m – bokštinio krano kabina, ~25 m – butas 9 aukšte; naktimis nedirbama.

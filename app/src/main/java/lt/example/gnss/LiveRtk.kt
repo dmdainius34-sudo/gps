@@ -529,21 +529,28 @@ object LiveRtk {
         sm.putAll(sppSmooth.applyEpoch(ep.meas.filter { (if (it.sys == 'R') (it.state and Sp3V5.STATE_GLO_TOD_DECODED) else (it.state and Sp3V5.STATE_TOW_DECODED)) != 0 }, ep.t, driftCtl = moving))
         fun pr(m: Sp3V5.M) = sm[m.key] ?: m.pr
         val tsOk = { m: Sp3V5.M -> (if (m.sys == 'R') (m.state and Sp3V5.STATE_GLO_TOD_DECODED) else (m.state and Sp3V5.STATE_TOW_DECODED)) != 0 }
+        // tildymas pagal juostas (2026-12-09): kiekviena juosta (L1 ir L5 / E5a / B2a) tikrinama atskirai – silpna juosta
+        // nebeužtildo stiprios. Anksčiau silpnas L1 užtildydavo visą palydovą, o palydovai tik su L5 nebuvo naudojami visai
+        // (telefono naktinis įrašas namuose: 22 % palydovų-epochų tik su L5, C/N0 p50 23,7 dB-Hz)
+        fun bandOk(k: String, cn: Double) = cn >= softMin() || (zenith(k) && cn >= 12.0)
+        fun ok1(m: Sp3V5.M) = !m.only5 && tsOk(m) && bandOk(constOf(m.sys) + m.svid, m.cn0)
+        fun ok5(m: Sp3V5.M) = L5Pref.enabled && m.pr5 != null && bandOk(constOf(m.sys) + m.svid, m.cn05)
+        val cand = if (L5Pref.enabled) ep.meas + ep.only5 else ep.meas
         val sm5: Map<Int, Double> = if (!L5Pref.enabled) emptyMap() else sppSmooth5.applyEpoch(
-            ep.meas.filter { tsOk(it) && it.pr5 != null && it.cn05 >= softMin() }
+            cand.filter { ok5(it) }
                 .map { m -> Sp3V5.M(m.sys, m.svid, m.pr5!!, m.cn05, m.state, m.mp, null, 0, m.prr) }, ep.t, driftCtl = moving)
         // GLONASS įtrauktas (GSDC 2023: Pixel 7 Pro p50 2,9 → 2,6 m, p95 8,8 → 5,9 m; S22 Ultra 5,2 → 5,0 m), svoris /4 (Sp3V5.GLO_W)
-        // kodėl palydovas nenaudojamas (kortelei ir ataskaitai): pirmas atmetimo žingsnis
+        // kodėl palydovas nenaudojamas (kortelei ir ataskaitai): pirmas atmetimo žingsnis; „silpnas“ – tik kai silpnos visos juostos
         val why = HashMap<String, Int>()
         val cn0s = HashMap<String, Double>()
-        for (m in ep.meas) {
+        for (m in cand) {
             val k = constOf(m.sys) + m.svid
-            cn0s[k] = m.cn0
+            cn0s[k] = maxOf(if (m.only5) 0.0 else m.cn0, if (m.pr5 != null) m.cn05 else 0.0)
             why[k] = when {
-                (if (m.sys == 'R') (m.state and Sp3V5.STATE_GLO_TOD_DECODED) else (m.state and Sp3V5.STATE_TOW_DECODED)) == 0 -> SatStats.NO_TIME
+                (m.only5 || !tsOk(m)) && !(L5Pref.enabled && m.pr5 != null) -> SatStats.NO_TIME
                 SatHealth.bad(m.sys, m.svid) -> SatStats.UNHEALTHY
                 ManualMute.has(k) -> SatStats.MANUAL
-                m.cn0 < softMin() && !(zenith(k) && m.cn0 >= 12.0) -> SatStats.WEAK
+                !ok1(m) && !ok5(m) -> SatStats.WEAK
                 else -> SatStats.NO_ORBIT   // patikslinama po sprendimo
             }
         }
@@ -551,18 +558,17 @@ object LiveRtk {
             for (k in why.keys.toList()) if (why[k] == SatStats.NO_ORBIT) why[k] = all
             SatStats.epoch(now, CnoMask.min, why.map { Triple(it.key, it.value, Double.NaN) }, cn0s)
         }
-        val obs0 = ep.meas.filter { (if (it.sys == 'R') (it.state and Sp3V5.STATE_GLO_TOD_DECODED) else (it.state and Sp3V5.STATE_TOW_DECODED)) != 0 && !SatHealth.bad(it.sys, it.svid) &&
-                !ManualMute.has(constOf(it.sys) + it.svid) &&
-                (it.cn0 >= softMin() || (zenith(constOf(it.sys) + it.svid) && it.cn0 >= 12.0)) }
+        fun l1Ob(m: Sp3V5.M) = Sp3V5.Ob(m.sys, m.svid, pr(m) - (if (m.sys == 'R') GloBias.of(m.svid) else 0.0), m.cn0, m.prr)
+        val obs0 = cand.filter { !SatHealth.bad(it.sys, it.svid) && !ManualMute.has(constOf(it.sys) + it.svid) && (ok1(it) || it.key in sm5) }
             .also { l -> sppIn = l.map { it.sys.toString() + it.svid }.toSet() }
-            .map { m -> (if (DualFreq.enabled) DualFreq.iono(m, ep.t) else null)?.let { i -> Sp3V5.Ob(m.sys, m.svid, pr(m) - i, m.cn0, m.prr, ifree = true) }
+            .map { m -> (if (DualFreq.enabled && ok1(m)) DualFreq.iono(m, ep.t) else null)?.let { i -> Sp3V5.Ob(m.sys, m.svid, pr(m) - i, m.cn0, m.prr, ifree = true) }
                 ?: sm5[m.key]?.let { p5 -> Sp3V5.Ob(m.sys, m.svid, p5, m.cn05, m.prr, l5 = true) }
-                ?: Sp3V5.Ob(m.sys, m.svid, pr(m) - (if (m.sys == 'R') GloBias.of(m.svid) else 0.0), m.cn0, m.prr) }
+                ?: l1Ob(m) }
             .let { l ->
-                // L1+L5 palydovams reikia savo laikrodžio – verta tik kai sistemoje jų ≥ 3, kitaip lieka įprastas L1 su Klobuchar
+                // L1+L5 palydovams reikia savo laikrodžio – verta tik kai sistemoje jų ≥ 3, kitaip lieka įprastas L1 su Klobuchar;
+                // palydovas be tinkamo L1 (tik L5 arba L1 silpnas) tokiu atveju nenaudojamas
                 val few = l.filter { it.ifree || it.l5 }.groupingBy { it.sys }.eachCount().filterValues { it < 3 }.keys
-                l.map { o -> if ((o.ifree || o.l5) && o.sys in few) ep.meas.first { it.sys == o.sys && it.svid == o.svid }.let { m ->
-                    Sp3V5.Ob(m.sys, m.svid, pr(m) - (if (m.sys == 'R') GloBias.of(m.svid) else 0.0), m.cn0, m.prr) } else o }
+                l.mapNotNull { o -> if ((o.ifree || o.l5) && o.sys in few) ep.meas.firstOrNull { it.sys == o.sys && it.svid == o.svid && ok1(it) }?.let { l1Ob(it) } else o }
             }
         // gyvas DGNSS: bazės (NTRIP) kodo liekana kiekvienam GPS / Galileo palydovui, L1 ir L5 / E5a – orbitų, palydovų laikrodžių,
         // jonosferos ir troposferos klaidos (~1–3 m) išnyksta. Naudojama, kai pataisytų palydovų ≥ 6 (tada tik jie – savas laikrodis)
@@ -571,7 +577,7 @@ object LiveRtk {
             val b = bE.obs["%c%02d".format(Locale.US, m.sys, m.svid)] ?: return@mapNotNull null
             val p5 = sm5[m.key]
             if (p5 != null && !b.rc5.isNaN()) Sp3V5.Ob(m.sys, m.svid, p5 - b.rc5, m.cn05, m.prr, l5 = true, dgnss = true)
-            else if (!b.rc.isNaN()) Sp3V5.Ob(m.sys, m.svid, pr(m) - b.rc, m.cn0, m.prr, dgnss = true) else null
+            else if (!b.rc.isNaN() && ok1(m)) Sp3V5.Ob(m.sys, m.svid, pr(m) - b.rc, m.cn0, m.prr, dgnss = true) else null
         }
         val obs = if (dObs.size >= 6) dObs else obs0
         // DGNSS režime neįtraukti palydovai – ne „nėra orbitos“ (2026-12-01 ataskaitoje BeiDou ~95 % taip klaidingai pažymėti)

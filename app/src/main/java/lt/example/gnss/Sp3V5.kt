@@ -29,10 +29,13 @@ object Sp3V5 {
         var cn05 = 0.0
         /** Lusto nurodyta palydovo siuntimo laiko neapibrėžtis (ns; 1 ns ≈ 0,3 m), NaN – nėra. */
         var uncNs = Double.NaN
+        /** Palydovas matomas tik L5 / E5a / B2a juostoje (L1 matavimo nėra): pr ir cn0 – L5 reikšmės, pr5 = pr. */
+        var only5 = false
         val key get() = sys.code * 1000 + svid
         val id get() = "%c%02d".format(Locale.US, sys, svid)
     }
-    class Ep(val timeMs: Long, val week: Int, val tow: Double, val meas: List<M>) { val t get() = week * W + tow }
+    /** only5 – palydovai tik su L5 / E5a / B2a (be L1): atskirai, kad L1 keliai (RTK, glodinimas, DGNSS) jų nematytų. */
+    class Ep(val timeMs: Long, val week: Int, val tow: Double, val meas: List<M>, val only5: List<M> = emptyList()) { val t get() = week * W + tow }
 
     /** Pseudoatstumas iš Android laukų; reikia iššifruoto TOW. sysOffsetS – sistemos laiko poslinkis nuo GPS (BDT: −14 s). */
     fun pseudorange(tn: Long, fb: Long, bias: Double, off: Double, state: Int, svt: Long, sysOffsetS: Double): Triple<Double, Int, Double>? {
@@ -101,10 +104,20 @@ object Sp3V5 {
             val list = ArrayList<M>()
             val l5 = HashMap<Int, Double>()                                     // raktas sys*1000+svid -> L5 pseudoatstumas
             val l5cn = HashMap<Int, Double>()
+            val l5st = HashMap<Int, Int>(); val l5prr = HashMap<Int, Double?>(); val l5mp = HashMap<Int, Int>()
             val codes = ArrayList<String>()                                     // kodo tipas kiekvienam list elementui
             fun flush() {
-                if (list.isNotEmpty()) { list.forEach { m -> m.pr5 = l5[m.key]; m.cn05 = l5cn[m.key] ?: 0.0 }; consumer(Ep(curMs, curWeek, curTow, ArrayList(list))) }
-                list.clear(); codes.clear(); l5.clear(); l5cn.clear()
+                if (list.isNotEmpty()) {
+                    list.forEach { m -> m.pr5 = l5[m.key]; m.cn05 = l5cn[m.key] ?: 0.0 }
+                    // tildymas pagal juostas: palydovas, kurio L1 lustas nematuoja, bet L5 matuoja, – nebeprarandamas
+                    val have = list.map { it.key }.toSet()
+                    val o5 = l5.keys.filter { it !in have }.sorted().map { k ->
+                        M((k / 1000).toChar(), k % 1000, l5[k]!!, l5cn[k] ?: 0.0, l5st[k] ?: 0, l5mp[k] ?: 0, null, 0, l5prr[k])
+                            .also { m -> m.pr5 = m.pr; m.cn05 = m.cn0; m.only5 = true }
+                    }
+                    consumer(Ep(curMs, curWeek, curTow, ArrayList(list), o5))
+                }
+                list.clear(); codes.clear(); l5.clear(); l5cn.clear(); l5st.clear(); l5prr.clear(); l5mp.clear()
             }
             br.forEachLine { line ->
                 val p = line.split(',')
@@ -117,7 +130,11 @@ object Sp3V5 {
                         if (iOff >= 0) p.getOrNull(iOff)?.toDoubleOrNull() ?: 0.0 else 0.0,
                         p[iSt].toIntOrNull() ?: return@forEachLine, p[iSvt].toLongOrNull() ?: return@forEachLine, s5.second) ?: return@forEachLine
                     val k5 = s5.first.code * 1000 + sv; val cn5 = p[iCn].toDoubleOrNull() ?: 0.0
-                    if (k5 !in l5 || cn5 > (l5cn[k5] ?: 0.0)) { l5[k5] = r.first; l5cn[k5] = cn5 }   // kelios L5 kodo rūšys (I/Q/X) – stipresnė
+                    if (k5 !in l5 || cn5 > (l5cn[k5] ?: 0.0)) {
+                        l5[k5] = r.first; l5cn[k5] = cn5; l5st[k5] = p[iSt].toIntOrNull() ?: 0
+                        l5prr[k5] = if (iPrr >= 0) p.getOrNull(iPrr)?.toDoubleOrNull() else null
+                        l5mp[k5] = if (iMp >= 0) p.getOrNull(iMp)?.toIntOrNull() ?: 0 else 0
+                    }   // kelios L5 kodo rūšys (I/Q/X) – stipresnė
                     return@forEachLine
                 }
                 val sys = sysOf(p[iC], p[iSig], glo) ?: return@forEachLine

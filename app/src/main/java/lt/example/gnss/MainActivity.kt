@@ -9383,7 +9383,8 @@ class DraggablePanel(
         if (now - autoMs < 900L) return
         autoMs = now
         val s = list.filter { it.cn0 > 0f && it.const in setOf("GPS", "GAL", "BDS", "QZS", "GLO") && (it.eph || it.used) && !SatHealth.bad(it.const, it.svid) }
-            .distinctBy { it.const to it.svid }
+            // tildymas pagal juostas: palydovas „girdimas“, jei girdima bent viena jo juosta – imama stipriausia (L1 ar L5), ne pirma pasitaikiusi
+            .groupBy { it.const to it.svid }.map { e -> e.value.maxByOrNull { it.cn0 }!! }
             .map { CnoMask.S(it.const, it.cn0.toDouble(), it.elev.toDouble(), it.az.toDouble()) }
         if (CnoMask.autoStep(s)) {
             cnoSeek.progress = (CnoMask.min - CnoMask.LO).toInt().coerceIn(0, 25)

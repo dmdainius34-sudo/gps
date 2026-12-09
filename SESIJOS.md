@@ -3,6 +3,12 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-09 – planšetė (telefonas beveik nemato Galileo)
+
+- Telefono (SM-S938B) Vault įrašuose Galileo: 11-15 ir 12-01 – daug (GAL ≈ GPS eilučių), 12-07 ir 12-09 naktį – 0. Šiandien kabinoje 12:54–13:12: tik E7, E21, E29 (C/N0 39–43 dB-Hz, laiko žyma iššifruota), visų **aukštis 0°**; planšetė tuo pačiu metu – 12 Galileo su aukščiais. E5a telefone nėra visai.
+- Išvada: telefono lustas neturi Galileo almanacho / efemeridžių (pagalbinių PSDS/XTRA duomenų) – randa tik kelis palydovus. Vault kodas sistemų nefiltruoja; `gnss_satellite_blocklist` tuščias; dumpsys KPI nuo perkrovimo (12-05 ~22 val.) Galileo kažkada naudotas.
+- Atlikta: `cmd location providers send-extra-command gps force_psds_injection` ir `force_time_injection` (priimta). Poveikis dar nepatikrintas – reikia telefone paleisti Vault ir palyginti Galileo palydovų skaičių.
+
 ## 2026-12-09 – planšetė (NLO langas: plotis tempiant už šono)
 
 - NLO langą galima platinti / siaurinti tempiant už kairiojo ar dešiniojo krašto (±22 dp juosta, krašto viduryje – baltos rankenėlės); min. 220 dp, maks. – visas ekranas (virš kitų programų) arba programos langas; plotis išsaugomas (`sky_cal/nlo_w`).

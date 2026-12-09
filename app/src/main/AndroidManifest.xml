@@ -102,6 +102,12 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
+        <!-- po atnaujinimo programa paleidžiama iš naujo (UpdateReceiver) -->
+        <receiver android:name=".UpdateReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>

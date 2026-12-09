@@ -3,6 +3,12 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-09 – planšetė (nustatymai išlieka, paleidimas po atnaujinimo)
+
+- Kiekvieną paleidimą (ir po atnaujinimo) 15 „sky_cal“ nustatymų buvo priverstinai grąžinami (palydovai išjungiami, tinklelis, orientyrai, Saulės sluoksniai, kosminiai orai, stabili šiaurė, horizontas, laisvas vaizdas ir kt.) ir „cabin/use“ išjungiamas. Dabar numatytosios reikšmės – tik kai nustatymo dar nėra; toliau – kaip paliko naudotojas.
+- `UpdateReceiver` (MY_PACKAGE_REPLACED): po atnaujinimo Vault paleidžiamas pats (fono paleidimą leidžia „rodyti virš kitų programų“).
+- Telefonas po perkrovimo: susietas iš naujo (kodas + prievadas), įjungtas 5555; 192.168.1.160.
+
 ## 2026-12-09 – planšetė (lusto padėtis Vault skaičiavime – ChipFix)
 
 - Kabinoje lusto režimas tikslesnis: nuo krano ašies lustas p50 3,5–7,4 m, Vault žymeklis 12–14 m (poslinkis į PR). Dalis priežasties – aukščio riba per aukšta: FABDEM 175,2 + 42 m → 242 m elips., lustas 227–231 m; 15:03 įraše be ribos Vault 9,2 m nuo ašies, su riba 15,7 m.

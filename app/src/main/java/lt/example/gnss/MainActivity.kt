@@ -11193,18 +11193,19 @@ class MainActivity : AppCompatActivity() {
                 }
             })
         }
-        // po paleidimo įjungta: stabili šiaurė, orientyrai, erdvės orientacija, tinklelis, Saulės koordinatės, SDO, LASCO, UV; palydovai – išjungti
-        // (HDR paliekamas, nes jis įsigalioja tik atidarius programą iš naujo)
-        getSharedPreferences("sky_cal", Context.MODE_PRIVATE).edit()
-            .putBoolean("stable_north", true).putBoolean("level_horizon", false)    // paleidus – horizonto fiksavimas įjungtas (mygtukas šviečia)
-            .putBoolean("sun_log_fix", false).putBoolean("markers", true).putBoolean("orient", true)
-            .putBoolean("earth_grid", true).putBoolean("grid", false).putBoolean("sun_grid", true)
-            .putBoolean("sun_lasco", true).putBoolean("uv_layer", false).putBoolean("space_live", true).putBoolean("nav_bits", false).putBoolean("show_sats", false)
-            .putBoolean("free_view", false).putBoolean("follow_device", false).apply()
-        // kabinos žemėlapio mokymasis paliekamas toks, kokį paliko naudotojas (ilgai palaikius 🧭 – išvaloma ir įjungiama);
-        // vieną kartą įjungiamas (anksčiau kiekvieną paleidimą būdavo išjungiamas)
+        // numatytosios reikšmės – tik kai nustatymo dar nėra (pirmas paleidimas); vėliau – kaip paliko naudotojas
+        // (2026-12-09: anksčiau kiekvieną paleidimą / atnaujinimą varnelės ir jungikliai būdavo grąžinami: palydovai išjungiami ir kt.)
+        getSharedPreferences("sky_cal", Context.MODE_PRIVATE).let { sp ->
+            val e = sp.edit()
+            fun def(k: String, v: Boolean) { if (!sp.contains(k)) e.putBoolean(k, v) }
+            def("stable_north", true); def("level_horizon", false); def("sun_log_fix", false); def("markers", true); def("orient", true)
+            def("earth_grid", true); def("grid", false); def("sun_grid", true); def("sun_lasco", true); def("uv_layer", false)
+            def("space_live", true); def("nav_bits", false); def("show_sats", false); def("free_view", false); def("follow_device", false)
+            e.apply() }
+        // kabinos žemėlapis: naudojimas filtruose – kaip paliko naudotojas (pirmą kartą išjungtas); mokymasis vieną kartą įjungiamas
         getSharedPreferences("cabin", Context.MODE_PRIVATE).let { cp ->
-            val e = cp.edit().putBoolean("use", false)
+            val e = cp.edit()
+            if (!cp.contains("use")) e.putBoolean("use", false)
             if (!cp.getBoolean("learn_on_v3", false)) e.putBoolean("learn", true).putBoolean("learn_on_v3", true)
             e.apply() }
         try { CellNet.apply(this) } catch (_: Exception) {}   // „Internetas per SIM“ (NTRIP nustatymai)

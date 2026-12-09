@@ -1,6 +1,7 @@
 package lt.example.gnss
 
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -28,8 +29,49 @@ object ChipFix {
 
     /** t – laikas ms (programoje – dabar, pakartojime – įrašo laikas); hEll – elipsoidinis aukštis arba NaN. */
     fun set(t: Long, la: Double, lo: Double, hEll: Double, a: Double, src: String) {
+        // ar lustas pajudino savo vietą (> 2 cm) – stovint jis „užšąla“ ir nereaguoja net sukantis kranui
+        if (!lat.isNaN()) {
+            val dn = (la - lat) * 111_320.0; val de = (lo - lon) * 111_320.0 * cos(Math.toRadians(la))
+            if (dn * dn + de * de > 0.02 * 0.02) movedMs = t
+        }
         lat = la; lon = lo; h = hEll; acc = a; ms = t; source = src
     }
+
+    // ---- „miegantis“ lustas: po judesio (kranas sukasi, planšetė nešama / padedama) lusto vieta pasenusi, kol jis pats nepajuda ----
+    /** Kada lustas paskutinį kartą pajudino savo vietą; kada prietaisas paskutinį kartą judėjo (giroskopas ar judesio jutiklis). */
+    @Volatile private var movedMs = 0L
+    @Volatile private var motionMs = 0L
+    private var yawPrev = Double.NaN; private var yawPrevMs = 0L
+    /** Ramybė po judesio (ms), kol lusto vieta vėl laikoma tinkama, ir ilgiausias laukimas, kol lustas „atsibus“ (ms). */
+    val CALM_MS = System.getProperty("chip.calm")?.toLongOrNull() ?: 3_000L
+    val WAKE_MS = System.getProperty("chip.wake")?.toLongOrNull() ?: 20_000L
+    /** Giroskopo sukimosi riba, °/s (kranas sukasi ~2–10 °/s). */
+    private const val YAW_RATE = 1.5
+    /**
+     * Ar krano sukimasis (giroskopas) laikomas judesiu. Numatyta – ne: replay 2026-12-09 (D2, rytas, 15:03) – lusto vietą sukantis atmetus
+     * |atstumas nuo ašies − 3,5 m| p90 1,2 / 2,2 / 2,4 → 2,1 / 2,9 / 7,7 m, stovint Vault šokinėja 0,3 → 1,3 m per 10 s:
+     * kabinos posūkis perstumia planšetę tik keliais m, o be lusto Vault triukšmas didesnis. Prop „chip.yaw“ – bandymui.
+     */
+    private val USE_YAW = System.getProperty("chip.yaw") == "true"
+    @Volatile var skipped = 0L; private set
+
+    /** Judesio požymiai kiekvienai epochai: moving – judesio jutiklis / žingsniai; yaw – planšetės pasisukimas iš giroskopo (°). */
+    fun noteMotion(now: Long, moving: Boolean, yaw: Double?) {
+        if (moving) motionMs = now
+        if (yaw != null && USE_YAW) {
+            if (!yawPrev.isNaN() && now > yawPrevMs && now - yawPrevMs <= 3_000L) {
+                val d = abs(((yaw - yawPrev + 540.0) % 360.0) - 180.0)
+                if (d / ((now - yawPrevMs) / 1000.0) > YAW_RATE) motionMs = now
+            }
+            yawPrev = yaw; yawPrevMs = now
+        }
+    }
+
+    /**
+     * Lusto vieta pasenusi: prietaisas judėjo (nešamas / padedamas), o lustas jau CALM_MS nepajudino savo vietos – kol jis pajudės
+     * (ne ilgiau kaip WAKE_MS nuo judesio). Jei lustas judant pats juda – jo vieta naudojama ir toliau.
+     */
+    fun stale(now: Long): Boolean = motionMs > 0L && now - motionMs < WAKE_MS && movedMs < motionMs && now - movedMs > CALM_MS
 
     /** Android GPS vieta (ne bandomoji). */
     fun onLocation(loc: android.location.Location) {
@@ -75,6 +117,7 @@ object ChipFix {
     fun sppConstraint(base: Sp3V5.HCon?, now: Long, hFallback: Double): Sp3V5.HCon? {
         if (!enabled || lat.isNaN() || now - ms > MAX_AGE_MS || now < ms - 1_000L) return base
         if (base?.pos != null) return base
+        if (stale(now)) { skipped++; return base }
         val la = Math.toRadians(lat); val lo = Math.toRadians(lon)
         val p = PositionSolver.llhToEcef(la, lo, if (h.isNaN()) hFallback else h)
         val c = base ?: Sp3V5.HCon(Double.NaN, 0.0, p)
@@ -87,6 +130,6 @@ object ChipFix {
     }
 
     fun text(): String = "Lusto padėtis Vault skaičiavime: " + (if (!enabled) "išjungta" else
-        "įjungta (σ ≥ %.0f m, %.0f × lusto tikslumas); įtraukta epochų %d%s; šaltinis %s".format(Locale.US, SIG_MIN, K, used,
+        "įjungta (σ ≥ %.0f m, %.0f × lusto tikslumas); įtraukta epochų %d, praleista po judesio (lustas „miega“) %d%s; šaltinis %s".format(Locale.US, SIG_MIN, K, used, skipped,
             if (lastSigma.isNaN()) "" else ", paskutinė σ %.1f m".format(Locale.US, lastSigma), source.ifEmpty { "—" }))
 }

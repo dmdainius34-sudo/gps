@@ -7,7 +7,8 @@ Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai
 
 - Telefono (SM-S938B) Vault įrašuose Galileo: 11-15 ir 12-01 – daug (GAL ≈ GPS eilučių), 12-07 ir 12-09 naktį – 0. Šiandien kabinoje 12:54–13:12: tik E7, E21, E29 (C/N0 39–43 dB-Hz, laiko žyma iššifruota), visų **aukštis 0°**; planšetė tuo pačiu metu – 12 Galileo su aukščiais. E5a telefone nėra visai.
 - Išvada: telefono lustas neturi Galileo almanacho / efemeridžių (pagalbinių PSDS/XTRA duomenų) – randa tik kelis palydovus. Vault kodas sistemų nefiltruoja; `gnss_satellite_blocklist` tuščias; dumpsys KPI nuo perkrovimo (12-05 ~22 val.) Galileo kažkada naudotas.
-- Atlikta: `cmd location providers send-extra-command gps force_psds_injection` ir `force_time_injection` (priimta). Poveikis dar nepatikrintas – reikia telefone paleisti Vault ir palyginti Galileo palydovų skaičių.
+- Atlikta: `cmd location providers send-extra-command gps force_psds_injection` ir `force_time_injection` (priimta). **Nepadėjo**: paleidus Vault 13:52–13:54 – 3 Galileo (aukštis 0°, be TOW), 13:58–14:00 – 0; planšetė tuo pačiu metu – 13 Galileo su aukščiais.
+- Telefonas: Android 17, programinė įranga 2026-11-06, paleistas iš naujo ~12-05 22 val. (galbūt atnaujinimas); Galileo dingo tarp 12-01 ir 12-07. Liko: perkrauti telefoną; jei nepadės – patikrinti kita GNSS programa (pvz. GPSTest) ir laikyti lusto programinės įrangos klaida.
 
 ## 2026-12-09 – planšetė (NLO langas: plotis tempiant už šono)
 

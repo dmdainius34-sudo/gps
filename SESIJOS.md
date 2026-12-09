@@ -3,6 +3,11 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-09 – planšetė (telefonas kaista – kadrų dažnis)
+
+- Telefonas su atidarytu Vault: GL gija („GLThread“) 87 % branduolio, visas Vault 107 %, GPU 49 %, surfaceflinger + komponuoklis ~30 %, ekranas 120 Hz (Vault `setFrameRate(120)`, RENDERMODE_CONTINUOUSLY); NLO burbulas – antra GL gija be ribos. Iki pakroviklio srovė 1,2–1,6 A, baterija 34,7 → 40,8 °C, AP 54 °C. Fone Vault ~6 %. Papildomai „Trading 212“ fone 100 % branduolio.
+- Pataisa: `FramePace` – 3D vaizdas 60 kadr./s judant (lietimas, giroskopas > ~3 °/s, skrydis, laiko eiga) ir 20 kadr./s ramybėje (po 3 s), `setFrameRate(60)`; NLO burbulas 20 kadr./s.
+
 ## 2026-12-09 – planšetė (nustatymai išlieka, paleidimas po atnaujinimo)
 
 - Kiekvieną paleidimą (ir po atnaujinimo) 15 „sky_cal“ nustatymų buvo priverstinai grąžinami (palydovai išjungiami, tinklelis, orientyrai, Saulės sluoksniai, kosminiai orai, stabili šiaurė, horizontas, laisvas vaizdas ir kt.) ir „cabin/use“ išjungiamas. Dabar numatytosios reikšmės – tik kai nustatymo dar nėra; toliau – kaip paliko naudotojas.

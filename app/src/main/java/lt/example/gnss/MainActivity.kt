@@ -812,7 +812,10 @@ private class BubbleRenderer(private val appCtx: Context, private val density: F
         Matrix.multiplyMM(vp, 0, proj, 0, view, 0)
     }
 
+    /** NLO burbulas – užtenka 20 kadr./s (anksčiau piešė be ribos). */
+    private val pacer = FramePace.Limiter(20.0)
     override fun onDrawFrame(gl: GL10?) {
+        pacer.pace()
         frame++
         updateEffects()
 
@@ -1546,10 +1549,10 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
     /** Mygtukai +/−: priartinti ar nutolinti (f > 1 – arčiau). */
     fun zoomStep(f: Float) { renderer.zoomBy(f) }
     fun screenTest(cb: (String) -> Unit) { renderer.screenTest { t -> handler.post { cb(t) } } }
-    /** Prašoma didžiausio ekrano dažnio (60/120 Hz), ne 30. */
+    /** Prašoma 60 Hz (ne 120 – telefonas kaisdavo; ne 30 – sukant vaizdas trūkčiotų). */
     override fun surfaceCreated(holder: android.view.SurfaceHolder) {
         super.surfaceCreated(holder)
-        if (android.os.Build.VERSION.SDK_INT >= 30) try { holder.surface.setFrameRate(120f, android.view.Surface.FRAME_RATE_COMPATIBILITY_DEFAULT) } catch (_: Exception) {}
+        if (android.os.Build.VERSION.SDK_INT >= 30) try { holder.surface.setFrameRate(60f, android.view.Surface.FRAME_RATE_COMPATIBILITY_DEFAULT) } catch (_: Exception) {}
     }
     var dustK: Float
         get() = renderer.dustK
@@ -2078,6 +2081,8 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
         if (!fInit || prev == 0L) return
         val dt = (ts - prev) / 1e9
         if (dt <= 0.0 || dt > 0.2) return
+        // prietaisas sukamas (> ~3 °/s) – vaizdas piešiamas pilnu dažniu (FramePace)
+        if (event.values[0] * event.values[0] + event.values[1] * event.values[1] + event.values[2] * event.values[2] > 0.05f * 0.05f) FramePace.poke()
         val rx = event.values[0].toDouble(); val ry = event.values[1].toDouble(); val rz = event.values[2].toDouble()
         // Giroskopo likutinio poslinkio (bias) įvertis ramybėje: kai prietaisas nejuda (|ω| < 0,6°/s ilgiau nei 3 s),
         // bet koks matuojamas sukimasis – poslinkis (ir Žemės sukimasis), todėl jis lėtai įsimenamas ir atimamas visada.
@@ -2227,6 +2232,7 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
     }
 
     override fun onTouchEvent(e: MotionEvent): Boolean {
+        FramePace.poke()
         gd.onTouchEvent(e)
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
@@ -2714,7 +2720,9 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
      * į šoną (2026-12-06 ekrano įrašas: 20 taškų šuoliai po 1 kadrą, tik įjungus palydovus).
      */
     private val frameLock = Any()
-    override fun onDrawFrame(gl: GL10?) { synchronized(frameLock) { drawFrame() } }
+    /** Kadrų dažnis: judant 60, ramybėje 20 kadr./s (FramePace) – telefonas nebekaista nuo nuolatinių 120 kadr./s. */
+    private val pacer = FramePace.Limiter()
+    override fun onDrawFrame(gl: GL10?) { pacer.pace(flight != null || flyTo != null || simRun); synchronized(frameLock) { drawFrame() } }
 
     private fun drawFrame() {
         measureFps()

@@ -3,6 +3,18 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-09 – planšetė (bazės 1005 pozicijos patikra)
+
+Programos kodas nekeistas. Naujas `tools/rtcm_base_pos.py` (išvestyje tik stoties ID, laikai, atstumai – be koordinačių).
+
+- `irasai/2026-12-02_kabina`: VRS pozicija (1005) keitėsi du kartus, kai NTRIP sukūrė naują VRS su nauju ID: stotis 68 (21:15–21:47 UTC) → 77 (21:47–21:57, 4,95 m nuo 68) → 86 (21:58–05:26, 3,88 m nuo 68). Fizinė stotis (1032, ID 1025) visą laiką ta pati.
+- Nuo 21:58 iki įrašo pabaigos bazės pozicija pastovi – apima ir mūsų FIX (03:40–03:59), ir RTKLIB palyginimą (04:59–05:27).
+- 12-08 RTKLIB bandymas naudojo stoties 86 poziciją (`ref pos` .pos antraštėje sutampa su 86) – teisinga.
+- **Hipotezė paneigta**: bazės pozicijos kaita RTKLIB FIX sklaidos (p50 7,1 m) nepaaiškina. Tikėtina priežastis – roverio duomenų kokybė kabinoje (atspindžiai), ne bazė.
+- Kodas: `Rtk.kt` (replay) bazės poziciją saugo kiekvienai epochai, `LiveRtk.kt` ima naujausią 1005 ir pereina prie naujos stoties po > 5 s tylos. Ar pasikeitus stočiai LiveRtk float filtras paleidžiamas iš naujo – nepatikrinta (šiame įraše keitimai buvo ~6 val. prieš FIX, todėl įtakos neturėjo).
+
+**Liko**: roverio RINEX visam įrašo laikui; RTKLIB/Vault palyginimas lauke žinomame taške; 3–5 sesijos; ADR slenkstis po tikros atskaitos.
+
 ## 2026-12-08 – planšetė (eksperimentas: ADR šuoliai ir RTKLIB demo5)
 
 Programos kodas (MainActivity, pseudoatstumai, Rtk.kt) nekeistas. Nauji: `tools/adr_slip_check.py`, `tools/rtklib_vs_vault.py`. Duomenys tik vienas įrašas (`irasai/2026-12-02_kabina`), ne 3–5 sesijos – todėl skaičiai preliminarūs.

@@ -82,6 +82,7 @@ class NavRecordService : Service() {
 
     /** Fiksai: kol veikla gyva, juos rašo ji (su padėties laukais); kitaip – paslauga. */
     private val locCb = LocationListener { loc ->
+        ChipFix.onLocation(loc)
         if (!SessionFiles.activityWritesFixes) {
             Orient.onLocation(loc)
             SessionFiles.writeFix(this, RawRecorder.fixLineWithoutActivity(loc))
@@ -214,6 +215,7 @@ class NavRecordService : Service() {
             else m.registerGnssMeasurementsCallback(measCb, handler)
         } catch (e: Exception) { Log.e("GnssApp", "NavRecordService: matavimai: ${e.message}") }
         try { m.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, locCb, Looper.getMainLooper()) } catch (_: Exception) {}
+        try { m.addNmeaListener(ChipFix.nmea, handler) } catch (_: Exception) {}
         try {
             val sm = getSystemService(SENSOR_SERVICE) as android.hardware.SensorManager
             sm.getDefaultSensor(android.hardware.Sensor.TYPE_ROTATION_VECTOR)?.let { sm.registerListener(sensorCb, it, android.hardware.SensorManager.SENSOR_DELAY_NORMAL, handler) }

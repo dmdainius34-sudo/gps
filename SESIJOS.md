@@ -3,6 +3,12 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-09 – planšetė (lusto padėtis Vault skaičiavime – ChipFix)
+
+- Kabinoje lusto režimas tikslesnis: nuo krano ašies lustas p50 3,5–7,4 m, Vault žymeklis 12–14 m (poslinkis į PR). Dalis priežasties – aukščio riba per aukšta: FABDEM 175,2 + 42 m → 242 m elips., lustas 227–231 m; 15:03 įraše be ribos Vault 9,2 m nuo ašies, su riba 15,7 m.
+- Naujas `ChipFix`: lusto padėtis – papildomas matavimas (rytai, šiaurė; σ = max(4 m, 2 × lusto tikslumas)) per `HCon.pos` (kaip žinoma vieta; ji, jei įvesta, turi pirmenybę). Šaltiniai: NMEA GGA/GST (tiesiai iš lusto – veikia ir kai Vault perduoda savo vietą kitoms programoms) ir ne bandomoji Android GPS vieta. Ataskaitoje eilutė „Lusto padėtis Vault skaičiavime“. Replay.kt (~/tools/vregress) – lusto vietos iš gnss_fix.csv (-Dchip.fixfile).
+- Replay, |atstumas nuo ašies − 3,5 m| p50 / p90 (auto slenkstis): D2 1,9 / 10,4 → 0,6 / 0,8 m (vien lustas 1,8 / 2,7); šiandienos rytas 2,4 / 9,0 → 0,7 / 2,2 (lustas 1,7 / 2,3); 15:03 6,1 / 13,8 → 1,9 / 2,4 (lustas 2,5 / 3,0). Šuoliai > 2 m: rytas 30 → 13. σ 2 / 4 / 8 m – panašiai; palikta 4 m. D3 ir GSDC lusto vietų neturi – nepalyginta.
+
 ## 2026-12-09 – planšetė (lusto C/N0 triukšmas ir glodinimas)
 
 - Telefono C/N0 triukšmas (naktis namuose, stovint, 0,1 dB-Hz žingsnis): kitimas per 1 s 0,99–1,15, per 30 s 1,66–2,15 dB-Hz; lusto (nuo laiko nepriklausoma) dalis ≈ 0,57–0,75 dB-Hz. Kabinoje linijos šokinėja keliais dB-Hz – daugiausia tikri atspindžių pokyčiai.

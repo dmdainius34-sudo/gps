@@ -12487,6 +12487,8 @@ class MainActivity : AppCompatActivity() {
             startNtrip()
             if (Build.VERSION.SDK_INT >= 31) registerFullTracking() else lm.registerGnssMeasurementsCallback(measCallback, mainHandler)
             lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, locationListener)
+            // lusto vieta Vault skaičiavimui (ChipFix): NMEA ateina tiesiai iš lusto ir kai Vault perduoda savo vietą kitoms programoms
+            try { lm.addNmeaListener(ChipFix.nmea, mainHandler) } catch (e: Exception) { android.util.Log.w("GnssApp", "NMEA: ${e.message}") }
             SessionFiles.activityWritesFixes = true
             gnssRegistered = true
         }
@@ -12560,6 +12562,7 @@ class MainActivity : AppCompatActivity() {
         if (loc.isFromMockProvider && loc.extras?.getString("source") == null) return
         @Suppress("DEPRECATION") val ownFix = loc.isFromMockProvider
         if (!ownFix) ChipMode.update(loc.latitude, loc.longitude, if (loc.hasAccuracy()) loc.accuracy.toDouble() else Double.NaN)
+        if (!ownFix) ChipFix.onLocation(loc)
         if (!ownFix) {
             // lustas duoda WGS84 (≈ ITRF) – palyginimui su žinoma vieta (ETRS89) perskaičiuojama taip pat kaip Vault
             val e = if (Etrs.enabled) Etrs.llh(Etrs.yearOf(System.currentTimeMillis()), loc.latitude, loc.longitude, if (loc.hasAltitude()) loc.altitude else 0.0)

@@ -718,8 +718,9 @@ object LiveRtk {
             ?: (if (Crane.sppOn && Crane.geoValid) (Crane.lat + 1e-5) to Crane.lon else null)
         // žinomas aukštis ir (jei nustatytas) krano apskritimas aplink bokšto ašį
         // taško matavimas (kita vieta) – be krano, žinomo aukščio ir žinomos vietos apribojimų
-        val hc = if (PointMeasure.active) null else KnownPos.sppConstraint(Crane.sppConstraint(ref?.let { KnownHeight.constraint(it.first, it.second) }, ref?.first, ref?.second),
-            sppLast?.h ?: KnownHeight.deviceMsl() ?: 0.0)
+        // lusto padėtis (ChipFix) – papildomas matavimas, kai žinoma vieta neįvesta (lustas turi savo vidinį atspindžių mažinimą)
+        val hc = if (PointMeasure.active) null else ChipFix.sppConstraint(KnownPos.sppConstraint(Crane.sppConstraint(ref?.let { KnownHeight.constraint(it.first, it.second) }, ref?.first, ref?.second),
+            sppLast?.h ?: KnownHeight.deviceMsl() ?: 0.0), System.currentTimeMillis(), sppLast?.h ?: 0.0)
         if (obs.size < (if (hc != null) 3 else 5)) { AppDiag.noPos(obs.size); flush(SatStats.NO_FIX); sppUsedKeys = emptySet(); return }
         val f = (if (hc != null) fit(hc) else free ?: fit(null)) ?: run { AppDiag.noPos(obs.size); flush(SatStats.NO_FIX); sppUsedKeys = emptySet(); return }
         try { CmReady.update(ep.t, ep.meas, f.res.keys, lastBase?.takeIf { ep.t - it.t in -2.0..30.0 }?.obs?.keys) } catch (_: Exception) {}

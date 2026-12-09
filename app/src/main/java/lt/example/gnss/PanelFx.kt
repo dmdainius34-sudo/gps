@@ -75,7 +75,8 @@ class ShimmerDrawable(private val density: Float) : Drawable() {
  */
 class CnoFallView(ctx: Context) : View(ctx) {
     private val dp = ctx.resources.displayMetrics.density
-    /** Taškas: C/N0, spalva, juostos būsena (0 – naudojama / nežinoma, 1 – programos atmesta, 2 – užtildyta ranka). */
+    /** Taškas: C/N0, spalva, juostos būsena (0 – naudojama / nežinoma, 1 – programos atmesta, 2 – užtildyta ranka,
+     *  3 – tinkama, bet naudojama kita to palydovo juosta). */
     private class Pt(val db: Float, val col: Int, val cls: Int)
     /** Eilutės (naujausia – pirma): juosta („GPS12/L1“) -> taškas. */
     private val rows = ArrayDeque<Map<String, Pt>>()
@@ -94,7 +95,8 @@ class CnoFallView(ctx: Context) : View(ctx) {
         if (ManualMute.hasBand(key.substringBefore('/'), key.substringAfter('/', "L1"))) return 2
         if (System.currentTimeMillis() - LiveRtk.bandStatusMs > 5_000L) return 0
         val w = LiveRtk.bandStatus[key] ?: return 0
-        return if (w == SatStats.USED) 0 else 1
+        // „naudojama kita juosta“ – signalas geras, ne atmestas (anksčiau piešta blyškiai, BeiDou B1C ties stipriais signalais atrodė kaip atmesta)
+        return if (w == SatStats.USED) 0 else if (w == SatStats.ALT_BAND) 3 else 1
     }
 
     fun addSample(sats: List<Sat>) {
@@ -150,7 +152,7 @@ class CnoFallView(ctx: Context) : View(ctx) {
         txt.textAlign = Paint.Align.RIGHT; c.drawText("%.0f stiprūs".format(java.util.Locale.US, hi), w - 2 * dp, 10 * dp, txt)
         txt.textAlign = Paint.Align.CENTER
         txt.color = 0xFF374151.toInt()
-        fitText(c, "ryški – naudojama · blyški – programa atmetė · brūkšninė – užtildyta", w / 2, 21 * dp, w - 4 * dp)
+        fitText(c, "stora – naudojama · plona – tinka, naudojama kita juosta · blyški – atmesta · brūkšninė – užtildyta", w / 2, 21 * dp, w - 4 * dp)
         fitText(c, "šviesesnė – L5 · tamsesnė – B1C · viršuje – dabar", w / 2, 31 * dp, w - 4 * dp)
         txt.color = 0xFF111827.toInt(); txt.textAlign = Paint.Align.LEFT
         val bw = w / bands.size
@@ -182,6 +184,7 @@ class CnoFallView(ctx: Context) : View(ctx) {
                         when (pt.cls) {
                             2 -> { mutedLine.strokeWidth = 1.2f * dp; c.drawLine(x1, a.second, x2, b.second, mutedLine) }
                             1 -> { line.color = pt.col; line.strokeWidth = 1.0f * dp; line.alpha = 70; c.drawLine(x1, a.second, x2, b.second, line) }
+                            3 -> { line.color = pt.col; line.strokeWidth = 0.9f * dp; line.alpha = 230; c.drawLine(x1, a.second, x2, b.second, line) }
                             else -> { line.color = pt.col; line.strokeWidth = 1.6f * dp; line.alpha = 230; c.drawLine(x1, a.second, x2, b.second, line) }
                         }
                     }

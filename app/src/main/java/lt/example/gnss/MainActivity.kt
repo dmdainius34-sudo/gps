@@ -2694,9 +2694,11 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
     private val frameLock = Any()
     /** Kadrų dažnis: judant 60, ramybėje 20 kadr./s (FramePace) – telefonas nebekaista nuo nuolatinių 120 kadr./s. */
     private val pacer = FramePace.Limiter()
-    override fun onDrawFrame(gl: GL10?) { pacer.pace(flight != null || flyTo != null || simRun); synchronized(frameLock) { drawFrame() } }
+    override fun onDrawFrame(gl: GL10?) { pacer.pace(flight != null || flyTo != null || simRun); synchronized(frameLock) { drawFrame() }; prof.end() }
 
+    private val prof = FrameProf()
     private fun drawFrame() {
+        prof.start()
         measureFps()
         updateFlight()
         updateGalFade()
@@ -2869,14 +2871,19 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         drawStarCollapse(covers = false)
         drawAndromeda()
         drawPolarisBeacon()
+        prof.mark("dangus (fonas, žvaigždynai, galaktikos)")
 
         // Dangaus skliauto kupolas (viršutinis ir apatinis) nebepiešiamas
         GLES20.glDepthMask(true)
 
         // 2b) Žemė gaublio viduryje (pasvirusi į Polaris, sukasi realiu laiku)
+        prof.mark("kamera, orientacija")
         drawEarth()
+        prof.mark("Žemė")
         drawTiles()
+        prof.mark("žemėlapio plytelės")
         drawPgd()
+        prof.mark("PGD planas")
         updatePlanning()
         updateMe()
         updateOsmScreen()
@@ -2888,6 +2895,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         drawEquatorRing(t)
         drawMoon()
         drawMoonOrbit()
+        prof.mark("tinklelis, pusiaujas, pašvaistė, Mėnulis")
 
 
         // Žymos ir palydovai piešiami be gylio testo (visada matomi priekyje)
@@ -2919,7 +2927,9 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         System.arraycopy(mvpI, 0, mvp, 0, 16)
 
         // Žvaigždės, Oriono linijos, dangaus pusiaujas ir ekliptika (I erdvė, tik virš horizonto)
+        prof.mark("horizonto žymos")
         drawSky()
+        prof.mark("žvaigždės, dangaus linijos")
 
         // Saulė tikroje dangaus kryptyje nuo stebėtojo (švytintis diskas)
         run {
@@ -2934,6 +2944,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         }
         drawSunShot()                       // po Saulės – kitaip jos diskas uždengia kryželį
         drawPenRay()
+        prof.mark("Saulė")
         val pin = pinWorld()
         val phaseIdsNow = LiveRtk.phaseIds()
         val nowS = android.os.SystemClock.uptimeMillis() / 1000.0
@@ -2956,11 +2967,15 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
             val nb = if (showNavBits) NavBits.get(sat.const + sat.svid)?.takeIf { System.currentTimeMillis() - it.tMs < 8_000L } else null
             // navigacinių žinučių (efemeridžių, almanacho) juosta rodoma visada, kai palydovas jas siunčia – ir užtildytam
             // (užtildymas – tik programos padėčiai; anksčiau įjungus GLONASS BeiDou be SP3 orbitų tapdavo užtildyti ir jų juostos dingdavo)
+            val tLs = System.nanoTime()
             if (nb != null && sat.cn0 > 10f) drawNavBits(p, pin, sat.const + sat.svid, nb, if (muted) FloatArray(3) { col[it] * 0.55f } else col, sat.cn0)
             else if (!muted && !virt) drawLaser(p, pin, sat.cn0, sat.svid, t)
+            prof.add(if (nb != null && sat.cn0 > 10f) "efemeridžių bitai" else "lazerių spinduliai", System.nanoTime() - tLs)
             // nesveikas (sveikatos žyma efemeridėse) – vartosi kūliais
             val tumble = if (SatHealth.bad(sat.const, sat.svid)) t * 90f + sat.svid * 37f else 0f
+            val tSm = System.nanoTime()
             drawSatModel(p, col, glow, usedK, sat.const, tumble)
+            prof.add("palydovų modeliai", System.nanoTime() - tSm)
             if (tumble != 0f) drawSparks(p, t, sat.svid)
             // RTK fazės palydovas – pastovus žydras švytėjimas: užsižiebia, kai fazė atsiranda, dega tolygiai, užgęsta, kai dingsta
             if (starTex != 0) {
@@ -2994,9 +3009,12 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
             }
         }
         glowT = nowS
+        prof.mark("palydovai (kita: žymos, ratai)")
         if (virtualPos != null) drawPortal(pin, t)            // tariama vieta: vietoj kabinos žemėlapio ir NTRIP bangų – portalas
         else {
+            val tWv = System.nanoTime()
             drawCorrectionWaves(pin, t)
+            prof.add("NTRIP banga", System.nanoTime() - tWv)
             if (obstacleMode > 0) drawObstacleSky(pin)
         }
         if (Uvi.enabled) drawUvi()

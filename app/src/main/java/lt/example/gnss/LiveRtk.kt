@@ -453,6 +453,7 @@ object LiveRtk {
     fun sppUsed(): Int? = sppLast?.takeIf { System.currentTimeMillis() - sppMs < 5_000L }?.sats
     /** Programos padėtyje panaudoti palydovai („GPS12“, „GAL7“…), paskutinio sprendinio. */
     @Volatile var sppUsedKeys: Set<String> = emptySet()
+        private set
     /**
      * Kiekvienos palydovo juostos būsena paskutinėje epochoje (raktas „GPS12/L1“, „GPS12/L5“, „BDS37/B1C“ → SatStats priežastis;
      * USED – juosta naudota padėtyje, ALT_BAND – tinkama, bet naudota kita to palydovo juosta): C/N0 grafikui ir jungiklių langui.
@@ -460,7 +461,6 @@ object LiveRtk {
     @Volatile var bandStatus: Map<String, Int> = emptyMap()
         private set
     @Volatile var bandStatusMs = 0L
-        private set
         private set
     private fun constOf(sys: Char) = when (sys) { 'G' -> "GPS"; 'E' -> "GAL"; 'C' -> "BDS"; 'R' -> "GLO"; 'J' -> "QZS"; else -> sys.toString() }
 

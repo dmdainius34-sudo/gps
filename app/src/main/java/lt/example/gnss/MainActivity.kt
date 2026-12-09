@@ -699,16 +699,6 @@ class BubbleView(context: Context) : View(context) {
             bolts.forEach { canvas.drawPath(it.path, boltPaint) }
         }
 
-        if (weak) {
-            drawSkullCloud(canvas, cx, cy, coreR)
-            // Išsisklaidantys dulkės
-            paint.color = 0xFF1F2937.toInt()
-            dust.forEach {
-                paint.alpha = (255 * it.life / 30f).toInt().coerceIn(0, 255)
-                canvas.drawCircle(it.x, it.y, 2.2f * density, paint)
-            }
-            paint.alpha = 255
-        }
     }
 
     /** Tamsi debesies formos kaukolė (nupiešta, be paveikslėlio). */
@@ -946,19 +936,6 @@ private class BubbleRenderer(private val appCtx: Context, private val density: F
             drawBoltStrips(2f * density, floatArrayOf(1f, 1f, 1f, 1f))
         }
 
-        // 3) Silpnas signalas: išsisklaidančios dulkės (ateivis po liuku – aukščiau)
-        if (weak) {
-            GLES20.glUseProgram(dotProg)
-            GLES20.glUniformMatrix4fv(GLES20.glGetUniformLocation(dotProg, "uMVP"), 1, false, vp, 0)
-            GLES20.glUniform1f(GLES20.glGetUniformLocation(dotProg, "uPoint"), 10f * density)
-            for (d in dust) {
-                val alpha = d.life / 40f
-                val buf = floatBuf(floatArrayOf(d.x, d.y, 1.02f))
-                GLES20.glUniform4f(GLES20.glGetUniformLocation(dotProg, "uColor"), 0.12f, 0.16f, 0.22f, alpha)
-                bindAttrib(dotProg, "aPos", buf, 3)
-                GLES20.glDrawArrays(GLES20.GL_POINTS, 0, 1)
-            }
-        }
     }
 
     /** Žaibai – 3D linijos lėkštės koordinatėse (ufoMat). */
@@ -1042,12 +1019,7 @@ private class BubbleRenderer(private val appCtx: Context, private val density: F
         bolts.forEach { it.life-- }
         bolts.removeAll { it.life <= 0 }
 
-        if ((avg ?: 99f) < 20f && rnd.nextFloat() < 0.5f) {
-            val a = rnd.nextFloat() * 2f * Math.PI.toFloat()
-            val sp = 0.012f + rnd.nextFloat() * 0.012f
-            dust.add(GlDust(kotlin.math.cos(a) * 0.5f, kotlin.math.sin(a) * 0.5f,
-                kotlin.math.cos(a) * sp, kotlin.math.sin(a) * sp, 40))
-        }
+        // silpno signalo skraidančios tamsios dalelės („kaukolės“) pašalintos (2026-12-09, vartotojo prašymu) – liko ateivis po liuku
         dust.forEach { it.x += it.vx; it.y += it.vy; it.life-- }
         dust.removeAll { it.life <= 0 }
     }

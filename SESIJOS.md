@@ -6,6 +6,8 @@ Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai
 ## 2026-12-09 – planšetė (telefonas kaista – kadrų dažnis)
 
 - Telefonas su atidarytu Vault: GL gija („GLThread“) 87 % branduolio, visas Vault 107 %, GPU 49 %, surfaceflinger + komponuoklis ~30 %, ekranas 120 Hz (Vault `setFrameRate(120)`, RENDERMODE_CONTINUOUSLY); NLO burbulas – antra GL gija be ribos. Iki pakroviklio srovė 1,2–1,6 A, baterija 34,7 → 40,8 °C, AP 54 °C. Fone Vault ~6 %. Papildomai „Trading 212“ fone 100 % branduolio.
+- „Trading 212“ (batterystats nuo įkrovimo): 47 mAh, CPU ~3 min. 51 s per ~2 val. – ne pagrindinė priežastis; Vault 1 115 mAh (28 %): atidarytas 309 mAh / 1 val. 7 min., fone su įrašymu 646 mAh / 8 val. 24 min.; Wi-Fi pažadinimų daugiausiai (NTRIP srautas, ~202 tūkst. paketų per 7 val.).
+- NLO: silpno signalo skraidančios tamsios dalelės („kaukolės“) pašalintos (GL burbulas), nenaudojamo 2D burbulo kaukolė – nebepiešiama.
 - Pataisa: `FramePace` – 3D vaizdas 60 kadr./s judant (lietimas, giroskopas > ~3 °/s, skrydis, laiko eiga) ir 20 kadr./s ramybėje (po 3 s), `setFrameRate(60)`; NLO burbulas 20 kadr./s.
 
 ## 2026-12-09 – planšetė (nustatymai išlieka, paleidimas po atnaujinimo)

@@ -533,8 +533,9 @@ object LiveRtk {
         // nebeužtildo stiprios. Anksčiau silpnas L1 užtildydavo visą palydovą, o palydovai tik su L5 nebuvo naudojami visai
         // (telefono naktinis įrašas namuose: 22 % palydovų-epochų tik su L5, C/N0 p50 23,7 dB-Hz)
         fun bandOk(k: String, cn: Double) = cn >= softMin() || (zenith(k) && cn >= 12.0)
-        fun ok1(m: Sp3V5.M) = !m.only5 && tsOk(m) && bandOk(constOf(m.sys) + m.svid, m.cn0)
-        fun ok5(m: Sp3V5.M) = L5Pref.enabled && m.pr5 != null && bandOk(constOf(m.sys) + m.svid, m.cn05)
+        // rankinis tildymas taip pat pagal juostą (C/N0 grafiko jungikliai): užtildyta L1 nekeičia L5 ir atvirkščiai
+        fun ok1(m: Sp3V5.M) = !m.only5 && tsOk(m) && bandOk(constOf(m.sys) + m.svid, m.cn0) && !ManualMute.hasBand(constOf(m.sys) + m.svid, false)
+        fun ok5(m: Sp3V5.M) = L5Pref.enabled && m.pr5 != null && bandOk(constOf(m.sys) + m.svid, m.cn05) && !ManualMute.hasBand(constOf(m.sys) + m.svid, true)
         val cand = if (L5Pref.enabled) ep.meas + ep.only5 else ep.meas
         val sm5: Map<Int, Double> = if (!L5Pref.enabled) emptyMap() else sppSmooth5.applyEpoch(
             cand.filter { ok5(it) }
@@ -550,7 +551,7 @@ object LiveRtk {
                 (m.only5 || !tsOk(m)) && !(L5Pref.enabled && m.pr5 != null) -> SatStats.NO_TIME
                 SatHealth.bad(m.sys, m.svid) -> SatStats.UNHEALTHY
                 ManualMute.has(k) -> SatStats.MANUAL
-                !ok1(m) && !ok5(m) -> SatStats.WEAK
+                !ok1(m) && !ok5(m) -> if (ManualMute.hasBand(k, false) || ManualMute.hasBand(k, true)) SatStats.MANUAL else SatStats.WEAK
                 else -> SatStats.NO_ORBIT   // patikslinama po sprendimo
             }
         }

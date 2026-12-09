@@ -415,7 +415,9 @@ data class Sat(
     val used: Boolean,
     /** Lustas turi šio palydovo efemeridę / almanachą (GnssStatus). */
     val eph: Boolean = false,
-    val alm: Boolean = false
+    val alm: Boolean = false,
+    /** Signalas antroje juostoje (1176,45 MHz: GPS L5, Galileo E5a, BeiDou B2a) – C/N0 grafikui ir tildymui pagal juostas. */
+    val l5: Boolean = false
 )
 
 fun constColor(c: String): Int = when (c) {
@@ -9350,23 +9352,25 @@ class DraggablePanel(
     private val cnoFall = CnoFallView(context).apply { threshold = CnoMask.min.toFloat()
         onBandTap = { name, keys -> showMuteDialog(name, keys) } }
 
-    /** Rankinis užtildymas: sistemos palydovai su jungikliais (įjungtas – klausomas, išjungtas – užtildytas), dabartinis C/N0. */
+    /** Rankinis užtildymas pagal juostas: kiekviena palydovo juosta (L1, L5) su savo jungikliu (įjungta – klausoma), dabartinis C/N0. */
     private fun showMuteDialog(name: String, keys: List<String>) {
         val dp = resources.displayMetrics.density
         val box = android.widget.LinearLayout(context).apply { orientation = android.widget.LinearLayout.VERTICAL; setPadding((16 * dp).toInt(), (4 * dp).toInt(), (16 * dp).toInt(), 0) }
         if (keys.isEmpty()) box.addView(TextView(context).apply { text = "Šios sistemos palydovų dabar nematyti" })
-        for (k in keys) {
-            val cn = lastPanelSats.filter { it.const + it.svid == k }.maxOfOrNull { it.cn0 }
+        for (bk in keys) {
+            // grafiko raktas „GPS12/L1“ arba „GPS12/L5“ – kiekviena juosta tildoma atskirai
+            val k = bk.substringBefore('/'); val l5 = bk.endsWith("/L5")
+            val cn = lastPanelSats.filter { it.const + it.svid == k && it.l5 == l5 }.maxOfOrNull { it.cn0 }
             box.addView(android.widget.Switch(context).apply {
-                text = "$k   " + (cn?.let { "%.0f dB-Hz".format(java.util.Locale.US, it) } ?: "nematomas")
-                isChecked = !ManualMute.has(k); textSize = 15f
-                setOnCheckedChangeListener { _, on -> ManualMute.set(k, !on); cnoFall.invalidate() }
+                text = "$k ${if (l5) "L5" else "L1"}   " + (cn?.let { "%.0f dB-Hz".format(java.util.Locale.US, it) } ?: "nematomas")
+                isChecked = !ManualMute.hasBand(k, l5); textSize = 15f
+                setOnCheckedChangeListener { _, on -> ManualMute.setBand(k, l5, !on); cnoFall.invalidate() }
             })
         }
         android.app.AlertDialog.Builder(context).setTitle("$name: klausomi palydovai")
-            .setMessage("Išjungtas palydovas užtildomas – neįtraukiamas į programos padėtį (grafike – pilka brūkšninė linija), kol vėl įjungsite.")
+            .setMessage("Kiekviena juosta (L1, L5) tildoma atskirai: išjungta juosta neįtraukiama į programos padėtį (grafike – pilka brūkšninė linija), kita to palydovo juosta lieka naudojama.")
             .setView(android.widget.ScrollView(context).apply { addView(box) })
-            .setNeutralButton("Įjungti visus") { _, _ -> keys.forEach { ManualMute.set(it, false) }; cnoFall.invalidate() }
+            .setNeutralButton("Įjungti visus") { _, _ -> keys.forEach { ManualMute.set(it.substringBefore('/'), false) }; cnoFall.invalidate() }
             .setPositiveButton("Gerai", null).show().also { WinUtil.draggable(it) }
     }
     private var lastPanelSats: List<Sat> = emptyList()
@@ -10706,7 +10710,8 @@ class MainActivity : AppCompatActivity() {
                     az = status.getAzimuthDegrees(i),
                     used = status.usedInFix(i),
                     eph = status.hasEphemerisData(i),
-                    alm = status.hasAlmanacData(i)
+                    alm = status.hasAlmanacData(i),
+                    l5 = status.hasCarrierFrequencyHz(i) && kotlin.math.abs(status.getCarrierFrequencyHz(i) - 1176.45e6f) < 2e6f
                 )
             }
             Readiness.onSats(list)

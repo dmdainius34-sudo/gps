@@ -88,10 +88,10 @@ class CnoFallView(ctx: Context) : View(ctx) {
     private val thr = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF000000.toInt() }
 
     fun addSample(sats: List<Sat>) {
-        // vienas palydovas gali turėti kelis signalus (GPS L1 C/A ir L1C, BDS B1I ir B1C): imamas stipriausias –
-        // kitaip eilutėse jų reikšmės keisdavosi vietomis ir linija šokinėdavo per visą grafiką („košė“)
-        val m = sats.filter { it.cn0 > 0f }.groupBy { it.const + it.svid }
-            .mapValues { (_, l) -> val b = l.maxByOrNull { it.cn0 }!!; b.cn0 to constColor(b.const) }
+        // kiekviena juosta – atskira linija (raktas „GPS12/L1“, „GPS12/L5“), kad būtų matoma ir tildoma atskirai;
+        // vienoje juostoje kelis signalus (GPS L1 C/A ir L1C, BDS B1I ir B1C) sujungia stipriausias – kitaip linija šokinėdavo („košė“)
+        val m = sats.filter { it.cn0 > 0f }.groupBy { it.const + it.svid + if (it.l5) "/L5" else "/L1" }
+            .mapValues { (_, l) -> val b = l.maxByOrNull { it.cn0 }!!; b.cn0 to (if (b.l5) ColorUtils.blendARGB(constColor(b.const), android.graphics.Color.WHITE, 0.45f) else constColor(b.const)) }
         rows.addFirst(m)
         while (rows.size > 60) rows.removeLast()
         if (m.isNotEmpty()) {
@@ -114,7 +114,7 @@ class CnoFallView(ctx: Context) : View(ctx) {
         if (e.actionMasked == android.view.MotionEvent.ACTION_UP && width > 0) {
             val bi = (e.x / (width.toFloat() / bands.size)).toInt().coerceIn(0, bands.size - 1)
             val keys = rows.flatMap { it.keys }.distinct().filter { k -> bands[bi].first.any { k.startsWith(it) } }
-                .sortedBy { k -> k.dropWhile { !it.isDigit() }.toIntOrNull() ?: 0 }
+                .sortedWith(compareBy({ k -> k.substringBefore('/').dropWhile { !it.isDigit() }.toIntOrNull() ?: 0 }, { it }))
             onBandTap?.invoke(bands[bi].second, keys)
         }
         return true
@@ -124,7 +124,7 @@ class CnoFallView(ctx: Context) : View(ctx) {
         val w = width.toFloat(); val h = height.toFloat()
         val top = 26 * dp; val rowH = 4 * dp
         c.drawText("silpni %.0f".format(java.util.Locale.US, lo), 2 * dp, 10 * dp, txt)
-        txt.textAlign = Paint.Align.CENTER; c.drawText("dB-Hz kiekviename stulpelyje: kairėje silpni, dešinėje stiprūs; viršuje – dabar", w / 2, 10 * dp, txt)
+        txt.textAlign = Paint.Align.CENTER; c.drawText("dB-Hz: kairėje silpni, dešinėje stiprūs; šviesesnė linija – L5", w / 2, 10 * dp, txt)
         txt.textAlign = Paint.Align.RIGHT; c.drawText("%.0f stiprūs".format(java.util.Locale.US, hi), w - 2 * dp, 10 * dp, txt); txt.textAlign = Paint.Align.LEFT
         val bw = w / bands.size
         val keys = rows.firstOrNull()?.keys ?: emptySet()
@@ -137,7 +137,7 @@ class CnoFallView(ctx: Context) : View(ctx) {
             if (threshold > lo) { c.drawRect(x0, top, minOf(tx, x0 + bw), h, shade); thr.strokeWidth = 2f * dp; c.drawLine(tx, top, tx, h, thr) }
             val bk = keys.filter { k -> band.first.any { k.startsWith(it) } }
             txt.color = constColor(band.first[0]); txt.isFakeBoldText = true
-            c.drawText("${band.second} (${bk.size})", x0 + 3 * dp, top - 4 * dp, txt)
+            c.drawText("${band.second} (${bk.map { it.substringBefore('/') }.distinct().size})", x0 + 3 * dp, top - 4 * dp, txt)
             txt.color = 0xFF111827.toInt(); txt.isFakeBoldText = false
             if (bi > 0) c.drawLine(x0, top - 12 * dp, x0, h, sep)
             for (k in bk) {
@@ -160,7 +160,7 @@ class CnoFallView(ctx: Context) : View(ctx) {
                     seg.add(v.first to y)
                 }
                 flush()
-                if (ManualMute.has(k)) { mutedLine.strokeWidth = 1.2f * dp; c.drawPath(p, mutedLine) }    // rankiniu būdu užtildytas – pilka brūkšninė
+                if (ManualMute.hasBand(k.substringBefore('/'), k.endsWith("/L5"))) { mutedLine.strokeWidth = 1.2f * dp; c.drawPath(p, mutedLine) }    // rankiniu būdu užtildytas – pilka brūkšninė
                 else { line.color = col; line.strokeWidth = 1.6f * dp; line.alpha = 220; c.drawPath(p, line) }
             }
         }

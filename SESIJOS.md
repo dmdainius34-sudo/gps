@@ -16,6 +16,7 @@ Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai
 | pagal juostas | 26 | 17,1 | 37,0 | 102,7 | 28,8 | 39 | 11 / 9 |
 
 - GSDC (4 važiavimai su tiesa): (p50+p90)/2 4,31 → 4,30 m; S22 Ultra p50 1,47 → 1,43, p90 3,01 → 2,91 m; kiti nepakito. Planšetei (L1Only) pakeitimas nieko nekeičia.
+- NLO C/N0 grafikas pagal juostas: kiekvieno palydovo L1 ir L5 – atskiros linijos (L5 šviesesnė), stulpelio skaičius – palydovų; bakstelėjus stulpelį jungiklis kiekvienai juostai („GPS12 L1“, „GPS12 L5“). `ManualMute`: juostos raktai „GPS12/L1“, „GPS12/L5“; senas viso palydovo raktas veikia kaip abi juostos (palydovo kortelės mygtukas – visas palydovas). `Sat.l5` iš GnssStatus nešlio dažnio. Programos padėtis rankinį tildymą taiko pagal juostą.
 - Liko: tikrinti telefone (ataskaitoje L5 pirmumo eilutė, „silpnas“ priežasčių dalis); p50 namuose vis dar ~15 m – likusi priežastis silpni patalpos signalai, ne juostos.
 
 ## 2026-12-09 – planšetė (telefono naktinis įrašas namuose, šiukšlinės, tildymas pagal juostas)

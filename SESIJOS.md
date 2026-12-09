@@ -6,6 +6,7 @@ Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai
 ## 2026-12-09 – planšetė (nustatymai išlieka, paleidimas po atnaujinimo)
 
 - Kiekvieną paleidimą (ir po atnaujinimo) 15 „sky_cal“ nustatymų buvo priverstinai grąžinami (palydovai išjungiami, tinklelis, orientyrai, Saulės sluoksniai, kosminiai orai, stabili šiaurė, horizontas, laisvas vaizdas ir kt.) ir „cabin/use“ išjungiamas. Dabar numatytosios reikšmės – tik kai nustatymo dar nėra; toliau – kaip paliko naudotojas.
+- Vartotojo pageidavimas: po atnaujinimo kabinos žemėlapis išvalomas (UpdateReceiver: CabinMap.clear() + cabin_clean_v2), varnelės lieka kaip telefone nustatyta (prietaisų nustatymai skirtingi – kiekvienas saugo savo).
 - `UpdateReceiver` (MY_PACKAGE_REPLACED): po atnaujinimo Vault paleidžiamas pats (fono paleidimą leidžia „rodyti virš kitų programų“).
 - Telefonas po perkrovimo: susietas iš naujo (kodas + prievadas), įjungtas 5555; 192.168.1.160.
 

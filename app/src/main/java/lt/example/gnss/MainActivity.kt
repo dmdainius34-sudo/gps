@@ -2625,6 +2625,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         wideLabels.clear()
         galProg = 0; coverTex = 0; m31Tex = 0
         galVbo = 0; dustTex = 0
+        obsVbo.fill(0); obsBuiltMs = 0L      // kliūčių skliauto VBO – naujame GL kontekste iš naujo
         atmoProg = 0   // senas kontekstas – programą reikia sukurti iš naujo
         sunProg = 0
         sunQProg = 0; promTex = 0; promKey = ""
@@ -4761,6 +4762,8 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
     // (2026-12-09: kas kadrą iš naujo – 6,7 ms iš 19 ms kadro telefone, 35 %); kiekvieną kadrą – tik vietos matrica
     private var obsBufs: Array<FloatBuffer?> = arrayOfNulls(3)
     private val obsCounts = IntArray(3)
+    /** Vaizdo procesoriaus atmintyje (VBO) – nekopijuojama kas kadrą (anksčiau ~370 KB per kadrą, 6 ms telefone). */
+    private val obsVbo = IntArray(3)
     private var obsBuiltMs = 0L; private var obsHeading = Double.NaN; private var obsMode = -1
     private val obsM = FloatArray(16); private val obsMvp = FloatArray(16)
 
@@ -4802,7 +4805,14 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
                 cnt[cls] = c
             }
         }
-        for (k in 0..2) { obsCounts[k] = cnt[k] / 3; obsBufs[k] = if (cnt[k] == 0) null else floatBuf(arr[k].copyOf(cnt[k])) }
+        for (k in 0..2) {
+            obsCounts[k] = cnt[k] / 3; obsBufs[k] = if (cnt[k] == 0) null else floatBuf(arr[k].copyOf(cnt[k]))
+            val b = obsBufs[k] ?: continue
+            if (obsVbo[k] == 0) { val id = IntArray(1); GLES20.glGenBuffers(1, id, 0); obsVbo[k] = id[0] }
+            GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, obsVbo[k])
+            GLES20.glBufferData(GLES20.GL_ARRAY_BUFFER, cnt[k] * 4, b, GLES20.GL_DYNAMIC_DRAW)
+        }
+        GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, 0)
     }
 
     private fun drawObstacleSky(pin: FloatArray) {
@@ -4834,12 +4844,17 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         GLES20.glUniformMatrix4fv(GLES20.glGetUniformLocation(colorProg, "uMVP"), 1, false, obsMvp, 0)
         GLES20.glEnable(GLES20.GL_DEPTH_TEST); GLES20.glDepthMask(false); GLES20.glDisable(GLES20.GL_CULL_FACE)
         val cols = arrayOf(floatArrayOf(0.9f, 1f, 0f, 0.28f), floatArrayOf(0.15f, 0.39f, 0.92f, 0.45f), floatArrayOf(0.94f, 0.27f, 0.27f, 0.5f))
+        val loc = GLES20.glGetAttribLocation(colorProg, "aPos")
         for (k in 0..2) {
-            val buf = obsBufs[k] ?: continue
+            if (obsBufs[k] == null || obsVbo[k] == 0) continue
             GLES20.glUniform4f(GLES20.glGetUniformLocation(colorProg, "uColor"), cols[k][0], cols[k][1], cols[k][2], cols[k][3])
-            bindPos(colorProg, buf)
+            resetAttribs()
+            GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, obsVbo[k])
+            GLES20.glEnableVertexAttribArray(loc)
+            GLES20.glVertexAttribPointer(loc, 3, GLES20.GL_FLOAT, false, 0, 0)
             GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, obsCounts[k])
         }
+        GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, 0)
         GLES20.glDepthMask(true); GLES20.glDisable(GLES20.GL_DEPTH_TEST)
     }
 

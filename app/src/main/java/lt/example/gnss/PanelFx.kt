@@ -89,9 +89,12 @@ class CnoFallView(ctx: Context) : View(ctx) {
 
     fun addSample(sats: List<Sat>) {
         // kiekviena juosta – atskira linija (raktas „GPS12/L1“, „GPS12/L5“), kad būtų matoma ir tildoma atskirai;
-        // vienoje juostoje kelis signalus (GPS L1 C/A ir L1C, BDS B1I ir B1C) sujungia stipriausias – kitaip linija šokinėdavo („košė“)
-        val m = sats.filter { it.cn0 > 0f }.groupBy { it.const + it.svid + if (it.l5) "/L5" else "/L1" }
-            .mapValues { (_, l) -> val b = l.maxByOrNull { it.cn0 }!!; b.cn0 to (if (b.l5) ColorUtils.blendARGB(constColor(b.const), android.graphics.Color.WHITE, 0.45f) else constColor(b.const)) }
+        // vienoje juostoje kelis signalus (GPS L1 C/A ir L1C) sujungia stipriausias – kitaip linija šokinėdavo („košė“); BDS B1C – atskira juosta
+        val m = sats.filter { it.cn0 > 0f }.groupBy { it.const + it.svid + "/" + it.band }
+            .mapValues { (_, l) -> val b = l.maxByOrNull { it.cn0 }!!; b.cn0 to when (b.band) {
+                "L5" -> ColorUtils.blendARGB(constColor(b.const), android.graphics.Color.WHITE, 0.45f)
+                "B1C" -> ColorUtils.blendARGB(constColor(b.const), android.graphics.Color.BLACK, 0.4f)
+                else -> constColor(b.const) } }
         rows.addFirst(m)
         while (rows.size > 60) rows.removeLast()
         if (m.isNotEmpty()) {
@@ -124,7 +127,7 @@ class CnoFallView(ctx: Context) : View(ctx) {
         val w = width.toFloat(); val h = height.toFloat()
         val top = 26 * dp; val rowH = 4 * dp
         c.drawText("silpni %.0f".format(java.util.Locale.US, lo), 2 * dp, 10 * dp, txt)
-        txt.textAlign = Paint.Align.CENTER; c.drawText("dB-Hz: kairėje silpni, dešinėje stiprūs; šviesesnė linija – L5", w / 2, 10 * dp, txt)
+        txt.textAlign = Paint.Align.CENTER; c.drawText("dB-Hz: kairėje silpni, dešinėje stiprūs; šviesesnė – L5, tamsesnė – B1C", w / 2, 10 * dp, txt)
         txt.textAlign = Paint.Align.RIGHT; c.drawText("%.0f stiprūs".format(java.util.Locale.US, hi), w - 2 * dp, 10 * dp, txt); txt.textAlign = Paint.Align.LEFT
         val bw = w / bands.size
         val keys = rows.firstOrNull()?.keys ?: emptySet()
@@ -160,7 +163,7 @@ class CnoFallView(ctx: Context) : View(ctx) {
                     seg.add(v.first to y)
                 }
                 flush()
-                if (ManualMute.hasBand(k.substringBefore('/'), k.endsWith("/L5"))) { mutedLine.strokeWidth = 1.2f * dp; c.drawPath(p, mutedLine) }    // rankiniu būdu užtildytas – pilka brūkšninė
+                if (ManualMute.hasBand(k.substringBefore('/'), k.substringAfter('/', "L1"))) { mutedLine.strokeWidth = 1.2f * dp; c.drawPath(p, mutedLine) }    // rankiniu būdu užtildytas – pilka brūkšninė
                 else { line.color = col; line.strokeWidth = 1.6f * dp; line.alpha = 220; c.drawPath(p, line) }
             }
         }

@@ -31,11 +31,31 @@ object Sp3V5 {
         var uncNs = Double.NaN
         /** Palydovas matomas tik L5 / E5a / B2a juostoje (L1 matavimo nėra): pr ir cn0 – L5 reikšmės, pr5 = pr. */
         var only5 = false
+        /** BeiDou B1C (1575,42 MHz) pseudoatstumas tą pačią epochą, jei lustas jį pateikė (B1I – pagrindinis `pr`). */
+        var prC: Double? = null
+        /** B1C signalo stiprumas (dB-Hz), jei yra. */
+        var cnC = 0.0
+        /** BeiDou palydovas tik su B1C (be B1I): pr ir cn0 – B1C reikšmės, prC = pr. */
+        var onlyC = false
         val key get() = sys.code * 1000 + svid
         val id get() = "%c%02d".format(Locale.US, sys, svid)
     }
     /** only5 – palydovai tik su L5 / E5a / B2a (be L1): atskirai, kad L1 keliai (RTK, glodinimas, DGNSS) jų nematytų. */
-    class Ep(val timeMs: Long, val week: Int, val tow: Double, val meas: List<M>, val only5: List<M> = emptyList()) { val t get() = week * W + tow }
+    /** onlyC – BeiDou palydovai tik su B1C (be B1I), atskirai dėl tos pačios priežasties. */
+    class Ep(val timeMs: Long, val week: Int, val tow: Double, val meas: List<M>, val only5: List<M> = emptyList(),
+             val onlyC: List<M> = emptyList()) { val t get() = week * W + tow }
+
+    /** Antros juostos (L5 / B1C) matavimai vienai epochai: raktas sys*1000+svid; kelios kodo rūšys – imama stipresnė. */
+    private class Alt {
+        val pr = HashMap<Int, Double>(); val cn = HashMap<Int, Double>(); val st = HashMap<Int, Int>()
+        val prr = HashMap<Int, Double?>(); val mp = HashMap<Int, Int>()
+        fun put(k: Int, v: Double, c: Double, state: Int, rate: Double?, m: Int) {
+            if (k in pr && c <= (cn[k] ?: 0.0)) return
+            pr[k] = v; cn[k] = c; st[k] = state; prr[k] = rate; mp[k] = m
+        }
+        fun m(k: Int) = M((k / 1000).toChar(), k % 1000, pr[k]!!, cn[k] ?: 0.0, st[k] ?: 0, mp[k] ?: 0, null, 0, prr[k])
+        fun clear() { pr.clear(); cn.clear(); st.clear(); prr.clear(); mp.clear() }
+    }
 
     /** Pseudoatstumas iš Android laukų; reikia iššifruoto TOW. sysOffsetS – sistemos laiko poslinkis nuo GPS (BDT: −14 s). */
     fun pseudorange(tn: Long, fb: Long, bias: Double, off: Double, state: Int, svt: Long, sysOffsetS: Double): Triple<Double, Int, Double>? {
@@ -102,39 +122,39 @@ object Sp3V5 {
             if (listOf(iMs, iC, iSv, iSig, iTn, iFb, iB, iSt, iSvt, iCn).any { it < 0 }) return
             var curTn = Long.MIN_VALUE; var curMs = 0L; var curWeek = 0; var curTow = 0.0
             val list = ArrayList<M>()
-            val l5 = HashMap<Int, Double>()                                     // raktas sys*1000+svid -> L5 pseudoatstumas
-            val l5cn = HashMap<Int, Double>()
-            val l5st = HashMap<Int, Int>(); val l5prr = HashMap<Int, Double?>(); val l5mp = HashMap<Int, Int>()
+            val a5 = Alt()                                                      // L5 / E5a / B2a
+            val aC = Alt()                                                      // BeiDou B1C
             val codes = ArrayList<String>()                                     // kodo tipas kiekvienam list elementui
             fun flush() {
                 if (list.isNotEmpty()) {
-                    list.forEach { m -> m.pr5 = l5[m.key]; m.cn05 = l5cn[m.key] ?: 0.0 }
-                    // tildymas pagal juostas: palydovas, kurio L1 lustas nematuoja, bet L5 matuoja, – nebeprarandamas
+                    list.forEach { m -> m.pr5 = a5.pr[m.key]; m.cn05 = a5.cn[m.key] ?: 0.0; m.prC = aC.pr[m.key]; m.cnC = aC.cn[m.key] ?: 0.0 }
+                    // tildymas pagal juostas: palydovas, kurio L1 (B1I) lustas nematuoja, bet L5 ar B1C matuoja, – nebeprarandamas
                     val have = list.map { it.key }.toSet()
-                    val o5 = l5.keys.filter { it !in have }.sorted().map { k ->
-                        M((k / 1000).toChar(), k % 1000, l5[k]!!, l5cn[k] ?: 0.0, l5st[k] ?: 0, l5mp[k] ?: 0, null, 0, l5prr[k])
-                            .also { m -> m.pr5 = m.pr; m.cn05 = m.cn0; m.only5 = true }
+                    val oC = aC.pr.keys.filter { it !in have }.sorted().map { k ->
+                        aC.m(k).also { m -> m.prC = m.pr; m.cnC = m.cn0; m.onlyC = true; m.pr5 = a5.pr[k]; m.cn05 = a5.cn[k] ?: 0.0 }
                     }
-                    consumer(Ep(curMs, curWeek, curTow, ArrayList(list), o5))
+                    val haveC = oC.map { it.key }.toSet()
+                    val o5 = a5.pr.keys.filter { it !in have && it !in haveC }.sorted().map { k ->
+                        a5.m(k).also { m -> m.pr5 = m.pr; m.cn05 = m.cn0; m.only5 = true }
+                    }
+                    consumer(Ep(curMs, curWeek, curTow, ArrayList(list), o5, oC))
                 }
-                list.clear(); codes.clear(); l5.clear(); l5cn.clear(); l5st.clear(); l5prr.clear(); l5mp.clear()
+                list.clear(); codes.clear(); a5.clear(); aC.clear()
             }
             br.forEachLine { line ->
                 val p = line.split(',')
                 if (p.size <= maxOf(iSvt, iSt, iTn, iCn, iSig)) return@forEachLine
-                sys5Of(p[iC], p[iSig])?.let { s5 ->
+                (sys5Of(p[iC], p[iSig]) ?: (if (p[iC] == "BDS" && p[iSig] == "B1C") 'c' to -14.0 else null))?.let { s5 ->
                     val tn = p[iTn].toLongOrNull() ?: return@forEachLine
                     val sv = p[iSv].toIntOrNull() ?: return@forEachLine
                     if (tn != curTn) { flush(); curTn = tn }
                     val r = pseudorange(tn, p[iFb].toLongOrNull() ?: return@forEachLine, p[iB].toDoubleOrNull() ?: 0.0,
                         if (iOff >= 0) p.getOrNull(iOff)?.toDoubleOrNull() ?: 0.0 else 0.0,
                         p[iSt].toIntOrNull() ?: return@forEachLine, p[iSvt].toLongOrNull() ?: return@forEachLine, s5.second) ?: return@forEachLine
-                    val k5 = s5.first.code * 1000 + sv; val cn5 = p[iCn].toDoubleOrNull() ?: 0.0
-                    if (k5 !in l5 || cn5 > (l5cn[k5] ?: 0.0)) {
-                        l5[k5] = r.first; l5cn[k5] = cn5; l5st[k5] = p[iSt].toIntOrNull() ?: 0
-                        l5prr[k5] = if (iPrr >= 0) p.getOrNull(iPrr)?.toDoubleOrNull() else null
-                        l5mp[k5] = if (iMp >= 0) p.getOrNull(iMp)?.toIntOrNull() ?: 0 else 0
-                    }   // kelios L5 kodo rūšys (I/Q/X) – stipresnė
+                    // 'c' – BeiDou B1C (raktas kaip B1I: 'C'); kitaip L5 / E5a / B2a
+                    val k5 = (if (s5.first == 'c') 'C' else s5.first).code * 1000 + sv
+                    (if (s5.first == 'c') aC else a5).put(k5, r.first, p[iCn].toDoubleOrNull() ?: 0.0, p[iSt].toIntOrNull() ?: 0,
+                        if (iPrr >= 0) p.getOrNull(iPrr)?.toDoubleOrNull() else null, if (iMp >= 0) p.getOrNull(iMp)?.toIntOrNull() ?: 0 else 0)
                     return@forEachLine
                 }
                 val sys = sysOf(p[iC], p[iSig], glo) ?: return@forEachLine
@@ -237,6 +257,8 @@ object Sp3V5 {
         var dgnss = false
         /** Matavimas L5 / E5a / B2a dažniu (jonosfera ×γ = (f1/f5)², savas laikrodis). */
         var l5 = false
+        /** BeiDou B1C matavimas (kitas signalas nei B1I – savas laikrodis, jonosfera kaip L1). */
+        var b1c = false
         /** Papildomas svorio daugiklis (1 – įprastai): bandymams – lusto paklaidos įvertis, palydovo liekanų istorija. */
         var wMul = 1.0
         /** Tiesioginį signalą užstoja pastatas (BuildingShadow). */
@@ -255,7 +277,7 @@ object Sp3V5 {
 
     /** l5 – pseudoatstumas iš L5 / E5a / B2a (ne L1): savas laikrodis, jonosfera ×γ. */
     class Ob(val sys: Char, val svid: Int, val pr: Double, val cn0: Double, val prr: Double? = null, val ifree: Boolean = false, val l5: Boolean = false,
-             val dgnss: Boolean = false)
+             val dgnss: Boolean = false, val b1c: Boolean = false)
 
     fun prepare(t: Double, obs: List<Ob>, sp3: Sp3Reader): List<SatEp> {
         val out = ArrayList<SatEp>()
@@ -269,7 +291,7 @@ object Sp3V5 {
             val a = sp3.positionXyz(id, w, sow - 0.5) ?: continue; val b = sp3.positionXyz(id, w, sow + 0.5) ?: continue
             val ca = sp3.clock(id, w, sow - 0.5); val cb = sp3.clock(id, w, sow + 0.5)
             val drift = if (ca != null && cb != null && !ca.isNaN() && !cb.isNaN()) (cb - ca) * 1e-6 * C else 0.0
-            out.add(SatEp(o.sys, o.svid, st.pos, DoubleArray(3) { (b[it] - a[it]) * 1000.0 }, o.pr + C * st.dts, t - tTx, o.cn0, drift, o.prr).also { it.ifree = o.ifree; it.l5 = o.l5; it.dgnss = o.dgnss })
+            out.add(SatEp(o.sys, o.svid, st.pos, DoubleArray(3) { (b[it] - a[it]) * 1000.0 }, o.pr + C * st.dts, t - tTx, o.cn0, drift, o.prr).also { it.ifree = o.ifree; it.l5 = o.l5; it.dgnss = o.dgnss; it.b1c = o.b1c })
         }
         return out
     }
@@ -347,7 +369,8 @@ object Sp3V5 {
         val nc = hCon?.n ?: 0
         if (sats.size + nc < 4) return null
         // L1+L5 pataisyti palydovai – atskiras laikrodis (mažoji raidė): imtuvo L1/L5 poslinkis kitoks nei vien L1
-        fun ck(s: SatEp) = if (s.dgnss) (if (s.l5) s.sys.lowercaseChar() + 100 else s.sys + 100) else if (s.ifree || s.l5) s.sys.lowercaseChar() else s.sys
+        // BeiDou B1C – savas laikrodis (B1C ir B1I imtuvo / palydovo vėlinimai skiriasi keliais metrais)
+        fun ck(s: SatEp) = if (s.b1c) s.sys + 200 else if (s.dgnss) (if (s.l5) s.sys.lowercaseChar() + 100 else s.sys + 100) else if (s.ifree || s.l5) s.sys.lowercaseChar() else s.sys
         val systems = if (isb) sats.map { ck(it) }.distinct().sorted() else listOf('*')
         val np = 3 + systems.size
         val x = DoubleArray(np); x[2] = 6_378_137.0

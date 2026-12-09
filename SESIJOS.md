@@ -3,6 +3,22 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-09 – planšetė (BeiDou B1C kaip atskira juosta)
+
+- Planšetė kabinoje (1.0.961, 10:21–10:28 LT): BeiDou palydovų-epochų tik B1I 2 900, B1I+B1C 2 488, **tik B1C 2 210** (laiko žyma iššifruota, C/N0 p50 26,8 dB-Hz) – iki šiol nenaudoti (Sp3V5 ėmė tik B1I). Planšetė L5 neturi – juostų atranka joje veikia tik per B1C.
+- Pakeista: `Sp3V5.readRaw` – B1C (`M.prC/cnC`, `Ep.onlyC`); `LiveRtk.spp` – B1C naudojamas, kai B1I nėra / silpnas / užtildytas, savas glodinimas ir **savas imtuvo laikrodis** (`SatEp.b1c`, laikrodžio raktas sys+200 – B1C ir B1I vėlinimai skiriasi, RINEX 3 BRDC B1C TGD neturi), tik kai B1C palydovų ≥ 3; ataskaitoje eilutė „BeiDou B1C“. Atmesti dėl < 3 – nauja priežastis „per mažai juostos palydovų“ (anksčiau tokie rodyti „nėra orbitos“). `ManualMute`: juostos „L1“, „L5“, „B1C“ („BDS37/B1C“); C/N0 grafike B1C – atskira, tamsesnė linija ir jungiklis (`Sat.band`).
+- Replay šiandienos planšetės kabina (2 h, be tiesos; „nuo ašies“ – nuo krano ašies):
+
+| versija | slenkstis | sklaida p50 / p90 / p99 | nuo ašies p50 / p90 | šuoliai > 2 m | BDS naud. |
+|---|---|---|---|---|---|
+| 961 | 20 | 5,1 / 12,9 / 23,1 | 6,6 / 14,7 | 64 | 39 828 |
+| B1C ≥ 3 | 20 | 5,1 / 12,9 / 23,1 | 6,6 / 14,7 | 64 | 40 142 |
+| 961 | auto | 4,7 / 14,4 / 17,0 | 6,0 / 13,9 | 33 | 36 680 |
+| B1C ≥ 3 | auto | 4,5 / 12,6 / 16,5 | 5,8 / 13,8 | 34 | 37 351 |
+| B1C ≥ 2 | auto | 4,7 / 12,7 / 16,5 | 6,1 / 14,3 | 36 | 38 806 |
+
+- D1–D3 (senesni kabinos įrašai, tik-B1C ~0,5 palyd./epochą) ir GSDC – praktiškai be pokyčio (D1 paklaida p50 0,7 → 0,6; GSDC 4,30 → 4,30 m). Paliktas ≥ 3.
+
 ## 2026-12-09 – planšetė (tildymas pagal juostas)
 
 - Vartotojo prašymu: kiekviena palydovo juosta (L1 / B1 / G1 ir L5 / E5a / B2a) tikrinama ir tildoma atskirai – silpna juosta nebeužtildo stiprios. `Sp3V5.readRaw`: palydovai tik su L5 (be L1) – nauja `Ep.only5` (L1 keliai – RTK, glodinimas, DGNSS, kabinos mokymasis – jų nemato). `LiveRtk.spp`: palydovas naudojamas, jei tinka bent viena juosta (pirmumas L5, kaip anksčiau); „silpnas“ – tik kai silpnos abi; DGNSS L1 atsarga tik su tinkamu L1; sistemoje < 3 L5 – palydovas be tinkamo L1 praleidžiamas. NLO automatinis slenkstis (MainActivity.autoCno) ima stipriausią palydovo juostą, ne pirmą pasitaikiusią. Rankinis tildymas – kaip buvo (visam palydovui).

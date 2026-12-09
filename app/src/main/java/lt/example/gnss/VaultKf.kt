@@ -33,7 +33,7 @@ class VaultKf(val slots: Int = 16) {
     val n = 7 + slots
     /** Laikrodžių grupės kaip Vault MKM (Sp3V5.ck): sistema, L5 / be jonosferos – mažoji raidė, DGNSS +100. */
     private val clk = HashMap<Char, Int>()
-    private fun ck(s: Sp3V5.SatEp): Char = if (s.dgnss) (if (s.l5) s.sys.lowercaseChar() + 100 else s.sys + 100) else if (s.ifree || s.l5) s.sys.lowercaseChar() else s.sys
+    private fun ck(s: Sp3V5.SatEp): Char = if (s.b1c) s.sys + 200 else if (s.dgnss) (if (s.l5) s.sys.lowercaseChar() + 100 else s.sys + 100) else if (s.ifree || s.l5) s.sys.lowercaseChar() else s.sys
     private var x = DoubleArray(n)
     private var p = Array(n) { DoubleArray(n) }
     private var t = Double.NaN

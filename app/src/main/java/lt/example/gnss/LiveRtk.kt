@@ -367,6 +367,9 @@ object LiveRtk {
      * atspindžiai (kabina, pastatai) jį iškreipia daug mažiau. Planšetė (MT6686) L5 neteikia – jai nieko nekeičia.
      */
     object L5Pref { @Volatile var enabled = true; @Volatile var lastUsed = 0; @Volatile var lastOf = 0 }
+    /** BeiDou B1C: palydovams, kurių B1I nėra ar per silpnas, naudojamas B1C su savu imtuvo laikrodžiu (ataskaitai – kiek panaudota). */
+    object B1cUse { @Volatile var enabled = (System.getProperty("b1c") ?: "true") == "true"; @Volatile var lastUsed = 0; @Volatile var lastOf = 0 }
+    private val sppSmoothC = Sp3V5.Smoother(doppler = true, useAdr = false, dopWindow = 60)
     /** Palydovai su faze RTK skaičiavime (šviežia – iki 5 s); tušti – RTK neveikia. */
     fun phaseIds(): Set<String> = if (enabled && System.currentTimeMillis() - lastMs < 5_000L) engine.lastPhaseIds else emptySet()
     /** Paskutinė programos padėtis skaičiuota su žinomu aukščiu. */
@@ -534,9 +537,14 @@ object LiveRtk {
         // (telefono naktinis įrašas namuose: 22 % palydovų-epochų tik su L5, C/N0 p50 23,7 dB-Hz)
         fun bandOk(k: String, cn: Double) = cn >= softMin() || (zenith(k) && cn >= 12.0)
         // rankinis tildymas taip pat pagal juostą (C/N0 grafiko jungikliai): užtildyta L1 nekeičia L5 ir atvirkščiai
-        fun ok1(m: Sp3V5.M) = !m.only5 && tsOk(m) && bandOk(constOf(m.sys) + m.svid, m.cn0) && !ManualMute.hasBand(constOf(m.sys) + m.svid, false)
-        fun ok5(m: Sp3V5.M) = L5Pref.enabled && m.pr5 != null && bandOk(constOf(m.sys) + m.svid, m.cn05) && !ManualMute.hasBand(constOf(m.sys) + m.svid, true)
-        val cand = if (L5Pref.enabled) ep.meas + ep.only5 else ep.meas
+        fun ok1(m: Sp3V5.M) = !m.only5 && !m.onlyC && tsOk(m) && bandOk(constOf(m.sys) + m.svid, m.cn0) && !ManualMute.hasBand(constOf(m.sys) + m.svid, "L1")
+        fun ok5(m: Sp3V5.M) = L5Pref.enabled && m.pr5 != null && bandOk(constOf(m.sys) + m.svid, m.cn05) && !ManualMute.hasBand(constOf(m.sys) + m.svid, "L5")
+        // BeiDou B1C (2026-12-09, planšetė kabinoje: 29 % BeiDou palydovų-epochų tik su B1C, C/N0 p50 26,8 dB-Hz) – naudojamas, kai B1I netinka
+        fun okC(m: Sp3V5.M) = B1cUse.enabled && m.prC != null && bandOk(constOf(m.sys) + m.svid, m.cnC) && !ManualMute.hasBand(constOf(m.sys) + m.svid, "B1C")
+        val cand = (if (L5Pref.enabled) ep.meas + ep.only5 else ep.meas) + (if (B1cUse.enabled) ep.onlyC else emptyList())
+        val smC: Map<Int, Double> = if (!B1cUse.enabled) emptyMap() else sppSmoothC.applyEpoch(
+            cand.filter { okC(it) && !ok1(it) }
+                .map { m -> Sp3V5.M(m.sys, m.svid, m.prC!!, m.cnC, m.state, m.mp, null, 0, m.prr) }, ep.t, driftCtl = moving)
         val sm5: Map<Int, Double> = if (!L5Pref.enabled) emptyMap() else sppSmooth5.applyEpoch(
             cand.filter { ok5(it) }
                 .map { m -> Sp3V5.M(m.sys, m.svid, m.pr5!!, m.cn05, m.state, m.mp, null, 0, m.prr) }, ep.t, driftCtl = moving)
@@ -546,12 +554,12 @@ object LiveRtk {
         val cn0s = HashMap<String, Double>()
         for (m in cand) {
             val k = constOf(m.sys) + m.svid
-            cn0s[k] = maxOf(if (m.only5) 0.0 else m.cn0, if (m.pr5 != null) m.cn05 else 0.0)
+            cn0s[k] = maxOf(if (m.only5 || m.onlyC) 0.0 else m.cn0, if (m.pr5 != null) m.cn05 else 0.0, if (m.prC != null) m.cnC else 0.0)
             why[k] = when {
-                (m.only5 || !tsOk(m)) && !(L5Pref.enabled && m.pr5 != null) -> SatStats.NO_TIME
+                (m.only5 || m.onlyC || !tsOk(m)) && !(L5Pref.enabled && m.pr5 != null) && !(B1cUse.enabled && m.prC != null) -> SatStats.NO_TIME
                 SatHealth.bad(m.sys, m.svid) -> SatStats.UNHEALTHY
                 ManualMute.has(k) -> SatStats.MANUAL
-                !ok1(m) && !ok5(m) -> if (ManualMute.hasBand(k, false) || ManualMute.hasBand(k, true)) SatStats.MANUAL else SatStats.WEAK
+                !ok1(m) && !ok5(m) && !okC(m) -> if (ManualMute.BANDS.any { ManualMute.hasBand(k, it) }) SatStats.MANUAL else SatStats.WEAK
                 else -> SatStats.NO_ORBIT   // patikslinama po sprendimo
             }
         }
@@ -560,17 +568,24 @@ object LiveRtk {
             SatStats.epoch(now, CnoMask.min, why.map { Triple(it.key, it.value, Double.NaN) }, cn0s)
         }
         fun l1Ob(m: Sp3V5.M) = Sp3V5.Ob(m.sys, m.svid, pr(m) - (if (m.sys == 'R') GloBias.of(m.svid) else 0.0), m.cn0, m.prr)
-        val obs0 = cand.filter { !SatHealth.bad(it.sys, it.svid) && !ManualMute.has(constOf(it.sys) + it.svid) && (ok1(it) || it.key in sm5) }
+        fun cOb(m: Sp3V5.M) = smC[m.key]?.let { pc -> Sp3V5.Ob(m.sys, m.svid, pc, m.cnC, m.prr, b1c = true) }
+        val obs0 = cand.filter { !SatHealth.bad(it.sys, it.svid) && !ManualMute.has(constOf(it.sys) + it.svid) && (ok1(it) || it.key in sm5 || it.key in smC) }
             .also { l -> sppIn = l.map { it.sys.toString() + it.svid }.toSet() }
-            .map { m -> (if (DualFreq.enabled && ok1(m)) DualFreq.iono(m, ep.t) else null)?.let { i -> Sp3V5.Ob(m.sys, m.svid, pr(m) - i, m.cn0, m.prr, ifree = true) }
+            .mapNotNull { m -> (if (DualFreq.enabled && ok1(m)) DualFreq.iono(m, ep.t) else null)?.let { i -> Sp3V5.Ob(m.sys, m.svid, pr(m) - i, m.cn0, m.prr, ifree = true) }
                 ?: sm5[m.key]?.let { p5 -> Sp3V5.Ob(m.sys, m.svid, p5, m.cn05, m.prr, l5 = true) }
-                ?: l1Ob(m) }
+                ?: (if (ok1(m)) l1Ob(m) else cOb(m)) }
             .let { l ->
                 // L1+L5 palydovams reikia savo laikrodžio – verta tik kai sistemoje jų ≥ 3, kitaip lieka įprastas L1 su Klobuchar;
-                // palydovas be tinkamo L1 (tik L5 arba L1 silpnas) tokiu atveju nenaudojamas
+                // palydovas be tinkamo L1 (tik L5 arba L1 silpnas) tokiu atveju – B1C (BeiDou), kitaip nenaudojamas
                 val few = l.filter { it.ifree || it.l5 }.groupingBy { it.sys }.eachCount().filterValues { it < 3 }.keys
-                l.mapNotNull { o -> if ((o.ifree || o.l5) && o.sys in few) ep.meas.firstOrNull { it.sys == o.sys && it.svid == o.svid && ok1(it) }?.let { l1Ob(it) } else o }
+                val l2 = l.mapNotNull { o -> if ((o.ifree || o.l5) && o.sys in few) cand.firstOrNull { it.sys == o.sys && it.svid == o.svid }?.let { m -> if (ok1(m)) l1Ob(m) else cOb(m) } else o }
+                // B1C taip pat savas laikrodis – verta tik kai jų ≥ 3
+                val fewC = l2.count { it.b1c } < 3
+                if (fewC) l2.filter { !it.b1c } else l2
             }
+        // praleisti dėl „< 3 juostos palydovų“ – ne „nėra orbitos“ (taip rodydavo kortelė ir ataskaita)
+        for (m in cand) { val k = constOf(m.sys) + m.svid
+            if (why[k] == SatStats.NO_ORBIT && obs0.none { it.sys == m.sys && it.svid == m.svid }) why[k] = SatStats.FEW_BAND }
         // gyvas DGNSS: bazės (NTRIP) kodo liekana kiekvienam GPS / Galileo palydovui, L1 ir L5 / E5a – orbitų, palydovų laikrodžių,
         // jonosferos ir troposferos klaidos (~1–3 m) išnyksta. Naudojama, kai pataisytų palydovų ≥ 6 (tada tik jie – savas laikrodis)
         val bE = lastBase?.takeIf { (DgnssLive.enabled || PointMeasure.active) && ep.t - it.t in -2.0..30.0 }
@@ -587,6 +602,7 @@ object LiveRtk {
         DgnssLive.ageS = bE?.let { ep.t - it.t } ?: Double.NaN
         DualFreq.lastUsed = obs.count { it.ifree }; DualFreq.lastTotal = obs.size
         L5Pref.lastUsed = obs.count { it.l5 }; L5Pref.lastOf = obs.size
+        B1cUse.lastUsed = obs.count { it.b1c }; B1cUse.lastOf = obs.count { it.sys == 'C' }
         // SP3 keliu – aparatūros vėlinimo pataisa (transliuojamų efemeridžių kelias ją jau turi laikrodyje)
         var tgdN = 0
         val obsSp3 = if (r == null) obs else obs.map { o ->
@@ -665,14 +681,14 @@ object LiveRtk {
         // A/B: be žemėlapio (tie patys palydovai, svoriai tik pagal signalo stiprumą) ir, DGNSS režime, be DGNSS (tik transliuojamų efemeridžių kelias)
         try {
             val noMap = f.sats.map { s -> Sp3V5.SatEp(s.sys, s.svid, s.pos, s.vel, s.prc, s.tau0, s.cn0, s.clkDrift, s.prr).also {
-                it.ifree = s.ifree; it.l5 = s.l5; it.dgnss = s.dgnss; it.wMul = if (s.cn0 < CnoMask.min) WEAK_W else 1.0 } }
+                it.ifree = s.ifree; it.l5 = s.l5; it.dgnss = s.dgnss; it.b1c = s.b1c; it.wMul = if (s.cn0 < CnoMask.min) WEAK_W else 1.0 } }
             val fNoMap = Sp3V5.solveSats(ep.tow, noMap, isb = true, raim = true, hCon = hc)
             val fNoDg = if (obs !== dObs || r != null) null else
                 Sp3V5.solveSats(ep.tow, prepareBroadcast(ep.t, obs0).onEach { it.wMul = if (it.cn0 < CnoMask.min) WEAK_W else 1.0 }, isb = true, raim = true, hCon = hc)
             // patikimas variantas (be žemėlapio): Huber 1,0 + lusto neapibrėžtis kaip papildoma dispersija + GLONASS ×0,2 (liekanų RMS ~2,4× didesnis nei kitų sistemų)
             val unc = ep.meas.associateBy { it.key }
             val rob = f.sats.map { s -> Sp3V5.SatEp(s.sys, s.svid, s.pos, s.vel, s.prc, s.tau0, s.cn0, s.clkDrift, s.prr).also {
-                it.ifree = s.ifree; it.l5 = s.l5; it.dgnss = s.dgnss
+                it.ifree = s.ifree; it.l5 = s.l5; it.dgnss = s.dgnss; it.b1c = s.b1c
                 it.wMul = (if (s.cn0 < CnoMask.min) WEAK_W else 1.0) * (if (s.sys == 'R') 0.2 else 1.0)
                 unc[s.sys.code * 1000 + s.svid]?.uncNs?.takeIf { u -> !u.isNaN() }?.let { u -> it.extraVar = (0.3 * u) * (0.3 * u) } } }
             val fRob = Sp3V5.solveSats(ep.tow, rob, isb = true, raim = true, hCon = hc, huber = 1.0)
@@ -681,7 +697,7 @@ object LiveRtk {
             val mf = f.sats.map { s -> val base = if (s.cn0 < CnoMask.min) WEAK_W else 1.0; (s.wMul / base).coerceIn(0.0, 1.0) }
             val sf = if (mf.count { it < 0.9 } > 0.6 * mf.size) 0.3 else 0.6
             val soft = f.sats.mapIndexed { i, s -> Sp3V5.SatEp(s.sys, s.svid, s.pos, s.vel, s.prc, s.tau0, s.cn0, s.clkDrift, s.prr).also {
-                it.ifree = s.ifree; it.l5 = s.l5; it.dgnss = s.dgnss
+                it.ifree = s.ifree; it.l5 = s.l5; it.dgnss = s.dgnss; it.b1c = s.b1c
                 it.wMul = (if (s.cn0 < CnoMask.min) WEAK_W else 1.0) * (1.0 - (1.0 - mf[i]) * sf) } }
             val fSoft = Sp3V5.solveSats(ep.tow, soft, isb = true, raim = true, hCon = hc)
             abLog(ep.timeMs, f, fNoMap, fNoDg, fRob, fSoft)
@@ -691,6 +707,7 @@ object LiveRtk {
             val rx0 = f.sol.ecef
             val byKey = ep.meas.associateBy { it.key }
             val ls = f.sats.mapNotNull { s0 ->
+                if (s0.b1c) return@mapNotNull null                       // B1C – ne B1I matavimas
                 val m = byKey[s0.sys.code * 1000 + s0.svid] ?: return@mapNotNull null
                 val dx = s0.pos[0] - rx0[0]; val dy = s0.pos[1] - rx0[1]; val dz = s0.pos[2] - rx0[2]
                 val rho = kotlin.math.sqrt(dx * dx + dy * dy + dz * dz); if (rho < 1e6) return@mapNotNull null
@@ -742,9 +759,9 @@ object LiveRtk {
             val raw = ep.meas.associateBy { it.key }
             val ks = if (!kfRaw) used else used.map { s0 ->
                 val k0 = s0.sys.code * 1000 + s0.svid
-                val d = if (s0.l5) 0.0 else raw[k0]?.let { m -> m.pr - (sm[k0] ?: m.pr) } ?: 0.0
+                val d = if (s0.l5 || s0.b1c) 0.0 else raw[k0]?.let { m -> m.pr - (sm[k0] ?: m.pr) } ?: 0.0
                 Sp3V5.SatEp(s0.sys, s0.svid, s0.pos, s0.vel, s0.prc + d, s0.tau0, s0.cn0, s0.clkDrift, s0.prr).also {
-                    it.ifree = s0.ifree; it.l5 = s0.l5; it.dgnss = s0.dgnss; it.wMul = s0.wMul; it.extraVar = s0.extraVar }
+                    it.ifree = s0.ifree; it.l5 = s0.l5; it.dgnss = s0.dgnss; it.b1c = s0.b1c; it.wMul = s0.wMul; it.extraVar = s0.extraVar }
             }
             kf.step(ep.t, ep.tow, ks, f, mv)?.let { st ->
                 val llh = PositionSolver.ecefToLlh(st[0], st[1], st[2])
@@ -759,6 +776,7 @@ object LiveRtk {
         val q = try {
             val byKey = ep.meas.associateBy { it.key }
             val tob = f.sats.mapNotNull { s0 ->
+                if (s0.b1c) return@mapNotNull null                       // B1C – ne B1I matavimas
                 val m = byKey[s0.sys.code * 1000 + s0.svid] ?: return@mapNotNull null
                 val a = m.adr ?: return@mapNotNull null
                 if ((m.adrState and Sp3V4.ADR_VALID) == 0 || (m.adrState and (Sp3V4.ADR_RESET or Sp3V4.ADR_CYCLE_SLIP)) != 0) return@mapNotNull null
@@ -904,7 +922,7 @@ object LiveRtk {
             val drift = if (a != null && b != null) (b.second - a.second) * C else 0.0
             // efemeridžių laikrodis turi −TGD (L1 vartotojui); L5 / E5a reikia −γ·TGD (BeiDou B2a – netaisoma: B1I TGD jam netinka)
             val g5 = if (o.l5 && !o.dgnss && !o.ifree && (o.sys == 'G' || o.sys == 'E')) (groupDelay(o.sys, o.svid)?.first ?: 0.0) * (1.0 - DualFreq.GAMMA) else 0.0
-            out.add(Sp3V5.SatEp(o.sys, o.svid, st.first, vel, o.pr + C * (st.second + g5), t - tTx, o.cn0, drift, o.prr).also { it.ifree = o.ifree; it.l5 = o.l5; it.dgnss = o.dgnss })
+            out.add(Sp3V5.SatEp(o.sys, o.svid, st.first, vel, o.pr + C * (st.second + g5), t - tTx, o.cn0, drift, o.prr).also { it.ifree = o.ifree; it.l5 = o.l5; it.dgnss = o.dgnss; it.b1c = o.b1c })
         }
         return out
     }

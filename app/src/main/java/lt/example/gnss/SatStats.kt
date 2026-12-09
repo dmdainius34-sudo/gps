@@ -13,8 +13,10 @@ object SatStats {
     const val LOW_EL = 5; const val RAIM = 6; const val NO_FIX = 7; const val NOT_SYS = 8; const val MANUAL = 9
     /** DGNSS režime (taško matavimas) bazė šiam palydovui pataisos neturi (BeiDou, GLONASS, kiti) – nenaudojamas, bet orbita yra. */
     const val NO_DGNSS = 10
-    private const val N = 11
-    private val short = arrayOf("naudotas", "nėra laiko žymos", "nesveikas", "silpnas", "nėra orbitos", "žemiau 10°", "RAIM", "nėra padėties", "sistema nenaudojama", "rankiniu būdu", "bazė be pataisos (DGNSS)")
+    /** Tinka tik antroji juosta (L5 / B1C), bet tokių palydovų sistemoje < 3 – savas laikrodis neapsimoka, nenaudojamas. */
+    const val FEW_BAND = 11
+    private const val N = 12
+    private val short = arrayOf("naudotas", "nėra laiko žymos", "nesveikas", "silpnas", "nėra orbitos", "žemiau 10°", "RAIM", "nėra padėties", "sistema nenaudojama", "rankiniu būdu", "bazė be pataisos (DGNSS)", "per mažai juostos palydovų")
 
     private class B(val min: Long) { var n = 0; var used = 0; var rs = 0.0; var rq = 0.0; var cn = 0.0; val why = IntArray(N) }
     private val m = HashMap<String, ArrayDeque<B>>()
@@ -75,6 +77,7 @@ object SatStats {
         RAIM -> "RAIM atmetė: jo atstumas nesutampa su kitais palydovais (tikėtinas atspindys)"
         NO_FIX -> "padėtis nesuskaičiuota – per mažai tinkamų palydovų"
         MANUAL -> "užtildytas rankiniu būdu (C/N0 grafike ar kortelėje)"
+        FEW_BAND -> "tinka tik antroji juosta (L5 ar B1C), bet tokių palydovų per mažai (< 3) savam laikrodžiui"
         NOT_SYS -> if (key.startsWith("SBS")) "SBAS – pataisų palydovas, atstumui nenaudojamas" else "šios sistemos signalas programos padėčiai nenaudojamas"
         else -> null
     }

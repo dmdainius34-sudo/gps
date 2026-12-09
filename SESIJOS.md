@@ -3,6 +3,13 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-09 – planšetė (962 stebėjimas kabinoje, 11:08–11:28)
+
+- Tildymas pagal juostas veikia dinamiškai (sprendžiama kiekvienai epochai), ataskaitoje BDS19, BDS22 kartais – „per mažai juostos palydovų“. Slenkstis automatinis, p50 29 dB-Hz.
+- BeiDou su tinkamu tik B1C per epochą (1 193 epochos): 0 – 676, 1 – 389, 2 – 111, 3 – 14, 4 – 2, 5 – 1. B1C naudotas (≥ 3) tik 1 % epochų; 42 % epochų 1–2 B1C palydovai atmesti dėl ribos.
+- Vault palydovų: 961 vid. 25,3 (p50 25), 962 vid. 25,2 (p50 26) – padaugėjimo praktiškai nėra.
+- Idėja (nedaryta): B1C − B1I poslinkį įvertinti iš palydovų, turinčių abu signalus (~1/3 BeiDou palydovų-epochų), ir B1C matuoti su B1I laikrodžiu – tada tiktų ir 1–2 B1C palydovai be atskiro laikrodžio.
+
 ## 2026-12-09 – planšetė (BeiDou B1C kaip atskira juosta)
 
 - Planšetė kabinoje (1.0.961, 10:21–10:28 LT): BeiDou palydovų-epochų tik B1I 2 900, B1I+B1C 2 488, **tik B1C 2 210** (laiko žyma iššifruota, C/N0 p50 26,8 dB-Hz) – iki šiol nenaudoti (Sp3V5 ėmė tik B1I). Planšetė L5 neturi – juostų atranka joje veikia tik per B1C.

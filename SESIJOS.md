@@ -3,6 +3,11 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-09 – planšetė (lusto C/N0 triukšmas ir glodinimas)
+
+- Telefono C/N0 triukšmas (naktis namuose, stovint, 0,1 dB-Hz žingsnis): kitimas per 1 s 0,99–1,15, per 30 s 1,66–2,15 dB-Hz; lusto (nuo laiko nepriklausoma) dalis ≈ 0,57–0,75 dB-Hz. Kabinoje linijos šokinėja keliais dB-Hz – daugiausia tikri atspindžių pokyčiai.
+- `CnoSmooth` (eksponentinis, τ 3 s, kiekvienai juostai): C/N0 grafike – įjungta (linijos be lusto drebėjimo). Programos padėtyje – **išjungta** (prop „cno.tau“): replay 6 įrašai × 20 / auto – sąrašo keitimų −20…−50 %, bet D3 paklaida p50 2,0 → 2,7 m (20), D2 p90 11,2 → 14,2 / 17,3, zip sklaida p50 2,1 → 4,1; tab2 ir D1 geriau. Visuma – neapsimoka.
+
 ## 2026-12-09 – planšetė (atspindžių mokymasis pagal kryptį – tyrimas)
 
 Kodas nekeistas. Duomenys: rytas (12-09 08:50–10:53, kabina sukosi 286°) ir zip (15:03–15:19, 112°); naudotų matavimų liekanos iš replay, kryptis kabinos atžvilgiu = palydovo azimutas − vaizdo kryptis (heading_log).

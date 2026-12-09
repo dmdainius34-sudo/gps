@@ -99,11 +99,15 @@ class CnoFallView(ctx: Context) : View(ctx) {
         return if (w == SatStats.USED) 0 else if (w == SatStats.ALT_BAND) 3 else 1
     }
 
+    /** Linijos be lusto C/N0 triukšmo (tas pats glodinimas kaip programos padėtyje). */
+    private val smooth = CnoSmooth(CnoSmooth.CHART_TAU)
+
     fun addSample(sats: List<Sat>) {
+        val tS = System.currentTimeMillis() / 1000.0
         // kiekviena juosta – atskira linija (raktas „GPS12/L1“, „GPS12/L5“, „BDS37/B1C“), kad būtų matoma ir tildoma atskirai;
         // vienoje juostoje kelis signalus (GPS L1 C/A ir L1C) sujungia stipriausias – kitaip linija šokinėdavo („košė“)
         val m = sats.filter { it.cn0 > 0f }.groupBy { it.const + it.svid + "/" + it.band }
-            .mapValues { (k, l) -> val b = l.maxByOrNull { it.cn0 }!!; Pt(b.cn0, when (b.band) {
+            .mapValues { (k, l) -> val b = l.maxByOrNull { it.cn0 }!!; Pt(smooth.of(k, b.cn0.toDouble(), tS).toFloat(), when (b.band) {
                 "L5" -> ColorUtils.blendARGB(constColor(b.const), android.graphics.Color.WHITE, 0.45f)
                 "B1C" -> ColorUtils.blendARGB(constColor(b.const), android.graphics.Color.BLACK, 0.4f)
                 else -> constColor(b.const) }, cls(k)) }

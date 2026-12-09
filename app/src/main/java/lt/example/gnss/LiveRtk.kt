@@ -372,6 +372,8 @@ object LiveRtk {
     /** BeiDou B1C: palydovams, kurių B1I nėra ar per silpnas, naudojamas B1C su savu imtuvo laikrodžiu (ataskaitai – kiek panaudota). */
     object B1cUse { @Volatile var enabled = (System.getProperty("b1c") ?: "true") == "true"; @Volatile var lastUsed = 0; @Volatile var lastOf = 0 }
     private val sppSmoothC = Sp3V5.Smoother(doppler = true, useAdr = false, dopWindow = 60)
+    /** C/N0 glodinimas: lusto C/N0 įverčio triukšmas nebetrukdo slenksčio ir svorių sprendimams. */
+    private val cnoS = CnoSmooth(CnoSmooth.SPP_TAU)
     /** Palydovai su faze RTK skaičiavime (šviežia – iki 5 s); tušti – RTK neveikia. */
     fun phaseIds(): Set<String> = if (enabled && System.currentTimeMillis() - lastMs < 5_000L) engine.lastPhaseIds else emptySet()
     /** Paskutinė programos padėtis skaičiuota su žinomu aukščiu. */
@@ -547,26 +549,30 @@ object LiveRtk {
         // tildymas pagal juostas (2026-12-09): kiekviena juosta (L1 ir L5 / E5a / B2a) tikrinama atskirai – silpna juosta
         // nebeužtildo stiprios. Anksčiau silpnas L1 užtildydavo visą palydovą, o palydovai tik su L5 nebuvo naudojami visai
         // (telefono naktinis įrašas namuose: 22 % palydovų-epochų tik su L5, C/N0 p50 23,7 dB-Hz)
+        // C/N0 be lusto triukšmo (CnoSmooth, ~3 s) – slenksčiui, svoriams ir ataskaitai; kiekviena juosta atskirai
+        fun c1(m: Sp3V5.M) = cnoS.of(m.key.toString() + "/1", m.cn0, ep.t)
+        fun c5(m: Sp3V5.M) = cnoS.of(m.key.toString() + "/5", m.cn05, ep.t)
+        fun cC(m: Sp3V5.M) = cnoS.of(m.key.toString() + "/C", m.cnC, ep.t)
         fun bandOk(k: String, cn: Double) = cn >= softMin() || (zenith(k) && cn >= 12.0)
         // rankinis tildymas taip pat pagal juostą (C/N0 grafiko jungikliai): užtildyta L1 nekeičia L5 ir atvirkščiai
-        fun ok1(m: Sp3V5.M) = !m.only5 && !m.onlyC && tsOk(m) && bandOk(constOf(m.sys) + m.svid, m.cn0) && !ManualMute.hasBand(constOf(m.sys) + m.svid, "L1")
-        fun ok5(m: Sp3V5.M) = L5Pref.enabled && m.pr5 != null && bandOk(constOf(m.sys) + m.svid, m.cn05) && !ManualMute.hasBand(constOf(m.sys) + m.svid, "L5")
+        fun ok1(m: Sp3V5.M) = !m.only5 && !m.onlyC && tsOk(m) && bandOk(constOf(m.sys) + m.svid, c1(m)) && !ManualMute.hasBand(constOf(m.sys) + m.svid, "L1")
+        fun ok5(m: Sp3V5.M) = L5Pref.enabled && m.pr5 != null && bandOk(constOf(m.sys) + m.svid, c5(m)) && !ManualMute.hasBand(constOf(m.sys) + m.svid, "L5")
         // BeiDou B1C (2026-12-09, planšetė kabinoje: 29 % BeiDou palydovų-epochų tik su B1C, C/N0 p50 26,8 dB-Hz) – naudojamas, kai B1I netinka
-        fun okC(m: Sp3V5.M) = B1cUse.enabled && m.prC != null && bandOk(constOf(m.sys) + m.svid, m.cnC) && !ManualMute.hasBand(constOf(m.sys) + m.svid, "B1C")
+        fun okC(m: Sp3V5.M) = B1cUse.enabled && m.prC != null && bandOk(constOf(m.sys) + m.svid, cC(m)) && !ManualMute.hasBand(constOf(m.sys) + m.svid, "B1C")
         val cand = (if (L5Pref.enabled) ep.meas + ep.only5 else ep.meas) + (if (B1cUse.enabled) ep.onlyC else emptyList())
         val smC: Map<Int, Double> = if (!B1cUse.enabled) emptyMap() else sppSmoothC.applyEpoch(
             cand.filter { okC(it) && !ok1(it) }
-                .map { m -> Sp3V5.M(m.sys, m.svid, m.prC!!, m.cnC, m.state, m.mp, null, 0, m.prr) }, ep.t, driftCtl = moving)
+                .map { m -> Sp3V5.M(m.sys, m.svid, m.prC!!, cC(m), m.state, m.mp, null, 0, m.prr) }, ep.t, driftCtl = moving)
         val sm5: Map<Int, Double> = if (!L5Pref.enabled) emptyMap() else sppSmooth5.applyEpoch(
             cand.filter { ok5(it) }
-                .map { m -> Sp3V5.M(m.sys, m.svid, m.pr5!!, m.cn05, m.state, m.mp, null, 0, m.prr) }, ep.t, driftCtl = moving)
+                .map { m -> Sp3V5.M(m.sys, m.svid, m.pr5!!, c5(m), m.state, m.mp, null, 0, m.prr) }, ep.t, driftCtl = moving)
         // GLONASS įtrauktas (GSDC 2023: Pixel 7 Pro p50 2,9 → 2,6 m, p95 8,8 → 5,9 m; S22 Ultra 5,2 → 5,0 m), svoris /4 (Sp3V5.GLO_W)
         // kodėl palydovas nenaudojamas (kortelei ir ataskaitai): pirmas atmetimo žingsnis; „silpnas“ – tik kai silpnos visos juostos
         val why = HashMap<String, Int>()
         val cn0s = HashMap<String, Double>()
         for (m in cand) {
             val k = constOf(m.sys) + m.svid
-            cn0s[k] = maxOf(if (m.only5 || m.onlyC) 0.0 else m.cn0, if (m.pr5 != null) m.cn05 else 0.0, if (m.prC != null) m.cnC else 0.0)
+            cn0s[k] = maxOf(if (m.only5 || m.onlyC) 0.0 else c1(m), if (m.pr5 != null) c5(m) else 0.0, if (m.prC != null) cC(m) else 0.0)
             why[k] = when {
                 (m.only5 || m.onlyC || !tsOk(m)) && !(L5Pref.enabled && m.pr5 != null) && !(B1cUse.enabled && m.prC != null) -> SatStats.NO_TIME
                 SatHealth.bad(m.sys, m.svid) -> SatStats.UNHEALTHY
@@ -590,9 +596,9 @@ object LiveRtk {
                     chosen[k]?.isNotEmpty() == true -> SatStats.ALT_BAND
                     else -> satWhy
                 }
-                if (!m.only5 && !m.onlyC) out["$k/L1"] = st("L1", if (!tsOk(m)) SatStats.NO_TIME else if (!bandOk(k, m.cn0)) SatStats.WEAK else null)
-                if (m.pr5 != null) out["$k/L5"] = st("L5", if (!L5Pref.enabled) SatStats.NOT_SYS else if (!bandOk(k, m.cn05)) SatStats.WEAK else null)
-                if (m.prC != null) out["$k/B1C"] = st("B1C", if (!B1cUse.enabled) SatStats.NOT_SYS else if (!bandOk(k, m.cnC)) SatStats.WEAK else null)
+                if (!m.only5 && !m.onlyC) out["$k/L1"] = st("L1", if (!tsOk(m)) SatStats.NO_TIME else if (!bandOk(k, c1(m))) SatStats.WEAK else null)
+                if (m.pr5 != null) out["$k/L5"] = st("L5", if (!L5Pref.enabled) SatStats.NOT_SYS else if (!bandOk(k, c5(m))) SatStats.WEAK else null)
+                if (m.prC != null) out["$k/B1C"] = st("B1C", if (!B1cUse.enabled) SatStats.NOT_SYS else if (!bandOk(k, cC(m))) SatStats.WEAK else null)
             }
             bandStatus = out; bandStatusMs = now
         }
@@ -601,12 +607,12 @@ object LiveRtk {
             SatStats.epoch(now, CnoMask.min, why.map { Triple(it.key, it.value, Double.NaN) }, cn0s)
             pubBands()
         }
-        fun l1Ob(m: Sp3V5.M) = Sp3V5.Ob(m.sys, m.svid, pr(m) - (if (m.sys == 'R') GloBias.of(m.svid) else 0.0), m.cn0, m.prr)
-        fun cOb(m: Sp3V5.M) = smC[m.key]?.let { pc -> Sp3V5.Ob(m.sys, m.svid, pc, m.cnC, m.prr, b1c = true) }
+        fun l1Ob(m: Sp3V5.M) = Sp3V5.Ob(m.sys, m.svid, pr(m) - (if (m.sys == 'R') GloBias.of(m.svid) else 0.0), c1(m), m.prr)
+        fun cOb(m: Sp3V5.M) = smC[m.key]?.let { pc -> Sp3V5.Ob(m.sys, m.svid, pc, cC(m), m.prr, b1c = true) }
         val obs0 = cand.filter { !SatHealth.bad(it.sys, it.svid) && !ManualMute.has(constOf(it.sys) + it.svid) && (ok1(it) || it.key in sm5 || it.key in smC) }
             .also { l -> sppIn = l.map { it.sys.toString() + it.svid }.toSet() }
-            .mapNotNull { m -> (if (DualFreq.enabled && ok1(m)) DualFreq.iono(m, ep.t) else null)?.let { i -> Sp3V5.Ob(m.sys, m.svid, pr(m) - i, m.cn0, m.prr, ifree = true) }
-                ?: sm5[m.key]?.let { p5 -> Sp3V5.Ob(m.sys, m.svid, p5, m.cn05, m.prr, l5 = true) }
+            .mapNotNull { m -> (if (DualFreq.enabled && ok1(m)) DualFreq.iono(m, ep.t) else null)?.let { i -> Sp3V5.Ob(m.sys, m.svid, pr(m) - i, c1(m), m.prr, ifree = true) }
+                ?: sm5[m.key]?.let { p5 -> Sp3V5.Ob(m.sys, m.svid, p5, c5(m), m.prr, l5 = true) }
                 ?: (if (ok1(m)) l1Ob(m) else cOb(m)) }
             .let { l ->
                 // L1+L5 palydovams reikia savo laikrodžio – verta tik kai sistemoje jų ≥ 3, kitaip lieka įprastas L1 su Klobuchar;
@@ -626,8 +632,8 @@ object LiveRtk {
         val dObs = if (bE == null) emptyList() else ep.meas.filter { m -> (m.sys == 'G' || m.sys == 'E') && obs0.any { it.sys == m.sys && it.svid == m.svid } }.mapNotNull { m ->
             val b = bE.obs["%c%02d".format(Locale.US, m.sys, m.svid)] ?: return@mapNotNull null
             val p5 = sm5[m.key]
-            if (p5 != null && !b.rc5.isNaN()) Sp3V5.Ob(m.sys, m.svid, p5 - b.rc5, m.cn05, m.prr, l5 = true, dgnss = true)
-            else if (!b.rc.isNaN() && ok1(m)) Sp3V5.Ob(m.sys, m.svid, pr(m) - b.rc, m.cn0, m.prr, dgnss = true) else null
+            if (p5 != null && !b.rc5.isNaN()) Sp3V5.Ob(m.sys, m.svid, p5 - b.rc5, c5(m), m.prr, l5 = true, dgnss = true)
+            else if (!b.rc.isNaN() && ok1(m)) Sp3V5.Ob(m.sys, m.svid, pr(m) - b.rc, c1(m), m.prr, dgnss = true) else null
         }
         val obs = if (dObs.size >= 6) dObs else obs0
         chosen = obs.associate { o -> (constOf(o.sys) + o.svid) to (if (o.ifree) listOf("L1", "L5") else if (o.l5) listOf("L5") else if (o.b1c) listOf("B1C") else listOf("L1")) }

@@ -3017,11 +3017,15 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
             prof.add("NTRIP banga", System.nanoTime() - tWv)
             if (obstacleMode > 0) drawObstacleSky(pin)
         }
+        prof.mark("kliūčių skliautas / portalas")
         if (Uvi.enabled) drawUvi()
+        prof.mark("UV sluoksnis")
         // senas tinklelis (kas 15°) pašalintas – liko vienas prisitaikantis (drawGlobeGrid); atogrąžos ir poliariniai ratai – su juo
         if (showTropics) drawGraticule()                       // atogrąžos ir poliariniai ratai (ilgai palaikius 🌍/👁)
         // Stebėtojas: sukasi tik apie save (rodyklė), visata nuo planšetės sukimo nepriklauso
+        prof.mark("tropikų ratai")
         drawObserverHeading()
+        prof.mark("stebėtojo kryptis")
         // SP3 trajektorijos ±30 min. arba užrašas apie apytikslę padėtį
         if (sp3Active) {
             GLES20.glEnable(GLES20.GL_DEPTH_TEST)
@@ -3033,7 +3037,9 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
 
         GLES20.glEnable(GLES20.GL_DEPTH_TEST)
         flight?.let { drawAstronaut(it, t) }
+        prof.mark("SP3 užrašas, kosmonautas")
         screenTestStep()
+        prof.mark("ekrano testas")
     }
 
     // ---------------- KOSMONAUTAS (skrydis pro Šiaurinę žvaigždę) ----------------

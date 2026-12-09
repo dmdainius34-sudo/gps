@@ -3,6 +3,12 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-09 – planšetė (C/N0 grafike juostų būsena)
+
+- Vartotojas: grafike nesimatė, kuri juosta automatiškai atmesta. `LiveRtk.bandStatus` – kiekvienos juostos („GPS12/L1“, „/L5“, „/B1C“) būsena kiekvienai epochai: naudota, „naudojama kita juosta“ (nauja `SatStats.ALT_BAND`), silpnas, RAIM, per mažai juostos palydovų, žemiau 10°, užtildyta ir kt.
+- `CnoFallView`: kiekviena linijos atkarpa piešiama pagal tos sekundės būseną – ryški (naudojama), blyški (programa atmetė), pilka brūkšninė (užtildyta ranka); antraštė – 3 eilutės, tekstas sumažinamas, kad nepersidengtų. Jungiklių lange prie juostos – būsena („naudojama“ arba priežastis).
+- NLO žaibavimas (linkQuality) – pagal stipriausią palydovo juostą, ne pirmą pasitaikiusį signalą. 3D užtildymo ženklelis – kaip buvo (palydovui: užtildytas, kai nepanaudota nė viena juosta).
+
 ## 2026-12-09 – planšetė (962 stebėjimas kabinoje, 11:08–11:28)
 
 - Tildymas pagal juostas veikia dinamiškai (sprendžiama kiekvienai epochai), ataskaitoje BDS19, BDS22 kartais – „per mažai juostos palydovų“. Slenkstis automatinis, p50 29 dB-Hz.

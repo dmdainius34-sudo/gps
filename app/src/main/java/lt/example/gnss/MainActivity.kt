@@ -9361,8 +9361,11 @@ class DraggablePanel(
             // grafiko raktas „GPS12/L1“ arba „GPS12/L5“ – kiekviena juosta tildoma atskirai
             val k = bk.substringBefore('/'); val band = bk.substringAfter('/', "L1")
             val cn = lastPanelSats.filter { it.const + it.svid == k && it.band == band }.maxOfOrNull { it.cn0 }
+            // juostos būsena programos padėtyje (paskutinė epocha): naudojama arba kodėl atmesta
+            val st = LiveRtk.bandStatus[bk]?.takeIf { System.currentTimeMillis() - LiveRtk.bandStatusMs < 5_000L }?.let { w ->
+                if (w == SatStats.USED) "naudojama" else SatStats.text(w, (cn ?: 0f).toDouble(), CnoMask.min, k) }
             box.addView(android.widget.Switch(context).apply {
-                text = "$k $band   " + (cn?.let { "%.0f dB-Hz".format(java.util.Locale.US, it) } ?: "nematomas")
+                text = "$k $band   " + (cn?.let { "%.0f dB-Hz".format(java.util.Locale.US, it) } ?: "nematomas") + (st?.let { "\n$it" } ?: "")
                 isChecked = !ManualMute.hasBand(k, band); textSize = 15f
                 setOnCheckedChangeListener { _, on -> ManualMute.setBand(k, band, !on); cnoFall.invalidate() }
             })
@@ -9423,7 +9426,8 @@ class DraggablePanel(
     private var heardPrev: Map<String, Float> = emptyMap()
     private var dropScore = 0.0
     private fun linkQuality(list: List<Sat>) {
-        val heard = list.filter { it.cn0 > 0f && !LiveRtk.isMuted(it.const, it.svid, it.cn0) }.distinctBy { it.const to it.svid }
+        // palydovas „girdimas“ stipriausia savo juosta (ne pirmu pasitaikiusiu signalu – L5 / B1C atskiros juostos)
+        val heard = list.filter { it.cn0 > 0f && !LiveRtk.isMuted(it.const, it.svid, it.cn0) }.groupBy { it.const to it.svid }.map { e -> e.value.maxByOrNull { it.cn0 }!! }
         val keys = heard.associate { (it.const + it.svid) to it.cn0 }
         // dingęs palydovas sveriamas pagal tai, koks stiprus jis buvo: ties slenksčiu mirgantis – beveik 0, ≥ 8 dB virš – 1
         val thr = CnoMask.min.toFloat()

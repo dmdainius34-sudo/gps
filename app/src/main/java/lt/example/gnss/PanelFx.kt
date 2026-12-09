@@ -75,8 +75,10 @@ class ShimmerDrawable(private val density: Float) : Drawable() {
  */
 class CnoFallView(ctx: Context) : View(ctx) {
     private val dp = ctx.resources.displayMetrics.density
-    /** Eilutės (naujausia – pirma): palydovas -> (C/N0, spalva). */
-    private val rows = ArrayDeque<Map<String, Pair<Float, Int>>>()
+    /** Taškas: C/N0, spalva, juostos būsena (0 – naudojama / nežinoma, 1 – programos atmesta, 2 – užtildyta ranka). */
+    private class Pt(val db: Float, val col: Int, val cls: Int)
+    /** Eilutės (naujausia – pirma): juosta („GPS12/L1“) -> taškas. */
+    private val rows = ArrayDeque<Map<String, Pt>>()
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
     private val txt = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 10f * ctx.resources.displayMetrics.density; color = 0xFF111827.toInt() }
     private val grid = Paint().apply { color = 0x33000000; strokeWidth = 1f }
@@ -87,29 +89,37 @@ class CnoFallView(ctx: Context) : View(ctx) {
     private val shade = Paint().apply { color = 0x33000000 }
     private val thr = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF000000.toInt() }
 
+    /** Juostos būsena iš programos padėties (LiveRtk.bandStatus): 0 – naudojama / nežinoma, 1 – atmesta automatiškai, 2 – užtildyta ranka. */
+    private fun cls(key: String): Int {
+        if (ManualMute.hasBand(key.substringBefore('/'), key.substringAfter('/', "L1"))) return 2
+        if (System.currentTimeMillis() - LiveRtk.bandStatusMs > 5_000L) return 0
+        val w = LiveRtk.bandStatus[key] ?: return 0
+        return if (w == SatStats.USED) 0 else 1
+    }
+
     fun addSample(sats: List<Sat>) {
-        // kiekviena juosta – atskira linija (raktas „GPS12/L1“, „GPS12/L5“), kad būtų matoma ir tildoma atskirai;
-        // vienoje juostoje kelis signalus (GPS L1 C/A ir L1C) sujungia stipriausias – kitaip linija šokinėdavo („košė“); BDS B1C – atskira juosta
+        // kiekviena juosta – atskira linija (raktas „GPS12/L1“, „GPS12/L5“, „BDS37/B1C“), kad būtų matoma ir tildoma atskirai;
+        // vienoje juostoje kelis signalus (GPS L1 C/A ir L1C) sujungia stipriausias – kitaip linija šokinėdavo („košė“)
         val m = sats.filter { it.cn0 > 0f }.groupBy { it.const + it.svid + "/" + it.band }
-            .mapValues { (_, l) -> val b = l.maxByOrNull { it.cn0 }!!; b.cn0 to when (b.band) {
+            .mapValues { (k, l) -> val b = l.maxByOrNull { it.cn0 }!!; Pt(b.cn0, when (b.band) {
                 "L5" -> ColorUtils.blendARGB(constColor(b.const), android.graphics.Color.WHITE, 0.45f)
                 "B1C" -> ColorUtils.blendARGB(constColor(b.const), android.graphics.Color.BLACK, 0.4f)
-                else -> constColor(b.const) } }
+                else -> constColor(b.const) }, cls(k)) }
         rows.addFirst(m)
         while (rows.size > 60) rows.removeLast()
         if (m.isNotEmpty()) {
-            val mn = m.values.minOf { it.first } - 2f; val mx = m.values.maxOf { it.first } + 2f
+            val mn = m.values.minOf { it.db } - 2f; val mx = m.values.maxOf { it.db } + 2f
             lo += (minOf(mn, mx - 8f) - lo) * 0.2f; hi += (maxOf(mx, mn + 8f) - hi) * 0.2f
         }
         invalidate()
     }
 
     // dvigubai aukštesnis (sekundė – 4 taškai); kiekviena sistema – savo stulpelyje (GPS | Galileo | GLONASS | BeiDou), kad nesimaišytų
-    override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(MeasureSpec.getSize(w), (262 * dp).toInt())
+    override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(MeasureSpec.getSize(w), (280 * dp).toInt())
 
     private val bands = listOf(listOf("GPS", "QZS") to "GPS", listOf("GAL") to "Galileo", listOf("GLO") to "GLONASS", listOf("BDS") to "BeiDou")
     private val sep = Paint().apply { color = 0x66000000; strokeWidth = 2f }
-    /** Bakstelėjus stulpelį: (sistemos pavadinimas, jos palydovai) – rankinio užtildymo jungikliams. */
+    /** Bakstelėjus stulpelį: (sistemos pavadinimas, jos juostos) – rankinio užtildymo jungikliams. */
     var onBandTap: ((String, List<String>) -> Unit)? = null
     private val mutedLine = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = 0x99888888.toInt()
         pathEffect = android.graphics.DashPathEffect(floatArrayOf(6f, 6f), 0f) }
@@ -123,12 +133,26 @@ class CnoFallView(ctx: Context) : View(ctx) {
         return true
     }
 
+    /** Tekstas per visą plotį: jei netelpa – mažinamas šriftas (antraštė persidengdavo su „silpni“ / „stiprūs“). */
+    private fun fitText(c: Canvas, s: String, x: Float, y: Float, maxW: Float) {
+        val ts = txt.textSize
+        val w0 = txt.measureText(s)
+        if (w0 > maxW && w0 > 0f) txt.textSize = ts * (maxW / w0)
+        c.drawText(s, x, y, txt)
+        txt.textSize = ts
+    }
+
     override fun onDraw(c: Canvas) {
         val w = width.toFloat(); val h = height.toFloat()
-        val top = 26 * dp; val rowH = 4 * dp
+        val top = 46 * dp; val rowH = 4 * dp
+        // 1 eilutė – skalė, 2–3 – legenda (atskirai, kad nepersidengtų)
         c.drawText("silpni %.0f".format(java.util.Locale.US, lo), 2 * dp, 10 * dp, txt)
-        txt.textAlign = Paint.Align.CENTER; c.drawText("dB-Hz: kairėje silpni, dešinėje stiprūs; šviesesnė – L5, tamsesnė – B1C", w / 2, 10 * dp, txt)
-        txt.textAlign = Paint.Align.RIGHT; c.drawText("%.0f stiprūs".format(java.util.Locale.US, hi), w - 2 * dp, 10 * dp, txt); txt.textAlign = Paint.Align.LEFT
+        txt.textAlign = Paint.Align.RIGHT; c.drawText("%.0f stiprūs".format(java.util.Locale.US, hi), w - 2 * dp, 10 * dp, txt)
+        txt.textAlign = Paint.Align.CENTER
+        txt.color = 0xFF374151.toInt()
+        fitText(c, "ryški – naudojama · blyški – programa atmetė · brūkšninė – užtildyta", w / 2, 21 * dp, w - 4 * dp)
+        fitText(c, "šviesesnė – L5 · tamsesnė – B1C · viršuje – dabar", w / 2, 31 * dp, w - 4 * dp)
+        txt.color = 0xFF111827.toInt(); txt.textAlign = Paint.Align.LEFT
         val bw = w / bands.size
         val keys = rows.firstOrNull()?.keys ?: emptySet()
         for ((bi, band) in bands.withIndex()) {
@@ -140,31 +164,36 @@ class CnoFallView(ctx: Context) : View(ctx) {
             if (threshold > lo) { c.drawRect(x0, top, minOf(tx, x0 + bw), h, shade); thr.strokeWidth = 2f * dp; c.drawLine(tx, top, tx, h, thr) }
             val bk = keys.filter { k -> band.first.any { k.startsWith(it) } }
             txt.color = constColor(band.first[0]); txt.isFakeBoldText = true
-            c.drawText("${band.second} (${bk.map { it.substringBefore('/') }.distinct().size})", x0 + 3 * dp, top - 4 * dp, txt)
+            fitText(c, "${band.second} (${bk.map { it.substringBefore('/') }.distinct().size})", x0 + 3 * dp, top - 4 * dp, bw - 5 * dp)
             txt.color = 0xFF111827.toInt(); txt.isFakeBoldText = false
             if (bi > 0) c.drawLine(x0, top - 12 * dp, x0, h, sep)
             for (k in bk) {
-                // atkarpos (be pertraukų); kiekvienos pradžia (seniausi taškai – apačioje) nupjaunama, kol signalas dar „kyla“ iš nulio
-                val p = Path(); var col = 0
-                val seg = ArrayList<Pair<Float, Float>>()                       // (dB, y)
+                // atkarpos (be pertraukų); kiekvienos pradžia (seniausi taškai – apačioje) nupjaunama, kol signalas dar „kyla“ iš nulio;
+                // kiekviena atkarpa tarp dviejų taškų piešiama pagal naujesnio taško būseną – matosi, kada juosta naudota, kada atmesta
+                val seg = ArrayList<Pair<Pt, Float>>()                          // (taškas, y)
                 fun flush() {
                     if (seg.isEmpty()) return
-                    val med = seg.map { it.first }.sorted()[seg.size / 2]
+                    val med = seg.map { it.first.db }.sorted()[seg.size / 2]
                     var end = seg.size
-                    while (end > 1 && seg[end - 1].first < med - 4f) end--
-                    for (j in 0 until end) { val x = xOf(seg[j].first); if (j == 0) p.moveTo(x, seg[j].second) else p.lineTo(x, seg[j].second) }
+                    while (end > 1 && seg[end - 1].first.db < med - 4f) end--
+                    for (j in 1 until end) {
+                        val a = seg[j - 1]; val b = seg[j]; val pt = a.first
+                        val x1 = xOf(a.first.db); val x2 = xOf(b.first.db)
+                        when (pt.cls) {
+                            2 -> { mutedLine.strokeWidth = 1.2f * dp; c.drawLine(x1, a.second, x2, b.second, mutedLine) }
+                            1 -> { line.color = pt.col; line.strokeWidth = 1.0f * dp; line.alpha = 70; c.drawLine(x1, a.second, x2, b.second, line) }
+                            else -> { line.color = pt.col; line.strokeWidth = 1.6f * dp; line.alpha = 230; c.drawLine(x1, a.second, x2, b.second, line) }
+                        }
+                    }
                     seg.clear()
                 }
                 for ((i, row) in rows.withIndex()) {
                     val y = top + i * rowH; if (y > h) break
                     val v = row[k]
                     if (v == null) { flush(); continue }
-                    col = v.second
-                    seg.add(v.first to y)
+                    seg.add(v to y)
                 }
                 flush()
-                if (ManualMute.hasBand(k.substringBefore('/'), k.substringAfter('/', "L1"))) { mutedLine.strokeWidth = 1.2f * dp; c.drawPath(p, mutedLine) }    // rankiniu būdu užtildytas – pilka brūkšninė
-                else { line.color = col; line.strokeWidth = 1.6f * dp; line.alpha = 220; c.drawPath(p, line) }
             }
         }
     }

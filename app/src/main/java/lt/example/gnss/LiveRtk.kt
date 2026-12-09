@@ -453,6 +453,14 @@ object LiveRtk {
     fun sppUsed(): Int? = sppLast?.takeIf { System.currentTimeMillis() - sppMs < 5_000L }?.sats
     /** Programos padėtyje panaudoti palydovai („GPS12“, „GAL7“…), paskutinio sprendinio. */
     @Volatile var sppUsedKeys: Set<String> = emptySet()
+    /**
+     * Kiekvienos palydovo juostos būsena paskutinėje epochoje (raktas „GPS12/L1“, „GPS12/L5“, „BDS37/B1C“ → SatStats priežastis;
+     * USED – juosta naudota padėtyje, ALT_BAND – tinkama, bet naudota kita to palydovo juosta): C/N0 grafikui ir jungiklių langui.
+     */
+    @Volatile var bandStatus: Map<String, Int> = emptyMap()
+        private set
+    @Volatile var bandStatusMs = 0L
+        private set
         private set
     private fun constOf(sys: Char) = when (sys) { 'G' -> "GPS"; 'E' -> "GAL"; 'C' -> "BDS"; 'R' -> "GLO"; 'J' -> "QZS"; else -> sys.toString() }
 
@@ -563,9 +571,31 @@ object LiveRtk {
                 else -> SatStats.NO_ORBIT   // patikslinama po sprendimo
             }
         }
+        // kuri palydovo juosta (-os) pateko į galutinį stebėjimų rinkinį; užpildoma, kai jis sudarytas
+        var chosen: Map<String, List<String>> = emptyMap()
+        fun pubBands() {
+            val out = HashMap<String, Int>()
+            for (m in cand) {
+                val k = constOf(m.sys) + m.svid
+                val satWhy = why[k] ?: continue
+                fun st(band: String, own: Int?): Int = when {
+                    satWhy == SatStats.UNHEALTHY -> SatStats.UNHEALTHY
+                    ManualMute.hasBand(k, band) -> SatStats.MANUAL
+                    own != null -> own
+                    band in (chosen[k] ?: emptyList()) -> satWhy
+                    chosen[k]?.isNotEmpty() == true -> SatStats.ALT_BAND
+                    else -> satWhy
+                }
+                if (!m.only5 && !m.onlyC) out["$k/L1"] = st("L1", if (!tsOk(m)) SatStats.NO_TIME else if (!bandOk(k, m.cn0)) SatStats.WEAK else null)
+                if (m.pr5 != null) out["$k/L5"] = st("L5", if (!L5Pref.enabled) SatStats.NOT_SYS else if (!bandOk(k, m.cn05)) SatStats.WEAK else null)
+                if (m.prC != null) out["$k/B1C"] = st("B1C", if (!B1cUse.enabled) SatStats.NOT_SYS else if (!bandOk(k, m.cnC)) SatStats.WEAK else null)
+            }
+            bandStatus = out; bandStatusMs = now
+        }
         fun flush(all: Int) {
             for (k in why.keys.toList()) if (why[k] == SatStats.NO_ORBIT) why[k] = all
             SatStats.epoch(now, CnoMask.min, why.map { Triple(it.key, it.value, Double.NaN) }, cn0s)
+            pubBands()
         }
         fun l1Ob(m: Sp3V5.M) = Sp3V5.Ob(m.sys, m.svid, pr(m) - (if (m.sys == 'R') GloBias.of(m.svid) else 0.0), m.cn0, m.prr)
         fun cOb(m: Sp3V5.M) = smC[m.key]?.let { pc -> Sp3V5.Ob(m.sys, m.svid, pc, m.cnC, m.prr, b1c = true) }
@@ -596,6 +626,7 @@ object LiveRtk {
             else if (!b.rc.isNaN() && ok1(m)) Sp3V5.Ob(m.sys, m.svid, pr(m) - b.rc, m.cn0, m.prr, dgnss = true) else null
         }
         val obs = if (dObs.size >= 6) dObs else obs0
+        chosen = obs.associate { o -> (constOf(o.sys) + o.svid) to (if (o.ifree) listOf("L1", "L5") else if (o.l5) listOf("L5") else if (o.b1c) listOf("B1C") else listOf("L1")) }
         // DGNSS režime neįtraukti palydovai – ne „nėra orbitos“ (2026-12-01 ataskaitoje BeiDou ~95 % taip klaidingai pažymėti)
         if (obs === dObs) for (o in obs0) if (dObs.none { it.sys == o.sys && it.svid == o.svid }) why[constOf(o.sys) + o.svid] = SatStats.NO_DGNSS
         DgnssLive.used = if (dObs.size >= 6) dObs.size else 0; DgnssLive.usedL5 = if (dObs.size >= 6) dObs.count { it.l5 } else 0
@@ -848,6 +879,7 @@ object LiveRtk {
         for (d in f.dropped) why[constOf(d[0]) + d.substring(1).toInt()] = SatStats.RAIM
         for (k in why.keys.toList()) if (why[k] == SatStats.NO_ORBIT && k.take(3) !in setOf("GPS", "GAL", "BDS", "GLO")) why[k] = SatStats.NOT_SYS
         SatStats.epoch(now, CnoMask.min, why.map { Triple(it.key, it.value, resK[it.key] ?: Double.NaN) }, cn0s)
+        pubBands()
         sppUsedKeys = resK.keys.toSet()
     }
 

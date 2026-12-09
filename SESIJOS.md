@@ -3,6 +3,12 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-09 – planšetė (3D sluoksnių kaina telefone)
+
+- `FrameProf` – kiekvieno 3D sluoksnio CPU laikas (ms per kadrą) ataskaitoje („3D sluoksnių kaina“).
+- Telefonas 23:00 (59 kadr./s, judant): kadras 13,7 ms; „kita“ (vėliau paaiškėjo – kliūčių skliautas) 5,7, Žemė 2,8, palydovų modeliai 1,3, žvaigždės 1,3, dangaus fonas 0,8, lazerių spinduliai 0,17, NTRIP banga 0,13 ms. 23:06 ramybėje 19 kadr./s (FramePace veikia; GL gija ~36 % vietoj ~90 %): kadras 19 ms, kliūčių skliautas 6,7 (35 %), Žemė 4,7.
+- Kliūčių skliautas: geometrija vietinėje sistemoje, perskaičiuojama kas 2 s / pasisukus kabinai > 0,5° (anksčiau kas kadrą su Float objektais), kiekvieną kadrą – tik vietos matrica.
+
 ## 2026-12-09 – planšetė (auto tildymas telefone; žemi stiprūs palydovai)
 
 - Telefono ataskaita 22:38 (slenkstis auto 20–26): tildymas kiekvienai juostai atskirai – viena sistema kitos neužtildo (GPS1 14,9 dB-Hz „silpnas“, kitų sistemų nepaveikė); silpni iki 6 dB po slenksčiu naudojami su svoriu 0,3 (GPS16 18,3, GPS18 20,5 – 100 %); slenkstis vienas visoms sistemoms. Žemiau 10° atmetami ir stiprūs: BDS12 39,5, GLO7 34,2 dB-Hz.

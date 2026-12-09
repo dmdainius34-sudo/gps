@@ -4757,34 +4757,30 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
      * Kabinos ir aplinkos žemėlapių langeliai aplink stebėtoją: neoninė geltona – švaru, mėlyna – kliūtis, raudona – atspindžiai.
      * Kryptis iš žemėlapių (aplinkos – nuo šiaurės, kabinos – nuo planšetės krypties); forma – pusrutulis arba stačiakampė dėžė.
      */
-    private fun drawObstacleSky(pin: FloatArray) {
-        val m = earthMat
-        val c = floatArrayOf(m[12], m[13], m[14])
-        val o = DoubleArray(3) { (c[it] + (pin[it] - c[it]) / 1.35f).toDouble() }
-        val up = DoubleArray(3) { o[it] - c[it] }.let { v -> val l = kotlin.math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); DoubleArray(3) { v[it] / l } }
-        val ax = doubleArrayOf(m[8].toDouble(), m[9].toDouble(), m[10].toDouble())
-        var e = doubleArrayOf(ax[1] * up[2] - ax[2] * up[1], ax[2] * up[0] - ax[0] * up[2], ax[0] * up[1] - ax[1] * up[0])
-        val el0 = kotlin.math.sqrt(e[0] * e[0] + e[1] * e[1] + e[2] * e[2]); if (el0 < 1e-9) return
-        e = DoubleArray(3) { e[it] / el0 }
-        val n = doubleArrayOf(up[1] * e[2] - up[2] * e[1], up[2] * e[0] - up[0] * e[2], up[0] * e[1] - up[1] * e[0])
-        val heading = LiveRtk.heading
-        val box = obstacleMode == 2
+    // kliūčių skliauto geometrija vietinėje (rytai, šiaurė, aukštyn) sistemoje – perskaičiuojama tik kas 2 s arba pasisukus kabinai
+    // (2026-12-09: kas kadrą iš naujo – 6,7 ms iš 19 ms kadro telefone, 35 %); kiekvieną kadrą – tik vietos matrica
+    private var obsBufs: Array<FloatBuffer?> = arrayOfNulls(3)
+    private val obsCounts = IntArray(3)
+    private var obsBuiltMs = 0L; private var obsHeading = Double.NaN; private var obsMode = -1
+    private val obsM = FloatArray(16); private val obsMvp = FloatArray(16)
+
+    private fun buildObstacleSky(heading: Double?, box: Boolean) {
         val boxRot = Math.toRadians(heading ?: 0.0)            // dėžė pasukta kaip kabina (planšetė)
         val r = 0.07; val half = 0.06; val hgt = 0.05
-        // kamera kupolo viduje (stebėtojo vaizdas): langeliai užpildytų visą ekraną – nepiešiama (2D žemėlapis lieka)
-        val dc = kotlin.math.sqrt((0..2).sumOf { (camPos[it] - o[it]).let { d -> d * d } })
-        if (dc < r * 1.6) return
-        fun pt(azDeg: Double, elDeg: Double): FloatArray {
+        fun pt(azDeg: Double, elDeg: Double, out: FloatArray, off: Int) {
             val a = Math.toRadians(azDeg); val el = Math.toRadians(elDeg)
-            var de = kotlin.math.cos(el) * sin(a); var dn = kotlin.math.cos(el) * cos(a); val du = sin(el)
+            val de = kotlin.math.cos(el) * sin(a); val dn = kotlin.math.cos(el) * cos(a); val du = sin(el)
             val k = if (!box) r else {
                 // projekcija į stačiakampę dėžę, pasuktą planšetės kryptimi
                 val x = de * cos(boxRot) - dn * sin(boxRot); val y = de * sin(boxRot) + dn * cos(boxRot)
                 minOf(half / maxOf(kotlin.math.abs(x), 1e-6), half / maxOf(kotlin.math.abs(y), 1e-6), if (du > 1e-6) hgt / du else 1e9)
             }
-            return FloatArray(3) { (o[it] + k * (de * e[it] + dn * n[it] + du * up[it])).toFloat() }
+            out[off] = (k * de).toFloat(); out[off + 1] = (k * dn).toFloat(); out[off + 2] = (k * du).toFloat()
         }
-        val tris = arrayOf(ArrayList<Float>(), ArrayList<Float>(), ArrayList<Float>())   // švaru, kliūtis, atspindžiai
+        val steps = if (box) 2 else 1                           // dėžei – smulkiau, kad briaunos būtų tiesios
+        val cap = CabinMap.EL * CabinMap.AZ * steps * steps * 18
+        val arr = Array(3) { FloatArray(cap) }; val cnt = IntArray(3)
+        val q = FloatArray(12)
         for (ei in 0 until CabinMap.EL) for (ai in 0 until CabinMap.AZ) {
             val stp = CabinMap.STEP
             val az = ai * stp; val elv = ei * stp
@@ -4797,23 +4793,52 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
                 else -> -1
             }
             if (cls < 0) continue
-            val steps = if (box) 2 else 1                       // dėžei – smulkiau, kad briaunos būtų tiesios
             for (sa in 0 until steps) for (se in 0 until steps) {
                 val a0 = az + stp * sa / steps; val a1 = az + stp * (sa + 1) / steps
                 val e0 = elv + stp * se / steps; val e1 = minOf(90.0, elv + stp * (se + 1) / steps)
-                val p00 = pt(a0, e0); val p10 = pt(a1, e0); val p01 = pt(a0, e1); val p11 = pt(a1, e1)
-                for (q in listOf(p00, p10, p11, p00, p11, p01)) { tris[cls].add(q[0]); tris[cls].add(q[1]); tris[cls].add(q[2]) }
+                pt(a0, e0, q, 0); pt(a1, e0, q, 3); pt(a0, e1, q, 6); pt(a1, e1, q, 9)
+                val o = arr[cls]; var c = cnt[cls]
+                for (idx in intArrayOf(0, 3, 9, 0, 9, 6)) { o[c++] = q[idx]; o[c++] = q[idx + 1]; o[c++] = q[idx + 2] }
+                cnt[cls] = c
             }
         }
+        for (k in 0..2) { obsCounts[k] = cnt[k] / 3; obsBufs[k] = if (cnt[k] == 0) null else floatBuf(arr[k].copyOf(cnt[k])) }
+    }
+
+    private fun drawObstacleSky(pin: FloatArray) {
+        val m = earthMat
+        val c = floatArrayOf(m[12], m[13], m[14])
+        val o = DoubleArray(3) { (c[it] + (pin[it] - c[it]) / 1.35f).toDouble() }
+        val up = DoubleArray(3) { o[it] - c[it] }.let { v -> val l = kotlin.math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); DoubleArray(3) { v[it] / l } }
+        val ax = doubleArrayOf(m[8].toDouble(), m[9].toDouble(), m[10].toDouble())
+        var e = doubleArrayOf(ax[1] * up[2] - ax[2] * up[1], ax[2] * up[0] - ax[0] * up[2], ax[0] * up[1] - ax[1] * up[0])
+        val el0 = kotlin.math.sqrt(e[0] * e[0] + e[1] * e[1] + e[2] * e[2]); if (el0 < 1e-9) return
+        e = DoubleArray(3) { e[it] / el0 }
+        val n = doubleArrayOf(up[1] * e[2] - up[2] * e[1], up[2] * e[0] - up[0] * e[2], up[0] * e[1] - up[1] * e[0])
+        val heading = LiveRtk.heading
+        val box = obstacleMode == 2
+        val r = 0.07
+        // kamera kupolo viduje (stebėtojo vaizdas): langeliai užpildytų visą ekraną – nepiešiama (2D žemėlapis lieka)
+        val dc = kotlin.math.sqrt((0..2).sumOf { (camPos[it] - o[it]).let { d -> d * d } })
+        if (dc < r * 1.6) return
+        val nowMs = android.os.SystemClock.uptimeMillis()
+        val hChanged = (heading == null) != obsHeading.isNaN() || (heading != null && kotlin.math.abs(((heading - obsHeading + 540.0) % 360.0) - 180.0) > 0.5)
+        if (nowMs - obsBuiltMs > 2_000L || obsMode != obstacleMode || hChanged) {
+            buildObstacleSky(heading, box); obsBuiltMs = nowMs; obsMode = obstacleMode; obsHeading = heading ?: Double.NaN
+        }
+        // vietos matrica: stulpeliai – rytai, šiaurė, aukštyn, paslinkta į stebėtojo tašką
+        for (i in 0..2) { obsM[i] = e[i].toFloat(); obsM[4 + i] = n[i].toFloat(); obsM[8 + i] = up[i].toFloat(); obsM[12 + i] = o[i].toFloat() }
+        obsM[3] = 0f; obsM[7] = 0f; obsM[11] = 0f; obsM[15] = 1f
+        Matrix.multiplyMM(obsMvp, 0, mvpI, 0, obsM, 0)
         GLES20.glUseProgram(colorProg)
-        GLES20.glUniformMatrix4fv(GLES20.glGetUniformLocation(colorProg, "uMVP"), 1, false, mvpI, 0)
+        GLES20.glUniformMatrix4fv(GLES20.glGetUniformLocation(colorProg, "uMVP"), 1, false, obsMvp, 0)
         GLES20.glEnable(GLES20.GL_DEPTH_TEST); GLES20.glDepthMask(false); GLES20.glDisable(GLES20.GL_CULL_FACE)
         val cols = arrayOf(floatArrayOf(0.9f, 1f, 0f, 0.28f), floatArrayOf(0.15f, 0.39f, 0.92f, 0.45f), floatArrayOf(0.94f, 0.27f, 0.27f, 0.5f))
         for (k in 0..2) {
-            val a = tris[k]; if (a.isEmpty()) continue
+            val buf = obsBufs[k] ?: continue
             GLES20.glUniform4f(GLES20.glGetUniformLocation(colorProg, "uColor"), cols[k][0], cols[k][1], cols[k][2], cols[k][3])
-            bindPos(colorProg, floatBuf(a.toFloatArray()))
-            GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, a.size / 3)
+            bindPos(colorProg, buf)
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, obsCounts[k])
         }
         GLES20.glDepthMask(true); GLES20.glDisable(GLES20.GL_DEPTH_TEST)
     }

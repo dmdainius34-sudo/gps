@@ -376,6 +376,8 @@ object LiveRtk {
     @Volatile var sppHeightCon = false
     /** Kiek BeiDou palydovų paskutinėje epochoje pridėta iš BRDC (SP3 jų neturi). */
     @Volatile var bdsFromBrdc = 0
+    /** Kiek GPS / Galileo palydovų paskutinėje epochoje pridėta iš BRDC, nes SP3 jų neturi. */
+    @Volatile var gpsGalFromBrdc = 0
         private set
 
     /** Silpni palydovai (slenkstis − SOFT_DB … slenkstis) neišmetami, o naudojami su mažu svoriu (patalpoje kitaip lieka per mažai). */
@@ -685,7 +687,11 @@ object LiveRtk {
                 val have = sp.map { it.sys to it.svid }.toSet()
                 val bds = prepareBroadcast(ep.t, obs.filter { it.sys == 'C' && (it.sys to it.svid) !in have })
                 bdsFromBrdc = bds.size
-                Sp3V5.solveSats(ep.tow, weak(sp + bds), isb = true, raim = true, hCon = hc)
+                // GPS / Galileo palydovai, kurių SP3 neturi (2026-12-09: CODE ultra be G32, o BRDC jis sveikas, 31,7 dB-Hz – 98 % „nėra orbitos“),
+                // – iš transliuojamų efemeridžių; tas pats sistemos laikrodis (BRDC laikrodžio paklaida ~1–2 m, sveikata tikrinama anksčiau)
+                val fill = prepareBroadcast(ep.t, obs.filter { (it.sys == 'G' || it.sys == 'E') && (it.sys to it.svid) !in have })
+                gpsGalFromBrdc = fill.size
+                Sp3V5.solveSats(ep.tow, weak(sp + bds + fill), isb = true, raim = true, hCon = hc)
             }
             else Sp3V5.solveSats(ep.tow, weak(prepareBroadcast(ep.t, obs)), isb = true, raim = true, hCon = hc)
         } catch (_: Exception) { null }

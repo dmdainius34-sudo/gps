@@ -3,6 +3,20 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-09 – planšetė (GPS / Galileo be SP3 – iš BRDC)
+
+- `LiveRtk.spp`: GPS ir Galileo palydovai, kurių SP3 neturi, skaičiuojami iš transliuojamų efemeridžių (kaip BeiDou), tas pats sistemos laikrodis; ataskaitoje – „GPS / Galileo, kurių nėra SP3, iš BRDC: N“.
+- Replay planšetės kabina 13:41–14:32 (52 min., CODE ultra be G32): G32 naudotas 0 → 3 009 epochų.
+
+| versija | slenkstis | sklaida p50 / p90 / p99 | nuo ašies p50 / p90 | šuoliai > 2 m |
+|---|---|---|---|---|
+| prieš | 20 | 3,4 / 9,2 / 13,2 | 7,6 / 12,6 | 10 |
+| su BRDC | 20 | 2,8 / 8,9 / 11,8 | 6,1 / 12,0 | 7 |
+| prieš | auto | 2,9 / 9,8 / 68,4 | 7,5 / 15,2 | 22 |
+| su BRDC | auto | 2,9 / 9,6 / 73,8 | 7,8 / 14,6 | 21 |
+
+- D1–D3 ir GSDC – identiška (juose visi palydovai SP3 yra).
+
 ## 2026-12-09 – planšetė (GnssLogger palyginimas)
 
 - GnssLogger kodas GitHub (google/gps-measurement-tools, GNSSLogger, 2017 m. versija): `registerGnssMeasurementsCallback` be GnssMeasurementRequest, GPS_PROVIDER kas 1 s, GnssStatus, NMEA, nav. žinutės; C/N0 grafike rodomi **visi** matavimai be filtrų (be TOW, C/N0 slenksčio, aukščio). Įdiegta versija naujesnė (raktai „E:6:E1“, „E:6:E5A“) – jos kodas viešai nerastas. Slapto būdo „matyti daugiau“ nėra – skiriasi tik tai, ką Vault atmeta.

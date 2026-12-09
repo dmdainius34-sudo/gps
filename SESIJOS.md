@@ -3,6 +3,11 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-09 – planšetė (NLO langas: plotis tempiant už šono)
+
+- NLO langą galima platinti / siaurinti tempiant už kairiojo ar dešiniojo krašto (±22 dp juosta, krašto viduryje – baltos rankenėlės); min. 220 dp, maks. – visas ekranas (virš kitų programų) arba programos langas; plotis išsaugomas (`sky_cal/nlo_w`).
+- Virš kitų programų (padalintame ekrane, leidimas SYSTEM_ALERT_WINDOW abiejuose prietaisuose yra) langas stumdomas po visą ekraną per visas padalintas dalis ir už kraštų visomis kryptimis, kol lieka 10 % (anksčiau viršuje – ne aukščiau krašto).
+
 ## 2026-12-09 – planšetė (C/N0 grafike juostų būsena)
 
 - Vartotojas: grafike nesimatė, kuri juosta automatiškai atmesta. `LiveRtk.bandStatus` – kiekvienos juostos („GPS12/L1“, „/L5“, „/B1C“) būsena kiekvienai epochai: naudota, „naudojama kita juosta“ (nauja `SatStats.ALT_BAND`), silpnas, RAIM, per mažai juostos palydovų, žemiau 10°, užtildyta ir kt.

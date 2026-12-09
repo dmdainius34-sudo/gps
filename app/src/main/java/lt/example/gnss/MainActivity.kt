@@ -10039,6 +10039,58 @@ class DraggablePanel(
     private var isDragging = false
     private var touchOnControl = false
 
+    /** Pločio keitimas tempiant už šono: −1 – kairysis kraštas, 1 – dešinysis, 0 – ne. */
+    private var resizeEdge = 0
+    private val edgePx = 22f * resources.displayMetrics.density
+    private val minPanelW = (220 * resources.displayMetrics.density).toInt()
+    private val gripPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x99FFFFFF.toInt(); strokeCap = Paint.Cap.ROUND
+        strokeWidth = 4f * resources.displayMetrics.density }
+
+    /** Ar prisilietimas ties atidaryto lango šonu (ekrano koordinatėmis). */
+    private fun edgeAt(rawX: Float, rawY: Float): Int {
+        if (panel.visibility != VISIBLE) return 0
+        val loc = IntArray(2); panel.getLocationOnScreen(loc)
+        if (rawY < loc[1] || rawY > loc[1] + panel.height) return 0
+        return when {
+            abs(rawX - loc[0]) < edgePx -> -1
+            abs(rawX - (loc[0] + panel.width)) < edgePx -> 1
+            else -> 0
+        }
+    }
+
+    /** Didžiausias plotis: virš kitų programų – visas ekranas (ir per padalintas jo dalis), programoje – jos langas. */
+    private fun maxPanelW(): Int = if (overlayMaxH > 0) WinUtil.fullSize(context).x else ((parent as? View)?.width ?: resources.displayMetrics.widthPixels)
+
+    /** Tempiamas plotis (px): skaičiuojamas nuo tempimo pradžios, nes tarp judesio įvykių langas dar nebūna persipiešęs. */
+    private var resizeW = 0f
+    private var resizeApplied = 0
+
+    private fun resizeBy(dx: Float) {
+        resizeW += dx * resizeEdge
+        val nw = resizeW.toInt().coerceIn(minPanelW, maxPanelW().coerceAtLeast(minPanelW))
+        val applied = nw - resizeApplied
+        if (applied == 0) return
+        resizeApplied = nw
+        setOwnWidth(nw)
+        // kairysis kraštas: langas plečiasi į kairę – jo vieta pasislenka tiek pat
+        if (resizeEdge < 0) { val mv = onDragBy; if (mv != null) mv(-applied.toFloat(), 0f) else translationX -= applied }
+    }
+
+    private fun saveWidth() {
+        context.getSharedPreferences("sky_cal", Context.MODE_PRIVATE).edit().putInt("nlo_w", resizeApplied).apply()
+        post { limitBodyHeight() }
+    }
+
+    /** Šonų rankenėlės: trumpi brūkšneliai kairiojo ir dešiniojo krašto viduryje – rodo, kad langą galima platinti. */
+    override fun dispatchDraw(canvas: Canvas) {
+        super.dispatchDraw(canvas)
+        if (panel.visibility != VISIBLE || panel.height == 0) return
+        val cy = panel.top + panel.height / 2f; val half = 18f * density
+        val xl = panel.left + 5f * density; val xr = panel.right - 5f * density
+        canvas.drawLine(xl, cy - half, xl, cy + half, gripPaint)
+        canvas.drawLine(xr, cy - half, xr, cy + half, gripPaint)
+    }
+
     private fun inside(v: View, x: Float, y: Float): Boolean {
         if (v.visibility != VISIBLE) return false
         val r = Rect()
@@ -10052,6 +10104,8 @@ class DraggablePanel(
                 lastX = ev.rawX
                 lastY = ev.rawY
                 isDragging = false
+                resizeEdge = edgeAt(ev.rawX, ev.rawY)
+                if (resizeEdge != 0) { resizeW = width.toFloat(); resizeApplied = width; return true }
                 touchOnControl = inside(questionInput, ev.rawX, ev.rawY) ||
                     inside(alphaSeek, ev.rawX, ev.rawY) || inside(rawSecs, ev.rawX, ev.rawY) ||
                     inside(envSpinner, ev.rawX, ev.rawY) || inside(aglInput, ev.rawX, ev.rawY) ||
@@ -10082,9 +10136,17 @@ class DraggablePanel(
                 lastX = event.rawX
                 lastY = event.rawY
                 isDragging = false
+                resizeEdge = edgeAt(event.rawX, event.rawY)
+                if (resizeEdge != 0) { resizeW = width.toFloat(); resizeApplied = width }
                 return true
             }
             MotionEvent.ACTION_MOVE -> {
+                if (resizeEdge != 0) {
+                    val dx = event.rawX - lastX
+                    lastX = event.rawX; lastY = event.rawY
+                    resizeBy(dx)
+                    return true
+                }
                 // Tempimas ir už tuščios panelės vietos (antraštės, kraštų)
                 if (!isDragging && (abs(event.rawX - lastX) > dragSlop || abs(event.rawY - lastY) > dragSlop)) {
                     isDragging = true
@@ -10102,7 +10164,8 @@ class DraggablePanel(
                     return true
                 }
             }
-            MotionEvent.ACTION_UP -> {
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                if (resizeEdge != 0) { resizeEdge = 0; saveWidth(); return true }
                 if (isDragging) {
                     isDragging = false
                     return true
@@ -10139,7 +10202,10 @@ class DraggablePanel(
         // virš kitų programų tėvas – tik apgaubiantis langas (burbulo dydžio), todėl plotis pagal ekraną
         val parentW = if (overlayMaxH > 0) resources.displayMetrics.widthPixels else (parent as? View)?.width ?: 0
         val maxW = (260 * density).toInt()
-        val target = if (parentW > 0) min((parentW * 0.7f).toInt(), maxW) else maxW
+        // vartotojo ištemptas plotis (tempiant už šono) – išsaugotas; ribojamas leistinu didžiausiu
+        val saved = context.getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getInt("nlo_w", 0)
+        val target = if (saved > 0) saved.coerceIn(minPanelW, maxPanelW().coerceAtLeast(minPanelW))
+            else if (parentW > 0) min((parentW * 0.7f).toInt(), maxW) else maxW
         setOwnWidth(target)
         bubble.visibility = GONE
         panel.visibility = VISIBLE
@@ -10637,12 +10703,12 @@ class MainActivity : AppCompatActivity() {
 
     /**
      * Langas virš programų perstumiamas po VISĄ ekraną (padalintame ekrane – ir virš kitos programos, pvz. AlpineQuest):
-     * šonuose ir apačioje gali išeiti už krašto, kol lieka 10 % lango; viršuje – kad liktų antraštė, už kurios paimama.
+     * visomis kryptimis gali išeiti už krašto, kol lieka 10 % lango (paimti galima už bet kurios tuščios vietos).
      */
     private fun moveOverlay(v: View, lp: WindowManager.LayoutParams, dx: Float, dy: Float) {
         val full = WinUtil.fullSize(this)
         lp.x = (lp.x + dx.toInt()).coerceIn(-(v.width * 0.9f).toInt(), full.x - (v.width * 0.1f).toInt())
-        lp.y = (lp.y + dy.toInt()).coerceIn(0, full.y - (v.height * 0.1f).toInt())
+        lp.y = (lp.y + dy.toInt()).coerceIn(-(v.height * 0.9f).toInt(), full.y - (v.height * 0.1f).toInt())
         try { (applicationContext.getSystemService(WINDOW_SERVICE) as WindowManager).updateViewLayout(v, lp) } catch (_: Exception) {}
     }
 

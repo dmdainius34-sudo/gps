@@ -30,9 +30,14 @@ object ChipFix {
     /** t – laikas ms (programoje – dabar, pakartojime – įrašo laikas); hEll – elipsoidinis aukštis arba NaN. */
     fun set(t: Long, la: Double, lo: Double, hEll: Double, a: Double, src: String) {
         // ar lustas pajudino savo vietą (> 2 cm) – stovint jis „užšąla“ ir nereaguoja net sukantis kranui
+        // pradžia po pertraukos (> 30 s): pirmas ~2 min. lustas dar „įsibėgėja“ (12-09 17:43: 76 → 14 m nuo ašies, skelbė ±1,4 m)
+        if (ms == 0L || t - ms > 30_000L || t < ms) startMs = t
         if (!lat.isNaN()) {
             val dn = (la - lat) * 111_320.0; val de = (lo - lon) * 111_320.0 * cos(Math.toRadians(la))
-            if (dn * dn + de * de > 0.02 * 0.02) movedMs = t
+            val d2 = dn * dn + de * de
+            if (d2 > 0.02 * 0.02) movedMs = t
+            // staigus lusto šuolis (užšalęs lustas „atsibunda“) – programos žymeklio vidurkis perstatomas (žr. jumpPending)
+            if (d2 > JUMP_M * JUMP_M && t - ms <= 3_000L) jumpMs = t
         }
         lat = la; lon = lo; h = hEll; acc = a; ms = t; source = src
     }
@@ -54,6 +59,24 @@ object ChipFix {
      */
     private val USE_YAW = System.getProperty("chip.yaw") == "true"
     @Volatile var skipped = 0L; private set
+
+    // ---- pradžia ir šuoliai ----
+    @Volatile private var startMs = 0L
+    @Volatile private var jumpMs = 0L
+    @Volatile private var jumpSeen = 0L
+    @Volatile private var lastUsedMs = 0L
+    /** Kiek ms po GNSS pradžios lusto vieta nenaudojama; koks lusto šuolis (m) perstato žymeklio vidurkį. */
+    val WARM_MS = System.getProperty("chip.warm")?.toLongOrNull() ?: 120_000L
+    val JUMP_M = System.getProperty("chip.jump")?.toDoubleOrNull() ?: 8.0
+    @Volatile var warmSkipped = 0L; private set
+    @Volatile var jumps = 0L; private set
+
+    /** Ar ką tik (šioje epochoje naudotas) lustas pašoko – tada programos žymeklio stovėjimo vidurkis perstatomas, kad nevėluotų minutėmis. */
+    fun jumpPending(now: Long): Boolean {
+        if (jumpMs == 0L || jumpMs == jumpSeen || now - lastUsedMs > 2_000L) return false
+        jumpSeen = jumpMs; jumps++
+        return true
+    }
 
     /** Judesio požymiai kiekvienai epochai: moving – judesio jutiklis / žingsniai; yaw – planšetės pasisukimas iš giroskopo (°). */
     fun noteMotion(now: Long, moving: Boolean, yaw: Double?) {
@@ -118,6 +141,8 @@ object ChipFix {
         if (!enabled || lat.isNaN() || now - ms > MAX_AGE_MS || now < ms - 1_000L) return base
         if (base?.pos != null) return base
         if (stale(now)) { skipped++; return base }
+        if (now - startMs < WARM_MS) { warmSkipped++; return base }
+        lastUsedMs = now
         val la = Math.toRadians(lat); val lo = Math.toRadians(lon)
         val p = PositionSolver.llhToEcef(la, lo, if (h.isNaN()) hFallback else h)
         val c = base ?: Sp3V5.HCon(Double.NaN, 0.0, p)
@@ -130,6 +155,6 @@ object ChipFix {
     }
 
     fun text(): String = "Lusto padėtis Vault skaičiavime: " + (if (!enabled) "išjungta" else
-        "įjungta (σ ≥ %.0f m, %.0f × lusto tikslumas); įtraukta epochų %d, praleista po judesio (lustas „miega“) %d%s; šaltinis %s".format(Locale.US, SIG_MIN, K, used, skipped,
+        "įjungta (σ ≥ %.0f m, %.0f × lusto tikslumas); įtraukta epochų %d, praleista po judesio (lustas „miega“) %d, pirmas %d s po paleidimo %d, šuolių (žymeklis perstatytas) %d%s; šaltinis %s".format(Locale.US, SIG_MIN, K, used, skipped, WARM_MS / 1000, warmSkipped, jumps,
             if (lastSigma.isNaN()) "" else ", paskutinė σ %.1f m".format(Locale.US, lastSigma), source.ifEmpty { "—" }))
 }

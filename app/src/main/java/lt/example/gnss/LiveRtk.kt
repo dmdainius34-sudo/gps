@@ -817,6 +817,8 @@ object LiveRtk {
             }
         } catch (_: Exception) { null }
         val pIn = kfPos ?: fs
+        // lustas pašoko (užšalęs „atsibudo“) – stovėjimo vidurkis perstatomas, kitaip žymeklis vėluoja minutėmis (12-09 17:45: 14,5 m → teisingai 4,9 m)
+        if (ChipFix.jumpPending(System.currentTimeMillis())) PosFilter.reset()
         val q0 = PosFilter.step(now, pIn.lat, pIn.lon, pIn.h, real, mv, vNE)
         // TDCP: poslinkis tarp sekundžių iš fazės (ADR) – skaičiuojamas ataskaitai ir RTK, bet išlygintai padėčiai nebenaudojamas:
         // perleidimas per 9 versijas (GSDC 4 važiavimai su tiesa + kabina su žinoma vieta, 2026-12-02) – su TDCP vidurkinimu

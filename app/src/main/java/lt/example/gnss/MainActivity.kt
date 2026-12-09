@@ -9406,8 +9406,12 @@ class DraggablePanel(
     private var heardPrev: Map<String, Float> = emptyMap()
     private var dropScore = 0.0
     private fun linkQuality(list: List<Sat>) {
-        // palydovas „girdimas“ stipriausia savo juosta (ne pirmu pasitaikiusiu signalu – L5 / B1C atskiros juostos)
-        val heard = list.filter { it.cn0 > 0f && !LiveRtk.isMuted(it.const, it.svid, it.cn0) }.groupBy { it.const to it.svid }.map { e -> e.value.maxByOrNull { it.cn0 }!! }
+        // „girdimas“ – palydovas, kurio juosta (L1 / L5 / B1C) panaudota programos padėtyje (LiveRtk.bandStatus – po visų filtrų:
+        // slenkstis, RAIM, juostų atranka, užtildymas); stipriausia tokia juosta. Kol padėties nėra – kaip anksčiau (neužtildyti palydovai)
+        val fresh = System.currentTimeMillis() - LiveRtk.bandStatusMs < 5_000L && LiveRtk.bandStatus.isNotEmpty()
+        val heard = list.filter { it.cn0 > 0f && (if (fresh) LiveRtk.bandStatus[it.const + it.svid + "/" + it.band] == SatStats.USED
+                else !LiveRtk.isMuted(it.const, it.svid, it.cn0)) }
+            .groupBy { it.const to it.svid }.map { e -> e.value.maxByOrNull { it.cn0 }!! }
         val keys = heard.associate { (it.const + it.svid) to it.cn0 }
         // dingęs palydovas sveriamas pagal tai, koks stiprus jis buvo: ties slenksčiu mirgantis – beveik 0, ≥ 8 dB virš – 1
         val thr = CnoMask.min.toFloat()

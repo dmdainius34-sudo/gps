@@ -19,12 +19,14 @@ import kotlin.math.sin
  * Signalo kokybės spalvos (pagal vidutinį C/N0): juoda + raudona – labai blogai, tamsiai mėlyna – blogai,
  * šviesiai mėlyna + geltona – geriau, geltona – puiku. Grąžina dvi sodrias spalvas.
  */
-fun qualityColors(db: Float?): Pair<Int, Int> = when {
-    db == null -> 0xFF64748B.toInt() to 0xFF94A3B8.toInt()
-    db <= 22f -> 0xFF0A0A0A.toInt() to 0xFFDC2626.toInt()
-    db <= 30f -> 0xFF1E3A8A.toInt() to 0xFF1D4ED8.toInt()
-    db <= 38f -> 0xFF38BDF8.toInt() to 0xFFFACC15.toInt()
-    else -> 0xFFFDE047.toInt() to 0xFFFACC15.toInt()
+/**
+ * NLO lango fono spalvos pagal ryšio kokybę (dB-Hz): blogas – šviesiai mėlyna, geras – geltona, tarp jų – sklandžiai.
+ * Be juodos ir raudonos (2026-12-09: tamsus fonas esant blogam ryšiui uždengdavo tekstą – nieko nesimatydavo).
+ */
+fun qualityColors(db: Float?): Pair<Int, Int> {
+    if (db == null) return 0xFFCBD5E1.toInt() to 0xFFE2E8F0.toInt()
+    val k = ((db - 20f) / 18f).coerceIn(0f, 1f)                 // 20 dB-Hz ir mažiau – mėlyna, 38 ir daugiau – geltona
+    return ColorUtils.blendARGB(0xFF7DB8F5.toInt(), 0xFFFDE047.toInt(), k) to ColorUtils.blendARGB(0xFFBFDBFE.toInt(), 0xFFFACC15.toInt(), k)
 }
 
 /** NLO meniu fonas: sodrios spalvotos dėmės lėtai plaukia ir mirga (kaip pagrindinis fonas), kraštas pulsuoja. */

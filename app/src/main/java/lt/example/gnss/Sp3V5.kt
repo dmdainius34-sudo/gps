@@ -19,6 +19,14 @@ object Sp3V5 {
     private const val C = PositionSolver.C
     private const val W = Sp3Reader.WEEK
     private val MASK = Math.toRadians(10.0)
+    /**
+     * Žemiau 10° – tik stiprūs palydovai (≥ LOW_CN dB-Hz) ir ne žemiau LOW_EL (2026-12-09: telefone BDS12 39,5 ir GLO7 34,2 dB-Hz
+     * buvo atmetami vien dėl aukščio). NUMATYTA IŠJUNGTA: replay su 35 dB-Hz – D3 paklaida p50 / p90 2,3 / 8,1 → 2,5 / 8,2 m, D1, D2, kabina,
+     * GSDC be pokyčio (+0,1–1,4 palyd./epochą). Prop „low.cn“ (pvz. 35 – įjungti), „low.el“.
+     */
+    val LOW_CN = System.getProperty("low.cn")?.toDoubleOrNull() ?: 0.0
+    private val LOW_EL = Math.toRadians(System.getProperty("low.el")?.toDoubleOrNull() ?: 3.0)
+    fun elevOk(el: Double, cn0: Double) = el >= MASK || (LOW_CN > 0.0 && el >= LOW_EL && cn0 >= LOW_CN)
     const val STATE_TOW_DECODED = 8
 
     class M(val sys: Char, val svid: Int, val pr: Double, val cn0: Double, val state: Int, val mp: Int,
@@ -437,7 +445,7 @@ object Sp3V5 {
                 var corr = 0.0; var w = 1.0
                 if (near) {
                     val l = Sp3Solver.look(x, s.rp, rho)
-                    if (l[4] < MASK) continue
+                    if (!elevOk(l[4], s.cn0)) continue
                     corr = if (s.dgnss) 0.0 else Sp3Solver.saastamoinen(l[0], l[2], l[4]) + (if (s.ifree) 0.0 else Sp3Solver.klobuchar(l[0], l[1], l[3], l[4], tow) * (if (s.l5) DualFreq.GAMMA else 1.0))
                     if (weighted) {
                         w = weight(l[4], s.cn0) * (if (s.sys == 'R') gloW else 1.0) * s.wMul

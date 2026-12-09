@@ -3,6 +3,13 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-09 – planšetė (atspindžių mokymasis pagal kryptį – tyrimas)
+
+Kodas nekeistas. Duomenys: rytas (12-09 08:50–10:53, kabina sukosi 286°) ir zip (15:03–15:19, 112°); naudotų matavimų liekanos iš replay, kryptis kabinos atžvilgiu = palydovo azimutas − vaizdo kryptis (heading_log).
+- Mokymasis (mediana pagal 30° / 45° kryptį × 3 aukščio juostas, taip pat palydovas + kryptis; kabinos ir pasaulio rėmai), tikrinta kitoje įrašo pusėje ir kitame įraše: |liekana| p50 / p90 7,2 / 26,8 → 7,3–8,6 / 27,2–30,3 m (rytas), 5,9 / 26,2 → 5,8–6,6 / 25,5–26,5 m (zip). RMS −6 … +6 %. **Neišmokstama** – kryptiniai poslinkiai nepasikartoja.
+- Liekanų koreliacija laike: 1 s 0,89–0,96, 15 s 0,59–0,70, 30 s 0,45–0,56, 60 s 0,28–0,36, 120 s 0,13–0,17, 300 s ~0. Atspindžio klaida „gyvena“ ~0,5–2 min. ir keičiasi kartu su kabinos sukimu ir palydovų judėjimu.
+- Išvada: kabinos atspindžių pagal kryptį iš anksto pataisyti negalima; mažinti galima tik vidurkinant ilgiau nei ~2 min., kai kabina stovi (60 s Hatch langas jų nepanaikina).
+
 ## 2026-12-09 – planšetė (fazės glodinimas ir BeiDou poslinkiai – bandymai)
 
 - **Glodinimas pagal fazę (ADR)** – `Sp3V5.Smoother(adrEpoch)`, LiveRtk prop „adr.spp“ (numatyta **išjungta**, tik pakartojimui): kai ADR VALID be RESET / CYCLE_SLIP – Hatch pagal fazę, kitaip Dopleris. Replay (6 įrašai × slenkstis 20 / auto):

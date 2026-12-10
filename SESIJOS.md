@@ -6,7 +6,9 @@ Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai
 ## 2026-12-10 – planšetė (sustingusio lusto perkrovimas)
 
 - Bandymas per adb (13:56–14:01, kranas nesisuko, az 74–76°): vietos nustatymą išjungus 6 s ir įjungus lustas kaskart „atsibunda“ ir per ~30 s sustoja naujoje vietoje: E+2,7 N+0,2 → (−1,3; −2,4), (+0,8; −2,6), (+3,1; −1,1) – r 2,7–3,3 m nuo ašies.
-- 1.0.1000: „delete_aiding_data“ (tik position) – Android ignoruoja („sendExtraCommand from uid 10741 ignored“). Pakeista: GnssKick – Vault ~6 s atsisako savo GPS vietos užklausų (langas „ui“ ir paslauga „svc“), tada atnaujina; kai lusto vieta nekito ≥ 90 s, ne dažniau kaip kas 2 min.; 40 s po to lusto vieta naudojama silpnai (σ ≥ 10 m), šuolis žymeklio vidurkio neperstato. Veikia tik kai GPS nenaudoja kita programa (dumpsys location – tik Vault).
+- 1.0.1000: „delete_aiding_data“ (tik position) – Android ignoruoja („sendExtraCommand from uid 10741 ignored“).
+- 1.0.1001: Vault 6 s atsisako GPS užklausų – lustas neperkraunamas (14:33:05 restartas, ta pati vieta prieš ir po, sustingęs 208 s).
+- 1.0.1002: GnssKick – Settings.Secure LOCATION_MODE 0 → atgal po 6 s (adb `settings put secure location_mode 0/3` lustą pažadino); reikia leidimo WRITE_SECURE_SETTINGS (`adb shell pm grant lt.example.gnss android.permission.WRITE_SECURE_SETTINGS`, suteikia vartotojas; be jo nežadinama); nutrūkus programai vieta grąžinama paleidus (recover). Kai lusto vieta nekito ≥ 90 s, ne dažniau kaip kas 2 min.; 40 s po to lusto vieta silpnai (σ ≥ 10 m).
 
 ## 2026-12-10 – planšetė (žymeklio šuolis 13:40:15 – sustingęs lustas)
 

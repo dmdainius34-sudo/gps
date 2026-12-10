@@ -12382,7 +12382,6 @@ class MainActivity : AppCompatActivity() {
             lm.unregisterGnssMeasurementsCallback(measCallback)
             lm.removeUpdates(locationListener)
         } catch (_: Exception) {}
-        GnssKick.unregister("ui")
         SessionFiles.activityWritesFixes = false
         gnssRegistered = false
     }
@@ -12514,6 +12513,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun startGnss() {
+        GnssKick.recover(this)   // vietos nustatymas liko išjungtas po lusto žadinimo (programa nutrūko)
         if (!lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
             posText = "GPS išjungtas. Įjunkite vietos nustatymus."
             logError("GPS išjungtas")
@@ -12539,9 +12539,6 @@ class MainActivity : AppCompatActivity() {
             lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, locationListener)
             // lusto vieta Vault skaičiavimui (ChipFix): NMEA ateina tiesiai iš lusto ir kai Vault perduoda savo vietą kitoms programoms
             try { lm.addNmeaListener(ChipFix.nmea, mainHandler) } catch (e: Exception) { android.util.Log.w("GnssApp", "NMEA: ${e.message}") }
-            // sustingusio lusto perkrovimas (ChipFix → GnssKick): trumpam atsisakoma GPS vietos užklausos
-            GnssKick.register("ui", { try { lm.removeUpdates(locationListener) } catch (_: Exception) {} },
-                { if (gnssRegistered) try { lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, locationListener) } catch (_: Exception) {} })
             SessionFiles.activityWritesFixes = true
             gnssRegistered = true
         }

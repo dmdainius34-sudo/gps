@@ -3,6 +3,11 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-10 – planšetė (sustingusio lusto perkrovimas)
+
+- Bandymas per adb (13:56–14:01, kranas nesisuko, az 74–76°): vietos nustatymą išjungus 6 s ir įjungus lustas kaskart „atsibunda“ ir per ~30 s sustoja naujoje vietoje: E+2,7 N+0,2 → (−1,3; −2,4), (+0,8; −2,6), (+3,1; −1,1) – r 2,7–3,3 m nuo ašies.
+- 1.0.1000: „delete_aiding_data“ (tik position) – Android ignoruoja („sendExtraCommand from uid 10741 ignored“). Pakeista: GnssKick – Vault ~6 s atsisako savo GPS vietos užklausų (langas „ui“ ir paslauga „svc“), tada atnaujina; kai lusto vieta nekito ≥ 90 s, ne dažniau kaip kas 2 min.; 40 s po to lusto vieta naudojama silpnai (σ ≥ 10 m), šuolis žymeklio vidurkio neperstato. Veikia tik kai GPS nenaudoja kita programa (dumpsys location – tik Vault).
+
 ## 2026-12-10 – planšetė (žymeklio šuolis 13:40:15 – sustingęs lustas)
 
 - 13:34:43–13:40:14 (332 s) lusto vieta nekito nė per cm (54.73992000, 25.25455167), ~10 m nuo tikrosios, skelbė ±1,5 m, greitis 0. Vault ją naudojo (σ 4 m) – žymeklis stovėjo ten pat. 13:40:15 lustas „atsibudo“ (greitis 0,13), jo, neišlygintos ir žymeklio vieta vienu metu peršoko 10 m į tikrąją. Akselerometras ramus, giroskopas ≤ 4°/s, Vault judesio nepažymėjo. Laikų derinimas čia nepadėtų – klaida buvo lusto vietoje, ne vėlavime.

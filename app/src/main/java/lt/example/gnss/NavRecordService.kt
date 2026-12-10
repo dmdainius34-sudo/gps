@@ -84,7 +84,7 @@ class NavRecordService : Service() {
     private val locCb = LocationListener { loc ->
         ChipFix.onLocation(loc)
         val nowK = System.currentTimeMillis()
-        if (ChipFix.kickDue(nowK)) lm?.let { ChipFix.kick(it, nowK) }
+        if (ChipFix.kickDue(nowK)) ChipFix.kick(nowK)
         if (!SessionFiles.activityWritesFixes) {
             Orient.onLocation(loc)
             SessionFiles.writeFix(this, RawRecorder.fixLineWithoutActivity(loc))
@@ -218,6 +218,9 @@ class NavRecordService : Service() {
         } catch (e: Exception) { Log.e("GnssApp", "NavRecordService: matavimai: ${e.message}") }
         try { m.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, locCb, Looper.getMainLooper()) } catch (_: Exception) {}
         try { m.addNmeaListener(ChipFix.nmea, handler) } catch (_: Exception) {}
+        // sustingusio lusto perkrovimas (ChipFix → GnssKick): trumpam atsisakoma GPS vietos užklausos
+        GnssKick.register("svc", { try { m.removeUpdates(locCb) } catch (_: Exception) {} },
+            { if (listenerRegistered) try { m.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, locCb, Looper.getMainLooper()) } catch (_: Exception) {} })
         try {
             val sm = getSystemService(SENSOR_SERVICE) as android.hardware.SensorManager
             sm.getDefaultSensor(android.hardware.Sensor.TYPE_ROTATION_VECTOR)?.let { sm.registerListener(sensorCb, it, android.hardware.SensorManager.SENSOR_DELAY_NORMAL, handler) }
@@ -239,6 +242,7 @@ class NavRecordService : Service() {
         try { lm?.unregisterGnssStatusCallback(statusCb) } catch (_: Exception) {}
         try { lm?.unregisterGnssMeasurementsCallback(measCb) } catch (_: Exception) {}
         try { lm?.removeUpdates(locCb) } catch (_: Exception) {}
+        GnssKick.unregister("svc")
         try { (getSystemService(SENSOR_SERVICE) as android.hardware.SensorManager).unregisterListener(sensorCb) } catch (_: Exception) {}
         listenerRegistered = false
     }

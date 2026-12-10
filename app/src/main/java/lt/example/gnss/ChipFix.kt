@@ -102,21 +102,20 @@ object ChipFix {
     // ---- sustingusio lusto „žadinimas“: stovint planšetės lustas laiko vieną vietą minutėmis (12-10 13:34–13:40 – 10 m nuo tikrosios).
     // Atmesti jos negalima (replay: dažniausiai ji gera, Vault be jos kabinoje klysta 4–6 m), bet galima priversti lustą ją perskaičiuoti:
     // 12-10 bandymas (vietos nustatymas išjungtas / įjungtas, kranas nesisuko) – lustas kaskart „atsibudo“ ir per ~30 s sustojo naujoje
-    // vietoje (r 2,7–3,3 m nuo ašies, tarpusavyje ~2 m). Čia – ištrinama tik lusto padėtis (efemeridės lieka), kai vieta nekito ≥ KICK_FROZEN_MS.
+    // vietoje (r 2,7–3,3 m nuo ašies, tarpusavyje ~2 m). Čia – Vault ~6 s atsisako GPS užklausų (GnssKick), kai vieta nekito ≥ KICK_FROZEN_MS
+    // („delete_aiding_data“ programoms Android neleidžia).
     @Volatile var kickOn = (System.getProperty("chip.kick") ?: "true") == "true"
     val KICK_FROZEN_MS = System.getProperty("chip.kickfrozen")?.toLongOrNull() ?: 90_000L
     private const val KICK_EVERY_MS = 120_000L
-    private const val KICK_SETTLE_MS = 30_000L
+    private const val KICK_SETTLE_MS = 40_000L   // 6 s be GPS + ~30 s, kol lustas vėl nusistovi
     @Volatile private var kickMs = 0L
     @Volatile var kicks = 0L; private set
     @Volatile var kickSettled = 0L; private set
     /** Ar laikas „pažadinti“ lustą (iškviečia paslauga, turinti LocationManager). */
     fun kickDue(now: Long): Boolean = enabled && kickOn && movedMs > 0L && now - movedMs >= KICK_FROZEN_MS && now - kickMs >= KICK_EVERY_MS
-    fun kick(m: android.location.LocationManager, now: Long): Boolean {
+    fun kick(now: Long): Boolean {
         kickMs = now
-        val ok = try {
-            m.sendExtraCommand(android.location.LocationManager.GPS_PROVIDER, "delete_aiding_data", android.os.Bundle().apply { putBoolean("position", true) })
-        } catch (_: Exception) { false }
+        val ok = GnssKick.kick(now)
         if (ok) kicks++
         return ok
     }

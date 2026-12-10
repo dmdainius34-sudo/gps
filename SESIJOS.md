@@ -3,6 +3,11 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-10 – planšetė (didelis posūkis 15:57–15:59 – S → N)
+
+- Vartotojas: kranas sukosi iš S per E į N; 15:59:10 šuolis – teisingas. Giroskopas (heading_log): 158° → 6° per 15:57:30–15:58:15 (~150°); lustas pajudėjo tik 15:59:10 (55 s po posūkio); TDCP stūmimas pagavo ~2 m iš ~10 m (kabina ~5 m nuo ašies).
+- Bandyta: po posūkio ≥ 30° sustingusio lusto nenaudoti, kol pajudės – replay blogiau (žymeklio |r−3| p90: tab 2,80 → 6,21, zip 4,29 → 10,83, D2 1,66 → 2,30); šio posūkio metu Vault be lusto nuklydo į W (E −5,7) ir grįžo į S, N nerado. Atšaukta – Vault paties matavimai kabinoje posūkio neišsprendžia, belieka laukti lusto (~1 min.).
+
 ## 2026-12-10 – planšetė (žymeklis nesekė krano posūkio – 16:01 ZIP)
 
 - 15:57:30–15:59 kranas pasisuko ~25° (az 85 → 95, per 67): neišlyginta padėtis pasislinko ~2 m (TDCP stūmimas veikė, 58 k.), o žymeklis stovėjo E −0,1 N −5,3 iki 15:59:10 (lusto šuolis 10 m). Priežastis: krano sukimasis (giroskopas) judesiu laikytas tik su krano geometrija (Crane.geoValid), planšetėje ji neįvesta – PosFilter vidurkino 10 min. lange. Replay įrankis geometriją nustato pats, todėl replay žymeklis posūkį sekė – skirtumas nebuvo matomas.

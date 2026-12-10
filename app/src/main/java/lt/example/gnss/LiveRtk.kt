@@ -25,6 +25,7 @@ object LiveRtk {
     private var yawRef = Double.NaN; private var yawRefMs = 0L; private var turnUntil = 0L
     /** Kranas dabar sukasi (pagal planšetės giroskopą). */
     @Volatile var craneTurning = false; private set
+    private val TURN_MOVE = System.getProperty("turn.move") != "false"
     /** Žymeklis = žinoma vieta, sukama kartu su kranu. */
     @Volatile var cabinFollow = false; private set
     private var movedMs = 0L
@@ -803,7 +804,9 @@ object LiveRtk {
             }
         }
         craneTurning = Crane.geoValid && now < turnUntil
-        val mv = moving || dopMoveN >= 3 || craneTurning
+        // sukimasis laikomas judesiu ir be krano geometrijos (anksčiau – tik su ja: 12-10 15:57–15:59 kranas pasisuko ~25°, neišlyginta
+        // padėtis pasislinko ~2 m, o žymeklis 10 min. vidurkio lange stovėjo vietoje). Prop „turn.move=false“ – kaip anksčiau.
+        val mv = moving || dopMoveN >= 3 || craneTurning || (TURN_MOVE && now < turnUntil)
         // Kalmano filtras (be apribojimų): kodas + Doppler kartu; jo padėtis – į PosFilter (stovint šis dar vidurkina)
         val kfPos: PositionSolver.Solution? = if (!kfOn || hc != null) null else try {
             val used = f.sats.filter { "%c%02d".format(Locale.US, it.sys, it.svid) in f.res }

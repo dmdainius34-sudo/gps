@@ -3,6 +3,11 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-10 – planšetė (žymeklis nesekė krano posūkio – 16:01 ZIP)
+
+- 15:57:30–15:59 kranas pasisuko ~25° (az 85 → 95, per 67): neišlyginta padėtis pasislinko ~2 m (TDCP stūmimas veikė, 58 k.), o žymeklis stovėjo E −0,1 N −5,3 iki 15:59:10 (lusto šuolis 10 m). Priežastis: krano sukimasis (giroskopas) judesiu laikytas tik su krano geometrija (Crane.geoValid), planšetėje ji neįvesta – PosFilter vidurkino 10 min. lange. Replay įrankis geometriją nustato pats, todėl replay žymeklis posūkį sekė – skirtumas nebuvo matomas.
+- Pataisa: `mv = … || (TURN_MOVE && now < turnUntil)` – sukimasis judesys ir be geometrijos (prop turn.move=false – kaip anksčiau). Replay rezultatai nepakito (ten jau taip veikė).
+
 ## 2026-12-10 – planšetė (sustingęs lustas sukantis kranui – TDCP stūmimas)
 
 - 15:07 ir 15:10 kranas pasisuko 14–19°, lusto vieta nepakito (sustingęs nuo 15:05:20), Vault žymeklis taip pat – lustas tempė į seną vietą.

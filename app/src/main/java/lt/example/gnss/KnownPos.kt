@@ -143,10 +143,10 @@ object KnownPos {
     }
 
     /** Programos padėties apribojimas: prie esamo (aukščio, krano) pridedama vieta; aukštis pradžiai – h. */
-    fun sppConstraint(base: Sp3V5.HCon?, h: Double): Sp3V5.HCon? {
+    fun sppConstraint(base: Sp3V5.HCon?, h: Double, itrf: Boolean = true): Sp3V5.HCon? {
         if (!active) return base
-        // žinoma vieta – ETRS89 (ortofoto, geodeziniai punktai); programos padėtis skaičiuojama ITRF
-        val c0 = pos(); val ll = Etrs.toItrf(c0[0], c0[1])
+        // žinoma vieta – ETRS89 (ortofoto, geodeziniai punktai); programos padėtis skaičiuojama ITRF, su DGNSS pataisomis – ETRS89 (itrf = false)
+        val c0 = pos(); val ll = if (itrf) Etrs.toItrf(c0[0], c0[1]) else c0
         val la = Math.toRadians(ll[0]); val lo = Math.toRadians(ll[1])
         val p = PositionSolver.llhToEcef(la, lo, if (h.isNaN()) 0.0 else h)
         val c = base ?: Sp3V5.HCon(Double.NaN, 0.0, p)

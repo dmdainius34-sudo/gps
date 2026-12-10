@@ -140,7 +140,8 @@ object ChipFix {
     }
 
     /** Lusto padėtis kaip apribojimas (rytai, šiaurė) – jei žinoma vieta neįvesta ir lusto vieta šviežia; now – ms. */
-    fun sppConstraint(base: Sp3V5.HCon?, now: Long, hFallback: Double): Sp3V5.HCon? {
+    /** etrs – programos padėtis šią epochą skaičiuojama ETRS89 (DGNSS su NTRIP bazės koordinatėmis): lusto vieta (WGS84 / ITRF) perskaičiuojama. */
+    fun sppConstraint(base: Sp3V5.HCon?, now: Long, hFallback: Double, etrs: Boolean = false): Sp3V5.HCon? {
         if (!enabled || lat.isNaN() || now - ms > MAX_AGE_MS || now < ms - 1_000L) return base
         if (base?.pos != null) return base
         if (stale(now)) { skipped++; return base }
@@ -151,8 +152,10 @@ object ChipFix {
         else if (wasWarm) jumpMs = now
         wasWarm = warm
         lastUsedMs = now
-        val la = Math.toRadians(lat); val lo = Math.toRadians(lon)
-        val p = PositionSolver.llhToEcef(la, lo, if (h.isNaN()) hFallback else h)
+        val hh = if (h.isNaN()) hFallback else h
+        val ll = if (etrs && Etrs.enabled) Etrs.llh(Etrs.yearOf(ms), lat, lon, hh) else doubleArrayOf(lat, lon, hh)
+        val la = Math.toRadians(ll[0]); val lo = Math.toRadians(ll[1])
+        val p = PositionSolver.llhToEcef(la, lo, ll[2])
         val c = base ?: Sp3V5.HCon(Double.NaN, 0.0, p)
         c.pos = p
         c.east = doubleArrayOf(-sin(lo), cos(lo), 0.0)

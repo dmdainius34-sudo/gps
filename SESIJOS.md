@@ -3,6 +3,12 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-10 – planšetė (DGNSS koordinačių sistemos klaida)
+
+- **Klaida**: DGNSS pataisos (Rtk.baseEpoch) skaičiuojamos su bazės 1005 koordinatėmis (ETRS89) ir ITRF orbitomis – DGNSS sprendinys jau ETRS89, bet LiveRtk jį dar kartą perskaičiuodavo ITRF → ETRS89 (~1 m dvigubai). DGNSS įjungiamas funkcijoje „Matuoti tašką“ (PointMeasure) – projekto taško matavimui. Taip pat DGNSS epochomis lusto (ITRF) ir žinomos vietos (ETRS → ITRF) apribojimai buvo ne toje sistemoje.
+- Pataisa: `inEtrs = obs === dObs` – tada sprendinys neperskaičiuojamas, lusto vieta perskaičiuojama į ETRS89, žinoma vieta – nebeperskaičiuojama į ITRF, laisvos padėties palyginimas be dvigubo perskaičiavimo.
+- Replay bokšto įrašas (06:45–06:49, `-Ddgnss=true`, Replay.kt papildytas „dgnss“): prieš E −5,05 N −1,50, po E −4,26 N −0,90 – skirtumas tiksliai +0,79 / +0,60 m (ITRF → ETRS89 poslinkis); be DGNSS nepakito.
+
 ## 2026-12-10 – planšetė (Vault ir lustas – koordinačių sistema)
 
 - „Vault ir lustas skiriasi ~1,1 m“ – tai koordinačių sistema: gnss_vault.csv (Vault) – ETRS89 (kaip brėžinys, LKS-94), gnss_fix.csv (lustas) – WGS84/ITRF; poslinkis ITRF → ETRS89 rytai −0,78, šiaurė −0,60 m (0,98 m). Vault − lustas: telefonas −0,76 / −0,75 m, planšetė −0,66 / −0,53 m → atėmus poslinkį skiriasi ~0,1–0,2 m.

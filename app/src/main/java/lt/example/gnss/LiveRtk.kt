@@ -636,6 +636,9 @@ object LiveRtk {
             else if (!b.rc.isNaN() && ok1(m)) Sp3V5.Ob(m.sys, m.svid, pr(m) - b.rc, c1(m), m.prr, dgnss = true) else null
         }
         val obs = if (dObs.size >= 6) dObs else obs0
+        // koordinačių sistema: DGNSS pataisos skaičiuojamos su bazės (NTRIP, ETRS89) koordinatėmis, todėl DGNSS sprendinys jau ETRS89;
+        // be DGNSS (SP3 / efemeridės) – ITRF. Anksčiau DGNSS sprendinys buvo dar kartą perskaičiuojamas ITRF → ETRS89 (~1 m dvigubai, 2026-12-10)
+        val inEtrs = obs === dObs
         chosen = obs.associate { o -> (constOf(o.sys) + o.svid) to (if (o.ifree) listOf("L1", "L5") else if (o.l5) listOf("L5") else if (o.b1c) listOf("B1C") else listOf("L1")) }
         // DGNSS režime neįtraukti palydovai – ne „nėra orbitos“ (2026-12-01 ataskaitoje BeiDou ~95 % taip klaidingai pažymėti)
         if (obs === dObs) for (o in obs0) if (dObs.none { it.sys == o.sys && it.svid == o.svid }) why[constOf(o.sys) + o.svid] = SatStats.NO_DGNSS
@@ -707,7 +710,7 @@ object LiveRtk {
         val free = if (obs.size >= 6 && (KnownHeight.deviceMsl() != null || (Crane.sppOn && Crane.geoValid) || KnownPos.valid)) fit(null)?.also {
             if (KnownHeight.deviceMsl() != null) KnownHeight.checkFree(it.sol.lat, it.sol.lon, it.sol.h, vdopOf(it))
             // ašis ir žinoma vieta – ETRS89, laisva padėtis – ITRF: lyginama perskaičiavus
-            val fe = if (Etrs.enabled) Etrs.llh(Etrs.yearOf(now), it.sol.lat, it.sol.lon, it.sol.h) else doubleArrayOf(it.sol.lat, it.sol.lon, it.sol.h)
+            val fe = if (Etrs.enabled && !inEtrs) Etrs.llh(Etrs.yearOf(now), it.sol.lat, it.sol.lon, it.sol.h) else doubleArrayOf(it.sol.lat, it.sol.lon, it.sol.h)
             Crane.checkFree(fe[0], fe[1], it.sol.hacc)
             KnownPos.checkFree(fe[0], fe[1], now, Steps.walking(), Steps.count > 0)
         } else null
@@ -722,7 +725,7 @@ object LiveRtk {
         // po judesio (kranas sukasi, planšetė nešama) – nenaudojama, kol lustas pats nepajuda
         ChipFix.noteMotion(System.currentTimeMillis(), moving, yawGyro)
         val hc = if (PointMeasure.active) null else ChipFix.sppConstraint(KnownPos.sppConstraint(Crane.sppConstraint(ref?.let { KnownHeight.constraint(it.first, it.second) }, ref?.first, ref?.second),
-            sppLast?.h ?: KnownHeight.deviceMsl() ?: 0.0), System.currentTimeMillis(), sppLast?.h ?: 0.0)
+            sppLast?.h ?: KnownHeight.deviceMsl() ?: 0.0, itrf = !inEtrs), System.currentTimeMillis(), sppLast?.h ?: 0.0, etrs = inEtrs)
         if (obs.size < (if (hc != null) 3 else 5)) { AppDiag.noPos(obs.size); flush(SatStats.NO_FIX); sppUsedKeys = emptySet(); return }
         val f = (if (hc != null) fit(hc) else free ?: fit(null)) ?: run { AppDiag.noPos(obs.size); flush(SatStats.NO_FIX); sppUsedKeys = emptySet(); return }
         try { CmReady.update(ep.t, ep.meas, f.res.keys, lastBase?.takeIf { ep.t - it.t in -2.0..30.0 }?.obs?.keys) } catch (_: Exception) {}
@@ -775,7 +778,7 @@ object LiveRtk {
         AppDiag.orbit(r != null)
         // ITRF (SP3 / efemeridės) → ETRS89 (LKS-94 pagrindas: Lietuvos žemėlapiai, LitPOS, geodeziniai punktai), ~1 m Lietuvoje
         val tY = Etrs.yearOf(now)
-        fun toE(x: PositionSolver.Solution) = if (!Etrs.enabled) x else Etrs.llh(tY, x.lat, x.lon, x.h).let { e -> PositionSolver.Solution(e[0], e[1], e[2], x.sats, x.hacc, x.ecef) }
+        fun toE(x: PositionSolver.Solution) = if (!Etrs.enabled || inEtrs) x else Etrs.llh(tY, x.lat, x.lon, x.h).let { e -> PositionSolver.Solution(e[0], e[1], e[2], x.sats, x.hacc, x.ecef) }
         val fs = toE(f.sol)
         // perteklius = matavimai − nežinomieji (3 koordinatės + po laikrodį kiekvienai sistemai; žinomas aukštis – +1 matavimas).
         // Kai < MIN_DOF, klaidingo palydovo aptikti ir atmesti neįmanoma – epocha nenaudojama

@@ -5,7 +5,7 @@ Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai
 
 ## 2026-12-10 – planšetė (PROJEKTO TIKSLAS; bokšto centro matavimas)
 
-- **Projekto tikslas (vartotojas)**: atvykus telefonu ar planšete pamatuoti bokštinio krano bokšto centrą apačioje ir gauti tikslumą, kad projekto brėžinyje (PGD) būtų sukalibruota, kur brėžinio kranas yra realybėje. Krano ašies apribojimų, žymeklio „miego“ ir NLO „antenų“ nereikia.
+- **Projekto tikslas (vartotojas)**: atvykus telefonu ar planšete pamatuoti bokštinio krano bokšto centrą apačioje ir gauti tikslumą, kad projekto brėžinyje (PGD) būtų sukalibruota, kur brėžinio kranas yra realybėje. Krano ašies apribojimų ir žymeklio „miego“ nereikia; išorinių geodezininkų antenų nesiūlyti. NLO langas – Vault „antena“ (ryšys spalvomis ir C/N0 juostomis) – lieka.
 - Pirmas matavimas 06:45–06:49 (telefonas ~4 m bokšte virš centro, ~4 min., įrašas `irasai/2026-12-10_064931_telefonas`): nuo brėžinio ašies 54.7400167, 25.2545248 – lustas 0,68 m (sklaida p50 0,23), Vault neišlygintas 1,07 m (0,70), Vault žymeklis 1,65 m (vidurkinimas dar artėjo: 2,6 → 1,2 m). Brėžinio ašis su realybe sutampa ~1 m tikslumu.
 
 ## 2026-12-09 – planšetė (3D sluoksnių kaina telefone)

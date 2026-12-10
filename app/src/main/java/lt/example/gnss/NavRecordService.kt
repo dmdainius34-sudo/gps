@@ -83,6 +83,8 @@ class NavRecordService : Service() {
     /** Fiksai: kol veikla gyva, juos rašo ji (su padėties laukais); kitaip – paslauga. */
     private val locCb = LocationListener { loc ->
         ChipFix.onLocation(loc)
+        val nowK = System.currentTimeMillis()
+        if (ChipFix.kickDue(nowK)) lm?.let { ChipFix.kick(it, nowK) }
         if (!SessionFiles.activityWritesFixes) {
             Orient.onLocation(loc)
             SessionFiles.writeFix(this, RawRecorder.fixLineWithoutActivity(loc))

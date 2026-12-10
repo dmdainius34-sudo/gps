@@ -37,7 +37,7 @@ object ChipFix {
             val d2 = dn * dn + de * de
             if (d2 > 0.02 * 0.02) movedMs = t
             // staigus lusto šuolis (užšalęs lustas „atsibunda“) – programos žymeklio vidurkis perstatomas (žr. jumpPending)
-            if (d2 > JUMP_M * JUMP_M && t - ms <= 3_000L) jumpMs = t
+            if (d2 > JUMP_M * JUMP_M && t - ms <= 3_000L && t - kickMs > KICK_SETTLE_MS) jumpMs = t   // po žadinimo šuolis laukiamas
         }
         lat = la; lon = lo; h = hEll; acc = a; ms = t; source = src
     }
@@ -99,6 +99,28 @@ object ChipFix {
      */
     fun stale(now: Long): Boolean = motionMs > 0L && now - motionMs < WAKE_MS && movedMs < motionMs && now - movedMs > CALM_MS
 
+    // ---- sustingusio lusto „žadinimas“: stovint planšetės lustas laiko vieną vietą minutėmis (12-10 13:34–13:40 – 10 m nuo tikrosios).
+    // Atmesti jos negalima (replay: dažniausiai ji gera, Vault be jos kabinoje klysta 4–6 m), bet galima priversti lustą ją perskaičiuoti:
+    // 12-10 bandymas (vietos nustatymas išjungtas / įjungtas, kranas nesisuko) – lustas kaskart „atsibudo“ ir per ~30 s sustojo naujoje
+    // vietoje (r 2,7–3,3 m nuo ašies, tarpusavyje ~2 m). Čia – ištrinama tik lusto padėtis (efemeridės lieka), kai vieta nekito ≥ KICK_FROZEN_MS.
+    @Volatile var kickOn = (System.getProperty("chip.kick") ?: "true") == "true"
+    val KICK_FROZEN_MS = System.getProperty("chip.kickfrozen")?.toLongOrNull() ?: 90_000L
+    private const val KICK_EVERY_MS = 120_000L
+    private const val KICK_SETTLE_MS = 30_000L
+    @Volatile private var kickMs = 0L
+    @Volatile var kicks = 0L; private set
+    @Volatile var kickSettled = 0L; private set
+    /** Ar laikas „pažadinti“ lustą (iškviečia paslauga, turinti LocationManager). */
+    fun kickDue(now: Long): Boolean = enabled && kickOn && movedMs > 0L && now - movedMs >= KICK_FROZEN_MS && now - kickMs >= KICK_EVERY_MS
+    fun kick(m: android.location.LocationManager, now: Long): Boolean {
+        kickMs = now
+        val ok = try {
+            m.sendExtraCommand(android.location.LocationManager.GPS_PROVIDER, "delete_aiding_data", android.os.Bundle().apply { putBoolean("position", true) })
+        } catch (_: Exception) { false }
+        if (ok) kicks++
+        return ok
+    }
+
     /** Android GPS vieta (ne bandomoji). */
     fun onLocation(loc: android.location.Location) {
         @Suppress("DEPRECATION") if (loc.isFromMockProvider) return
@@ -147,7 +169,11 @@ object ChipFix {
         if (stale(now)) { skipped++; return base }
         // pirmos 2 min. po paleidimo – lusto vieta naudojama silpnai (σ ≥ 10 m): ji gali klysti (12-09 17:43: 14 m, skelbė ±1,4 m), bet ir
         // be jos Vault paleidus klysta (17:58: iki 40 m); pasibaigus – žymeklio vidurkis perstatomas (kaip po šuolio), kad nevėluotų minutėmis
+        // po žadinimo ~30 s lustas dar ieško vietos – naudojama silpnai
+        // (žymeklio vidurkis po žadinimo neperstatomas – stovint jis ir turi kaupti vis naujas nepriklausomas lusto vietas)
         val warm = now - startMs < WARM_MS
+        val settling = kickMs > 0L && now - kickMs < KICK_SETTLE_MS
+        if (settling) kickSettled++
         if (warm) warmSkipped++
         else if (wasWarm) jumpMs = now
         wasWarm = warm
@@ -160,12 +186,12 @@ object ChipFix {
         c.pos = p
         c.east = doubleArrayOf(-sin(lo), cos(lo), 0.0)
         c.north = doubleArrayOf(-sin(la) * cos(lo), -sin(la) * sin(lo), cos(la))
-        c.pSigma = maxOf(SIG_MIN, if (acc.isNaN()) SIG_MIN else K * acc, if (warm) WARM_SIG else 0.0)
+        c.pSigma = maxOf(SIG_MIN, if (acc.isNaN()) SIG_MIN else K * acc, if (warm || settling) WARM_SIG else 0.0)
         lastSigma = c.pSigma; used++
         return c
     }
 
     fun text(): String = "Lusto padėtis Vault skaičiavime: " + (if (!enabled) "išjungta" else
-        "įjungta (σ ≥ %.0f m, %.0f × lusto tikslumas); įtraukta epochų %d, praleista po judesio (lustas „miega“) %d, pirmas %d s po paleidimo (silpnai, σ ≥ 10 m) %d, šuolių (žymeklis perstatytas) %d%s; šaltinis %s".format(Locale.US, SIG_MIN, K, used, skipped, WARM_MS / 1000, warmSkipped, jumps,
+        "įjungta (σ ≥ %.0f m, %.0f × lusto tikslumas); įtraukta epochų %d, praleista po judesio (lustas „miega“) %d, pirmas %d s po paleidimo (silpnai, σ ≥ 10 m) %d, šuolių (žymeklis perstatytas) %d, žadinta (vieta sustingusi ≥ %d s) %d k.%s; šaltinis %s".format(Locale.US, SIG_MIN, K, used, skipped, WARM_MS / 1000, warmSkipped, jumps, KICK_FROZEN_MS / 1000, kicks,
             if (lastSigma.isNaN()) "" else ", paskutinė σ %.1f m".format(Locale.US, lastSigma), source.ifEmpty { "—" }))
 }

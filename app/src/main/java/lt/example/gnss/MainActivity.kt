@@ -12513,7 +12513,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun startGnss() {
-        GnssKick.recover(this)   // vietos nustatymas liko išjungtas po lusto žadinimo (programa nutrūko)
         if (!lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
             posText = "GPS išjungtas. Įjunkite vietos nustatymus."
             logError("GPS išjungtas")

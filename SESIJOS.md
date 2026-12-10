@@ -3,6 +3,11 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-10 – planšetė (lusto žadinimas atšauktas)
+
+- Žadinimas (1.0.1000–1.0.1002) pablogino žymeklį: 14:35:30 kranas pasisuko (az 95 → 75°), lustas sekė (E +3,3), o žymeklis liko E −4 ir ~4 min. slinko pamažu – po žadinimo 40 s lustas buvo silpnas (σ 10 m) ir šuolis nebeperstatė vidurkio. Be to, 1.0.1001 GPS užklausų atsisakymas lusto neperkrovė. Visas žadinimas (GnssKick, kickDue, WRITE_SECURE_SETTINGS) pašalintas – ChipFix, NavRecordService, MainActivity, manifestas kaip 87343d3.
+- Išvada: sustingusio lusto problemai sprendimo programoje kol kas nėra; rankinis pajudinimas / vietos nustatymo perjungimas pažadina.
+
 ## 2026-12-10 – planšetė (sustingusio lusto perkrovimas)
 
 - Bandymas per adb (13:56–14:01, kranas nesisuko, az 74–76°): vietos nustatymą išjungus 6 s ir įjungus lustas kaskart „atsibunda“ ir per ~30 s sustoja naujoje vietoje: E+2,7 N+0,2 → (−1,3; −2,4), (+0,8; −2,6), (+3,1; −1,1) – r 2,7–3,3 m nuo ašies.

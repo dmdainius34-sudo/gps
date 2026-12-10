@@ -3,6 +3,10 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-10 – telefonas (kalibravimo kamera – padidintas langelis)
+
+- Padidintas dėmės langelis šokinėdavo po kampus: kampas buvo parenkamas priešingas dėmei pagal kadro vidurį, o taikant į centrą dėmė nuolat perkopia vidurį. Dabar kampas keičiamas tik kai dėmė priartėja prie langelio (24 dp), naujas kampas – toliausiai nuo dėmės, langelis slenka sklandžiai (τ 0,3 s, ~1 s iki vietos).
+
 ## 2026-12-10 – planšetė (DGNSS koordinačių sistemos klaida)
 
 - **Klaida**: DGNSS pataisos (Rtk.baseEpoch) skaičiuojamos su bazės 1005 koordinatėmis (ETRS89) ir ITRF orbitomis – DGNSS sprendinys jau ETRS89, bet LiveRtk jį dar kartą perskaičiuodavo ITRF → ETRS89 (~1 m dvigubai). DGNSS įjungiamas funkcijoje „Matuoti tašką“ (PointMeasure) – projekto taško matavimui. Taip pat DGNSS epochomis lusto (ITRF) ir žinomos vietos (ETRS → ITRF) apribojimai buvo ne toje sistemoje.

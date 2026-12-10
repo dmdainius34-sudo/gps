@@ -13040,6 +13040,7 @@ class MainActivity : AppCompatActivity() {
                 setMeasuredDimension(MeasureSpec.getSize(w), sh); fw = sw
             }
             var fw = 0
+            var insCorner = -1; var insX = Float.NaN; var insY = 0f; var insMs = 0L   // padidinto langelio kampas ir slenkanti vieta
             override fun onDraw(c: android.graphics.Canvas) {
                 val x0 = (width - fw) / 2f; val fwF = fw.toFloat(); val fh = height.toFloat()
                 p.style = android.graphics.Paint.Style.FILL; p.color = 0xFF0B1020.toInt(); c.drawRect(0f, 0f, width.toFloat(), fh, p)
@@ -13060,8 +13061,20 @@ class MainActivity : AppCompatActivity() {
                 cropBmp?.takeIf { !nx.isNaN() }?.let { b ->
                     val s = minOf(130f * dp, fh * 0.35f, fwF * 0.35f)
                     val (sx, sy) = map(nx, ny)
-                    val left = if (sx > 0.5) x0 + 6 * dp else x0 + fwF - 6 * dp - s
-                    val top = if (sy > 0.5) 6 * dp else fh - 6 * dp - s
+                    // kampas keičiamas tik kai dėmė priartėja prie langelio (anksčiau – kai tik dėmė perkopdavo kadro vidurį:
+                    // taikant į centrą langelis šokinėdavo po kampus); į naują kampą slenka sklandžiai (~1 s)
+                    val px = x0 + (sx * fwF).toFloat(); val py = (sy * fh).toFloat(); val m = 24f * dp
+                    fun cx(cr: Int) = if (cr and 1 == 0) x0 + 6 * dp else x0 + fwF - 6 * dp - s
+                    fun cy(cr: Int) = if (cr and 2 == 0) 6 * dp else fh - 6 * dp - s
+                    fun near(cr: Int) = px > cx(cr) - m && px < cx(cr) + s + m && py > cy(cr) - m && py < cy(cr) + s + m
+                    if (insCorner < 0 || near(insCorner)) insCorner = (0..3).filter { !near(it) }
+                        .maxByOrNull { kotlin.math.hypot((cx(it) + s / 2 - px).toDouble(), (cy(it) + s / 2 - py).toDouble()) } ?: (if (insCorner < 0) 1 else insCorner)
+                    val tx = cx(insCorner); val ty = cy(insCorner); val now = android.os.SystemClock.uptimeMillis()
+                    if (insX.isNaN()) { insX = tx; insY = ty }
+                    else { val k = 1f - kotlin.math.exp(-(now - insMs).coerceIn(0L, 200L) / 300f); insX += (tx - insX) * k; insY += (ty - insY) * k }
+                    insMs = now
+                    if (kotlin.math.abs(tx - insX) > 0.5f || kotlin.math.abs(ty - insY) > 0.5f) postInvalidateOnAnimation()
+                    val left = insX; val top = insY
                     c.save(); c.translate(left + s / 2, top + s / 2); c.rotate(rot.toFloat())
                     c.drawBitmap(b, null, android.graphics.RectF(-s / 2, -s / 2, s / 2, s / 2), null); c.restore()
                     p.color = 0xFFFACC15.toInt(); p.strokeWidth = 2f; c.drawRect(left, top, left + s, top + s, p)

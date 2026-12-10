@@ -35,7 +35,7 @@ object ChipFix {
         if (!lat.isNaN()) {
             val dn = (la - lat) * 111_320.0; val de = (lo - lon) * 111_320.0 * cos(Math.toRadians(la))
             val d2 = dn * dn + de * de
-            if (d2 > 0.02 * 0.02) movedMs = t
+            if (d2 > 0.02 * 0.02) { movedMs = t; shE = 0.0; shN = 0.0 }
             // staigus lusto šuolis (užšalęs lustas „atsibunda“) – programos žymeklio vidurkis perstatomas (žr. jumpPending)
             if (d2 > JUMP_M * JUMP_M && t - ms <= 3_000L) jumpMs = t
         }
@@ -84,10 +84,10 @@ object ChipFix {
     /** Judesio požymiai kiekvienai epochai: moving – judesio jutiklis / žingsniai; yaw – planšetės pasisukimas iš giroskopo (°). */
     fun noteMotion(now: Long, moving: Boolean, yaw: Double?) {
         if (moving) motionMs = now
-        if (yaw != null && USE_YAW) {
+        if (yaw != null) {
             if (!yawPrev.isNaN() && now > yawPrevMs && now - yawPrevMs <= 3_000L) {
                 val d = abs(((yaw - yawPrev + 540.0) % 360.0) - 180.0)
-                if (d / ((now - yawPrevMs) / 1000.0) > YAW_RATE) motionMs = now
+                if (d / ((now - yawPrevMs) / 1000.0) > YAW_RATE) { turnMs = now; if (USE_YAW) motionMs = now }
             }
             yawPrev = yaw; yawPrevMs = now
         }
@@ -97,6 +97,29 @@ object ChipFix {
      * Lusto vieta pasenusi: prietaisas judėjo (nešamas / padedamas), o lustas jau CALM_MS nepajudino savo vietos – kol jis pajudės
      * (ne ilgiau kaip WAKE_MS nuo judesio). Jei lustas judant pats juda – jo vieta naudojama ir toliau.
      */
+    // ---- sustingusi lusto vieta pastumiama pagal fazės (TDCP) poslinkį: sukantis kranui lustas „stovi“ ir tempia Vault į seną vietą
+    // (2026-12-10 15:07, 15:10 – kranas pasisuko 14–19°, lusto vieta nepakito, žymeklis taip pat). TDCP – paties prietaiso poslinkis tarp
+    // sekundžių iš fazės (planšetėje 99 % epochų, σ ~5 cm); stovint triukšmas nekaupiamas – imami tik aiškūs poslinkiai (> TDCP_MIN m per epochą).
+    // Krano ašis nenaudojama. Prop „chip.tdcp=false“ – išjungti (bandymui).
+    val TDCP_ON = System.getProperty("chip.tdcp") != "false"
+    val TDCP_MIN = System.getProperty("chip.tdcpmin")?.toDoubleOrNull() ?: 0.15
+    @Volatile private var shE = 0.0; @Volatile private var shN = 0.0
+    @Volatile var shifted = 0L; private set
+    /** Prietaiso poslinkis (rytai, šiaurė, m) nuo ankstesnės epochos iš TDCP; null – TDCP nėra. */
+    // Patikimumas: σ ≤ 5 cm, ≤ 1 m/s (kabina sukasi ≤ ~0,6 m/s; replay 12-02 06:59:51 – 5 palydovai, „4,3 m per 1 s“).
+    // Sukantis kranui (giroskopas, ±3 s) imami visi poslinkiai nuo 5 palydovų (sukantis fazę mato tik 5–7: 12-10 15:07, 15:10 – po 0,1–0,2 m/s);
+    // kitaip – tik aiškūs (≥ TDCP_MIN, ≥ 8 palydovai), kad stovint triukšmas nesikauptų.
+    @Volatile private var turnMs = 0L
+    fun onDisp(now: Long, dE: Double, dN: Double, n: Int, sigma: Double, dt: Double) {
+        if (!TDCP_ON || lat.isNaN() || now - movedMs < 2_000L) return
+        if (n < 5 || sigma > 0.05 || dt > 1.5) return
+        val hd = kotlin.math.hypot(dE, dN)
+        if (hd > 1.0 * dt) return
+        val turning = turnMs > 0L && kotlin.math.abs(now - turnMs) <= 3_000L
+        if (!turning && (hd < TDCP_MIN || n < 8)) return
+        shE += dE; shN += dN; shifted++
+    }
+
     fun stale(now: Long): Boolean = motionMs > 0L && now - motionMs < WAKE_MS && movedMs < motionMs && now - movedMs > CALM_MS
 
     /** Android GPS vieta (ne bandomoji). */
@@ -153,7 +176,8 @@ object ChipFix {
         wasWarm = warm
         lastUsedMs = now
         val hh = if (h.isNaN()) hFallback else h
-        val ll = if (etrs && Etrs.enabled) Etrs.llh(Etrs.yearOf(ms), lat, lon, hh) else doubleArrayOf(lat, lon, hh)
+        val la0 = lat + shN / 111_320.0; val lo0 = lon + shE / (111_320.0 * cos(Math.toRadians(lat)))
+        val ll = if (etrs && Etrs.enabled) Etrs.llh(Etrs.yearOf(ms), la0, lo0, hh) else doubleArrayOf(la0, lo0, hh)
         val la = Math.toRadians(ll[0]); val lo = Math.toRadians(ll[1])
         val p = PositionSolver.llhToEcef(la, lo, ll[2])
         val c = base ?: Sp3V5.HCon(Double.NaN, 0.0, p)
@@ -166,6 +190,6 @@ object ChipFix {
     }
 
     fun text(): String = "Lusto padėtis Vault skaičiavime: " + (if (!enabled) "išjungta" else
-        "įjungta (σ ≥ %.0f m, %.0f × lusto tikslumas); įtraukta epochų %d, praleista po judesio (lustas „miega“) %d, pirmas %d s po paleidimo (silpnai, σ ≥ 10 m) %d, šuolių (žymeklis perstatytas) %d%s; šaltinis %s".format(Locale.US, SIG_MIN, K, used, skipped, WARM_MS / 1000, warmSkipped, jumps,
+        "įjungta (σ ≥ %.0f m, %.0f × lusto tikslumas); įtraukta epochų %d, praleista po judesio (lustas „miega“) %d, pirmas %d s po paleidimo (silpnai, σ ≥ 10 m) %d, šuolių (žymeklis perstatytas) %d, sustingusi vieta pastumta pagal TDCP %d k.%s; šaltinis %s".format(Locale.US, SIG_MIN, K, used, skipped, WARM_MS / 1000, warmSkipped, jumps, shifted,
             if (lastSigma.isNaN()) "" else ", paskutinė σ %.1f m".format(Locale.US, lastSigma), source.ifEmpty { "—" }))
 }

@@ -837,7 +837,9 @@ object LiveRtk {
                 val sp = if (s0.rp[0] == 0.0 && s0.rp[1] == 0.0) s0.pos else s0.rp
                 Tdcp.Ob(m.sys.code * 1000 + m.svid, a, sp.copyOf(), s0.clkDrift, (m.cn0 / 45.0).let { it * it })
             }
-            Tdcp.step(ep.t, f.sol.ecef, tob)   // tik statistikai (ataskaita, RTK fazės šuolių patikra)
+            Tdcp.step(ep.t, f.sol.ecef, tob)?.let { d ->   // ataskaita, RTK fazės šuolių patikra, sustingusio lusto vietos stūmimas
+                val neu = Tdcp.toNeu(d.d, f.sol.lat, f.sol.lon); ChipFix.onDisp(now, neu[1], neu[0], d.n, d.sigma, Tdcp.lastDt)
+            }
             q0
         } catch (_: Exception) { q0 }
         // sąžiningas tikslumas: formalus (iš kovariacijos) per optimistiškas – kabinoje / namie žada 0,5 m, o tikra sklaida ~7 m.

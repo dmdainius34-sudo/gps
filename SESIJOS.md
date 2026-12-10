@@ -3,6 +3,12 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-10 – planšetė (sustingęs lustas sukantis kranui – TDCP stūmimas)
+
+- 15:07 ir 15:10 kranas pasisuko 14–19°, lusto vieta nepakito (sustingęs nuo 15:05:20), Vault žymeklis taip pat – lustas tempė į seną vietą.
+- ChipFix.onDisp: kol lustas nejuda, jo vieta pastumiama sukauptu TDCP poslinkiu (fazė, paties prietaiso); nunulinama lustui pajudėjus. Sukantis (giroskopas ±3 s) imami visi poslinkiai nuo 5 palydovų, kitaip – tik ≥ 0,15 m ir ≥ 8 palydovai; visada σ ≤ 5 cm, ≤ 1 m/s (12-02 06:59:51 – 5 palydovai, „4,3 m per 1 s“). Krano ašis nenaudojama.
+- Replay |r − 3 m| p50/p90: D2 1,20/1,66 → 1,29/1,66; tab 1,09/2,79 → 0,86/2,80; zip 2,78/4,28 → 2,79/4,19; mv, mv2 nepakito. Šiandien: 15:07 žymeklis pasislenka E +0,9 N −0,5, 15:10 atgal E −1,0 N +0,8 (be jo stovėjo). Sukantis fazę mato tik 5–7 palydovai, ~1/3 epochų be TDCP – poslinkis dalinis.
+
 ## 2026-12-10 – planšetė (lusto žadinimas atšauktas)
 
 - Žadinimas (1.0.1000–1.0.1002) pablogino žymeklį: 14:35:30 kranas pasisuko (az 95 → 75°), lustas sekė (E +3,3), o žymeklis liko E −4 ir ~4 min. slinko pamažu – po žadinimo 40 s lustas buvo silpnas (σ 10 m) ir šuolis nebeperstatė vidurkio. Be to, 1.0.1001 GPS užklausų atsisakymas lusto neperkrovė. Visas žadinimas (GnssKick, kickDue, WRITE_SECURE_SETTINGS) pašalintas – ChipFix, NavRecordService, MainActivity, manifestas kaip 87343d3.

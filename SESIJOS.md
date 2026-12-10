@@ -3,6 +3,11 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-10 – planšetė (Vault ir lustas – koordinačių sistema)
+
+- „Vault ir lustas skiriasi ~1,1 m“ – tai koordinačių sistema: gnss_vault.csv (Vault) – ETRS89 (kaip brėžinys, LKS-94), gnss_fix.csv (lustas) – WGS84/ITRF; poslinkis ITRF → ETRS89 rytai −0,78, šiaurė −0,60 m (0,98 m). Vault − lustas: telefonas −0,76 / −0,75 m, planšetė −0,66 / −0,53 m → atėmus poslinkį skiriasi ~0,1–0,2 m.
+- Pataisa: bokšto matavime (06:45–06:49) lustas ETRS89 sistemoje 0,54 m nuo brėžinio ašies (ne 0,68 m); Vault neišlygintas 1,07 m. Lyginant su brėžiniu – visada ETRS89.
+
 ## 2026-12-10 – planšetė (PROJEKTO TIKSLAS; bokšto centro matavimas)
 
 - **Projekto tikslas (vartotojas)**: atvykus telefonu ar planšete pamatuoti bokštinio krano bokšto centrą apačioje ir gauti tikslumą, kad projekto brėžinyje (PGD) būtų sukalibruota, kur brėžinio kranas yra realybėje. Krano ašies apribojimų ir žymeklio „miego“ nereikia; išorinių geodezininkų antenų nesiūlyti. NLO langas – Vault „antena“ (ryšys spalvomis ir C/N0 juostomis) – lieka.

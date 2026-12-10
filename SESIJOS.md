@@ -3,6 +3,12 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-10 – planšetė (krano sukimosi krypties šablonas – vartotojo idėja)
+
+- TurnDir: kabinos judėjimo krypties kampas planšetės krypties (giroskopas) atžvilgiu išmokstamas iš TDCP sukantis (apskritiminis vidurkis, prieš laikrodžio rodyklę +180°, ≥ 15 mėginių, pastovumas R ≥ 0,6), įsimenamas `krano_kryptis.txt`. Kol kranas sukasi, PosFilter išlyginta vieta negali eiti prieš šią kryptį (atgalinė dalis atmetama). Atstumas nemodeliuojamas, ašis nenaudojama. Ataskaitoje – „Krano sukimosi krypties šablonas“.
+- Kampas pastovus tarp sesijų: 12-09 tab 165° (R 0,72), zip 159° (0,80), 12-10 15:57 157° (0,85); mv2 (maži posūkiai) R 0,11.
+- Replay: visi rinkiniai nepakito (žymeklis tuose posūkiuose atgal beveik nėjo – jį laikė sustingęs lustas); 15:57 posūkyje skirtumas ≤ 0,2 m. Poveikis matysis, kai žymeklis sukantis klaidžios atgal.
+
 ## 2026-12-10 – planšetė (didelis posūkis 15:57–15:59 – S → N)
 
 - Vartotojas: kranas sukosi iš S per E į N; 15:59:10 šuolis – teisingas. Giroskopas (heading_log): 158° → 6° per 15:57:30–15:58:15 (~150°); lustas pajudėjo tik 15:59:10 (55 s po posūkio); TDCP stūmimas pagavo ~2 m iš ~10 m (kabina ~5 m nuo ašies).

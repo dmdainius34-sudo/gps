@@ -104,6 +104,7 @@ object AppDiag {
         }
         appendLine("Režimas: " + (if (NetLoc.on) "INTERNETO VIETA (Wi-Fi ir bokštai; žymeklis – " + (NetLoc.pos()?.let { "±%.0f m".format(java.util.Locale.US, it[2]) } ?: "vietos dar nėra") + ")" else if (ChipMode.on) "TIK LUSTAS (žymeklis – lusto vieta, Vault pataisymai ir bandomoji vieta išjungti)" else "Vault (žymeklis – Vault apskaičiuota vieta)"))
         appendLine(ChipFix.text())
+        appendLine(TurnDir.text())
         appendLine(FrameProf.text)
         appendLine("BeiDou B1C (kai B1I nėra ar per silpnas, savas laikrodis, ≥ 3 palydovai): " + (if (LiveRtk.B1cUse.enabled) "įjungtas; paskutinėje epochoje B1C – ${LiveRtk.B1cUse.lastUsed} iš ${LiveRtk.B1cUse.lastOf} BeiDou palydovų" else "išjungtas"))
         appendLine("L5 pirmumas (L5 / E5a / B2a vietoj L1 – atsparesnis atspindžiams): " + (if (LiveRtk.L5Pref.enabled) "įjungtas; paskutinėje epochoje L5 – ${LiveRtk.L5Pref.lastUsed} iš ${LiveRtk.L5Pref.lastOf} palydovų" + (if (LiveRtk.L5Pref.lastUsed == 0) " (prietaisas L5 neteikia arba per silpnas)" else "") else "išjungtas"))

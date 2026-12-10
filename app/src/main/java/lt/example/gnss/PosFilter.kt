@@ -28,7 +28,9 @@ object PosFilter {
 
     /** Grąžina (platuma, ilguma, aukštis, tikslumas m). */
     /** vel – (šiaurės, rytų) greitis m/s iš Doplerio: judant ankstesnė vieta pirmiau pastumiama juo, kitaip išlyginta vieta vėluoja (automobilyje – dešimtis m). */
-    @Synchronized fun step(ms: Long, lat: Double, lon: Double, h: Double, real: Double, moving: Boolean, vel: DoubleArray? = null): DoubleArray {
+    /** dir – (rytai, šiaurė) laukiama judėjimo kryptis sukantis kranui (TurnDir): judant išlyginta vieta negali eiti prieš ją. */
+    @Synchronized fun step(ms: Long, lat: Double, lon: Double, h: Double, real: Double, moving: Boolean, vel: DoubleArray? = null, dir: DoubleArray? = null): DoubleArray {
+        val sn0 = sn; val se0 = se
         if (lat0.isNaN() || ms - lastMs > 30_000L) { lat0 = lat; lon0 = lon; win.clear(); sn = Double.NaN }
         val k = M * cos(Math.toRadians(lat0))
         val p = P((lat - lat0) * M, (lon - lon0) * k, h)
@@ -58,6 +60,10 @@ object PosFilter {
                 val g0 = if (spd != null && spd < 3.0) minOf(moveGain, 0.2) else moveGain
                 val g = (if (dist <= lim) g0 else g0 * lim / dist) * (if (storm) 0.5 else 1.0)
                 sn += g * (p.n - sn); se += g * (p.e - se); sh += 0.5 * (p.h - sh)
+            }
+            if (dir != null && !sn0.isNaN() && !sn.isNaN()) {
+                val along = (se - se0) * dir[0] + (sn - sn0) * dir[1]
+                if (along < 0) { se -= along * dir[0]; sn -= along * dir[1]; TurnDir.noteClip() }
             }
             out = doubleArrayOf(sn, se, sh, real)
         } else {

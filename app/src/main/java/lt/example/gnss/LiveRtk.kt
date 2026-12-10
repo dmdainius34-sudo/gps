@@ -26,6 +26,7 @@ object LiveRtk {
     /** Kranas dabar sukasi (pagal planšetės giroskopą). */
     @Volatile var craneTurning = false; private set
     private val TURN_MOVE = System.getProperty("turn.move") != "false"
+    private var omYaw = Double.NaN; private var omMs = 0L; @Volatile private var omegaNow = 0.0
     /** Žymeklis = žinoma vieta, sukama kartu su kranu. */
     @Volatile var cabinFollow = false; private set
     private var movedMs = 0L
@@ -177,6 +178,7 @@ object LiveRtk {
     fun load(ctx: Context) {
         enabled = ctx.getSharedPreferences("ntrip", Context.MODE_PRIVATE).getBoolean("rtk_live", false)
         logDir = ctx.applicationContext.cacheDir
+        TurnDir.store = java.io.File(ctx.applicationContext.filesDir, "krano_kryptis.txt")
         TdcpFilter.store = java.io.File(ctx.applicationContext.filesDir, "vietos_atmintis.csv")
         try { java.io.File(ctx.applicationContext.filesDir, "tdcp_taskas.txt").delete() } catch (_: Exception) {}
         importHistoryOnce(ctx)
@@ -795,6 +797,12 @@ object LiveRtk {
         // (kitaip stovint išjungdavo vidurkinimą ir sąžiningo tikslumo sklaidos langą)
         dopMoveN = if (velocity()?.let { it.speedH > 1.5 && it.sigma < 1.0 } == true) dopMoveN + 1 else 0
         // kranas sukasi (planšetė kabinoje pasisuko > 2° per 5 s): kabina juda ratu – vidurkinimas stovint žymeklį laikytų senoje vietoje
+        // sukimosi greitis (°/s) iš giroskopo krypties tarp epochų – krypties šablonui (TurnDir)
+        LiveRtk.yawGyro?.let { y ->
+            if (!omYaw.isNaN() && now > omMs && now - omMs <= 3_000L) omegaNow = (((y - omYaw + 540.0) % 360.0) - 180.0) / ((now - omMs) / 1000.0)
+            else omegaNow = 0.0
+            omYaw = y; omMs = now
+        } ?: run { omegaNow = 0.0 }
         LiveRtk.yawGyro?.let { y ->
             if (yawRef.isNaN()) { yawRef = y; yawRefMs = now }
             else if (now - yawRefMs >= 5_000L) {
@@ -825,7 +833,7 @@ object LiveRtk {
         val pIn = kfPos ?: fs
         // lustas pašoko (užšalęs „atsibudo“) – stovėjimo vidurkis perstatomas, kitaip žymeklis vėluoja minutėmis (12-09 17:45: 14,5 m → teisingai 4,9 m)
         if (ChipFix.jumpPending(System.currentTimeMillis())) PosFilter.reset()
-        val q0 = PosFilter.step(now, pIn.lat, pIn.lon, pIn.h, real, mv, vNE)
+        val q0 = PosFilter.step(now, pIn.lat, pIn.lon, pIn.h, real, mv, vNE, if (now < turnUntil) TurnDir.dir(yawGyro, omegaNow) else null)
         // TDCP: poslinkis tarp sekundžių iš fazės (ADR) – skaičiuojamas ataskaitai ir RTK, bet išlygintai padėčiai nebenaudojamas:
         // perleidimas per 9 versijas (GSDC 4 važiavimai su tiesa + kabina su žinoma vieta, 2026-12-02) – su TDCP vidurkinimu
         // GSDC (p50+p90)/2 6,12 → 5,07 m be jo, kabinoje p50 7,6 → 5,2 m, mažiau šuolių ir 2 min. poslinkių
@@ -842,6 +850,7 @@ object LiveRtk {
             }
             Tdcp.step(ep.t, f.sol.ecef, tob)?.let { d ->   // ataskaita, RTK fazės šuolių patikra, sustingusio lusto vietos stūmimas
                 val neu = Tdcp.toNeu(d.d, f.sol.lat, f.sol.lon); ChipFix.onDisp(now, neu[1], neu[0], d.n, d.sigma, Tdcp.lastDt)
+                yawGyro?.let { y -> TurnDir.learn(now, neu[1], neu[0], d.n, d.sigma, y, omegaNow) }
             }
             q0
         } catch (_: Exception) { q0 }

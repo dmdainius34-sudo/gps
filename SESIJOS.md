@@ -3,6 +3,11 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-10 – planšetė (žymeklio šuolis 13:40:15 – sustingęs lustas)
+
+- 13:34:43–13:40:14 (332 s) lusto vieta nekito nė per cm (54.73992000, 25.25455167), ~10 m nuo tikrosios, skelbė ±1,5 m, greitis 0. Vault ją naudojo (σ 4 m) – žymeklis stovėjo ten pat. 13:40:15 lustas „atsibudo“ (greitis 0,13), jo, neišlygintos ir žymeklio vieta vienu metu peršoko 10 m į tikrąją. Akselerometras ramus, giroskopas ≤ 4°/s, Vault judesio nepažymėjo. Laikų derinimas čia nepadėtų – klaida buvo lusto vietoje, ne vėlavime.
+- Planšetės lustas stovint beveik visada „sustingęs“ (mv 601/634, 12-09 6705/7225, 12-02 kabina 25553/29146 fiksų tos pačios vietos > 8 s; telefonas – retai). Bandyta nenaudoti sustingusios (> 8 s) lusto vietos – replay blogiau visur (|r−3 m| p90: D2 1,7 → 11,5; tab 2,8 → 10,9; zip 4,3 → 15,2; mv 8,4 → 8,9), atšaukta. Paprastai sustingusi vieta gera; Vault be lusto kabinoje klysta 4–6 m.
+
 ## 2026-12-10 – telefonas (kalibravimo kamera – padidintas langelis)
 
 - Padidintas dėmės langelis šokinėdavo po kampus: kampas buvo parenkamas priešingas dėmei pagal kadro vidurį, o taikant į centrą dėmė nuolat perkopia vidurį. Dabar kampas keičiamas tik kai dėmė priartėja prie langelio (24 dp), naujas kampas – toliausiai nuo dėmės, langelis slenka sklandžiai (τ 0,3 s, ~1 s iki vietos).

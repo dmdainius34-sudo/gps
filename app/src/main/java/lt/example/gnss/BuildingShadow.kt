@@ -74,5 +74,7 @@ object BuildingShadow {
 
     fun note(blockedN: Int, total: Int) { lastBlocked = blockedN; lastTotal = total }
     fun text(): String = if (!enabled) "išjungtas" else if (inside) "netaikomas – vieta pastato kontūro viduje" else if (!ready) "nėra pastatų duomenų šalia"
+        // saugiklis (LiveRtk.shadowed): užstota daugiau nei pusė – netaikoma (anksčiau ataskaita vis tiek rašė „nenaudojami“)
+        else if (lastBlocked > lastTotal / 2) "NETAIKOMAS – užstotų palydovų $lastBlocked iš $lastTotal (daugiau nei pusė; visi naudojami, pastatų aukštis spėjamas $H m)"
         else "užstotų palydovų $lastBlocked iš $lastTotal (" + (if (W == 0.0) "nenaudojami" else "svoris ×$W") + ", pastato aukštis $H m)"
 }

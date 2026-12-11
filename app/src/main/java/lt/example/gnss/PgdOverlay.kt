@@ -236,8 +236,13 @@ object PgdOverlay {
         if (save) try { File(ctx.filesDir, FILE).writeBytes(bytes); ctx.getSharedPreferences("pgd", Context.MODE_PRIVATE).edit().putString("name", srcName).apply() } catch (_: Exception) {}
         full = null; rawBytes = bytes; rawParsed = p        // be recycle(): senąjį vaizdą dar gali piešti ekrano gija
         bitmap = bmp; corners = p.corners; name = srcName; visible = true; version++
+        // kalibravimas taškais: naujai importuotas failas – nauji pradiniai kampai (taškai lieka); paleidus – išsaugotas kalibravimas
+        try { if (save) PgdCal.onImport(ctx) else PgdCal.load(ctx) } catch (_: Exception) {}
         return null
     }
+
+    /** Plano kampai pakeičiami (PgdCal kalibravimas taškais). */
+    @Synchronized fun setCorners(c: Array<DoubleArray>) { corners = c; version++ }
 
     /** Paleidus – anksčiau atidarytas planas. */
     @Synchronized fun restore(ctx: Context) {

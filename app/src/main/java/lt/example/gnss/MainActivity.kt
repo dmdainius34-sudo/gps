@@ -11088,11 +11088,75 @@ class MainActivity : AppCompatActivity() {
                 }
                 btn("\u2715", Gravity.TOP or Gravity.END) { dlg.dismiss() }
                 btn("\u25CE", Gravity.BOTTOM or Gravity.END) { pv.centreOnMe() }
+                // brėžinio kalibravimas išmatuotais taškais (kaip AlpineQuest): kryželio vieta ↔ išmatuotos koordinatės
+                PgdCal.load(this)
+                btn("\uD83D\uDCD0", Gravity.BOTTOM or Gravity.START) { showPgdCal(pv) }
                 dlg.setContentView(root)
                 dlg.show()
                 Toast.makeText(this, "${PgdOverlay.name}: žiupsneliu – priartinti iki taškų, ◎ – mano vieta", Toast.LENGTH_SHORT).show()
             }
         }.start()
+    }
+
+    /** Brėžinio kalibravimo taškai: sąrašas su liekanomis, pridėti (kryželio vieta plane + išmatuotos koordinatės), pritaikyti, grąžinti. */
+    private fun showPgdCal(pv: PlanView) {
+        val fit = try { PgdCal.fit() } catch (_: Exception) { null }
+        val sb = StringBuilder()
+        sb.append("Brėžinio taškas – plano kryželio vieta; koordinatės – išmatuotos vietoje (Matuoti tašką, ETRS89).\n")
+        sb.append("1 taškas – tik poslinkis, 2 – ir pasukimas su masteliu, 3 ir daugiau – visa (liekanos rodo netinkantį tašką).\n\n")
+        if (PgdCal.points.isEmpty()) sb.append("Taškų dar nėra.\n")
+        for ((i, p) in PgdCal.points.withIndex())
+            sb.append("%d. %s – %s\n".format(Locale.US, i + 1, p.label, if (p.res.isNaN()) "liekana –" else "liekana %.2f m".format(Locale.US, p.res)))
+        fit?.let { sb.append("\nSkaičiavimas: ${it.kind}, liekanų RMS %.2f m".format(Locale.US, it.rms)) }
+        sb.append(if (PgdCal.applied) "\nPritaikyta: " + PgdCal.shiftText() else "\nDabar – AlpineQuest kampai (nepritaikyta)")
+        android.app.AlertDialog.Builder(this).setTitle("Brėžinio kalibravimas taškais").setMessage(sb.toString())
+            .setPositiveButton("Pridėti tašką (kryželis)") { _, _ ->
+                val uv = pv.centreUv() ?: run { Toast.makeText(this, "Kryželis už plano – patraukite planą", Toast.LENGTH_SHORT).show(); return@setPositiveButton }
+                pickCalCoords(uv, pv)
+            }
+            .setNeutralButton(if (PgdCal.points.isEmpty()) "Uždaryti" else "Pritaikyti") { _, _ ->
+                if (PgdCal.points.isEmpty()) return@setNeutralButton
+                val r = PgdCal.apply(this)
+                Toast.makeText(this, if (r == null) "Nepavyko apskaičiuoti (taškai per arti?)" else "Pritaikyta: ${r.kind}, RMS %.2f m; ${PgdCal.shiftText()}".format(Locale.US, r.rms), Toast.LENGTH_LONG).show()
+                pv.invalidate()
+            }
+            .setNegativeButton("Daugiau") { _, _ ->
+                val items = PgdCal.points.mapIndexed { i, p -> "Ištrinti ${i + 1}. ${p.label}" } + listOf("Grąžinti AlpineQuest kampus")
+                android.app.AlertDialog.Builder(this).setItems(items.toTypedArray()) { _, w ->
+                    if (w < PgdCal.points.size) { PgdCal.remove(this, w); if (PgdCal.applied) { if (PgdCal.points.isEmpty()) PgdCal.revert(this) else PgdCal.apply(this) } }
+                    else { PgdCal.revert(this); Toast.makeText(this, "Grąžinti AlpineQuest kampai", Toast.LENGTH_SHORT).show() }
+                    pv.invalidate()
+                }.show()
+            }.show()
+    }
+
+    /** Kalibravimo taško koordinatės: išsaugotas „Matuoti tašką“ rezultatas, dabartinė Vault vieta arba įvestos ranka. */
+    private fun pickCalCoords(uv: DoubleArray, pv: PlanView) {
+        class C(val text: String, val lat: Double, val lon: Double, val label: String)
+        val opts = ArrayList<C>()
+        try {
+            val f = File(filesDir, PointMeasure.FILE)
+            if (f.exists()) f.readLines().drop(1).mapNotNull { l -> val x = l.split(','); if (x.size < 8) null else try {
+                val t = java.text.SimpleDateFormat("MM-dd HH:mm", Locale.US).format(java.util.Date(x[0].toLong()))
+                C("${x[1].ifEmpty { "taškas" }} ($t, ±${x[7]} m)", x[2].toDouble(), x[3].toDouble(), x[1].ifEmpty { "taškas $t" }) } catch (_: Exception) { null }
+            }.reversed().take(15).let { opts.addAll(it) }
+        } catch (_: Exception) {}
+        LiveRtk.ownPos()?.let { opts.add(C("Dabartinė Vault vieta (±%.1f m)".format(Locale.US, it[2]), it[0], it[1], "Vault vieta")) }
+        val labels = opts.map { it.text } + listOf("Įvesti koordinates ranka…")
+        android.app.AlertDialog.Builder(this).setTitle("Šio brėžinio taško koordinatės").setItems(labels.toTypedArray()) { _, w ->
+            if (w < opts.size) { val o = opts[w]; PgdCal.add(this, PgdCal.Pt(uv[0], uv[1], o.lat, o.lon, o.label)); pv.invalidate(); showPgdCal(pv); return@setItems }
+            val dp = resources.displayMetrics.density
+            val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; val p = (20 * dp).toInt(); setPadding(p, p / 2, p, 0) }
+            val ll = EditText(this).apply { hint = "platuma, ilguma (ETRS89), pvz. 54.7400170, 25.2545162"; inputType = android.text.InputType.TYPE_CLASS_TEXT }
+            val nm = EditText(this).apply { hint = "pavadinimas, pvz. pastato kampas A"; inputType = android.text.InputType.TYPE_CLASS_TEXT }
+            box.addView(ll); box.addView(nm)
+            android.app.AlertDialog.Builder(this).setTitle("Koordinatės ranka").setView(box)
+                .setPositiveButton("Pridėti") { _, _ ->
+                    val v = ll.text.toString().split(Regex("[,;\\s]+")).mapNotNull { it.trim().toDoubleOrNull() }
+                    if (v.size < 2 || v[0] !in -90.0..90.0 || v[1] !in -180.0..180.0) { Toast.makeText(this, "Įveskite platumą ir ilgumą laipsniais", Toast.LENGTH_SHORT).show(); return@setPositiveButton }
+                    PgdCal.add(this, PgdCal.Pt(uv[0], uv[1], v[0], v[1], nm.text.toString().ifBlank { "taškas" })); pv.invalidate(); showPgdCal(pv)
+                }.setNegativeButton("Atšaukti", null).show()
+        }.show()
     }
 
     private fun openPgd(uri: Uri) {

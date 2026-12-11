@@ -3,6 +3,13 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-11 – planšetė (PGD brėžinio kalibravimas taškais)
+
+- Vartotojas: brėžinys AlpineQuest sudėtas ranka (apytiksliai); vieno taško (bokšto centro) neužtenka – AlpineQuest kalibruoja 4 taškais.
+- PgdCal: brėžinio taškas (plano peržiūros kryželis, u v 0..1) ↔ koordinatės (išsaugotas „Matuoti tašką“ rezultatas, dabartinė Vault vieta arba ranka, ETRS89). 1 taškas – poslinkis; 2 (arba visi vienoje linijoje) – panašumo (poslinkis, pasukimas, mastelis, mažiausi kvadratai); ≥ 3 išsklaidyti – afininė; liekana prie kiekvieno taško, RMS. Pritaikius – nauji 4 kampai (PgdOverlay.setCorners), išsaugoma pagal plano pavadinimą; „Grąžinti AlpineQuest kampus“; naujai importavus planą – nauji pradiniai kampai, taškai lieka.
+- UI: plano peržiūroje (pilnas ekranas) mygtukas 📐 apačioje kairėje; plane žydri ratai – brėžinio taškai su numeriu ir liekana, geltoni kryžiukai – kur išmatuota vieta pagal dabartinius kampus.
+- Sintetinis testas (planas pasuktas 3°, pastumtas 2 m): 1 taškas – kampų paklaida 7,7 m (tik poslinkis), 2+ taškai – 0,00 m; 3 taškai vienoje linijoje – automatiškai panašumo.
+
 ## 2026-12-11 – planšetė (kabinos spindulys išmatuotas ruletė)
 
 - Vartotojas ruletė: planšetė kabinoje 2,80–3,0 m nuo bokšto centro (ne 5 m, ne 3–4 m). Vertinimams R = 2,9 m (metrics.py D3 tiesa ir Replay.kt Crane.radius vis dar 2,0).

@@ -88,6 +88,17 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
         return true
     }
 
+    /** Brėžinio taškas (u, v; 0..1) ekrano centre (kryželis) – kalibravimo taškui; null – už plano. */
+    fun centreUv(): DoubleArray? {
+        if (!m.invert(inv)) return null
+        val pt = floatArrayOf(width / 2f, height / 2f); inv.mapPoints(pt)
+        val u = pt[0].toDouble() / bmp.width; val v = pt[1].toDouble() / bmp.height
+        return if (u in 0.0..1.0 && v in 0.0..1.0) doubleArrayOf(u, v) else null
+    }
+    private val pCal = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF22D3EE.toInt(); style = Paint.Style.STROKE; strokeWidth = 2.5f * dp }
+    private val pCalT = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF22D3EE.toInt(); textSize = 14f * dp; isFakeBoldText = true; setShadowLayer(3f * dp, 0f, 0f, Color.BLACK) }
+    private val pCalM = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFACC15.toInt(); style = Paint.Style.STROKE; strokeWidth = 2f * dp }
+
     /** Centruoti ties padėtimi (jei ji plane), kitaip – visas planas. */
     fun centreOnMe() {
         val p = posProvider()?.let { PgdOverlay.uvOf(it[0], it[1]) }
@@ -109,6 +120,18 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
         c.drawColor(Color.BLACK)
         val s = scale()
         c.drawBitmap(bmp, m, if (PgdOverlay.dark) (if (s >= 2f) pDarkSharp else pDarkSmooth) else if (s >= 2f) pSharp else pSmooth)
+        // kalibravimo taškai: žydras ratas – brėžinio taškas, geltonas kryžiukas – išmatuota vieta pagal dabartinius kampus (liekana)
+        for ((i, p) in PgdCal.points.withIndex()) {
+            val a = floatArrayOf((p.u * bmp.width).toFloat(), (p.v * bmp.height).toFloat()); m.mapPoints(a)
+            c.drawCircle(a[0], a[1], 9f * dp, pCal)
+            PgdOverlay.uvOf(p.lat, p.lon)?.let { uv ->
+                val b = floatArrayOf((uv[0] * bmp.width).toFloat(), (uv[1] * bmp.height).toFloat()); m.mapPoints(b)
+                val r = 6f * dp
+                c.drawLine(b[0] - r, b[1] - r, b[0] + r, b[1] + r, pCalM); c.drawLine(b[0] - r, b[1] + r, b[0] + r, b[1] - r, pCalM)
+                c.drawLine(a[0], a[1], b[0], b[1], pCalM)
+            }
+            c.drawText("${i + 1}" + (if (p.res.isNaN()) "" else " (%.2f m)".format(java.util.Locale.US, p.res)), a[0] + 11 * dp, a[1] - 11 * dp, pCalT)
+        }
         // padėtis
         posProvider()?.let { pos ->
             PgdOverlay.uvOf(pos[0], pos[1])?.let { uv ->

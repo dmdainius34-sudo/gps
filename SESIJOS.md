@@ -3,6 +3,12 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-11 – planšetė (kabinos spindulys išmatuotas ruletė)
+
+- Vartotojas ruletė: planšetė kabinoje 2,80–3,0 m nuo bokšto centro (ne 5 m, ne 3–4 m). Vertinimams R = 2,9 m (metrics.py D3 tiesa ir Replay.kt Crane.radius vis dar 2,0).
+- Pasekmės: 12-10 15:57 posūkis ~150° → kabina pasislinko ~5,6 m (ne ~10 m); TDCP stūmimas (~2 m) pagavo ~40 %; TDCP greitis 0,13 m/s, tikėtinas 4,5°/s × 2,9 m ≈ 0,23 m/s. Lusto ir Vault padėtys kabinoje dažnai r ≈ 5 m – ~2 m atspindžių poslinkis.
+- Apskritimo (r 2,9) pritaikymas 67 nesustingusiems lusto taškams (12-10) – ašis E +0,5 N −2,8 m nuo brėžinio, liekanos 0,9 m, kryptys netolygios; prieštarauja bokšto pagrindo matavimui (lustas 0,54 m) – kabinos duomenys ašiai netinka.
+
 ## 2026-12-11 – planšetė (nauja ikona: tikroviškas kranas, diena / naktis)
 
 - Ikona ir paleidimo animacija perpieštos: bokštinis kranas su viršūne – grotelinis bokštas, pamato blokai, sukimosi mazgas, kabina, grotelinė strėlė su vežimėliu ir kabliu, atgalinė konsolė su priešsvoriu, tempimo lynai (generatorius – scratchpad icon/gen.py, Android vector be brūkšnių – punktyras atskirais segmentais).

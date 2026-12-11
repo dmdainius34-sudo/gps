@@ -3,6 +3,12 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-11 – planšetė (nauja ikona: tikroviškas kranas, diena / naktis)
+
+- Ikona ir paleidimo animacija perpieštos: bokštinis kranas su viršūne – grotelinis bokštas, pamato blokai, sukimosi mazgas, kabina, grotelinė strėlė su vežimėliu ir kabliu, atgalinė konsolė su priešsvoriu, tempimo lynai (generatorius – scratchpad icon/gen.py, Android vector be brūkšnių – punktyras atskirais segmentais).
+- Naktį D (naktinis dangus, Šiaurinė žvaigždė), dieną J (dienos dangus, Saulė). DayIcon: Saulės regimasis aukštis > −0,27° (SunCal, paskutinė Vault vieta arba Vilnius); MainActivity.onStop – perjungiami activity-alias LauncherDay / LauncherNight (DONT_KILL_APP, pirmiau įjungiamas naujas) ir Android 13+ setSplashScreenTheme (Theme.GnssApp.Day – dangaus mėlynas fonas, splash_anim_day).
+- LAUNCHER intent-filter perkeltas iš MainActivity į alias – senos pradinio ekrano nuorodos / programų poros gali tekti sukurti iš naujo; `am start -n lt.example.gnss/.MainActivity` veikia kaip anksčiau.
+
 ## 2026-12-10 – planšetė (krano sukimosi krypties šablonas – vartotojo idėja)
 
 - TurnDir: kabinos judėjimo krypties kampas planšetės krypties (giroskopas) atžvilgiu išmokstamas iš TDCP sukantis (apskritiminis vidurkis, prieš laikrodžio rodyklę +180°, ≥ 15 mėginių, pastovumas R ≥ 0,6), įsimenamas `krano_kryptis.txt`. Kol kranas sukasi, PosFilter išlyginta vieta negali eiti prieš šią kryptį (atgalinė dalis atmetama). Atstumas nemodeliuojamas, ašis nenaudojama. Ataskaitoje – „Krano sukimosi krypties šablonas“.

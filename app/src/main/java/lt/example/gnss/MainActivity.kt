@@ -12352,6 +12352,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
+        DayIcon.apply(this)   // paleidimo ikona ir animacija pagal paros laiką (D naktį, J dieną)
         super.onStop()
         baro.stop()
         stopDeviceSensors()

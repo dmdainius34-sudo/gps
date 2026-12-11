@@ -4,4 +4,6 @@
     <style name="Theme.GnssApp" parent="Theme.AppCompat.Light.DarkActionBar">
         <item name="android:windowBackground">@android:color/black</item>
     </style>
+    <!-- dienos paleidimo ekranas (Android 12+ – values-v31) -->
+    <style name="Theme.GnssApp.Day" parent="Theme.GnssApp" />
 </resources>

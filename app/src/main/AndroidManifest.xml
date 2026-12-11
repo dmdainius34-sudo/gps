@@ -47,10 +47,6 @@
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden"
             android:exported="true"
             android:launchMode="singleTask">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
             <!-- AlpineQuest PGD planas: paspaudus failą failų tvarkyklėje – „Atidaryti su Vault“ -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -77,6 +73,31 @@
                 <data android:mimeType="*/*" />
             </intent-filter>
         </activity>
+        <!-- Paleidimo ikona: naktį (D – Šiaurinė žvaigždė) ir dieną (J – Saulė); DayIcon perjungia, kuri įjungta, kai Vault fone -->
+        <activity-alias
+            android:name=".LauncherNight"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LauncherDay"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_launcher_day"
+            android:roundIcon="@mipmap/ic_launcher_day_round"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <service
             android:name=".BubbleOverlayService"

@@ -40,6 +40,10 @@ object Crane3D {
         /** Kablio poslinkis nuo modelio padėties (m, + aukštyn), išsaugomas; animacija – hookFrom → hookTo nuo hookT0. */
         var hook = 0.0
         var hookFrom = 0.0; var hookTo = 0.0; @Volatile var hookT0 = 0L
+        /** Karučio (vežimėlio) atstumas nuo ašies, m; NaN – kaip modelyje. */
+        @Volatile var tr = Double.NaN
+        /** Kranas ant bėgių: bėgių kryptis (°) ir nuvažiuota nuo pastatymo vietos (m, + bėgių kryptimi). */
+        @Volatile var rail = false; @Volatile var railAz = 0.0; @Volatile var railPos = 0.0
     }
     /** Sukimo greitis ▶ režime, °/s (apsisukimas per 60 s). */
     const val SPIN_DPS = 6.0
@@ -61,6 +65,23 @@ object Crane3D {
         return c.hookFrom + kotlin.math.sign(d) * s
     }
     fun hookMoving(c: C) = c.hookT0 != 0L
+    /** Karučio vieta nuo ašies (m). */
+    fun trolleyY(c: C) = if (c.tr.isNaN()) stretch(TROLLEY0, (c.jib - CORE) / (JIB0 - CORE), 1.0) else c.tr.coerceIn(TR_MIN, c.jib - 1.5)
+    const val TR_MIN = 3.0
+    /** Bokšto vieta dabar (pastatymo vieta + nuvažiuota bėgiais). */
+    fun posOf(c: C): DoubleArray {
+        if (!c.rail || c.railPos == 0.0) return doubleArrayOf(c.lat, c.lon)
+        val a = Math.toRadians(c.railAz)
+        return doubleArrayOf(c.lat + c.railPos * cos(a) / 111_320.0, c.lon + c.railPos * sin(a) / (111_320.0 * cos(Math.toRadians(c.lat))))
+    }
+    // ---- valdymas kryžiukais (laikant – juda) ----
+    fun moveHook(c: C, dm: Double) { c.hook = (hookDz(c) + dm).coerceIn(minOf(hookMin(c), hookMax()), hookMax()); c.hookT0 = 0L }
+    fun moveTrolley(c: C, dm: Double) { c.tr = (trolleyY(c) + dm).coerceIn(TR_MIN, c.jib - 1.5) }
+    fun moveRail(c: C, dm: Double) { c.railPos = (c.railPos + dm).coerceIn(-500.0, 500.0) }
+    fun slew(c: C, dDeg: Double, devHead: Double) {
+        val a = azOf(c, devHead) + dDeg
+        if (spinning(c)) c.spinAz0 += dDeg else c.az = ((a % 360) + 360) % 360
+    }
     /** Kelti (up) arba leisti iki žemės; jei jau juda ta kryptimi – sustabdyti. */
     fun hookGo(c: C, up: Boolean) {
         val cur = hookDz(c); val tgt = if (up) hookMax() else hookMin(c)
@@ -135,7 +156,8 @@ object Crane3D {
             val a = JSONArray(js)
             (0 until a.length()).map { i -> val o = a.getJSONObject(i)
                 C(o.getInt("id"), o.getDouble("lat"), o.getDouble("lon"), o.optDouble("h", 19.5), o.optDouble("jib", 40.0),
-                    o.optDouble("tail", 17.0), o.optDouble("az", 0.0), o.optBoolean("own", false), o.optDouble("off", Double.NaN)).apply { hook = o.optDouble("hook", 0.0) } }
+                    o.optDouble("tail", 17.0), o.optDouble("az", 0.0), o.optBoolean("own", false), o.optDouble("off", Double.NaN)).apply { hook = o.optDouble("hook", 0.0); tr = o.optDouble("tr", Double.NaN)
+                        rail = o.optBoolean("rail", false); railAz = o.optDouble("rail_az", 0.0); railPos = o.optDouble("rail_pos", 0.0) } }
         } catch (_: Exception) { emptyList() } else {
             // ankstesnė versija – vienas kranas (vieta dviem float dalimis)
             val la = p.getFloat("lat_hi", 0f).toDouble().let { if (it == 0.0) DEF_LAT else it + p.getFloat("lat_lo", 0f) }
@@ -153,7 +175,8 @@ object Crane3D {
     fun save(ctx: Context) {
         val a = JSONArray()
         for (c in list) a.put(JSONObject().put("id", c.id).put("lat", c.lat).put("lon", c.lon).put("h", c.h).put("jib", c.jib)
-            .put("tail", c.tail).put("az", c.az).put("own", c.own).put("hook", hookDz(c)).apply { if (!c.off.isNaN()) put("off", c.off) })
+            .put("tail", c.tail).put("az", c.az).put("own", c.own).put("hook", hookDz(c)).put("rail", c.rail).put("rail_az", c.railAz).put("rail_pos", c.railPos)
+            .apply { if (!c.off.isNaN()) put("off", c.off); if (!c.tr.isNaN()) put("tr", c.tr) })
         ctx.getSharedPreferences("crane3d", Context.MODE_PRIVATE).edit().putBoolean("on", on).putString("list", a.toString())
             .putFloat("offset", offset.toFloat()).putBoolean("cal", calibrated)
             .apply { if (PosFilter.yTo > 0L) putString("yel", "${PosFilter.yLat},${PosFilter.yLon},${PosFilter.yFrom},${PosFilter.yTo}") }.apply()
@@ -224,7 +247,7 @@ object Crane3D {
     /** Krano dalių atkarpos (E, N, U nuo atskaitos taško; 6 skaičiai vienai daliai). */
     private fun segs(c: C, e0: Double, n0: Double, devHead: Double): Array<DoubleArray> {
         val slew = c.h - CAB0; val az = Math.toRadians(azOf(c, devHead)); val ue = sin(az); val un = cos(az)
-        val kj = (c.jib - CORE) / (JIB0 - CORE); val hd = hookDz(c); val ty = stretch(TROLLEY0, kj, 1.0)
+        val kj = (c.jib - CORE) / (JIB0 - CORE); val hd = hookDz(c); val ty = trolleyY(c)
         fun s(y0: Double, z0: Double, y1: Double, z1: Double) = doubleArrayOf(e0 + ue * y0, n0 + un * y0, z0, e0 + ue * y1, n0 + un * y1, z1)
         return arrayOf(
             s(0.0, 0.0, 0.0, slew),                                         // bokštas
@@ -254,7 +277,7 @@ object Crane3D {
     private fun findHits(devHead: Double) {
         val l = list; if (l.size < 2) { hitParts = emptyMap(); return }
         val la0 = l[0].lat; val lo0 = l[0].lon; val k = 111_320.0 * cos(Math.toRadians(la0))
-        val sg = l.map { segs(it, (it.lon - lo0) * k, (it.lat - la0) * 111_320.0, devHead) }
+        val sg = l.map { val p = posOf(it); segs(it, (p[1] - lo0) * k, (p[0] - la0) * 111_320.0, devHead) }
         val out = HashMap<Int, Int>()
         for (i in l.indices) for (j in i + 1 until l.size) for (p in 0 until 6) for (q in 0 until 6) {
             if (segDist(sg[i][p], sg[j][q]) < PR[p] + PR[q]) {
@@ -288,7 +311,9 @@ object Crane3D {
         try { updateActive(devHead) } catch (_: Exception) {}
         try { findHits(devHead) } catch (_: Exception) {}
         for (c in list) {
-            if (!frame(c.lat, c.lon, fr)) continue
+            val pp = posOf(c)
+            if (!frame(pp[0], pp[1], fr)) continue
+            val trD = trolleyY(c) - stretch(TROLLEY0, (c.jib - CORE) / (JIB0 - CORE), 1.0)   // karučio poslinkis nuo modelio vietos
             val slew = c.h - CAB0
             // bokšto apačia ir viršus ekrane (paspaudimui) ir mastelis (px / m) – detalumo lygiui ir matomumui
             for (j in 0 until 3) ey[j] = fr[j]
@@ -313,7 +338,7 @@ object Crane3D {
                 for (v in 0 until 3) {
                     val x = p[9 * i + 3 * v].toDouble(); val y0 = p[9 * i + 3 * v + 1].toDouble(); val z0 = p[9 * i + 3 * v + 2].toDouble()
                     val ee: Double; val nn: Double; val z: Double
-                    if (r) { val y = if (kd == 4) y0 + (CW_OUT - (-c.tail)) * -1.0 else stretch(y0, kj, kt); ee = x * ca + y * sa; nn = -x * sa + y * ca
+                    if (r) { val y = if (kd == 4) y0 + (CW_OUT - (-c.tail)) * -1.0 else if (kd == 2 || kd == 3 || kd == 5) stretch(y0, kj, kt) + trD else stretch(y0, kj, kt); ee = x * ca + y * sa; nn = -x * sa + y * ca
                         z = slew + z0 + when (kd) { 2 -> hd; 3 -> hd * ((ROPE_TOP - z0) / (ROPE_TOP - HOOK_TOP0)).coerceIn(0.0, 1.0); else -> 0.0 } }
                     else { ee = x; nn = y0; z = z0 * slew }
                     wE[v] = ee; wN[v] = nn; wU[v] = z

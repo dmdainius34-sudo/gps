@@ -3,6 +3,13 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-12 – planšetė (kranų valdymas kryžiukais: krovinys, karutis, bėgiai)
+
+- Vartotojas: krovinio kėlimui – tik rodyklės; reikia karučio stumdymo per strėlę (kryžiukas) ir kryžiuko kranui ant bėgių (pirmyn / atgal).
+- crane.bin: rūšis 5 – karutis (ID582 be lyno, ID750 skridiniai, 456 trik.). Krovinys, lynas ir karutis kartu pastumiami išilgai strėlės (`C.tr`, 3 m … strėlė − 1,5 m).
+- Kortelėje vietoj „Kelti / Iki žemės“ – kryžiukas „Krovinys / karutis“: ▲▼ kablys (3 m/s, iki 0,6 m po bloku / iki žemės), ◀▶ karutis (2 m/s); laikant pirštą juda. Varnelė „Ant bėgių“ + bėgių kryptis (°) → antras kryžiukas „Bėgiai / sukimas“: ▲▼ važiuoja bėgiais (1,5 m/s, `railPos` ±500 m), ◀▶ suka strėlę (6°/s). Susidūrimų paieška naudoja karučio ir bėgių padėtį (`posOf`, `trolleyY`). Viskas išsaugoma (tr, rail, rail_az, rail_pos).
+- Vartotojas atsiuntė bėginio bokštinio krano modelį (3D Warehouse, Collada, 72 844 trik., 12 × 49 × 22 m, vežimėliai ant bėgių) – išlygintas į scratchpad rail_out/flat.pkl, dar neįdėtas.
+
 ## 2026-12-12 – planšetė (pasvirus mirgėjo ortofoto / planas – dalinimas vietoj išmetimo)
 
 - Vartotojas judino vaizdą, įrašyta 30 s (adb screenrecord, 118 kadr./s); mirgėjimo kadrai rasti automatiškai (pikselis skiriasi nuo abiejų kaimynų, o kaimynai tarpusavyje panašūs). Kadrai 1199, 297 (60 kadr./s): ekrano apačioje ortofoto plytelės dingsta ir vėl atsiranda, PGD planas persijungia iš Canvas (šviesus, „blend“) į GL kelią (tamsus).

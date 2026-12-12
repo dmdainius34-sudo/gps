@@ -125,22 +125,67 @@ class CraneEditPanel(
             else "Dabar nesisuka – planšetė ne prie šio bokšto", 11f, if (act) accent else 0xFF8A93A0.toInt()))
         eA.isEnabled = !act; eA.alpha = if (act) 0.45f else 1f
 
-        // krovinys: kelti iki vežimėlio bloko / nuleisti iki žemės (paspaudus dar kartą judant – sustoja)
-        val hRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, (4 * dp).toInt(), 0, (2 * dp).toInt()) }
-        val hTxt = lbl("", 12f, 0xFFDDE3EA.toInt())
-        fun hText() { hTxt.text = "Krovinys %.1f m".format(Locale.US, Crane3D.loadAgl(c)) }
-        hText()
-        val ticker = object : Runnable { override fun run() { hText(); if (Crane3D.hookMoving(c)) this@CraneEditPanel.postDelayed(this, 100L) else Crane3D.save(context) } }
-        fun hb(t: String, up: Boolean) = TextView(context).apply {
-            text = t; textSize = 13f; gravity = Gravity.CENTER; typeface = Typeface.DEFAULT_BOLD; setTextColor(accent)
-            background = GradientDrawable().apply { cornerRadius = 10 * dp; setColor(0x1FFFFFFF) }
-            setOnClickListener { Crane3D.hookGo(c, up); this@CraneEditPanel.removeCallbacks(ticker); this@CraneEditPanel.post(ticker) }
+        // valdymas kryžiukais (laikant pirštą – juda): krovinys ▲▼, karutis ◀▶; ant bėgių – važiavimas ▲▼, sukimas ◀▶
+        val info = lbl("", 11f, 0xFFB8C0CC.toInt())
+        fun infoText() { info.text = "Krovinys %.1f m · karutis %.1f m".format(Locale.US, Crane3D.loadAgl(c), Crane3D.trolleyY(c)) +
+            (if (c.rail) " · bėgiais %+.1f m".format(Locale.US, c.railPos) else "") }
+        infoText()
+        fun dpad(title: String, sub: String, f: (Int, Int, Double) -> Unit): LinearLayout {
+            val g = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
+            val sz = (34 * dp).toInt()
+            fun key(t: String, dx: Int, dy: Int) = TextView(context).apply {
+                text = t; textSize = 15f; gravity = Gravity.CENTER; setTextColor(accent); typeface = Typeface.DEFAULT_BOLD
+                background = GradientDrawable().apply { cornerRadius = 9 * dp; setColor(0x26FFFFFF) }
+                var last = 0L
+                val rep = object : Runnable { override fun run() {
+                    val now = System.currentTimeMillis(); val dt = ((now - last) / 1000.0).coerceIn(0.0, 0.2); last = now
+                    f(dx, dy, dt); infoText(); this@CraneEditPanel.postDelayed(this, 40L) } }
+                setOnTouchListener { v, ev -> when (ev.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> { v.alpha = 0.6f; last = System.currentTimeMillis(); f(dx, dy, 0.05); infoText(); this@CraneEditPanel.postDelayed(rep, 40L); true }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { v.alpha = 1f; this@CraneEditPanel.removeCallbacks(rep); Crane3D.save(context); true }
+                    else -> true } }
+            }
+            fun rowOf(vararg v: android.view.View) = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL
+                for (x in v) addView(x, LinearLayout.LayoutParams(sz, sz).apply { setMargins((1 * dp).toInt(), (1 * dp).toInt(), (1 * dp).toInt(), (1 * dp).toInt()) }) }
+            fun blank() = android.view.View(context)
+            g.addView(lbl(title, 11f, 0xFFDDE3EA.toInt()))
+            g.addView(rowOf(blank(), key("▲", 0, 1), blank()))
+            g.addView(rowOf(key("◀", -1, 0), TextView(context).apply { text = sub; textSize = 9f; gravity = Gravity.CENTER; setTextColor(0xFF8A93A0.toInt()) }, key("▶", 1, 0)))
+            g.addView(rowOf(blank(), key("▼", 0, -1), blank()))
+            return g
         }
-        hRow.addView(hTxt, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        hRow.addView(hb("⤒ Kelti", true), LinearLayout.LayoutParams((72 * dp).toInt(), (32 * dp).toInt()))
-        hRow.addView(hb("⤓ Iki žemės", false), LinearLayout.LayoutParams((92 * dp).toInt(), (32 * dp).toInt()).apply { marginStart = (6 * dp).toInt() })
-        page.addView(hRow)
+        val pads = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_HORIZONTAL }
+        pads.addView(dpad("Krovinys / karutis", "kab.") { dx, dy, dt ->
+            if (dy != 0) Crane3D.moveHook(c, dy * Crane3D.HOOK_MPS * dt)
+            if (dx != 0) Crane3D.moveTrolley(c, dx * 2.0 * dt) })
+        val railPad = dpad("Bėgiai / sukimas", "bėg.") { dx, dy, dt ->
+            if (dy != 0) Crane3D.moveRail(c, dy * 1.5 * dt)
+            if (dx != 0) Crane3D.slew(c, dx * Crane3D.SPIN_DPS * dt, head) }
+        pads.addView(railPad, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginStart = (14 * dp).toInt() })
+        railPad.visibility = if (c.rail) VISIBLE else GONE
+        page.addView(pads)
+        page.addView(info)
+        val railCb = CheckBox(context).apply { text = "Ant bėgių"; textSize = 12f; setTextColor(0xFFDDE3EA.toInt())
+            buttonTintList = android.content.res.ColorStateList.valueOf(accent); isChecked = c.rail }
+        val railAzE = EditText(context).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+            setText("%.0f".format(Locale.US, c.railAz)); setSelectAllOnFocus(true); textSize = 13f; setTextColor(Color.WHITE); isSingleLine = true
+            gravity = Gravity.END or Gravity.CENTER_VERTICAL; setPadding((6 * dp).toInt(), 0, (6 * dp).toInt(), 0)
+            background = GradientDrawable().apply { cornerRadius = 8 * dp; setColor(0x33FFFFFF) }
+            addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, d: Int) {}
+                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, d: Int) {}
+                override fun afterTextChanged(s: Editable?) { s.toString().replace(',', '.').toDoubleOrNull()?.let { c.railAz = ((it % 360) + 360) % 360 } }
+            })
+        }
+        val railRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        railRow.addView(railCb, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        val railLbl = lbl("bėgių kryptis ", 11f, 0xFFB8C0CC.toInt())
+        railRow.addView(railLbl); railRow.addView(railAzE, LinearLayout.LayoutParams((52 * dp).toInt(), (30 * dp).toInt())); railRow.addView(lbl(" °", 12f))
+        fun railVis() { val v = if (c.rail) VISIBLE else GONE; railPad.visibility = v; railAzE.visibility = v; railLbl.visibility = v }
+        railVis()
+        railCb.setOnCheckedChangeListener { _, on -> c.rail = on; if (!on) c.railPos = 0.0; railVis(); infoText(); Crane3D.save(context) }
+        page.addView(railRow)
 
         // permatomumas
         val aRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }

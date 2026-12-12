@@ -3,6 +3,10 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-12 – planšetė (🗺 „Žemėlapiai“ – visi žemėlapiai ir sluoksniai vienoje vietoje)
+
+- Kairėje kolonoje (po 🛸 / ⌖) ženkliukas 🗺: pagrindas (vienas) – Sentinel-2 / Vilniaus ortofoto + Sentinel-2 / be palydovinio vaizdo; sluoksniai – teritorijų planavimas, pastatų kontūrai (OSM, naujas jungiklis `OsmBuildings.outlines`, prefs sky_cal `osm_outline`), kranų 3D modeliai, koordinačių tinklelis; statybos planas – AlpineQuest PGD / plano nuotrauka / nerodyti. Perjungiami tie patys NLO jungikliai (nustatymai vieni).
+
 ## 2026-12-12 – planšetė (NLO „Planas žemėlapyje“: PGD / nuotrauka / nerodyti)
 
 - Vartotojas: kartu rodoma ir sena AlpineQuest PGD – kaip ją išjungti. Planšetės prefs: src = photo (vienas sluoksnis). Pridėtas aiškus pasirinkimas NLO (po „PGD failas“): „AlpineQuest PGD brėžinys“ / „Plano nuotrauka (pririšta 📍)“ / „Nerodyti“ (`PgdOverlay.setHidden`, prefs pgd `hidden`, atkuriama paleidus; naujai įkeltas PGD – rodomas).

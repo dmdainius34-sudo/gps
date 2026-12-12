@@ -17,6 +17,8 @@ object OsmBuildings {
     @Volatile var loading = false
     /** Kontūrai ekrano taškais (x0, y0, x1, y1, ...) – skaičiuojami GL kadre; null – nerodoma. */
     @Volatile var screen: List<FloatArray>? = null
+    /** Pastatų kontūrai žemėlapyje (žydri) – rodyti / ne (meniu „Žemėlapiai“). */
+    @Volatile var outlines = true
     private var loaded = false
 
     fun parseOverpass(text: String): List<DoubleArray> {

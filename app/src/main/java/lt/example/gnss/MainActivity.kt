@@ -6374,7 +6374,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
     /** OSM kontūrai ekrane – skaičiuojami tame pačiame kadre kaip žemėlapis (kitaip trūkčioja, kai keičiasi kamera ar vieta). */
     private fun updateOsmScreen() {
         val alt = centreAltKm
-        if (!freeView || focus != 0 || flight != null || centreLat.isNaN() || alt.isNaN() || alt >= 2.0) { OsmBuildings.screen = null; return }
+        if (!OsmBuildings.outlines || !freeView || focus != 0 || flight != null || centreLat.isNaN() || alt.isNaN() || alt >= 2.0) { OsmBuildings.screen = null; return }
         val near = OsmBuildings.near(centreLat, centreLon, (alt * 1000.0 * 2.5).coerceIn(300.0, 3000.0))
         val e = DoubleArray(3); val o = FloatArray(2)
         val out = ArrayList<FloatArray>(near.size)
@@ -11195,6 +11195,44 @@ class MainActivity : AppCompatActivity() {
             runOnUiThread { if (err == null) openPhotoPlan(hint = 1) else Toast.makeText(this, "Planas neįkeltas: $err", Toast.LENGTH_LONG).show() }
         }.start()
     }
+    /** Žemėlapiai: pagrindas (vienas) ir sluoksniai (keli). Perjungiami tie patys NLO jungikliai – nustatymai vieni. */
+    private fun showMaps() {
+        val p = sharePanel ?: return
+        val dp = resources.displayMetrics.density; val pad = (18 * dp).toInt()
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, pad / 2, pad, 0) }
+        fun head(t: String) = box.addView(TextView(this).apply { text = t; textSize = 14f; setTypeface(typeface, android.graphics.Typeface.BOLD); setPadding(0, pad / 2, 0, pad / 4) })
+        head("Žemėlapis (pagrindas)")
+        val rg = android.widget.RadioGroup(this)
+        val bases = listOf("Sentinel-2 palydovinis (10 m, visas pasaulis)", "Vilniaus ortofoto (~5 cm) + Sentinel-2 aplink", "Be palydovinio vaizdo (tik reljefas)")
+        val cur = if (p.orthoCb.isChecked) 1 else if (p.satImgCb.isChecked) 0 else 2
+        bases.forEachIndexed { i, t -> rg.addView(android.widget.RadioButton(this).apply { text = t; id = 7100 + i; isChecked = i == cur }) }
+        box.addView(rg)
+        rg.setOnCheckedChangeListener { _, id ->
+            when (id - 7100) {
+                0 -> { p.satImgCb.isChecked = true; p.orthoCb.isChecked = false }
+                1 -> { p.satImgCb.isChecked = true; p.orthoCb.isChecked = true }
+                else -> { p.satImgCb.isChecked = false; p.orthoCb.isChecked = false }
+            }
+        }
+        head("Sluoksniai")
+        fun layer(t: String, on: Boolean, f: (Boolean) -> Unit) = box.addView(CheckBox(this).apply { text = t; isChecked = on; setOnCheckedChangeListener { _, v -> f(v) } })
+        layer("Teritorijų planavimas (Vilnius)", p.planningCb.isChecked) { p.planningCb.isChecked = it }
+        layer("Pastatų kontūrai (žydri, OSM)", OsmBuildings.outlines) { OsmBuildings.outlines = it; getSharedPreferences("sky_cal", Context.MODE_PRIVATE).edit().putBoolean("osm_outline", it).apply() }
+        layer("Kranų 3D modeliai", p.craneCb.isChecked) { p.craneCb.isChecked = it }
+        layer("Koordinačių tinklelis", if (::skyDome.isInitialized) skyDome.earthGrid else false) { if (::skyDome.isInitialized) skyDome.earthGrid = it }
+        head("Statybos planas ant žemėlapio")
+        val rp = android.widget.RadioGroup(this)
+        val plans = listOf("AlpineQuest PGD brėžinys" + (if (PgdOverlay.name.isNotEmpty() && !PgdOverlay.isPhoto) " – ${PgdOverlay.name}" else ""),
+            "Plano nuotrauka (pririšta 📍)" + (if (PhotoPlan.name.isNotEmpty()) " – ${PhotoPlan.name}" else ""), "Nerodyti")
+        val pc = if (!PgdOverlay.visible) 2 else if (PgdOverlay.isPhoto) 1 else 0
+        plans.forEachIndexed { i, t -> rp.addView(android.widget.RadioButton(this).apply { text = t; id = 7200 + i; isChecked = i == pc }) }
+        box.addView(rp)
+        rp.setOnCheckedChangeListener { _, id -> p.onPlanShow?.invoke(id - 7200) }
+        android.app.AlertDialog.Builder(this).setTitle("\uD83D\uDDFA Žemėlapiai")
+            .setView(ScrollView(this).apply { addView(box) })
+            .setPositiveButton("Gerai", null).show()
+    }
+
     /** Pririšta plano nuotrauka – žemėlapyje (vietoj PGD brėžinio; PGD grąžinamas ilgai palaikius „Plano nuotrauka“). */
     private fun showPhotoOnMap() {
         val img = PhotoPlan.bitmap(this) ?: return
@@ -12794,6 +12832,14 @@ class MainActivity : AppCompatActivity() {
             gaugeBtn.setOnLongClickListener { keyHaptic(gaugeBtn); showCalUndo(); true }
             if (::skyDome.isInitialized) skyDome.onGaugeHide = { runOnUiThread { hideGauge(true) } }
             hideGauge(pr.getBoolean("gauge_hidden", false))
+            // 🗺 Žemėlapiai: visi žemėlapiai (pagrindas) ir sluoksniai vienoje vietoje
+            OsmBuildings.outlines = pr.getBoolean("osm_outline", true)
+            val mapsBtn = TextView(this).apply {
+                text = "\uD83D\uDDFA"; textSize = 15f; gravity = Gravity.CENTER; alpha = 0.9f
+                background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(0x44000000) }
+                setOnClickListener { keyHaptic(this); showMaps() }
+            }
+            leftColRef?.let { lc -> val i = lc.indexOfChild(gaugeBtn); lc.addView(mapsBtn, if (i >= 0) i + 1 else minOf(1, lc.childCount), LinearLayout.LayoutParams(bs, bs).apply { topMargin = (6 * d).toInt() }) }
         }
         panel.onPin = { pinBubble() }
         panel.onSendPk = { q, _, _ -> openPkChat(q) }

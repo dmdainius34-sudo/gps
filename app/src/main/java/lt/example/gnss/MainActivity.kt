@@ -9540,6 +9540,8 @@ class DraggablePanel(
                 setStroke((1.5f * density).toInt(), if (CnoMask.auto) 0xFF111827.toInt() else 0x66000000)
             }
             setTextColor(if (CnoMask.auto) 0xFF111827.toInt() else 0x99000000.toInt())
+            // A – automatinis slenkstis (geltonas); R – rankinis (šliaužiklis), bakstelėjus vėl A
+            text = if (CnoMask.auto) "A" else "R"
         }
         paint()
         setOnClickListener {

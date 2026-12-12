@@ -9609,6 +9609,7 @@ class DraggablePanel(
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun afterTextChanged(s: android.text.Editable?) {
                 refPrefs.edit().putString(key, s?.toString() ?: "").apply()
+                if (key == "agl" || key == "msl") try { KnownHeight.load(context) } catch (_: Exception) {}
             }
         })
     }
@@ -9633,6 +9634,8 @@ class DraggablePanel(
 
     private fun num(e: EditText): Double? = e.text.toString().trim().replace(',', '.').toDoubleOrNull()
     val knownAgl: Double? get() = num(aglInput)
+    /** Žinomo aukščio laukai iš klausimo „ar aukštis vis dar X m?“ (įrašoma per lauką – išsaugoma ir pritaikoma iš karto). */
+    fun setKnownH(agl: String?, msl: String?) { agl?.let { aglInput.setText(it) }; msl?.let { mslInput.setText(it) } }
     val knownMsl: Double? get() = num(mslInput)
     /** Koordinatės „54.7399, 25.2546“ (leidžiamas tarpas, kabliataškis arba kablelis tarp skaičių). */
     val knownLatLon: Pair<Double, Double>? get() {
@@ -11172,6 +11175,40 @@ class MainActivity : AppCompatActivity() {
     private var craneEdit: CraneEditPanel? = null
 
     /** Vieno krano nustatymai (ir ilgai palaikius jo bokštą): mažas stumdomas permatomas langelis virš žemėlapio. */
+    private var knownHDlg: android.app.AlertDialog? = null
+    private fun showKnownHAsk() {
+        if (knownHDlg?.isShowing == true) return
+        val isAgl = KnownHeight.agl != null
+        val cur = (if (isAgl) KnownHeight.agl else KnownHeight.msl) ?: run { KnownHeight.askAnswered(); return }
+        val est = KnownHeight.freeEstimate() ?: return
+        val what = if (isAgl) "virš žemės" else "virš jūros"
+        val f = { v: Double -> String.format(java.util.Locale.US, "%.1f", v).replace(".0", "") }
+        val input = EditText(this).apply {
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL or android.text.InputType.TYPE_NUMBER_FLAG_SIGNED
+            hint = "Tikras aukštis $what, m"; setText(f(Math.round(est).toDouble()))
+        }
+        val pad = (20 * resources.displayMetrics.density).toInt()
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, pad / 2, pad, 0)
+            addView(TextView(this@MainActivity).apply { textSize = 14f
+                text = "Įvesta: ${f(cur)} m $what.\nGNSS (be šio aukščio) rodo ~${f(Math.round(est).toDouble())} m – skirtumas ${f(Math.abs(est - cur))} m.\n\n" +
+                    "Neteisingas aukštis gadina vietą. Jei nulipote ar persikėlėte – įveskite tikrą aukštį arba išjunkite." })
+            addView(input) }
+        knownHDlg = android.app.AlertDialog.Builder(this)
+            .setTitle("Ar vis dar ${f(cur)} m $what?")
+            .setView(box)
+            .setPositiveButton("Taip, ${f(cur)} m") { _, _ -> KnownHeight.askAnswered() }
+            .setNeutralButton("Išjungti aukštį") { _, _ -> sharePanel?.setKnownH("", "") }
+            .setNegativeButton("Įrašyti") { _, _ ->
+                val v = input.text.toString().replace(',', '.').toDoubleOrNull()
+                if (v == null) { KnownHeight.askAnswered(); return@setNegativeButton }
+                if (isAgl) sharePanel?.setKnownH(f(v), null) else sharePanel?.setKnownH(null, f(v))
+                if (Math.abs(v - cur) < 0.05 || sharePanel == null) KnownHeight.askAnswered()
+                Toast.makeText(this, "Žinomas aukštis: ${f(v)} m $what", Toast.LENGTH_SHORT).show()
+            }
+            .setCancelable(false)
+            .show()
+    }
+
     private fun showCraneEdit(id: Int) {
         val c = Crane3D.byId(id) ?: return
         val (_, head) = craneCtx()
@@ -12453,6 +12490,12 @@ class MainActivity : AppCompatActivity() {
             getSharedPreferences("sky_cal", Context.MODE_PRIVATE).edit().putBoolean("planning", on).apply()
             if (on) Toast.makeText(this, "Teritorijų planavimas: laisvame gaublyje priartinkite Vilnių (< 10 km) – ${PlanningTiles.ATTRIBUTION}", Toast.LENGTH_LONG).show()
         }
+        // įvestas aukštis ilgai nesutampa su GNSS – paklausti (pvz. nulipus iš kabinos ar matuojant prie bokšto apačios)
+        val askTick = object : Runnable { override fun run() {
+            if (KnownHeight.askNeeded && !isFinishing) showKnownHAsk()
+            mainHandler.postDelayed(this, 2000L)
+        } }
+        mainHandler.postDelayed(askTick, 5000L)
         Crane3D.load(this)
         panel.craneCb.isChecked = Crane3D.on
         panel.craneCb.setOnCheckedChangeListener { _, on ->

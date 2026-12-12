@@ -34,7 +34,7 @@ object KnownHeight {
         fun d(k: String) = p.getString(k, "")?.trim()?.replace(',', '.')?.toDoubleOrNull()
         val a = d("agl")?.takeIf { it in -100.0..1000.0 }; val m = d("msl")?.takeIf { it in -500.0..9000.0 }
         val g = p.getFloat("g_msl", Float.NaN).toDouble()
-        if (a != agl || m != msl || !(g == mGround || (g.isNaN() && mGround.isNaN()))) { dhAvg = Double.NaN; dhCnt = 0; conflict = false; slowM = Double.NaN; slowM2 = Double.NaN; dhSd = Double.NaN }   // nauja vertė – patikra iš naujo
+        if (a != agl || m != msl || !(g == mGround || (g.isNaN() && mGround.isNaN()))) { dhAvg = Double.NaN; dhCnt = 0; conflict = false; slowM = Double.NaN; slowM2 = Double.NaN; dhSd = Double.NaN ; askN = 0; askDone = false; askNeeded = false }   // nauja vertė – patikra iš naujo
         agl = a; msl = m
         mGround = g; mLat = p.getFloat("g_lat", Float.NaN).toDouble(); mLon = p.getFloat("g_lon", Float.NaN).toDouble()
         mSigma = p.getFloat("g_sig", 3f).toDouble(); mSrc = p.getString("g_src", "") ?: ""
@@ -154,6 +154,14 @@ object KnownHeight {
      * Sklaida svarbi kabinoje: ten aukštis be apribojimo šokinėja ±30–50 m net esant neblogam VDOP, ir tikras įvestas aukštis
      * (pvz. išmatuota žemė + kabina) būdavo atmetamas. Ant žemės po atviru dangumi sklaida maža – pamirštas 45 m aukštis vis tiek pagaunamas.
      */
+    /** Įvestas aukštis ilgai nesutampa su GNSS – programa klausia, ar jis vis dar teisingas (kartą vienai įvestai vertei). */
+    @Volatile var askNeeded = false
+        private set
+    private var askN = 0; @Volatile private var askDone = false
+    const val ASK_DH = 15.0
+    fun askAnswered() { askDone = true; askNeeded = false }
+    /** GNSS (be apribojimo) aukštis tais pačiais vienetais kaip įvesta: virš žemės, jei įvestas toks, kitaip – virš jūros. */
+    fun freeEstimate(): Double? = if (dhAvg.isNaN()) null else (agl?.let { it + dhAvg } ?: msl?.let { it + dhAvg })
     @Volatile var dhSd = Double.NaN
         private set
     private var slowM = Double.NaN; private var slowM2 = Double.NaN
@@ -170,6 +178,8 @@ object KnownHeight {
         slowM2 = if (slowM2.isNaN()) dh * dh else slowM2 * 0.98 + dh * dh * 0.02
         if (dhCnt >= 10) dhSd = sqrt((slowM2 - slowM * slowM).coerceAtLeast(0.0))
         dhCnt++; freeDh = dhAvg
+        // klausimas „ar aukštis vis dar X m?“ – ≥ 60 s iš eilės skiriasi daugiau nei 15 m (kabinoje – daugiau nei pusė ribos)
+        if (!askDone && dhCnt >= 60 && abs(dhAvg) > maxOf(ASK_DH, 0.5 * limit())) { if (++askN >= 60) askNeeded = true } else askN = 0
         // laisvas GNSS aukštis lėtai taiso barometro nuslinkimą (telefone)
         Geoid.undulation(lat, lon)?.let { n -> BaroFuse.gnss(System.currentTimeMillis(), h - n, 5.0 * v) }
         val lim = limit()

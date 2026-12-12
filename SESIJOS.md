@@ -3,6 +3,13 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-12 – planšetė (▶ 360° kranams, pasvirimo pataisa, „Daugiau…“ sutrumpintas)
+
+- Vartotojo ekrano kopijos 13:46 / 13:50: pasvirus „lenda į sluoksnius“ – juodas piramidės formos darinys ties kryželiu, plano / plytelių dalys išsitempia.
+- Pataisa: `eyeToScreen` ir plano kampai priima tik taškus už artimosios kirpimo plokštumos (`camNear` = GL near, aukštis × 0,3), ne tik w > 0 – plytelės / planas, kurių kampas prie pat kameros ar už jos, nebetempiami per ekraną (planas tada piešiamas GL keliu, kuris kerpa teisingai). Ar piramidė dingo – nepatikrinta (Vault ne priekyje).
+- „Daugiau…“: vartotojas pažymėjo nereikalingus – pašalinti „Į Vault vietą dabar“, „Strėlė dabar rodo į kryželį“, „↶ Grąžinti, kur buvo“. Liko: Perkelti ties kryželiu, Į paskutinį geltoną tašką, Ištrinti.
+- Kortelėje „▶ 360°“ / „⏸“: kiekvienas kranas sukasi atskirai 6°/s (ratas per 60 s; `C.spinT0`, neišsaugoma); sustabdžius kryptis lieka ir įrašoma. Keli kartu – matyti strėlių susikirtimo (avarijų) vietos. Kortelė 272 dp.
+
 ## 2026-12-12 – planšetė (pasvirimas dviem pirštais – kranai iš šono)
 
 - Vartotojas: dviem pirštais paversti žemėlapį, kad kranai būtų matomi iš šono.

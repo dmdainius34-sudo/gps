@@ -33,7 +33,18 @@ object Crane3D {
             /** Gali suktis su planšete – kai planšetė prie šio bokšto (≤ NEAR m). */
             var own: Boolean = true,
             /** Strėlės kryptis − planšetės kryptis šio krano kabinoje (°); NaN – bendras offset. */
-            var off: Double = Double.NaN)
+            var off: Double = Double.NaN) {
+        /** 360° sukimas (▶): pradžios laikas (0 – nesisuka) ir kryptis tada; neišsaugoma. */
+        @Volatile var spinT0 = 0L
+        var spinAz0 = 0.0
+    }
+    /** Sukimo greitis ▶ režime, °/s (apsisukimas per 60 s). */
+    const val SPIN_DPS = 6.0
+    fun spinning(c: C) = c.spinT0 != 0L
+    fun toggleSpin(c: C, devHead: Double) {
+        if (spinning(c)) { c.az = azOf(c, devHead); c.spinT0 = 0L }
+        else { c.spinAz0 = azOf(c, devHead); c.spinT0 = System.currentTimeMillis() }
+    }
 
     /** Planšetė laikoma „šiame krane“, kai Vault vieta ≤ NEAR m nuo bokšto ašies (išeina > FAR m). */
     const val NEAR = 12.0
@@ -143,7 +154,8 @@ object Crane3D {
     }
 
     fun azOf(c: C, devHead: Double): Double =
-        if (c.id == activeId) { if (!devHead.isNaN()) lastAz = ((devHead + offOf(c)) % 360 + 360) % 360; lastAz } else c.az
+        if (c.spinT0 != 0L) ((c.spinAz0 + (System.currentTimeMillis() - c.spinT0) / 1000.0 * SPIN_DPS) % 360 + 360) % 360
+        else if (c.id == activeId) { if (!devHead.isNaN()) lastAz = ((devHead + offOf(c)) % 360 + 360) % 360; lastAz } else c.az
 
     /** Strėlė dabar rodo į tašką (la, lo): „mano“ – kalibruojamas kampas, kitam – nustatoma kryptis. */
     fun pointTo(c: C, la: Double, lo: Double, devHead: Double): Boolean {

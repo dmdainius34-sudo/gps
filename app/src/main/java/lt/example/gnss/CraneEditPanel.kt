@@ -141,19 +141,25 @@ class CraneEditPanel(
         })
 
         // mygtukai
-        val btns = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.END }
+        val btns = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.END or Gravity.CENTER_VERTICAL }
         fun btn(t: String, fill: Boolean, f: () -> Unit) = TextView(context).apply {
             text = t; textSize = 13f; gravity = Gravity.CENTER; typeface = Typeface.DEFAULT_BOLD
             setTextColor(if (fill) 0xFF1C2230.toInt() else accent)
-            setPadding((14 * dp).toInt(), 0, (14 * dp).toInt(), 0)
+            setPadding((11 * dp).toInt(), 0, (11 * dp).toInt(), 0)
             background = GradientDrawable().apply { cornerRadius = 18 * dp; if (fill) setColor(accent) else setStroke((1 * dp).toInt(), accent) }
             setOnClickListener { f() }
         }
+        // ▶ 360° – kranas sukasi ratu (kiekvienas atskirai): keli kartu – matyti, kur strėlės susikerta
+        val play = btn(if (Crane3D.spinning(c)) "⏸" else "▶ 360°", false) {}
+        play.setOnClickListener { Crane3D.toggleSpin(c, head); play.text = if (Crane3D.spinning(c)) "⏸" else "▶ 360°"
+            if (!Crane3D.spinning(c)) { eA.setText("%.1f".format(Locale.US, c.az)); Crane3D.save(context) } }
+        btns.addView(play, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (34 * dp).toInt()))
+        btns.addView(android.view.View(context), LinearLayout.LayoutParams(0, 1, 1f))
         btns.addView(btn("Daugiau…", false) { apply(); showMore() }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (34 * dp).toInt()))
         btns.addView(btn("Gerai", true) { apply(); close() }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (34 * dp).toInt()).apply { marginStart = (8 * dp).toInt() })
         page.addView(btns, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = (4 * dp).toInt() })
 
-        addView(card, LayoutParams((250 * dp).toInt(), LayoutParams.WRAP_CONTENT))
+        addView(card, LayoutParams((272 * dp).toInt(), LayoutParams.WRAP_CONTENT))
 
         // gyvas pritaikymas
         val tw = object : TextWatcher {

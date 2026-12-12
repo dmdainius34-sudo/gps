@@ -2735,6 +2735,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
 
         // Zoom: kameros atstumas kiekvieną kadrą; artima riba mažėja priartinus (kad Žemė nebūtų nukirpta)
         val near = (altNow() * 0.3).toFloat().coerceIn(0.00000002f, 0.1f)
+        camNear = near.toDouble()
         Matrix.perspectiveM(proj, 0, 40f, aspectNow, near, if (zoom > EARTH_R + SOLAR_ZOOM) zoom + GALAXY_DEPTH else 60f)
         proj[9] = if (observerView() || (freeView && focus == 0)) 0f else 0.3f   // stebėtojo režime horizontas, laisvame gaublyje – taškas po kamera ekrano viduryje
         Matrix.setIdentityM(view, 0)
@@ -5232,6 +5233,8 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
     /** Laisvo gaublio kameros dalys (dvigubu tikslumu plano piešimui): kamera→I (aM), projekcija, paralakso poslinkis. */
     private val camAM = DoubleArray(9); private val camProj = FloatArray(16)
     private var camParX = 0.0; private var camParY = 0.0
+    /** Artimoji kirpimo plokštuma: taškai arčiau (ar už kameros) – „nematomi“; pasvirus kitaip plytelės ir planas išsitempdavo per ekraną. */
+    @Volatile private var camNear = 0.0
     /** Priartinimas pagal aukštį virš paviršiaus: arčiausiai ~300 m virš žemės – arti rodomos palydovinės plytelės (GlobeTiles). */
     fun zoomBy(factor: Float) {
         if (flight != null) return                                       // skrydžio metu atstumą valdo tvarkaraštis
@@ -6221,7 +6224,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         val cx = p[0] * x + p[4] * y + p[8] * z + p[12]
         val cy = p[1] * x + p[5] * y + p[9] * z + p[13]
         val cw = p[3] * x + p[7] * y + p[11] * z + p[15]
-        if (cw <= 1e-12) return false
+        if (cw <= maxOf(1e-12, camNear)) return false
         out[o] = ((cx / cw + 1) / 2 * lastW).toFloat(); out[o + 1] = ((1 - cy / cw) / 2 * lastH).toFloat()
         return true
     }
@@ -6420,7 +6423,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
             val cx = p[0] * x + p[4] * y + p[8] * z + p[12]
             val cy = p[1] * x + p[5] * y + p[9] * z + p[13]
             val cw = p[3] * x + p[7] * y + p[11] * z + p[15]
-            if (cw <= 1e-12) return null
+            if (cw <= maxOf(1e-12, camNear)) return null
             out[k * 2] = ((cx / cw + 1) / 2 * lastW).toFloat(); out[k * 2 + 1] = ((1 - cy / cw) / 2 * lastH).toFloat()
         }
         return out
@@ -11256,16 +11259,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Ankstesnės krano vietos (grąžinimui), naujausia gale. */
-    private val craneUndo = HashMap<Int, ArrayList<DoubleArray>>()
     private fun craneMove(c: Crane3D.C, la: Double, lo: Double, what: String) {
         val d = Crane3D.distTo(c, la, lo)
-        craneUndo.getOrPut(c.id) { ArrayList() }.add(doubleArrayOf(c.lat, c.lon))
         c.lat = la; c.lon = lo; Crane3D.save(this)
         Toast.makeText(this, "Kranas ${c.id} perkeltas $what (%.1f m)".format(Locale.US, d), Toast.LENGTH_SHORT).show()
         craneEdit?.showMain()
     }
     private fun showCraneMore(c: Crane3D.C): List<Triple<String, Boolean, () -> Unit>> {
-        val (ci, head) = craneCtx()
+        val (ci, _) = craneCtx()
         val l = ArrayList<Triple<String, Boolean, () -> Unit>>()
         val hm = java.text.SimpleDateFormat("HH:mm", Locale.US)
         fun dist(la: Double, lo: Double) = "%.0f m nuo krano".format(Locale.US, Crane3D.distTo(c, la, lo))
@@ -11274,15 +11275,6 @@ class MainActivity : AppCompatActivity() {
             val la = PosFilter.yLat; val lo = PosFilter.yLon
             l.add(Triple("Į paskutinį geltoną tašką (${hm.format(java.util.Date(PosFilter.yFrom))}–${hm.format(java.util.Date(PosFilter.yTo))}, ${dist(la, lo)})", false) { craneMove(c, la, lo, "į geltoną tašką") })
         }
-        LiveRtk.ownPos()?.let { p -> l.add(Triple("Į Vault vietą dabar (±%.1f m, ${dist(p[0], p[1])})".format(Locale.US, p[2]), false) { craneMove(c, p[0], p[1], "į Vault vietą") }) }
-        if (ci != null) l.add(Triple("Strėlė dabar rodo į kryželį", false) {
-            if (Crane3D.pointTo(c, ci[0], ci[1], head)) { Crane3D.save(this); craneEdit?.close(); showCraneEdit(c.id)
-                Toast.makeText(this, "Strėlės kryptis nustatyta", Toast.LENGTH_SHORT).show() }
-            else Toast.makeText(this, "Nepavyko: kryželis per arti ašies (< 2 m) arba planšetės kryptis nežinoma", Toast.LENGTH_LONG).show()
-        })
-        craneUndo[c.id]?.lastOrNull()?.let { u -> l.add(Triple("↶ Grąžinti, kur buvo (${dist(u[0], u[1])})", false) {
-            craneUndo[c.id]?.removeAt(craneUndo[c.id]!!.size - 1); c.lat = u[0]; c.lon = u[1]; Crane3D.save(this)
-            Toast.makeText(this, "Kranas ${c.id} grąžintas", Toast.LENGTH_SHORT).show(); craneEdit?.showMain() }) }
         l.add(Triple("Ištrinti kraną", true) { craneEdit?.close(); Crane3D.remove(c.id); Crane3D.save(this) })
         return l
     }

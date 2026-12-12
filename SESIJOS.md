@@ -5,7 +5,7 @@ Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai
 
 ## 2026-12-12 – planšetė (klausimas „ar aukštis vis dar X m?“)
 
-- Įrašas 10:53–10:58 (gnss_20261212_105843): kito krano bokšto apačia, palypėta ~6 m, bet liko įvesta 23 m. Replay su fiksuotu aukščiu (out_KH, `ReplayKh` vietoj KnownHeight.constraint): 23 m E −39,06 N +22,60; 6 m E −39,11 N +22,42; be aukščio N +22,32 (AGL −2) – horizontaliai tik ~0,2 m. Žymeklis prieš pakeliant planšetę (10:58:30) 54.74022343, 25.25389904; su 6 m ≈ 54.7402218, 25.2539083 (nuo matuoto pirmo krano centro E −39,7 N +22,6). Paskutinės 12 s – planšetė pakelta (žymeklis nuslydo 8 m), nenaudoti.
+- Įrašas 10:53–10:58 (gnss_20261212_105843): kito krano bokšto apačia, palypėta ~6 m, bet liko įvesta 23 m. Replay su fiksuotu aukščiu (out_KH, `ReplayKh` vietoj KnownHeight.constraint): 23 m E −39,06 N +22,60; 6 m E −39,11 N +22,42; be aukščio N +22,32 (AGL −2) – horizontaliai tik ~0,2 m. Žymeklis prieš pakeliant planšetę (10:58:30) 54.74022343, 25.25389904; su 6 m ≈ 54.7402218, 25.2538983 (nuo matuoto pirmo krano centro E −39,7 N +22,6). Paskutinės 12 s – planšetė pakelta (žymeklis nuslydo 8 m), nenaudoti.
 - Įspėjimas neįsijungė: skirtumas −24 m < ribos ±30 m; lipant kopėčiomis žingsnių nėra.
 - Naujas `KnownHeight.askNeeded`: |dhAvg| > max(15 m, ½ ribos) ≥ 60 s iš eilės (po ≥ 60 patikrų) → MainActivity kas 2 s rodo klausimą: „Taip, X m“ (daugiau neklausia šiai vertei) / „Įrašyti“ (pasiūlytas GNSS aukštis) / „Išjungti aukštį“. Vertė pakeičiama per NLO lauką.
 - Pataisa: aukščio laukų (agl, msl) keitimas dabar iš karto `KnownHeight.load` – anksčiau nauja vertė įsigaliodavo tik paleidus paslaugą iš naujo.

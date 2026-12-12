@@ -9634,8 +9634,9 @@ class DraggablePanel(
         gravity = Gravity.CENTER_VERTICAL
     }
     private val rawSecs = EditText(context).apply {
-        setText("900")
+        setText("0")
         inputType = InputType.TYPE_CLASS_NUMBER
+        isFocusable = false; isCursorVisible = false   // tik rodymas: kiek sekundžių trunka įrašas
         setSingleLine()
         textSize = 13f
         gravity = Gravity.CENTER
@@ -9821,7 +9822,17 @@ class DraggablePanel(
         minWidth = 0; minimumWidth = 0
         setPadding((8 * resources.displayMetrics.density).toInt(), 0, (8 * resources.displayMetrics.density).toInt(), 0)
     }
-    fun setRecording(on: Boolean) { endRecText = if (on) "Baigti įrašą" else "Tęsti įrašą"; if (zipBg == null) endRecBtn.text = endRecText }
+    fun setRecording(on: Boolean) {
+        endRecText = if (on) "Baigti įrašą" else "Pradėti įrašą"; if (zipBg == null) endRecBtn.text = endRecText
+        // sekundžių laukas – kiek trunka įrašas (paspaudus „Baigti“ – sustoja)
+        if (on && recStartMs == 0L) { recStartMs = System.currentTimeMillis(); handler.removeCallbacks(recTick); handler.post(recTick) }
+        if (!on && recStartMs != 0L) { handler.removeCallbacks(recTick); rawSecs.setText(((System.currentTimeMillis() - recStartMs) / 1000).toString()); recStartMs = 0L }
+    }
+    private var recStartMs = 0L
+    private val recTick = object : Runnable { override fun run() {
+        if (recStartMs == 0L) return
+        rawSecs.setText(((System.currentTimeMillis() - recStartMs) / 1000).toString()); handler.postDelayed(this, 1000L)
+    } }
     private var endRecText = "Baigti įrašą"
     private var zipBg: android.graphics.drawable.ClipDrawable? = null
     private var endRecBg0: android.graphics.drawable.Drawable? = null
@@ -9843,7 +9854,7 @@ class DraggablePanel(
     }
     /** „Baigti įrašą“: baigti įrašymą ir iškart sukurti ZIP (su CSV) – kviečiama veiklos. */
     fun zipNow() {
-        val selected = boxes.filterValues { it.isChecked }.keys.toSet() + setOf("raw", "geoidas", "baro", "palydovai", "klaidos", "irenginys")
+        val selected = boxes.filterValues { it.isChecked }.keys.toSet() + setOf("geoidas", "baro", "palydovai", "klaidos", "irenginys")
         setZipProgress(0f, "ruošiama…")
         onShare(selected, questionInput.text.toString().trim(), "screenshot" in selected)
     }
@@ -10027,7 +10038,7 @@ class DraggablePanel(
 
         inputRow.addView(questionInput, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         inputRow.addView(sp3UpdateBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (48 * density).toInt()))
-        inputRow.addView(shareBtn)
+        // dalinimosi mygtukas (pradėdavo 300 s atgalinį skaičiavimą) pašalintas – įrašą valdo „Pradėti / Baigti įrašą“
         recRow.addView(navLiveBtn, LinearLayout.LayoutParams(0, (48 * density).toInt(), 1f))
 
 
@@ -10112,7 +10123,7 @@ class DraggablePanel(
             cb.isChecked = ui.getBoolean("cb_$k", false)
             cb.setOnCheckedChangeListener { _, on -> ui.edit().putBoolean("cb_$k", on).apply() }
         }
-        rawSecs.setText(ui.getInt("raw_secs", 900).toString())
+        // rawSecs – įrašo trukmė (nebe atgalinis skaičiavimas)
         alphaSeek.progress = ui.getInt("alpha", 72).coerceIn(0, 80); panel.alpha = 1f   // permatomumo šliaužiklis pašalintas – NLO nepermatomas
         envSpinner.setSelection(ui.getInt("env", 0).coerceIn(0, envOptions.size - 1))
         envSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {

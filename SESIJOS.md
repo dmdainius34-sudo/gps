@@ -3,6 +3,10 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-12 – planšetė (įrašas: „Pradėti / Baigti įrašą“, be dalinimosi mygtuko)
+
+- Vartotojo kopija: tiksėjo NLO laukas „300 s“ – dalinimosi mygtuko atgalinis skaičiavimas (ne pranešimas). Dalinimosi mygtukas pašalintas; „Tęsti įrašą“ → „Pradėti įrašą“; sekundžių laukas – tik rodymas, kiek trunka įrašas (`recTick`), „Baigti“ – sustoja. ZIP CSV įtraukia tik pažymėjus „Rinkti GNSS matavimus…“.
+
 ## 2026-12-12 – planšetė (po „Baigti įrašą“ laikmatis nebetiksi)
 
 - Vartotojas: sukūrus ZIP įrašo sekundės toliau tiksi. NavRecordService po ACTION_END (stopForeground) dar gaudavo matavimų ir `notifyCount()` vėl paskelbdavo pranešimą su chronometru – nebe priekinio plano, todėl likdavo. Dabar `ending` – pranešimas nebeatnaujinamas, onDestroy – `cancel(NOTIF_ID)`.

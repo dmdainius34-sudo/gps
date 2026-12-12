@@ -3,6 +3,10 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-12 – planšetė (strėlė = kablio siekis Lstr)
+
+- Vartotojo kopija: strėlė 60 m, karutis sustojo ties 58,5 m (riba buvo strėlė − 1,5 m) – nepasiekė brėžinio R60000. Dabar „Strėlės siekis (Lstr)“ = didžiausias kablio siekis: karutis važiuoja iki c.jib, strėlės konstrukcija ištempiama iki c.jib + 1,0 m (`JIB_TIP`, `kjOf`), susidūrimų strėlė – iki c.jib + 1 m.
+
 ## 2026-12-12 – planšetė (plano mastelis: apskritimas, du taškai, PDF 1:N)
 
 - Vartotojas: vienam kranui du apskritimai – strėlės siekis ir pavojinga krovinio kritimo zona (DVP: 45/52, 40/47 m – +7 m). Mastelis – pagal vidinį (strėlės siekio); bokšto aukštis iš viršaus neišmatuojamas.

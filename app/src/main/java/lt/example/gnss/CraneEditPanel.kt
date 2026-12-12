@@ -126,7 +126,7 @@ class CraneEditPanel(
         chips.gravity = Gravity.CENTER_VERTICAL
         grid.addView(chips)
         eH = row("Bokštas iki kabinos", c.h, "m")
-        eJ = row("Strėlė nuo ašies", c.jib, "m")
+        eJ = row("Strėlės siekis (Lstr)", c.jib, "m")
         eT = row("Uodega nuo ašies", c.tail, "m")
         eW = row("Bokšto plotis", Crane3D.towerW(c), "m").apply { setText("%.2f".format(Locale.US, Crane3D.towerW(c))) }
         eA = row("Strėlės kryptis", Crane3D.azOf(c, head), "°")

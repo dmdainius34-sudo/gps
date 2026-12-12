@@ -101,7 +101,10 @@ object Crane3D {
     }
     fun hookMoving(c: C) = c.hookT0 != 0L
     /** Karučio vieta nuo ašies (m). */
-    fun trolleyY(c: C) = if (c.tr.isNaN()) stretch(md(c).trolley0, (c.jib - CORE) / (md(c).jib0 - CORE), 1.0) else c.tr.coerceIn(TR_MIN, c.jib - 1.5)
+    /** „Strėlė“ (c.jib) – didžiausias kablio siekis (Lstr, brėžinio apskritimas); konstrukcija – dar JIB_TIP m toliau. */
+    const val JIB_TIP = 1.0
+    fun kjOf(c: C) = (c.jib + JIB_TIP - CORE) / (md(c).jib0 - CORE)
+    fun trolleyY(c: C) = if (c.tr.isNaN()) stretch(md(c).trolley0, kjOf(c), 1.0) else c.tr.coerceIn(TR_MIN, c.jib)
     const val TR_MIN = 3.0
     /** Bokšto vieta dabar (pastatymo vieta + nuvažiuota bėgiais). */
     fun posOf(c: C): DoubleArray {
@@ -111,7 +114,7 @@ object Crane3D {
     }
     // ---- valdymas kryžiukais (laikant – juda) ----
     fun moveHook(c: C, dm: Double) { c.hook = (hookDz(c) + dm).coerceIn(minOf(hookMin(c), hookMax(c)), hookMax(c)); c.hookT0 = 0L }
-    fun moveTrolley(c: C, dm: Double) { c.tr = (trolleyY(c) + dm).coerceIn(TR_MIN, c.jib - 1.5) }
+    fun moveTrolley(c: C, dm: Double) { c.tr = (trolleyY(c) + dm).coerceIn(TR_MIN, c.jib) }
     fun moveRail(c: C, dm: Double) { if (!md(c).rail) return; c.railPos = (c.railPos + dm).coerceIn(-500.0, 500.0) }
     fun slew(c: C, dDeg: Double, devHead: Double) {
         val a = azOf(c, devHead) + dDeg
@@ -289,7 +292,7 @@ object Crane3D {
         fun s(y0: Double, z0: Double, y1: Double, z1: Double) = doubleArrayOf(e0 + ue * y0, n0 + un * y0, z0, e0 + ue * y1, n0 + un * y1, z1)
         return arrayOf(
             s(0.0, 0.0, 0.0, slew),                                         // bokštas
-            s(1.2, slew + M.jibZ, c.jib, slew + M.jibZ),                       // strėlė
+            s(1.2, slew + M.jibZ, c.jib + JIB_TIP, slew + M.jibZ),                       // strėlė
             s(-1.2, slew + M.tailZ, -c.tail, slew + M.tailZ),                  // uodega
             s(0.0, slew, 0.0, slew + M.apexH),                                 // viršūnė
             s(ty, slew + M.ropeTop, ty, slew + M.hookTop0 + hd),               // lynas
@@ -356,7 +359,7 @@ object Crane3D {
         for (c in list) {
             val pp = posOf(c)
             if (!frame(pp[0], pp[1], fr)) continue
-            val trD = trolleyY(c) - stretch(md(c).trolley0, (c.jib - CORE) / (md(c).jib0 - CORE), 1.0)   // karučio poslinkis nuo modelio vietos
+            val trD = trolleyY(c) - stretch(md(c).trolley0, kjOf(c), 1.0)   // karučio poslinkis nuo modelio vietos
             val M = md(c); if (M.mesh.isEmpty()) continue
             val slew = c.h - M.cab0
             // bokšto apačia ir viršus ekrane (paspaudimui) ir mastelis (px / m) – detalumo lygiui ir matomumui
@@ -373,7 +376,7 @@ object Crane3D {
             val m = M.mesh[if (c.jib * pxm > 900 || M.mesh.size < 2) 0 else 1]
             val rA = if (c.rail) Math.toRadians(c.railAz) else 0.0; val rc = cos(rA); val rsn = sin(rA)
             val az = Math.toRadians(azOf(c, devHead)); val ca = cos(az); val sa = sin(az)
-            val kj = (c.jib - CORE) / (M.jib0 - CORE); val kt = (c.tail - CORE) / (M.tail0 - CORE)
+            val kj = kjOf(c); val kt = (c.tail - CORE) / (M.tail0 - CORE)
             val hd = hookDz(c)
             val twk = towerW(c) / M.mastW   // stiebo plotis pagal projektą
             val hitMask = hitParts[c.id] ?: 0

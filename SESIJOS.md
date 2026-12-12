@@ -3,6 +3,10 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-12 – planšetė (▣ pločio tolerancija pagal plano raišką)
+
+- Vartotojas: „Bokšto kampai“ rašo 37 cm neatitinka. Nuotraukoje 1 taškas ~ 10 cm, bokšto kvadratas ~20 taškų – ±2 taškai kampui = ±0,3 m. Riba dabar max(10 cm, 3 × m/px); pranešime aiškiau: vieta ir pasukimas jau pritaikyti, plotį palikti įrašytą, jei brėžinyje sužymėtas.
+
 ## 2026-12-12 – planšetė (plano nuotraukos mygtukai su užrašais)
 
 - Vartotojas: du panašūs „kampų“ ženkliukai (⛶ ir ▣) – neaišku, kuris kas. Po kiekvienu apatiniu mygtuku – užrašas; tvarka pagal darbo eigą: Ištiesinti planą, Mastelis (apskritimas), Mastelis (atstumas), Bokšto kampai, Kranai, Kitas planas, PDF mastelis.

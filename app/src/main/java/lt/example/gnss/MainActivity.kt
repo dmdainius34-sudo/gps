@@ -11283,9 +11283,13 @@ class MainActivity : AppCompatActivity() {
                 fun apply(c: Crane3D.C) {
                     c.lat = ll[0]; c.lon = ll[1]; c.trot = rot; Crane3D.save(this); pv.invalidate()
                     val tw = Crane3D.towerW(c)
-                    if (kotlin.math.abs(wM - tw) > 0.10)
-                        android.app.AlertDialog.Builder(this).setTitle("Bokšto plotis nesutampa")
-                            .setMessage("Pagal pažymėtus kampus bokšto plotis %.2f m, kranui įrašyta %.2f m (skirtumas %.0f cm).\nGal netikslus mastelis arba pažymėti ne tie kampai.".format(Locale.US, wM, tw, kotlin.math.abs(wM - tw) * 100))
+                    // leistinas skirtumas – ne mažiau kaip ~3 plano taškai (nuotraukoje 1 taškas gali būti ~10 cm)
+                    val tol = maxOf(0.10, 3.0 * PhotoPlan.mpp)
+                    if (kotlin.math.abs(wM - tw) > tol)
+                        android.app.AlertDialog.Builder(this).setTitle("Kranas pastatytas; plotis skiriasi %.0f cm".format(Locale.US, kotlin.math.abs(wM - tw) * 100))
+                            .setMessage(("Krano vieta ir bokšto pasukimas jau pritaikyti pagal kampus.\n\nPagal pažymėtus kampus bokšto plotis %.2f m, kranui įrašyta %.2f m. " +
+                                "Plano taškas – %.1f cm, tad kampą pažymėti tiksliau nei ±%.0f cm sunku; jei brėžinyje bokšto kvadratas sužymėtas (pvz. 1760), palikite įrašytą. " +
+                                "Didelis skirtumas (> 0,5 m) – netikslus mastelis arba pažymėti ne bokšto kampai.").format(Locale.US, wM, tw, PhotoPlan.mpp * 100, PhotoPlan.mpp * 100 * 1.5))
                             .setPositiveButton("Naudoti %.2f m".format(Locale.US, wM)) { _, _ -> c.tw = wM; Crane3D.save(this); pv.invalidate() }
                             .setNegativeButton("Palikti %.2f m".format(Locale.US, tw), null).show()
                     else Toast.makeText(this, "Kranas ${c.id}: bokštas pritaikytas (plotis %.2f m, pasukimas %.1f°)".format(Locale.US, wM, rot), Toast.LENGTH_LONG).show()

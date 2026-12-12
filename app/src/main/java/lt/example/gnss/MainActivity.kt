@@ -6367,7 +6367,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
                 val cx = fr[4] * fr[8] - fr[5] * fr[7]; val cy = fr[5] * fr[6] - fr[3] * fr[8]; val cz = fr[3] * fr[7] - fr[4] * fr[6]
                 val cl = kotlin.math.sqrt(cx * cx + cy * cy + cz * cz); val sl = kotlin.math.sqrt(fr[3] * fr[3] + fr[4] * fr[4] + fr[5] * fr[5])
                 if (cl < 1e-30) false else { fr[9] = cx / cl * sl; fr[10] = cy / cl * sl; fr[11] = cz / cl * sl; true }
-            }) { e, o, i -> eyeToScreen(e, o, i) }
+            }, { e, o, i -> eyeToScreen(e, o, i) })
         } catch (_: Exception) { Crane3D.clear() }
     }
 

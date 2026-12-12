@@ -125,6 +125,23 @@ class CraneEditPanel(
             else "Dabar nesisuka – planšetė ne prie šio bokšto", 11f, if (act) accent else 0xFF8A93A0.toInt()))
         eA.isEnabled = !act; eA.alpha = if (act) 0.45f else 1f
 
+        // krovinys: kelti iki vežimėlio bloko / nuleisti iki žemės (paspaudus dar kartą judant – sustoja)
+        val hRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, (4 * dp).toInt(), 0, (2 * dp).toInt()) }
+        val hTxt = lbl("", 12f, 0xFFDDE3EA.toInt())
+        fun hText() { hTxt.text = "Krovinys %.1f m".format(Locale.US, Crane3D.loadAgl(c)) }
+        hText()
+        val ticker = object : Runnable { override fun run() { hText(); if (Crane3D.hookMoving(c)) this@CraneEditPanel.postDelayed(this, 100L) else Crane3D.save(context) } }
+        fun hb(t: String, up: Boolean) = TextView(context).apply {
+            text = t; textSize = 13f; gravity = Gravity.CENTER; typeface = Typeface.DEFAULT_BOLD; setTextColor(accent)
+            background = GradientDrawable().apply { cornerRadius = 10 * dp; setColor(0x1FFFFFFF) }
+            setOnClickListener { Crane3D.hookGo(c, up); this@CraneEditPanel.removeCallbacks(ticker); this@CraneEditPanel.post(ticker) }
+        }
+        hRow.addView(hTxt, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        hRow.addView(hb("⤒ Kelti", true), LinearLayout.LayoutParams((72 * dp).toInt(), (32 * dp).toInt()))
+        hRow.addView(hb("⤓ Iki žemės", false), LinearLayout.LayoutParams((92 * dp).toInt(), (32 * dp).toInt()).apply { marginStart = (6 * dp).toInt() })
+        page.addView(hRow)
+
         // permatomumas
         val aRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         aRow.addView(lbl("◐", 15f, 0xFFDDE3EA.toInt()))

@@ -37,9 +37,36 @@ object Crane3D {
         /** 360° sukimas (▶): pradžios laikas (0 – nesisuka) ir kryptis tada; neišsaugoma. */
         @Volatile var spinT0 = 0L
         var spinAz0 = 0.0
+        /** Kablio poslinkis nuo modelio padėties (m, + aukštyn), išsaugomas; animacija – hookFrom → hookTo nuo hookT0. */
+        var hook = 0.0
+        var hookFrom = 0.0; var hookTo = 0.0; @Volatile var hookT0 = 0L
     }
     /** Sukimo greitis ▶ režime, °/s (apsisukimas per 60 s). */
     const val SPIN_DPS = 6.0
+    // krovinys modelyje (m nuo sukimosi aukščio): apačia, kablio viršus, lyno viršus (vežimėlio blokas)
+    const val LOAD_BOT0 = -10.0; const val HOOK_TOP0 = -5.47; const val ROPE_TOP = 1.84
+    /** Kablio greitis animacijoje, m/s. */
+    const val HOOK_MPS = 3.0
+    /** Kiek kablys gali pakilti: viršus ~0,6 m po vežimėlio bloku. */
+    fun hookMax() = ROPE_TOP - 0.6 - HOOK_TOP0
+    /** Kiek nuleisti, kad krovinio apačia būtų ant žemės (ortofoto). */
+    fun hookMin(c: C) = -(c.h - CAB0 + LOAD_BOT0)
+    fun hookDz(c: C): Double {
+        if (c.hookT0 == 0L) return c.hook
+        val t = (System.currentTimeMillis() - c.hookT0) / 1000.0
+        val d = c.hookTo - c.hookFrom; val s = HOOK_MPS * t
+        if (s >= kotlin.math.abs(d)) { c.hook = c.hookTo; c.hookT0 = 0L; return c.hook }
+        return c.hookFrom + kotlin.math.sign(d) * s
+    }
+    fun hookMoving(c: C) = c.hookT0 != 0L
+    /** Kelti (up) arba leisti iki žemės; jei jau juda ta kryptimi – sustabdyti. */
+    fun hookGo(c: C, up: Boolean) {
+        val cur = hookDz(c); val tgt = if (up) hookMax() else hookMin(c)
+        if (hookMoving(c) && (c.hookTo > c.hookFrom) == up) { c.hook = cur; c.hookT0 = 0L; return }
+        c.hookFrom = cur; c.hookTo = tgt; c.hookT0 = System.currentTimeMillis()
+    }
+    /** Krovinio apačios aukštis virš žemės, m. */
+    fun loadAgl(c: C) = c.h - CAB0 + LOAD_BOT0 + hookDz(c)
     fun spinning(c: C) = c.spinT0 != 0L
     fun toggleSpin(c: C, devHead: Double) {
         if (spinning(c)) { c.az = azOf(c, devHead); c.spinT0 = 0L }
@@ -86,7 +113,8 @@ object Crane3D {
     @Volatile var calibrated = false
     @Volatile var lastAz = 0.0
 
-    private class Mesh(val n: Int, val pos: FloatArray, val col: IntArray, val rot: BooleanArray)
+    /** kind: 0 – bokštas, 1 – sukasi, 2 – kablys su kroviniu (juda aukštyn / žemyn), 3 – lynas (tempiasi). */
+    private class Mesh(val n: Int, val pos: FloatArray, val col: IntArray, val kind: ByteArray)
     private var mesh: Array<Mesh> = emptyArray()
 
     class Scr(val v: FloatArray, val c: IntArray, val cnt: Int)
@@ -105,7 +133,7 @@ object Crane3D {
             val a = JSONArray(js)
             (0 until a.length()).map { i -> val o = a.getJSONObject(i)
                 C(o.getInt("id"), o.getDouble("lat"), o.getDouble("lon"), o.optDouble("h", 19.5), o.optDouble("jib", 40.0),
-                    o.optDouble("tail", 17.0), o.optDouble("az", 0.0), o.optBoolean("own", false), o.optDouble("off", Double.NaN)) }
+                    o.optDouble("tail", 17.0), o.optDouble("az", 0.0), o.optBoolean("own", false), o.optDouble("off", Double.NaN)).apply { hook = o.optDouble("hook", 0.0) } }
         } catch (_: Exception) { emptyList() } else {
             // ankstesnė versija – vienas kranas (vieta dviem float dalimis)
             val la = p.getFloat("lat_hi", 0f).toDouble().let { if (it == 0.0) DEF_LAT else it + p.getFloat("lat_lo", 0f) }
@@ -123,7 +151,7 @@ object Crane3D {
     fun save(ctx: Context) {
         val a = JSONArray()
         for (c in list) a.put(JSONObject().put("id", c.id).put("lat", c.lat).put("lon", c.lon).put("h", c.h).put("jib", c.jib)
-            .put("tail", c.tail).put("az", c.az).put("own", c.own).apply { if (!c.off.isNaN()) put("off", c.off) })
+            .put("tail", c.tail).put("az", c.az).put("own", c.own).put("hook", hookDz(c)).apply { if (!c.off.isNaN()) put("off", c.off) })
         ctx.getSharedPreferences("crane3d", Context.MODE_PRIVATE).edit().putBoolean("on", on).putString("list", a.toString())
             .putFloat("offset", offset.toFloat()).putBoolean("cal", calibrated)
             .apply { if (PosFilter.yTo > 0L) putString("yel", "${PosFilter.yLat},${PosFilter.yLon},${PosFilter.yFrom},${PosFilter.yTo}") }.apply()
@@ -142,12 +170,12 @@ object Crane3D {
         val mg = ByteArray(4); bb.get(mg); if (String(mg) != "CRN2") return
         mesh = Array(2) {
             val k = bb.int
-            val ps = FloatArray(9 * k); val cs = IntArray(k); val rs = BooleanArray(k)
+            val ps = FloatArray(9 * k); val cs = IntArray(k); val rs = ByteArray(k)
             for (i in 0 until k) {
                 for (j in 0 until 9) ps[9 * i + j] = bb.float
                 val r = bb.get().toInt() and 255; val g = bb.get().toInt() and 255; val bl = bb.get().toInt() and 255
                 cs[i] = (0xFF shl 24) or (r shl 16) or (g shl 8) or bl
-                rs[i] = bb.get().toInt() != 0
+                rs[i] = bb.get()
             }
             Mesh(k, ps, cs, rs)
         }
@@ -216,14 +244,16 @@ object Crane3D {
             val m = mesh[if (c.jib * pxm > 900 || mesh.size < 2) 0 else 1]
             val az = Math.toRadians(azOf(c, devHead)); val ca = cos(az); val sa = sin(az)
             val kj = (c.jib - CORE) / (JIB0 - CORE); val kt = (c.tail - CORE) / (TAIL0 - CORE)
+            val hd = hookDz(c)
             val k = m.n; val p = m.pos
             val sv = FloatArray(6 * k); val dep = FloatArray(k); val cl = IntArray(k); var o = 0
             for (i in 0 until k) {
-                val r = m.rot[i]; var good = true; var dz = 0.0
+                val kd = m.kind[i].toInt(); val r = kd != 0; var good = true; var dz = 0.0
                 for (v in 0 until 3) {
                     val x = p[9 * i + 3 * v].toDouble(); val y0 = p[9 * i + 3 * v + 1].toDouble(); val z0 = p[9 * i + 3 * v + 2].toDouble()
                     val ee: Double; val nn: Double; val z: Double
-                    if (r) { val y = stretch(y0, kj, kt); ee = x * ca + y * sa; nn = -x * sa + y * ca; z = slew + z0 }
+                    if (r) { val y = stretch(y0, kj, kt); ee = x * ca + y * sa; nn = -x * sa + y * ca
+                        z = slew + z0 + when (kd) { 2 -> hd; 3 -> hd * ((ROPE_TOP - z0) / (ROPE_TOP - HOOK_TOP0)).coerceIn(0.0, 1.0); else -> 0.0 } }
                     else { ee = x; nn = y0; z = z0 * slew }
                     wE[v] = ee; wN[v] = nn; wU[v] = z
                     for (j in 0 until 3) ey[j] = fr[j] + ee * fr[3 + j] + nn * fr[6 + j] + z * fr[9 + j]

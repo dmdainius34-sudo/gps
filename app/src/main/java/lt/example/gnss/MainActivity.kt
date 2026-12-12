@@ -2734,7 +2734,11 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         val t = (System.nanoTime() - t0) / 1e9f
 
         // Zoom: kameros atstumas kiekvieną kadrą; artima riba mažėja priartinus (kad Žemė nebūtų nukirpta)
-        val near = (altNow() * 0.3).toFloat().coerceIn(0.00000002f, 0.1f)
+        // laisvame gaublyje arti žemės – aukštis virš reljefo (sluoksniai piešiami reljefo aukštyje; jūros lygis gali būti ~175 m po jais)
+        val groundEye = if (freeView && focus == 0 && !centreLat.isNaN())
+            EARTH_R * EARTH_RELIEF_X * maxOf(0.0, reliefH(centreLat, centreLon)) / 6_371_000.0 * reliefK else 0.0
+        val aboveG = (altNow() - groundEye).coerceAtLeast(altNow() * 0.002)
+        val near = (aboveG * 0.3).toFloat().coerceIn(0.00000002f, 0.1f)
         camNear = near.toDouble()
         Matrix.perspectiveM(proj, 0, 40f, aspectNow, near, if (zoom > EARTH_R + SOLAR_ZOOM) zoom + GALAXY_DEPTH else 60f)
         proj[9] = if (observerView() || (freeView && focus == 0)) 0f else 0.3f   // stebėtojo režime horizontas, laisvame gaublyje – taškas po kamera ekrano viduryje
@@ -2746,7 +2750,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         val tiltNow = if (tiltAllowed() && !helioMode() && !southUp) tiltDeg else 0f
         Crane3D.tS = 0.0; Crane3D.tC = 1.0; Crane3D.tPz = 0.0
         if (tiltNow > 0.05f) {
-            val pz = -altNow().toFloat()
+            val pz = -aboveG.toFloat()   // sukimo taškas – žemės paviršius po kamera (ne jūros lygis)
             Matrix.setIdentityM(tiltM, 0); Matrix.translateM(tiltM, 0, 0f, 0f, pz); Matrix.rotateM(tiltM, 0, -tiltNow, 1f, 0f, 0f); Matrix.translateM(tiltM, 0, 0f, 0f, -pz)
             Matrix.multiplyMM(projT, 0, proj, 0, tiltM, 0)
             Matrix.multiplyMM(tmpT, 0, tiltM, 0, view, 0); Matrix.multiplyMM(pv, 0, proj, 0, tmpT, 0)

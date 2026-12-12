@@ -3,6 +3,12 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-12 – planšetė (krovinys aukštyn / iki žemės; pasvirimo sukimo taškas – žemė)
+
+- Krovinys: crane.bin perdarytas (scratchpad crane3d/mkbin3.py) – dalies baitas dabar rūšis: 0 bokštas, 1 sukasi, 2 kablys + stropai + padėklai (1 584 trik.), 3 lynas (ID600). Modelyje krovinio apačia −10,0 m, kablio viršus −5,47 m, lyno viršus (vežimėlio blokas) +1,84 m nuo sukimosi aukščio.
+- Kortelėje „Krovinys N m“ + „⤒ Kelti“ (kablio viršus iki 0,6 m po vežimėlio bloku) ir „⤓ Iki žemės“ (krovinio apačia ant žemės / ortofoto); 3 m/s, paspaudus judant ta kryptimi – sustoja; lynas tempiasi tarp bloko ir kablio. Padėtis išsaugoma (`hook`).
+- Mirgėjimo priežastis: pasvirimas sukosi apie jūros lygio tašką (0, 0, −aukštis), o sluoksniai – reljefo aukštyje (~175 m aukščiau): pasvirus žemė kildavo į kamerą, kamera atsidurdavo sluoksniuose. Dabar sukimo taškas – žemės paviršius po kamera; artimoji plokštuma = 0,3 × aukštis virš reljefo (buvo virš jūros lygio – arti žemės ~50 m kirpdavo artimus objektus).
+
 ## 2026-12-12 – planšetė (▶ 360° kranams, pasvirimo pataisa, „Daugiau…“ sutrumpintas)
 
 - Vartotojo ekrano kopijos 13:46 / 13:50: pasvirus „lenda į sluoksnius“ – juodas piramidės formos darinys ties kryželiu, plano / plytelių dalys išsitempia.

@@ -18,8 +18,6 @@ class PlanOverlayView(ctx: Context) : View(ctx) {
     private val m = Matrix()
     private val sharp = Paint().apply { isFilterBitmap = false }
     private val smooth = Paint().apply { isFilterBitmap = true }
-    private val darkSharp = Paint().apply { isFilterBitmap = false; colorFilter = PgdOverlay.darkFilter }
-    private val darkSmooth = Paint().apply { isFilterBitmap = true; colorFilter = PgdOverlay.darkFilter }
     private val blendSharp = Paint().apply { isFilterBitmap = false; colorFilter = PgdOverlay.blendFilter }
     private val blendSmooth = Paint().apply { isFilterBitmap = true; colorFilter = PgdOverlay.blendFilter }
     @Volatile private var img: Bitmap? = null
@@ -146,7 +144,6 @@ class PlanOverlayView(ctx: Context) : View(ctx) {
         if (!m.setPolyToPoly(floatArrayOf(u0, v0, u1, v0, u1, v1, u0, v1), 0, q, 0, 4)) return
         val scale = kotlin.math.hypot(q[2] - q[0], q[3] - q[1]) / maxOf(1f, u1 - u0)
         val pnt = if (al == null) (if (scale > 2f) sharp else smooth)
-            else if (PgdOverlay.dark) (if (scale > 2f) darkSharp else darkSmooth)
             else if (PgdOverlay.blend) (if (scale > 2f) blendSharp else blendSmooth) else if (scale > 2f) sharp else smooth
         val part = q[8] > 0f || q[9] > 0f || q[10] < 1f || q[11] < 1f
         if (part) { clipP.reset(); clipP.moveTo(q[0], q[1]); clipP.lineTo(q[2], q[3]); clipP.lineTo(q[4], q[5]); clipP.lineTo(q[6], q[7]); clipP.close(); c.save(); c.clipPath(clipP) }

@@ -22,7 +22,6 @@ object PgdOverlay {
     @Volatile var name = ""; private set
     @Volatile var visible = true
     /** Tamsus (naktinis) režimas kaip AlpineQuest: šviesumas apverčiamas, spalvos (atspalviai) išlieka. */
-    @Volatile var dark = false
     /** „Įsipaišo“ į žemėlapį (kaip AlpineQuest Darken): baltas lapas tampa permatomas, lieka linijos ir spalvos. */
     @Volatile var blend = true
     /** Spalva → permatomumas: kuo šviesesnis taškas, tuo permatomesnis (balta – visai), spalvos nepakinta. */
@@ -36,17 +35,6 @@ object PgdOverlay {
     }
     /** Plano nepermatomumas 0,1..1 (NLO šliaužiklis) – kad po planu matytųsi ortofoto ir būtų galima įvertinti plano poslinkį. */
     @Volatile var alpha = 1f
-    /** Apversto šviesumo filtras: inversija + atspalvio pasukimas 180° (raudona lieka raudona, balta tampa juoda). */
-    val darkFilter: android.graphics.ColorMatrixColorFilter by lazy {
-        val inv = android.graphics.ColorMatrix(floatArrayOf(-1f, 0f, 0f, 0f, 255f, 0f, -1f, 0f, 0f, 255f, 0f, 0f, -1f, 0f, 255f, 0f, 0f, 0f, 1f, 0f))
-        val hue = android.graphics.ColorMatrix(floatArrayOf(
-            -0.574f, 1.430f, 0.144f, 0f, 0f,
-            0.426f, 0.430f, 0.144f, 0f, 0f,
-            0.426f, 1.430f, -0.856f, 0f, 0f,
-            0f, 0f, 0f, 1f, 0f))
-        hue.preConcat(inv)
-        android.graphics.ColorMatrixColorFilter(hue)
-    }
     /** Plano kampai ekrane (x, y × 4: kairė viršus, dešinė viršus, dešinė apačia, kairė apačia), kai piešiama sluoksniu; null – ne. */
     @Volatile var screenCorners: FloatArray? = null
     /** Plano dalys ekrane [8 ekrano koord., u0, v0, u1, v1] (pasvirus – be už kameros esančių dalių). */

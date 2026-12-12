@@ -91,11 +91,13 @@ object Astro {
 
 /** Sesijos ZIP: kiekvienas failas vienu vardu (pasikartojantys – su priesaga). */
 object SessionZip {
-    fun create(out: File, entries: List<Pair<String, () -> InputStream>>): List<String> {
+    fun create(out: File, entries: List<Pair<String, () -> InputStream>>, progress: ((Int, Int, String) -> Unit)? = null): List<String> {
         val names = ArrayList<String>()
         out.parentFile?.mkdirs()
         ZipOutputStream(out.outputStream().buffered()).use { z ->
-            for ((name0, open) in entries) {
+            for ((idx, e) in entries.withIndex()) {
+                val (name0, open) = e
+                progress?.invoke(idx, entries.size, name0)
                 var name = name0; var k = 2
                 while (name in names) { name = name0.substringBeforeLast('.') + "_$k." + name0.substringAfterLast('.', "bin"); k++ }
                 try {
@@ -103,6 +105,7 @@ object SessionZip {
                     names.add(name)
                 } catch (e: Exception) { /* nepasiekiamas failas praleidžiamas */ }
             }
+            progress?.invoke(entries.size, entries.size, "")
         }
         return names
     }

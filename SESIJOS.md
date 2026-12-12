@@ -3,6 +3,13 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-12 – planšetė (NLO sutvarkytas: „Baigti įrašą“ su ZIP eiga, be tamsaus PGD, žemėlapiai – tik 🗺)
+
+- Iš NLO pašalinta: permatomumo šliaužiklis (NLO nepermatomas), Sentinel-2 / ortofoto / teritorijų planavimo jungikliai ir „Planas žemėlapyje“ (liko 🗺 meniu), „Kryptis (šiaurės tikslumas)“ mygtukas (jo tekstas – ataskaitoje „=== KRYPTIS (ŠIAURĖS TIKSLUMAS) ===“).
+- „PGD planas tamsus“ – kodas pašalintas visai (PgdOverlay.dark, darkFilter, tamsūs dažai PlanOverlayView / PlanView, GL sąlyga).
+- 🗺: žemėlapiai – žymimieji (keli vienu metu): Sentinel-2, Vilniaus ortofoto, teritorijų planavimas; sluoksniai; statybos planas – vienas (PGD / nuotrauka / nerodyti).
+- „Baigti įrašą“ – permatomumo šliaužiklio vietoje (per visą plotį). Paspaudus įrašant: įrašas baigiamas ir iškart kuriamas ZIP su CSV (`zipNow`, kaip dalinimasis su „raw“); mygtukas pildosi žalia juosta pagal įrašomą failą („ZIP 45 % – gnss_raw.csv“; `SessionZip.create` progress). „Tęsti įrašą“ – be ZIP.
+
 ## 2026-12-12 – planšetė (mygtukai pagal vaizdą: gaublys / žemėlapis)
 
 - Žemėlapio lygis = laisvas gaublys ir centro aukštis < 10 km (`mapLevel()`, tikrinama kas 0,4 s). Jame paslepiami gaublio mygtukai: 🚀, ▶ su greičiu (×1), 📍 (tariama vieta / „teleportas“), ⊖ (horizonto pririšimas); rodomi žemėlapio: 🗺 ir ⌖ (kai kampamatis paslėptas). V (palydovų informacija) ir 🛸 NLO – visada.

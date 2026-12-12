@@ -39,8 +39,6 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
     private val dp = ctx.resources.displayMetrics.density
     private val pSharp = Paint().apply { isFilterBitmap = false }
     private val pSmooth = Paint().apply { isFilterBitmap = true }
-    private val pDarkSharp = Paint().apply { isFilterBitmap = false; colorFilter = PgdOverlay.darkFilter }
-    private val pDarkSmooth = Paint().apply { isFilterBitmap = true; colorFilter = PgdOverlay.darkFilter }
     private val pDot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.RED }
     private val pDotOk = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFD600.toInt() }   // nusistovėjusi vieta
     private val pRing = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x55FF0000; style = Paint.Style.FILL }
@@ -211,7 +209,7 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
         if (!fitted && width > 0) { fitted = true; fit() }
         c.drawColor(Color.BLACK)
         val s = scale()
-        val bp = if (geo.isPgd && PgdOverlay.dark) (if (s >= 2f) pDarkSharp else pDarkSmooth) else if (s >= 2f) pSharp else pSmooth
+        val bp = if (s >= 2f) pSharp else pSmooth
         if (tilt <= 0.01f) c.drawBitmap(bmp, m, bp)
         else for (j in 0 until 8) for (i in 0 until 8) {
             val w8 = bmp.width / 8f; val h8 = bmp.height / 8f

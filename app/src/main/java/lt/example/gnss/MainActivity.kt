@@ -6557,7 +6557,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         GLES20.glDisable(GLES20.GL_DEPTH_TEST)
         GLES20.glEnable(GLES20.GL_BLEND)
         // įsipaišymas (Darken): daugyba su žemėlapiu – baltas lapas nieko nekeičia, linijos patamsina
-        if (PgdOverlay.blend && !PgdOverlay.dark) GLES20.glBlendFunc(GLES20.GL_DST_COLOR, GLES20.GL_ZERO)
+        if (PgdOverlay.blend) GLES20.glBlendFunc(GLES20.GL_DST_COLOR, GLES20.GL_ZERO)
         else GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, pgdTex)
         vbo.position(0); GLES20.glVertexAttribPointer(lp, 3, GLES20.GL_FLOAT, false, 20, vbo)
@@ -6930,7 +6930,6 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         Elev.source = appCtx.getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getInt("dem_src", 0)
         GlobeTiles.enabled = appCtx.getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getBoolean("sat_img", true)
         OrthoTiles.enabled = appCtx.getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getBoolean("ortho", false)
-        PgdOverlay.dark = appCtx.getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getBoolean("pgd_dark", false)
         PgdOverlay.blend = appCtx.getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getBoolean("pgd_blend", true)
         PgdOverlay.alpha = appCtx.getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getFloat("pgd_alpha", 1f)
         PlanningTiles.enabled = appCtx.getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getBoolean("planning", false)
@@ -9822,7 +9821,32 @@ class DraggablePanel(
         minWidth = 0; minimumWidth = 0
         setPadding((8 * resources.displayMetrics.density).toInt(), 0, (8 * resources.displayMetrics.density).toInt(), 0)
     }
-    fun setRecording(on: Boolean) { endRecBtn.text = if (on) "Baigti įrašą" else "Tęsti įrašą" }
+    fun setRecording(on: Boolean) { endRecText = if (on) "Baigti įrašą" else "Tęsti įrašą"; if (zipBg == null) endRecBtn.text = endRecText }
+    private var endRecText = "Baigti įrašą"
+    private var zipBg: android.graphics.drawable.ClipDrawable? = null
+    private var endRecBg0: android.graphics.drawable.Drawable? = null
+    /** ZIP kūrimo eiga ant „Baigti įrašą“ mygtuko: juosta pildosi pagal įrašomus failus; null – baigta. */
+    fun setZipProgress(frac: Float?, file: String) {
+        if (frac == null) {
+            if (zipBg != null) { endRecBtn.background = endRecBg0; zipBg = null }
+            endRecBtn.text = endRecText; endRecBtn.isEnabled = true; return
+        }
+        if (zipBg == null) {
+            endRecBg0 = endRecBtn.background
+            val fill = android.graphics.drawable.ClipDrawable(android.graphics.drawable.ColorDrawable(0xFF22C55E.toInt()), Gravity.START, android.graphics.drawable.ClipDrawable.HORIZONTAL)
+            zipBg = fill
+            endRecBtn.background = android.graphics.drawable.LayerDrawable(arrayOf(android.graphics.drawable.ColorDrawable(0xFFDDE3EA.toInt()), fill))
+            endRecBtn.isEnabled = false
+        }
+        zipBg?.level = (frac * 10000).toInt().coerceIn(0, 10000)
+        endRecBtn.text = "ZIP %d %% – %s".format(java.util.Locale.US, (frac * 100).toInt(), file.take(28))
+    }
+    /** „Baigti įrašą“: baigti įrašymą ir iškart sukurti ZIP (su CSV) – kviečiama veiklos. */
+    fun zipNow() {
+        val selected = boxes.filterValues { it.isChecked }.keys.toSet() + setOf("raw", "geoidas", "baro", "palydovai", "klaidos", "irenginys")
+        setZipProgress(0f, "ruošiama…")
+        onShare(selected, questionInput.text.toString().trim(), "screenshot" in selected)
+    }
 
     /** „Šaltas startas“ – ištrinti GNSS pagalbos duomenis. */
     var onColdStart: (() -> Unit)? = null
@@ -9908,7 +9932,6 @@ class DraggablePanel(
     /** PGD plano nepermatomumas (10–100 %). */
     val pgdAlphaLbl = TextView(context).apply { textSize = 12f; setTextColor(Color.DKGRAY) }
     val pgdAlphaSeek = SeekBar(context).apply { max = 90 }
-    val pgdDarkCb = CheckBox(context).apply { text = "PGD planas tamsus (naktinis, kaip AlpineQuest)"; textSize = 13f }
     val pgdBlendCb = CheckBox(context).apply { text = "PGD planas įsipaišo į žemėlapį (be balto lapo, kaip AlpineQuest Darken)"; textSize = 13f }
     /** Žemės aukščio šaltinis: pasaulinis / FABDEM. */
     val demLbl = TextView(context).apply { text = "Žemės aukščio šaltinis (ekrano centras, „Aukštis virš žemės“, barometro inkaras):"; textSize = 12f; setTextColor(Color.DKGRAY) }
@@ -10006,7 +10029,7 @@ class DraggablePanel(
         inputRow.addView(sp3UpdateBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (48 * density).toInt()))
         inputRow.addView(shareBtn)
         recRow.addView(navLiveBtn, LinearLayout.LayoutParams(0, (48 * density).toInt(), 1f))
-        recRow.addView(endRecBtn, LinearLayout.LayoutParams(0, (48 * density).toInt(), 1f))
+
 
         // Veiksmų eilutės neslenka, todėl dalinimosi mygtukas visada matomas
         panel.addView(header)
@@ -10026,8 +10049,8 @@ class DraggablePanel(
         // žinutės Claude su raktu (API, GitHub) pašalintos iš programos
         bodyInner.addView(optionsLayout)
         bodyInner.addView(rawRow)
-        bodyInner.addView(alphaLabel)
-        bodyInner.addView(alphaSeek)
+        // NLO permatomumo šliaužiklio vietoje – „Baigti įrašą“ (paspaudus – ZIP su eigos juosta)
+        bodyInner.addView(endRecBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (48 * density).toInt()))
         bodyInner.addView(envSpinner)
         bodyInner.addView(TextView(context).apply {
             text = "Žinomos (tikrosios) vertės – paklaidoms skaičiuoti:"
@@ -10041,23 +10064,21 @@ class DraggablePanel(
         bodyInner.addView(coordUse)
         bodyInner.addView(sp3Btn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (48 * density).toInt()))
         bodyInner.addView(pgdBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (48 * density).toInt()))
-        bodyInner.addView(planShowLbl); bodyInner.addView(planShowSpinner)
+
         bodyInner.addView(LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL
             addView(pgdViewBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (48 * density).toInt()))
             addView(pgdView2dBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (48 * density).toInt()))
             addView(craneToolBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (48 * density).toInt())) })
         bodyInner.addView(photoPlanBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (48 * density).toInt()))
         bodyInner.addView(craneCb)
-        bodyInner.addView(headingBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (48 * density).toInt()))
+
         bodyInner.addView(pgdAlphaLbl)
         bodyInner.addView(pgdAlphaSeek)
-        bodyInner.addView(pgdDarkCb)
+
         bodyInner.addView(pgdBlendCb)
         bodyInner.addView(demLbl)
         bodyInner.addView(demSpinner)
-        bodyInner.addView(satImgCb)
-        bodyInner.addView(orthoCb)
-        bodyInner.addView(planningCb)
+
 
         addView(panel)
         addView(bubble)
@@ -10091,7 +10112,7 @@ class DraggablePanel(
             cb.setOnCheckedChangeListener { _, on -> ui.edit().putBoolean("cb_$k", on).apply() }
         }
         rawSecs.setText(ui.getInt("raw_secs", 900).toString())
-        alphaSeek.progress = ui.getInt("alpha", 72).coerceIn(0, 80); panel.alpha = (20 + alphaSeek.progress) / 100f
+        alphaSeek.progress = ui.getInt("alpha", 72).coerceIn(0, 80); panel.alpha = 1f   // permatomumo šliaužiklis pašalintas – NLO nepermatomas
         envSpinner.setSelection(ui.getInt("env", 0).coerceIn(0, envOptions.size - 1))
         envSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onItemSelected(p: android.widget.AdapterView<*>?, v: View?, pos: Int, id: Long) { ui.edit().putInt("env", pos).apply() }
@@ -11201,22 +11222,13 @@ class MainActivity : AppCompatActivity() {
         val dp = resources.displayMetrics.density; val pad = (18 * dp).toInt()
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, pad / 2, pad, 0) }
         fun head(t: String) = box.addView(TextView(this).apply { text = t; textSize = 14f; setTypeface(typeface, android.graphics.Typeface.BOLD); setPadding(0, pad / 2, 0, pad / 4) })
-        head("Žemėlapis (pagrindas)")
-        val rg = android.widget.RadioGroup(this)
-        val bases = listOf("Sentinel-2 palydovinis (10 m, visas pasaulis)", "Vilniaus ortofoto (~5 cm) + Sentinel-2 aplink", "Be palydovinio vaizdo (tik reljefas)")
-        val cur = if (p.orthoCb.isChecked) 1 else if (p.satImgCb.isChecked) 0 else 2
-        bases.forEachIndexed { i, t -> rg.addView(android.widget.RadioButton(this).apply { text = t; id = 7100 + i; isChecked = i == cur }) }
-        box.addView(rg)
-        rg.setOnCheckedChangeListener { _, id ->
-            when (id - 7100) {
-                0 -> { p.satImgCb.isChecked = true; p.orthoCb.isChecked = false }
-                1 -> { p.satImgCb.isChecked = true; p.orthoCb.isChecked = true }
-                else -> { p.satImgCb.isChecked = false; p.orthoCb.isChecked = false }
-            }
-        }
-        head("Sluoksniai")
         fun layer(t: String, on: Boolean, f: (Boolean) -> Unit) = box.addView(CheckBox(this).apply { text = t; isChecked = on; setOnCheckedChangeListener { _, v -> f(v) } })
+        // žemėlapiai – keli vienu metu (vienas ant kito: Sentinel-2 apačioje, ortofoto, teritorijų planavimas viršuje)
+        head("Žemėlapiai (galima keli)")
+        layer("Sentinel-2 palydovinis (10 m, visas pasaulis)", p.satImgCb.isChecked) { p.satImgCb.isChecked = it }
+        layer("Vilniaus ortofoto (~5 cm)", p.orthoCb.isChecked) { p.orthoCb.isChecked = it }
         layer("Teritorijų planavimas (Vilnius)", p.planningCb.isChecked) { p.planningCb.isChecked = it }
+        head("Sluoksniai")
         layer("Pastatų kontūrai (žydri, OSM)", OsmBuildings.outlines) { OsmBuildings.outlines = it; getSharedPreferences("sky_cal", Context.MODE_PRIVATE).edit().putBoolean("osm_outline", it).apply() }
         layer("Kranų 3D modeliai", p.craneCb.isChecked) { p.craneCb.isChecked = it }
         layer("Koordinačių tinklelis", if (::skyDome.isInitialized) skyDome.earthGrid else false) { if (::skyDome.isInitialized) skyDome.earthGrid = it }
@@ -12864,7 +12876,7 @@ class MainActivity : AppCompatActivity() {
         }
         panel.onPin = { pinBubble() }
         panel.onSendPk = { q, _, _ -> openPkChat(q) }
-        panel.onEndRecord = { toggleRecording() }
+        panel.onEndRecord = { val was = NavRecordService.running; toggleRecording(); if (was) panel.zipNow() }
         panel.onColdStart = { askColdStart() }
         panel.onScreenTest = { runScreenTest() }
         panel.onPickSp3 = { launchSp3Picker() }
@@ -12914,9 +12926,6 @@ class MainActivity : AppCompatActivity() {
         panel.pgdBlendCb.isChecked = PgdOverlay.blend
         panel.pgdBlendCb.setOnCheckedChangeListener { _, on -> PgdOverlay.blend = on
             getSharedPreferences("sky_cal", Context.MODE_PRIVATE).edit().putBoolean("pgd_blend", on).apply() }
-        panel.pgdDarkCb.isChecked = PgdOverlay.dark
-        panel.pgdDarkCb.setOnCheckedChangeListener { _, on -> PgdOverlay.dark = on
-            getSharedPreferences("sky_cal", Context.MODE_PRIVATE).edit().putBoolean("pgd_dark", on).apply() }
         panel.demSpinner.setSelection(if (Elev.source == 1) 1 else 0, false)
         panel.demSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onItemSelected(p: android.widget.AdapterView<*>?, v: View?, pos: Int, id: Long) {
@@ -13257,7 +13266,8 @@ class MainActivity : AppCompatActivity() {
     /** Visi sesijos failai -> gnss_YYYYMMDD_HHMMSS_<modelis>.zip (cache ir Download/GNSS); grąžina dalinimosi URI. */
     private fun makeSessionZip(name: String, uris: List<Uri>): Uri? = try {
         val out = File(File(cacheDir, "export").also { d -> d.listFiles()?.forEach { it.delete() } }, name)
-        SessionZip.create(out, uris.map { u -> (u.lastPathSegment ?: "failas") to { contentResolver.openInputStream(u) ?: throw java.io.FileNotFoundException(u.toString()) } })
+        SessionZip.create(out, uris.map { u -> (u.lastPathSegment ?: "failas") to { contentResolver.openInputStream(u) ?: throw java.io.FileNotFoundException(u.toString()) } }) { i, n, f ->
+            runOnUiThread { sharePanel?.setZipProgress(if (i >= n) null else i.toFloat() / n.coerceAtLeast(1), f) } }
         try {
             if (Build.VERSION.SDK_INT >= 29) {
                 val cv = android.content.ContentValues().apply {
@@ -13276,7 +13286,7 @@ class MainActivity : AppCompatActivity() {
         } catch (e: Exception) { runOnUiThread { logError("ZIP į Download/GNSS neįrašytas: ${e.message}")
             Toast.makeText(this, "ZIP į Download/GNSS neįrašytas: ${e.message}", Toast.LENGTH_LONG).show() } }
         FileProvider.getUriForFile(this, "$packageName.fileprovider", out)
-    } catch (e: Exception) { runOnUiThread { logError("ZIP nepavyko: ${e.message}"); Toast.makeText(this, "ZIP nepavyko: ${e.message}", Toast.LENGTH_LONG).show() }; null }
+    } catch (e: Exception) { runOnUiThread { sharePanel?.setZipProgress(null, ""); logError("ZIP nepavyko: ${e.message}"); Toast.makeText(this, "ZIP nepavyko: ${e.message}", Toast.LENGTH_LONG).show() }; null }
 
     private fun onLocation(loc: Location) {
         @Suppress("DEPRECATION")
@@ -14958,6 +14968,7 @@ class MainActivity : AppCompatActivity() {
     /** Ataskaitos tęsinys (Saulė, kryptis, NTRIP, RTK, kranas, kabinos žemėlapis ir kt.) – eksportui ir gyvai ataskaitai. */
     private fun reportTail(): String =
         sunReport() + Sp3Live.text() + "\n" +
+                        (runCatching { "=== KRYPTIS (ŠIAURĖS TIKSLUMAS) ===\n" + headingCardText() + "\n" }.getOrNull() ?: "") +
                         (if (obsLatNow == 0.0 && obsLonNow == 0.0) "" else SpaceOrientation.report(SpaceOrientation.compute(obsLatNow, obsLonNow, System.currentTimeMillis()), obsLatNow)) +
                         (if (::skyDome.isInitialized) skyDome.sunCalText() + "\n" + skyDome.northText(devAzimuth) + "\n" else "") +
                         (runCatching { headingVsLog() }.getOrNull()?.let { "Kryptis pagal Saulės žurnalą + magnetometrą: vaizdo kryptis skiriasi %+.1f° (įrašas %s)".format(Locale.US, it.first,

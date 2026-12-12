@@ -9951,7 +9951,7 @@ class DraggablePanel(
     /** PGD plano nepermatomumas (10–100 %). */
     val pgdAlphaLbl = TextView(context).apply { textSize = 12f; setTextColor(Color.DKGRAY) }
     val pgdAlphaSeek = SeekBar(context).apply { max = 90 }
-    val pgdBlendCb = CheckBox(context).apply { text = "PGD planas įsipaišo į žemėlapį (be balto lapo, kaip AlpineQuest Darken)"; textSize = 13f }
+    val pgdBlendCb = CheckBox(context).apply { text = "Darken"; textSize = 13f }
     /** Žemės aukščio šaltinis: pasaulinis / FABDEM. */
     val demLbl = TextView(context).apply { text = "Žemės aukščio šaltinis (ekrano centras, „Aukštis virš žemės“, barometro inkaras):"; textSize = 12f; setTextColor(Color.DKGRAY) }
     /** 0 – pasaulinis, 1 – FABDEM (išskleidžiamas sąrašas vietoj apvalių pasirinkimų). */
@@ -9981,7 +9981,7 @@ class DraggablePanel(
     fun syncPlanShow() { val i = if (!PgdOverlay.visible) 2 else if (PgdOverlay.isPhoto) 1 else 0; planShowSpinner.tag = i; planShowSpinner.setSelection(i) }
     private val headingBtn = Button(context).apply { text = "Kryptis (šiaurės tikslumas)"; textSize = 12f; isAllCaps = false }
     private val pgdBtn = Button(context).apply {
-        text = "Atidaryti PGD planą (AlpineQuest)"; textSize = 12f; isAllCaps = false
+        text = "PGD"; textSize = 12f; isAllCaps = false
     }
     private val sp3Btn = Button(context).apply {
         text = "Pasirinkti SP3 aplanką"
@@ -10072,12 +10072,12 @@ class DraggablePanel(
         bodyInner.addView(coordInput)
         bodyInner.addView(coordSigInput)
         // „Pasirinkti SP3 aplanką“ pašalintas: SP3 atsisiunčiamas pats (Sp3Aiub, „Atnaujinti SP3“), dar ieškoma Download ir programos aplanke
-        bodyInner.addView(pgdBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (48 * density).toInt()))
 
         bodyInner.addView(LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL
             addView(pgdViewBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (48 * density).toInt()))
         })
         bodyInner.addView(photoPlanBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (48 * density).toInt()))
+        bodyInner.addView(pgdBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (48 * density).toInt()))
         // „Kranų 3D modeliai“ – tik 🗺 meniu (NLO dubliavo)
 
         // plano permatomumas – 🗺 meniu, po „Statybos planas ant žemėlapio“

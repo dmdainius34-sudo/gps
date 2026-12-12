@@ -3,6 +3,11 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-12 – planšetė (NLO „Objektai“ – objektai pagal pavadinimus)
+
+- `ObjectStore`: files/objects/<id>/plan.png + meta.json (pavadinimas, photoplan prefs, kranų sąrašas); aktyvus objektas (prefs objects `active`); prieš perjungiant / kuriant – dabartinis įrašomas; peržiūros uždarymas ir įkėlimas – irgi įrašo. Pirmą kartą esama plano nuotrauka tampa objektu (failo vardas).
+- NLO „Plano peržiūra“ → „Objektai“: sąrašas (● aktyvus), pasirinkus – atidaromas (pririštas – rodomas žemėlapyje ir nuskrendama), ilgai – pervadinti / ištrinti, „+ Naujas objektas“. „Plano nuotrauka“: be objekto – pirma pavadinimas, tada failas. Peržiūroje 📂 – „Naujas objektas“. Naujas objektas – be kranų; ankstesnio nuotrauka žemėlapyje paslepiama.
+
 ## 2026-12-12 – planšetė (NLO: be „Naudoti žinomą vietą“, 2D ir 🛠)
 
 - „Naudoti žinomą vietą (±) programos padėtyje“ – varnelė pašalinta, `KnownPos.use` visada false (žinomos koordinatės lieka etalonu paklaidoms / ataskaitai; krano režimo kelias per Crane.sppActive nepaliestas).

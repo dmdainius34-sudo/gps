@@ -9964,7 +9964,7 @@ class DraggablePanel(
     val planningCb = CheckBox(context).apply { text = "Teritorijų planavimas (Vilnius, gis.vplanas.lt) – priartinus gaublį"; textSize = 13f }
     val craneCb = CheckBox(context).apply { text = "Kranų 3D modeliai ant plano (ilgai palaikius bokštą – aukštis, strėlė, uodega)"; textSize = 13f }
     val craneBtn = Button(context).apply { text = "Kranai 3D: sąrašas, pridėti"; textSize = 12f; isAllCaps = false }
-    private val pgdViewBtn = Button(context).apply { text = "Plano peržiūra"; textSize = 12f; isAllCaps = false }
+    private val pgdViewBtn = Button(context).apply { text = "Objektai"; textSize = 12f; isAllCaps = false }
     var onViewPgd3d: (() -> Unit)? = null
     /** Plano nuotrauka / PDF – vietinė erdvė kranams be koordinačių. */
     private val photoPlanBtn = Button(context).apply { text = "Plano nuotrauka"; textSize = 12f; isAllCaps = false }
@@ -11222,7 +11222,7 @@ class MainActivity : AppCompatActivity() {
         Thread {
             val nm = try { contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null } } catch (_: Exception) { null } ?: "planas"
             val err = try { PhotoPlan.import(this, uri, la, lo, nm) } catch (e: Throwable) { e.message ?: "klaida" }
-            runOnUiThread { if (err == null) openPhotoPlan(hint = 1) else Toast.makeText(this, "Planas neįkeltas: $err", Toast.LENGTH_LONG).show() }
+            runOnUiThread { if (err == null) { ObjectStore.saveCurrent(this); openPhotoPlan(hint = 1) } else Toast.makeText(this, "Planas neįkeltas: $err", Toast.LENGTH_LONG).show() }
         }.start()
     }
     /** Žemėlapiai: pagrindas (vienas) ir sluoksniai (keli). Perjungiami tie patys NLO jungikliai – nustatymai vieni. */
@@ -11260,6 +11260,51 @@ class MainActivity : AppCompatActivity() {
         PgdOverlay.loadPhoto(this, img, PhotoPlan.cornersLL(), PhotoPlan.name)
         Toast.makeText(this, "Plano nuotrauka rodoma žemėlapyje savo vietoje (PGD grąžinti – NLO „Plano nuotrauka“ ilgai)", Toast.LENGTH_LONG).show()
     }
+    /** Naujas objektas: pirma pavadinimas, tada plano failas (nuotrauka / PDF). */
+    private fun askNewObject() {
+        val e = EditText(this).apply { setHint("pvz. Žirmūnų g. 1H sporto pastatas"); inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES }
+        android.app.AlertDialog.Builder(this).setTitle("Naujas objektas").setMessage("Objekto pavadinimas (po to – plano nuotrauka arba PDF):")
+            .setView(e).setPositiveButton("Toliau") { _, _ ->
+                val nm = e.text.toString().trim()
+                if (nm.isEmpty()) { Toast.makeText(this, "Įveskite pavadinimą", Toast.LENGTH_SHORT).show(); askNewObject(); return@setPositiveButton }
+                ObjectStore.create(this, nm)
+                if (PgdOverlay.isPhoto) PgdOverlay.setHidden(this, true)   // ankstesnio objekto nuotrauka žemėlapyje nebereikalinga
+                pickPhotoPlan()
+            }.setNegativeButton("Atšaukti", null).show()
+    }
+
+    /** NLO „Objektai“: išsaugoti objektai; pasirinkus – atidaromas (planas, mastelis, pririšimas, kranai); ilgai – pervadinti / ištrinti. */
+    private fun showObjects() {
+        ObjectStore.migrate(this)
+        val l = ObjectStore.list(this); val act = ObjectStore.activeId(this)
+        if (l.isEmpty()) { askNewObject(); return }
+        val names = l.map { (if (it.id == act) "● " else "") + it.name }
+        val dlg = android.app.AlertDialog.Builder(this).setTitle("Objektai (${l.size})")
+            .setItems(names.toTypedArray()) { _, w ->
+                val o = l[w]
+                if (ObjectStore.open(this, o.id)) {
+                    if (PhotoPlan.anchored > 0) { showPhotoOnMap(); PgdOverlay.setHidden(this, false); travelToPlan() }
+                    else if (PgdOverlay.isPhoto) PgdOverlay.setHidden(this, true)
+                    if (PhotoPlan.exists(this)) openPhotoPlan() else pickPhotoPlan()
+                    Toast.makeText(this, "Objektas „${o.name}“", Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNeutralButton("+ Naujas objektas") { _, _ -> askNewObject() }
+            .setNegativeButton("Uždaryti", null).create()
+        dlg.setOnShowListener {
+            dlg.listView?.setOnItemLongClickListener { _, _, w, _ ->
+                val o = l[w]; dlg.dismiss()
+                android.app.AlertDialog.Builder(this).setTitle(o.name).setItems(arrayOf("Pervadinti", "Ištrinti")) { _, k ->
+                    if (k == 0) { val e = EditText(this).apply { setText(o.name) }
+                        android.app.AlertDialog.Builder(this).setTitle("Pervadinti").setView(e).setPositiveButton("Gerai") { _, _ ->
+                            ObjectStore.rename(this, o.id, e.text.toString().trim().ifEmpty { o.name }); showObjects() }.setNegativeButton("Atšaukti", null).show() }
+                    else android.app.AlertDialog.Builder(this).setTitle("Ištrinti „${o.name}“?").setMessage("Bus ištrintas objekto planas ir jo kranai.")
+                        .setPositiveButton("Ištrinti") { _, _ -> ObjectStore.delete(this, o.id); showObjects() }.setNegativeButton("Atšaukti", null).show()
+                }.show(); true }
+        }
+        dlg.show()
+    }
+
     private fun pickPhotoPlan() {
         try { photoPickLauncher.launch(arrayOf("image/*", "application/pdf")) } catch (e: Exception) { Toast.makeText(this, "Failo pasirinkimas nepasiekiamas", Toast.LENGTH_SHORT).show() }
     }
@@ -11289,7 +11334,7 @@ class MainActivity : AppCompatActivity() {
                         if (cc[3] < 90) " – PER MAŽAS, žymėkite toliau vienas nuo kito" else "") }
                 4 -> "▣ Bokštas: kryželį ant bokšto kvadrato kampo ir ＋, tada ant priešingo (įstrižai) kampo (${pts.size}/2)"
                 3 -> "⟷ Du taškai: pvz. krano ašis ir strėlės galas, mastelio liniuotės ar matmens galai (${pts.size}/2)"
-                else -> "${PhotoPlan.name} · " + (if (PhotoPlan.mpp.isNaN()) "mastelis nenustatytas (◯)" else "1 px = %.1f cm".format(Locale.US, PhotoPlan.mpp * 100)) +
+                else -> "${ObjectStore.activeName(this) ?: PhotoPlan.name} · " + (if (PhotoPlan.mpp.isNaN()) "mastelis nenustatytas (◯)" else "1 px = %.1f cm".format(Locale.US, PhotoPlan.mpp * 100)) +
                     (if (PhotoPlan.anchored > 0) " · pririšta prie ${PhotoPlan.anchored} kr." else " · koordinatės tariamos (📍)") + " · dviem pirštais aukštyn – iš šono"
             }
         }
@@ -11299,7 +11344,7 @@ class MainActivity : AppCompatActivity() {
             setOnClickListener { f() }
             // apačioje kairėje – su užrašu po mygtuku (kad būtų aišku, kuris kam)
             val cap = mapOf("\u26F6" to "Ištiesinti\nplaną", "\u25EF" to "Mastelis\n(apskritimas)", "\u27F7" to "Mastelis\n(atstumas)",
-                "\u25A3" to "Bokšto\nkampai", "\uD83C\uDFD7" to "Kranai", "\uD83D\uDCC2" to "Kitas\nplanas", "\uD83D\uDCCD" to "Vieta\n(koordinatės)", "1:N" to "PDF\nmastelis")[t]
+                "\u25A3" to "Bokšto\nkampai", "\uD83C\uDFD7" to "Kranai", "\uD83D\uDCC2" to "Naujas\nobjektas", "\uD83D\uDCCD" to "Vieta\n(koordinatės)", "1:N" to "PDF\nmastelis")[t]
             val bottomStart = g == (Gravity.BOTTOM or Gravity.START)
             root.addView(this, android.widget.FrameLayout.LayoutParams((52 * dp).toInt(), (52 * dp).toInt(), g).apply { val mg = (14 * dp).toInt()
                 setMargins(mg + (dx * dp).toInt(), mg, mg, if (bottomStart && cap != null) (40 * dp).toInt() else mg) })
@@ -11320,7 +11365,7 @@ class MainActivity : AppCompatActivity() {
             if (!Crane3D.on) { Crane3D.on = true; Crane3D.save(this); sharePanel?.craneCb?.isChecked = true }
             if (PhotoPlan.mpp.isNaN()) Toast.makeText(this, "Mastelis dar nenustatytas (◯) – kranų dydis bus netikslus", Toast.LENGTH_LONG).show()
             showCrane3D() }
-        btn("\uD83D\uDCC2", Gravity.BOTTOM or Gravity.START, 330) { dlg.dismiss(); pickPhotoPlan() }
+        btn("\uD83D\uDCC2", Gravity.BOTTOM or Gravity.START, 330) { dlg.dismiss(); askNewObject() }
         btn("\u27F7", Gravity.BOTTOM or Gravity.START, 132) { if (pv.tilt > 0.5f) Toast.makeText(this, "Pirma grąžinkite vaizdą iš viršaus (dviem pirštais žemyn)", Toast.LENGTH_SHORT).show() else setMode(if (mode == 3) 0 else 3) }
         // PDF: mastelis iš brėžinio užrašo (1:N) – pagal tikrą lapo dydį
         // ▣ bokštas pagal du įstrižus kampus (artimiausias kranas): centras, pasukimas, pločio patikra
@@ -11479,7 +11524,7 @@ class MainActivity : AppCompatActivity() {
         pv.headProvider = { if (::skyDome.isInitialized) skyDome.headingDeg() ?: Double.NaN else Double.NaN }
         pv.onCraneLong = { id -> showCraneEdit(id) }
         planCentre = { pv.centreLatLon() }; craneParent = root
-        dlg.setOnDismissListener { craneEdit?.close(); planCentre = null; craneParent = null }
+        dlg.setOnDismissListener { craneEdit?.close(); planCentre = null; craneParent = null; ObjectStore.saveCurrent(this) }
         dlg.setContentView(root)
         dlg.show()
         when (hint) {
@@ -12794,7 +12839,7 @@ class MainActivity : AppCompatActivity() {
         panel.onScreenTest = { runScreenTest() }
         panel.onPickSp3 = { launchSp3Picker() }
         panel.onOpenPgd = { try { pgdPickLauncher.launch(arrayOf("*/*")) } catch (e: Exception) { Toast.makeText(this, "Failo pasirinkimas nepasiekiamas", Toast.LENGTH_SHORT).show() } }
-        panel.onViewPgd3d = { if (PgdOverlay.corners == null) Toast.makeText(this, "PGD planas neįkeltas", Toast.LENGTH_SHORT).show() else travelToPlan() }
+        panel.onViewPgd3d = { showObjects() }
         panel.onPlanShow = { i ->
             when (i) {
                 0 -> { if (PgdOverlay.backToPgd(this)) { PgdOverlay.setHidden(this, false); Toast.makeText(this, "Žemėlapyje – AlpineQuest PGD", Toast.LENGTH_SHORT).show() }
@@ -12811,7 +12856,14 @@ class MainActivity : AppCompatActivity() {
                 else Toast.makeText(this, "PGD brėžinio nėra", Toast.LENGTH_SHORT).show() }
             else { PhotoPlan.load(this); if (PhotoPlan.anchored > 0) showPhotoOnMap() else Toast.makeText(this, "Plano nuotrauka dar nepririšta (📍)", Toast.LENGTH_LONG).show() }
         }
-        panel.onPhotoPlan = { PhotoPlan.load(this); if (PhotoPlan.exists(this)) openPhotoPlan() else pickPhotoPlan() }
+        panel.onPhotoPlan = {
+            ObjectStore.migrate(this); PhotoPlan.load(this)
+            when {
+                ObjectStore.activeId(this) == null -> askNewObject()
+                PhotoPlan.exists(this) -> openPhotoPlan()
+                else -> pickPhotoPlan()
+            }
+        }
         panel.onHeadingCard = { showHeadingCard() }
         // žemėlapyje kalibruota – įrašas žurnale (su kompaso kryptimi): paleidus iš naujo šiaurė atkuriama pagal kompasą
         if (::skyDome.isInitialized) skyDome.onCalList = { showCalUndo() }

@@ -9634,9 +9634,9 @@ class DraggablePanel(
         gravity = Gravity.CENTER_VERTICAL
     }
     private val rawSecs = EditText(context).apply {
-        setText("0")
+        setText(context.getSharedPreferences("panel_ui", Context.MODE_PRIVATE).getInt("raw_secs", 300).toString())
         inputType = InputType.TYPE_CLASS_NUMBER
-        isFocusable = false; isCursorVisible = false   // tik rodymas: kiek sekundžių trunka įrašas
+        // įrašo trukmė (s): įrašant – likęs laikas; pasibaigus – įrašas baigiamas ir kuriamas ZIP
         setSingleLine()
         textSize = 13f
         gravity = Gravity.CENTER
@@ -9824,14 +9824,22 @@ class DraggablePanel(
     }
     fun setRecording(on: Boolean) {
         endRecText = if (on) "Baigti įrašą" else "Pradėti įrašą"; if (zipBg == null) endRecBtn.text = endRecText
-        // sekundžių laukas – kiek trunka įrašas (paspaudus „Baigti“ – sustoja)
-        if (on && recStartMs == 0L) { recStartMs = System.currentTimeMillis(); handler.removeCallbacks(recTick); handler.post(recTick) }
-        if (!on && recStartMs != 0L) { handler.removeCallbacks(recTick); rawSecs.setText(((System.currentTimeMillis() - recStartMs) / 1000).toString()); recStartMs = 0L }
+        // trukmė: įrašant laukas rodo likusias sekundes; išsekus – įrašas baigiamas (ZIP), „Baigti“ – sustoja
+        if (on && recStartMs == 0L) {
+            recTotal = rawSecs.text.toString().toIntOrNull()?.coerceIn(5, 86_400) ?: 300
+            context.getSharedPreferences("panel_ui", Context.MODE_PRIVATE).edit().putInt("raw_secs", recTotal).apply()
+            recStartMs = System.currentTimeMillis(); rawSecs.isEnabled = false
+            handler.removeCallbacks(recTick); handler.post(recTick)
+        }
+        if (!on && recStartMs != 0L) { handler.removeCallbacks(recTick); recStartMs = 0L; rawSecs.isEnabled = true; rawSecs.setText(recTotal.toString()) }
     }
     private var recStartMs = 0L
+    private var recTotal = 300
     private val recTick = object : Runnable { override fun run() {
         if (recStartMs == 0L) return
-        rawSecs.setText(((System.currentTimeMillis() - recStartMs) / 1000).toString()); handler.postDelayed(this, 1000L)
+        val left = recTotal - ((System.currentTimeMillis() - recStartMs) / 1000).toInt()
+        if (left <= 0) { rawSecs.setText("0"); onEndRecord?.invoke(); return }
+        rawSecs.setText(left.toString()); handler.postDelayed(this, 1000L)
     } }
     private var endRecText = "Baigti įrašą"
     private var zipBg: android.graphics.drawable.ClipDrawable? = null
@@ -9854,7 +9862,7 @@ class DraggablePanel(
     }
     /** „Baigti įrašą“: baigti įrašymą ir iškart sukurti ZIP (su CSV) – kviečiama veiklos. */
     fun zipNow() {
-        val selected = boxes.filterValues { it.isChecked }.keys.toSet() + setOf("geoidas", "baro", "palydovai", "klaidos", "irenginys")
+        val selected = boxes.filterValues { it.isChecked }.keys.toSet() + setOf("raw", "geoidas", "baro", "palydovai", "klaidos", "irenginys")
         setZipProgress(0f, "ruošiama…")
         onShare(selected, questionInput.text.toString().trim(), "screenshot" in selected)
     }
@@ -10016,8 +10024,8 @@ class DraggablePanel(
 
         // ZIP visada su naudingomis dalimis (geoidas, barometras, palydovų būsena, klaidos, įrenginys); atskirai – tik ekrano kopija.
         // Fiksas, C/N0 istorija ir palydovų sąrašas pašalinti – kartojo kitas ataskaitos dalis ir CSV failus.
-        val opts = linkedMapOf("screenshot" to "Įtraukti ekrano kopiją",
-            "raw" to "Rinkti GNSS matavimus tikslumo tyrimui (CSV į tą patį ZIP)")
+        // „Rinkti GNSS matavimus“ varnelė pašalinta – CSV į ZIP visada; trukmę ir pradžią valdo „Pradėti / Baigti įrašą“ + sekundės
+        val opts = linkedMapOf("screenshot" to "Įtraukti ekrano kopiją")
         for ((k, v) in opts) {
             val cb = CheckBox(context).apply {
                 text = v
@@ -10026,12 +10034,12 @@ class DraggablePanel(
                 isChecked = false
             }
             boxes[k] = cb
-            if (k == "raw") {
-                rawRow.addView(cb, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-                rawRow.addView(rawSecs)
-                rawRow.addView(secLabel)
-            } else optionsLayout.addView(cb)
+            optionsLayout.addView(cb)
         }
+        // „Pradėti / Baigti įrašą“ ir trukmė sekundėmis vienoje eilutėje
+        rawRow.addView(endRecBtn, LinearLayout.LayoutParams(0, (48 * density).toInt(), 1f))
+        rawRow.addView(rawSecs)
+        rawRow.addView(secLabel)
 
         header.addView(title, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         header.addView(cancelBtn)
@@ -10060,8 +10068,6 @@ class DraggablePanel(
         // žinutės Claude su raktu (API, GitHub) pašalintos iš programos
         bodyInner.addView(optionsLayout)
         bodyInner.addView(rawRow)
-        // NLO permatomumo šliaužiklio vietoje – „Baigti įrašą“ (paspaudus – ZIP su eigos juosta)
-        bodyInner.addView(endRecBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (48 * density).toInt()))
         bodyInner.addView(envSpinner)
         bodyInner.addView(TextView(context).apply {
             text = "Žinomos (tikrosios) vertės – paklaidoms skaičiuoti:"
@@ -12063,7 +12069,6 @@ class MainActivity : AppCompatActivity() {
                 else getSharedPreferences("sky_cal", Context.MODE_PRIVATE).edit().putBoolean("show_sats", on).apply()
                 getSharedPreferences("sky_cal", Context.MODE_PRIVATE).edit().putBoolean("show_sats", on).commit()
                 // palydovų informacijos gavimas įjungiamas / išjungiamas kartu su varnele
-                if (on) recordEnded = false
                 unregisterGnss(); if (activityStarted) startGnss() }
         }, LinearLayout.LayoutParams(mw, ww))
         left.addView(CheckBox(this).apply {
@@ -12337,7 +12342,6 @@ class MainActivity : AppCompatActivity() {
             else {
                 spSky.edit().putBoolean("show_sats", on).commit()
                 if (::skyDome.isInitialized) skyDome.showSats = on
-                if (on) recordEnded = false
                 unregisterGnss(); if (activityStarted) startGnss()
             }
             satMark(); readyLast = null; updateReady()
@@ -13062,7 +13066,8 @@ class MainActivity : AppCompatActivity() {
 
     private var gnssRegistered = false
     private var activityStarted = false
-    private var recordEnded = false
+    /** Įrašas nevyksta, kol nepaspausta „Pradėti įrašą“ (paleidus programą – nepradedamas). */
+    private var recordEnded = true
 
     /** Navigacijos pranešimai 3D vaizdui ir efemeridėms – ir tada, kai įrašymas neįjungtas. */
     private val navUiCallback = object : GnssNavigationMessage.Callback() {

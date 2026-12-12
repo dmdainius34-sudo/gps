@@ -3,6 +3,10 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-12 – planšetė (įrašas tik paspaudus; trukmė sekundėmis)
+
+- Paleidus programą įrašas nebepradedamas (`recordEnded = true` iš pradžių; palydovų varnelės nebeįjungia įrašo). „Pradėti įrašą“ – naujas įrašas; laukas šalia (s, keičiamas, išsaugomas raw_secs, numatyta 300) įrašant rodo likusias sekundes; išsekus – įrašas baigiamas ir kuriamas ZIP; „Baigti įrašą“ – tas pats anksčiau. Varnelė „Rinkti GNSS matavimus…“ pašalinta (CSV į ZIP visada).
+
 ## 2026-12-12 – planšetė (įrašas: „Pradėti / Baigti įrašą“, be dalinimosi mygtuko)
 
 - Vartotojo kopija: tiksėjo NLO laukas „300 s“ – dalinimosi mygtuko atgalinis skaičiavimas (ne pranešimas). Dalinimosi mygtukas pašalintas; „Tęsti įrašą“ → „Pradėti įrašą“; sekundžių laukas – tik rodymas, kiek trunka įrašas (`recTick`), „Baigti“ – sustoja. ZIP CSV įtraukia tik pažymėjus „Rinkti GNSS matavimus…“.

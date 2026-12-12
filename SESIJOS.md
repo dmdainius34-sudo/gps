@@ -3,6 +3,10 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-12 – planšetė (po „Baigti įrašą“ laikmatis nebetiksi)
+
+- Vartotojas: sukūrus ZIP įrašo sekundės toliau tiksi. NavRecordService po ACTION_END (stopForeground) dar gaudavo matavimų ir `notifyCount()` vėl paskelbdavo pranešimą su chronometru – nebe priekinio plano, todėl likdavo. Dabar `ending` – pranešimas nebeatnaujinamas, onDestroy – `cancel(NOTIF_ID)`.
+
 ## 2026-12-12 – planšetė („Pasirinkti SP3 aplanką“ pašalintas)
 
 - Planšetėje SAF aplankas niekada nepasirinktas (prefs sp3_source nėra), SP3 – files/sp3_aiub/COD0OPSULT.SP3 (atsisiųstas automatiškai). NLO mygtukas pašalintas, eksportui nebesiūlomas aplanko parinkiklis; paieška Download ir programos aplanke lieka.

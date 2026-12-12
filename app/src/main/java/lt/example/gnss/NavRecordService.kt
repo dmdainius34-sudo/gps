@@ -160,6 +160,7 @@ class NavRecordService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         GapLog.event(this, "paslauga onStartCommand${if (intent?.action == ACTION_END) " (Baigti)" else if (intent == null) " (sistemos perkrauta)" else ""}")
         if (intent?.action == ACTION_END) {
+            ending = true
             Log.i("GnssApp", "NavRecordService: sustabdyta (Baigti)")
             SessionFiles.end(this)
             stopForegroundCompat()
@@ -181,6 +182,7 @@ class NavRecordService : Service() {
         }
         if (intent == null) GapLog.event(this, "PALEISTA IŠ NAUJO (START_STICKY): sistema atkūrė sustabdytą paslaugą")
         SessionFiles.open(this)
+        ending = false
         if (startedAt == 0L) startedAt = System.currentTimeMillis()
         register()
         acquireWakeLock()
@@ -263,6 +265,7 @@ class NavRecordService : Service() {
         wakeLock = null
         listenerRegistered = false
         running = false
+        try { (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).cancel(NOTIF_ID) } catch (_: Exception) {}
         handler.post { onEnded?.invoke() }
         super.onDestroy()
     }
@@ -293,7 +296,10 @@ class NavRecordService : Service() {
             .build()
     }
 
+    /** „Baigti“ – pranešimas nebeatnaujinamas (kitaip po stopForeground likdavo „pakibęs“ su tiksinčiu laikmačiu). */
+    @Volatile private var ending = false
     private fun notifyCount() {
+        if (ending) return
         try {
             (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(NOTIF_ID, buildNotification())
         } catch (_: Exception) {}

@@ -1739,6 +1739,8 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
     // gaublio „paimk ir tempk“: paskutinė piršto vieta ir laikas; dviejų pirštų pasukimas – tik peržengus 10° (kad nedrebėtų)
     private var prevX = 0f; private var prevY = 0f; private var lastMoveMs = 0L
     private var rollAcc = 0.0; private var rollOn = false
+    // pasvirimas dviem pirštais (abu kartu aukštyn / žemyn) – vaizdas iš šono
+    private var tiltMode = false; private var tiltAcc = 0f; private var tY0 = 0f; private var tY1 = 0f; private var tD0 = 0f
     private var pinchLast = 0f
     private var midX = 0f; private var midY = 0f
     private var pinchAngle = 0.0
@@ -2232,11 +2234,27 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
                     rollAcc = 0.0; rollOn = false
                     renderer.stopSpin()
                     midX = (e.getX(0) + e.getX(1)) / 2; midY = (e.getY(0) + e.getY(1)) / 2
+                    tiltMode = false; tiltAcc = 0f; tY0 = e.getY(0); tY1 = e.getY(1); tD0 = pinchLast
                 }
                 return true
             }
             MotionEvent.ACTION_MOVE -> {
                 if (e.pointerCount >= 2) {
+                    // abu pirštai juda ta pačia kryptimi aukštyn / žemyn, atstumas tarp jų beveik nekinta – pasvirimas (kaip Google Maps)
+                    val y0 = e.getY(0); val y1 = e.getY(1); val dy0 = y0 - tY0; val dy1 = y1 - tY1; tY0 = y0; tY1 = y1
+                    if (renderer.tiltAllowed()) {
+                        if (!tiltMode && !rollOn) {
+                            if (dy0 * dy1 > 0f) tiltAcc += (dy0 + dy1) / 2
+                            val dens = resources.displayMetrics.density
+                            if (kotlin.math.abs(tiltAcc) > 24f * dens && kotlin.math.abs(pinchDist(e) - tD0) < 0.5f * kotlin.math.abs(tiltAcc)) tiltMode = true
+                        }
+                        if (tiltMode) {
+                            if (dy0 * dy1 > 0f) renderer.tiltBy(-(dy0 + dy1) / 2 / height.coerceAtLeast(1) * 110f)
+                            pinchLast = pinchDist(e); pinchAngle = pinchAng(e)
+                            midX = (e.getX(0) + e.getX(1)) / 2; midY = (e.getY(0) + e.getY(1)) / 2
+                            return true
+                        }
+                    }
                     val d = pinchDist(e)
                     if (pinchLast > 1f && d > 1f) renderer.zoomBy(d / pinchLast)
                     pinchLast = d
@@ -2722,6 +2740,17 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         Matrix.setIdentityM(view, 0)
         Matrix.translateM(view, 0, 0f, 0f, -zoom)
         Matrix.multiplyMM(pv, 0, proj, 0, view, 0)
+        System.arraycopy(proj, 0, projT, 0, 16)
+        // pasvirimas: akies sistemoje sukama apie ekrano X ašį per žemės tašką po kamera (0, 0, −aukštis) – viršutinė ekrano dalis tolsta
+        val tiltNow = if (tiltAllowed() && !helioMode() && !southUp) tiltDeg else 0f
+        Crane3D.tS = 0.0; Crane3D.tC = 1.0; Crane3D.tPz = 0.0
+        if (tiltNow > 0.05f) {
+            val pz = -altNow().toFloat()
+            Matrix.setIdentityM(tiltM, 0); Matrix.translateM(tiltM, 0, 0f, 0f, pz); Matrix.rotateM(tiltM, 0, -tiltNow, 1f, 0f, 0f); Matrix.translateM(tiltM, 0, 0f, 0f, -pz)
+            Matrix.multiplyMM(projT, 0, proj, 0, tiltM, 0)
+            Matrix.multiplyMM(tmpT, 0, tiltM, 0, view, 0); Matrix.multiplyMM(pv, 0, proj, 0, tmpT, 0)
+            val tr = Math.toRadians(tiltNow.toDouble()); Crane3D.tS = sin(-tr); Crane3D.tC = cos(-tr); Crane3D.tPz = pz.toDouble()
+        }
         // Kadras: įrenginio orientacija sideralinėje erdvėje (A = Q * rot)
         simTick()
         frameNow()
@@ -2747,7 +2776,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         val mvU = FloatArray(16)
         Matrix.multiplyMM(mvU, 0, u4, 0, mv, 0)
         Matrix.multiplyMM(mvpI, 0, pv, 0, mvU, 0)          // Žemė, palydovai (sideralinė erdvė)
-        System.arraycopy(aM, 0, camAM, 0, 9); System.arraycopy(proj, 0, camProj, 0, 16); camParX = 0.0; camParY = 0.0
+        System.arraycopy(aM, 0, camAM, 0, 9); System.arraycopy(projT, 0, camProj, 0, 16); camParX = 0.0; camParY = 0.0
         if (focus != 0) {
             // skrydis iki kūno (1 s) ir sukimas aplink jo centrą; dviem pirštais – poslinkis
             val tgt = bodyPos(focus) ?: doubleArrayOf(0.0, 0.0, 0.0)
@@ -5898,6 +5927,11 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
     }
 
     /** Gaublio „paimk ir tempk“ režimas: laisvas vaizdas (ne stebėtojo), be skrydžio ir be kito kūno. */
+    /** Vaizdo pasvirimas (°): 0 – iš viršaus, iki 75 – iš šono. Tik laisvame gaublyje. */
+    @Volatile var tiltDeg = 0f
+    fun tiltAllowed() = freeView && focus == 0 && flight == null
+    fun tiltBy(d: Float) { tiltDeg = (tiltDeg + d).coerceIn(0f, 75f) }
+    private val tiltM = FloatArray(16); private val projT = FloatArray(16); private val tmpT = FloatArray(16)
     fun globeGrab(): Boolean = !observerView() && focus == 0 && zoom < EARTH_R + SOLAR_ZOOM
 
     /**

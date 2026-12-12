@@ -67,6 +67,8 @@ object Crane3D {
     fun offOf(c: C) = if (c.off.isNaN()) offset else c.off
 
     @Volatile var on = false
+    /** Vaizdo pasvirimas (renderis): akies z po pasukimo apie X ašį per (0, 0, tPz). */
+    @Volatile var tS = 0.0; @Volatile var tC = 1.0; @Volatile var tPz = 0.0
     @Volatile var list: List<C> = emptyList()
     /** „Mano“ krano strėlės azimutas = planšetės kryptis + offset (°). */
     @Volatile var offset = 0.0
@@ -213,7 +215,7 @@ object Crane3D {
                     else { ee = x; nn = y0; z = z0 * slew }
                     wE[v] = ee; wN[v] = nn; wU[v] = z
                     for (j in 0 until 3) ey[j] = fr[j] + ee * fr[3 + j] + nn * fr[6 + j] + z * fr[9 + j]
-                    dz += ey[2]
+                    dz += ey[1] * tS + (ey[2] - tPz) * tC + tPz   // gylis po pasvirimo
                     if (!toScr(ey, tmp, 0)) { good = false; break }
                     sv[6 * o + 2 * v] = tmp[0]; sv[6 * o + 2 * v + 1] = tmp[1]
                 }

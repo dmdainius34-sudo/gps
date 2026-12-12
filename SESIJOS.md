@@ -3,6 +3,13 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-12 – planšetė (pasvirimas dviem pirštais – kranai iš šono)
+
+- Vartotojas: dviem pirštais paversti žemėlapį, kad kranai būtų matomi iš šono.
+- Laisvame gaublyje abu pirštai kartu aukštyn – vaizdas pasvyra (iki 75°), žemyn – atgal iki vaizdo iš viršaus. Atpažįstama, kai abu pirštai pajuda ≥ 24 dp ta pačia kryptimi, o atstumas tarp jų kinta < ½ poslinkio; tada priartinimas / sukimas tame geste nevyksta. Sukti vaizdą – kaip anksčiau (du pirštai ratu).
+- Įgyvendinimas: akies sistemoje pasukimas apie ekrano X ašį per žemės tašką po kamera (0, 0, −aukštis) – įdėtas į `pv` (GL) ir `camProj` (planas, OSM, kranai – dvigubo tikslumo keliu); kranų gylio rikiavimas po pasvirimo (`Crane3D.tS/tC/tPz`).
+- Neperskaičiuota: ekrano taškas → vieta (bakstelėjimai ant žemės) pasvirus gali būti netikslūs; planas dingsta, jei jo kampas atsiduria už kameros.
+
 ## 2026-12-12 – planšetė (krano „Daugiau…“ tamsioje kortelėje, geltonas taškas)
 
 - Vartotojas: „Daugiau…“ atidarydavo seną baltą nejudinamą langą; „Į išmatuotą bokšto centrą“ krano 2 vietą perrašė į krano 1 centrą (DEF_LAT/LON) – kranas atsidūrė ant krano 1 ir nebesimatė (neištrintas; planšetės prefs patvirtino).

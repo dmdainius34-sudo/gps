@@ -11300,9 +11300,9 @@ class MainActivity : AppCompatActivity() {
             runOnUiThread {
                 if (img == null) { Toast.makeText(this, "Plano vaizdo nepavyko paruošti", Toast.LENGTH_SHORT).show(); return@runOnUiThread }
                 val dp = resources.displayMetrics.density
-                val pv = PlanView(this, img) {
+                val pv = PlanView(this, img, {
                     (if (NetLoc.on) NetLoc.pos() else if (ChipMode.on) ChipMode.pos() else LiveRtk.ownPos())
-                }
+                })
                 val dlg = android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
                 val root = android.widget.FrameLayout(this)
                 root.addView(pv, android.widget.FrameLayout.LayoutParams(-1, -1))

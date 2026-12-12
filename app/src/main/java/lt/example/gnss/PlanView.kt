@@ -25,8 +25,8 @@ interface PlanGeo {
     val isPgd: Boolean
 }
 object PgdGeo : PlanGeo {
-    override fun uvOf(lat: Double, lon: Double) = geo.uvOf(lat, lon)
-    override fun latLonOf(u: Double, v: Double) = geo.latLonOf(u, v)
+    override fun uvOf(lat: Double, lon: Double) = PgdOverlay.uvOf(lat, lon)
+    override fun latLonOf(u: Double, v: Double) = PgdOverlay.latLonOf(u, v)
     override fun widthM() = PgdOverlay.sizeM()?.get(0)
     override val isPgd = true
 }

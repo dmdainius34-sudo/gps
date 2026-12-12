@@ -9945,7 +9945,6 @@ class DraggablePanel(
     /** „Atidaryti PGD planą“ – AlpineQuest kalibruotas vaizdas ant gaublio; ilgai palaikius – pašalinti. */
     var onOpenPgd: (() -> Unit)? = null
     var onClearPgd: (() -> Unit)? = null
-    var onViewPgd: (() -> Unit)? = null
     var onHeadingCard: (() -> Unit)? = null
     /** Vilniaus teritorijų planavimas (gis.vplanas.lt) ant gaublio – įjungti / išjungti. */
     /** PGD plano nepermatomumas (10–100 %). */
@@ -9966,9 +9965,6 @@ class DraggablePanel(
     val craneCb = CheckBox(context).apply { text = "Kranų 3D modeliai ant plano (ilgai palaikius bokštą – aukštis, strėlė, uodega)"; textSize = 13f }
     val craneBtn = Button(context).apply { text = "Kranai 3D: sąrašas, pridėti"; textSize = 12f; isAllCaps = false }
     private val pgdViewBtn = Button(context).apply { text = "Plano peržiūra"; textSize = 12f; isAllCaps = false }
-    private val pgdView2dBtn = Button(context).apply { text = "2D"; textSize = 12f; isAllCaps = false }
-    /** Įrankio ženkliukas – kranų meniu (pridėti, sąrašas). */
-    private val craneToolBtn = Button(context).apply { text = "🛠"; textSize = 16f; isAllCaps = false }
     var onViewPgd3d: (() -> Unit)? = null
     /** Plano nuotrauka / PDF – vietinė erdvė kranams be koordinačių. */
     private val photoPlanBtn = Button(context).apply { text = "Plano nuotrauka"; textSize = 12f; isAllCaps = false }
@@ -9982,7 +9978,6 @@ class DraggablePanel(
     }
     var onPlanShow: ((Int) -> Unit)? = null
     fun syncPlanShow() { val i = if (!PgdOverlay.visible) 2 else if (PgdOverlay.isPhoto) 1 else 0; planShowSpinner.tag = i; planShowSpinner.setSelection(i) }
-    var onCranes: (() -> Unit)? = null
     private val headingBtn = Button(context).apply { text = "Kryptis (šiaurės tikslumas)"; textSize = 12f; isAllCaps = false }
     private val pgdBtn = Button(context).apply {
         text = "Atidaryti PGD planą (AlpineQuest)"; textSize = 12f; isAllCaps = false
@@ -10081,14 +10076,12 @@ class DraggablePanel(
         bodyInner.addView(mslInput)
         bodyInner.addView(coordInput)
         bodyInner.addView(coordSigInput)
-        bodyInner.addView(coordUse)
         // „Pasirinkti SP3 aplanką“ pašalintas: SP3 atsisiunčiamas pats (Sp3Aiub, „Atnaujinti SP3“), dar ieškoma Download ir programos aplanke
         bodyInner.addView(pgdBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (48 * density).toInt()))
 
         bodyInner.addView(LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL
             addView(pgdViewBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (48 * density).toInt()))
-            addView(pgdView2dBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (48 * density).toInt()))
-            addView(craneToolBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (48 * density).toInt())) })
+        })
         bodyInner.addView(photoPlanBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (48 * density).toInt()))
         bodyInner.addView(craneCb)
 
@@ -10110,8 +10103,6 @@ class DraggablePanel(
         pgdBtn.setOnClickListener { onOpenPgd?.invoke() }
         pgdBtn.setOnLongClickListener { onClearPgd?.invoke(); true }
         pgdViewBtn.setOnClickListener { onViewPgd3d?.invoke() }
-        pgdView2dBtn.setOnClickListener { onViewPgd?.invoke() }
-        craneToolBtn.setOnClickListener { onCranes?.invoke() }
         photoPlanBtn.setOnClickListener { onPhotoPlan?.invoke() }
         photoPlanBtn.setOnLongClickListener { onPhotoPlanLong?.invoke(); true }
         planShowSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
@@ -11522,45 +11513,6 @@ class MainActivity : AppCompatActivity() {
         skyDome.centreOnMe(); skyDome.zoomNear()
     }
 
-    /** Plano peržiūra plokščiai visame ekrane (kaip AlpineQuest): iki pat plano taškų, su dabartine padėtimi. */
-    private fun openPlanView() {
-        if (PgdOverlay.corners == null) { Toast.makeText(this, "PGD planas neįkeltas", Toast.LENGTH_SHORT).show(); return }
-        Thread {
-            val img = try { PgdOverlay.fullImage() } catch (e: Throwable) { null }
-            runOnUiThread {
-                if (img == null) { Toast.makeText(this, "Plano vaizdo nepavyko paruošti", Toast.LENGTH_SHORT).show(); return@runOnUiThread }
-                val dp = resources.displayMetrics.density
-                val pv = PlanView(this, img, {
-                    (if (NetLoc.on) NetLoc.pos() else if (ChipMode.on) ChipMode.pos() else LiveRtk.ownPos())
-                })
-                val dlg = android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
-                val root = android.widget.FrameLayout(this)
-                root.addView(pv, android.widget.FrameLayout.LayoutParams(-1, -1))
-                fun btn(t: String, g: Int, f: () -> Unit) = TextView(this).apply {
-                    text = t; textSize = 20f; gravity = Gravity.CENTER; setTextColor(0xFFFFFFFF.toInt())
-                    background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(0x88000000.toInt()) }
-                    setOnClickListener { f() }
-                    root.addView(this, android.widget.FrameLayout.LayoutParams((52 * dp).toInt(), (52 * dp).toInt(), g).apply { val mg = (14 * dp).toInt(); setMargins(mg, mg, mg, mg) })
-                }
-                btn("\u2715", Gravity.TOP or Gravity.END) { dlg.dismiss() }
-                btn("\u25CE", Gravity.BOTTOM or Gravity.END) { pv.centreOnMe() }
-                // brėžinio kalibravimas išmatuotais taškais (kaip AlpineQuest): kryželio vieta ↔ išmatuotos koordinatės
-                PgdCal.load(this)
-                btn("\uD83D\uDCD0", Gravity.BOTTOM or Gravity.START) { showPgdCal(pv) }
-                // kranai: ženkliukas šalia kampainio – kranų meniu (pridėti ties kryželiu, sąrašas); dviem pirštais aukštyn – vaizdas iš šono
-                btn("\uD83C\uDFD7", Gravity.BOTTOM or Gravity.START) {
-                    if (!Crane3D.on) { Crane3D.on = true; Crane3D.save(this); sharePanel?.craneCb?.isChecked = true }
-                    showCrane3D() }.apply { (layoutParams as android.widget.FrameLayout.LayoutParams).marginStart = (80 * dp).toInt() }
-                pv.headProvider = { if (::skyDome.isInitialized) skyDome.headingDeg() ?: Double.NaN else Double.NaN }
-                pv.onCraneLong = { id -> showCraneEdit(id) }
-                planCentre = { pv.centreLatLon() }; craneParent = root
-                dlg.setOnDismissListener { craneEdit?.close(); planCentre = null; craneParent = null }
-                dlg.setContentView(root)
-                dlg.show()
-                Toast.makeText(this, "${PgdOverlay.name}: žiupsneliu – priartinti iki taškų, ◎ – mano vieta", Toast.LENGTH_SHORT).show()
-            }
-        }.start()
-    }
 
     /** Brėžinio kalibravimo taškai: sąrašas su liekanomis, pridėti (kryželio vieta plane + išmatuotos koordinatės), pritaikyti, grąžinti. */
     /** Atidaryta plano peržiūra (2D): kryželis – jos centras, krano kortelė – jos lange. */
@@ -11671,65 +11623,7 @@ class MainActivity : AppCompatActivity() {
         return l
     }
 
-    private fun showPgdCal(pv: PlanView) {
-        val fit = try { PgdCal.fit() } catch (_: Exception) { null }
-        val sb = StringBuilder()
-        sb.append("Brėžinio taškas – plano kryželio vieta; koordinatės – išmatuotos vietoje (Matuoti tašką, ETRS89).\n")
-        sb.append("1 taškas – tik poslinkis, 2 – ir pasukimas su masteliu, 3 ir daugiau – visa (liekanos rodo netinkantį tašką).\n\n")
-        if (PgdCal.points.isEmpty()) sb.append("Taškų dar nėra.\n")
-        for ((i, p) in PgdCal.points.withIndex())
-            sb.append("%d. %s – %s\n".format(Locale.US, i + 1, p.label, if (p.res.isNaN()) "liekana –" else "liekana %.2f m".format(Locale.US, p.res)))
-        fit?.let { sb.append("\nSkaičiavimas: ${it.kind}, liekanų RMS %.2f m".format(Locale.US, it.rms)) }
-        sb.append(if (PgdCal.applied) "\nPritaikyta: " + PgdCal.shiftText() else "\nDabar – AlpineQuest kampai (nepritaikyta)")
-        android.app.AlertDialog.Builder(this).setTitle("Brėžinio kalibravimas taškais").setMessage(sb.toString())
-            .setPositiveButton("Pridėti tašką (kryželis)") { _, _ ->
-                val uv = pv.centreUv() ?: run { Toast.makeText(this, "Kryželis už plano – patraukite planą", Toast.LENGTH_SHORT).show(); return@setPositiveButton }
-                pickCalCoords(uv, pv)
-            }
-            .setNeutralButton(if (PgdCal.points.isEmpty()) "Uždaryti" else "Pritaikyti") { _, _ ->
-                if (PgdCal.points.isEmpty()) return@setNeutralButton
-                val r = PgdCal.apply(this)
-                Toast.makeText(this, if (r == null) "Nepavyko apskaičiuoti (taškai per arti?)" else "Pritaikyta: ${r.kind}, RMS %.2f m; ${PgdCal.shiftText()}".format(Locale.US, r.rms), Toast.LENGTH_LONG).show()
-                pv.invalidate()
-            }
-            .setNegativeButton("Daugiau") { _, _ ->
-                val items = PgdCal.points.mapIndexed { i, p -> "Ištrinti ${i + 1}. ${p.label}" } + listOf("Grąžinti AlpineQuest kampus")
-                android.app.AlertDialog.Builder(this).setItems(items.toTypedArray()) { _, w ->
-                    if (w < PgdCal.points.size) { PgdCal.remove(this, w); if (PgdCal.applied) { if (PgdCal.points.isEmpty()) PgdCal.revert(this) else PgdCal.apply(this) } }
-                    else { PgdCal.revert(this); Toast.makeText(this, "Grąžinti AlpineQuest kampai", Toast.LENGTH_SHORT).show() }
-                    pv.invalidate()
-                }.show()
-            }.show()
-    }
 
-    /** Kalibravimo taško koordinatės: išsaugotas „Matuoti tašką“ rezultatas, dabartinė Vault vieta arba įvestos ranka. */
-    private fun pickCalCoords(uv: DoubleArray, pv: PlanView) {
-        class C(val text: String, val lat: Double, val lon: Double, val label: String)
-        val opts = ArrayList<C>()
-        try {
-            val f = File(filesDir, PointMeasure.FILE)
-            if (f.exists()) f.readLines().drop(1).mapNotNull { l -> val x = l.split(','); if (x.size < 8) null else try {
-                val t = java.text.SimpleDateFormat("MM-dd HH:mm", Locale.US).format(java.util.Date(x[0].toLong()))
-                C("${x[1].ifEmpty { "taškas" }} ($t, ±${x[7]} m)", x[2].toDouble(), x[3].toDouble(), x[1].ifEmpty { "taškas $t" }) } catch (_: Exception) { null }
-            }.reversed().take(15).let { opts.addAll(it) }
-        } catch (_: Exception) {}
-        LiveRtk.ownPos()?.let { opts.add(C("Dabartinė Vault vieta (±%.1f m)".format(Locale.US, it[2]), it[0], it[1], "Vault vieta")) }
-        val labels = opts.map { it.text } + listOf("Įvesti koordinates ranka…")
-        android.app.AlertDialog.Builder(this).setTitle("Šio brėžinio taško koordinatės").setItems(labels.toTypedArray()) { _, w ->
-            if (w < opts.size) { val o = opts[w]; PgdCal.add(this, PgdCal.Pt(uv[0], uv[1], o.lat, o.lon, o.label)); pv.invalidate(); showPgdCal(pv); return@setItems }
-            val dp = resources.displayMetrics.density
-            val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; val p = (20 * dp).toInt(); setPadding(p, p / 2, p, 0) }
-            val ll = EditText(this).apply { hint = "platuma, ilguma (ETRS89), pvz. 54.7400170, 25.2545162"; inputType = android.text.InputType.TYPE_CLASS_TEXT }
-            val nm = EditText(this).apply { hint = "pavadinimas, pvz. pastato kampas A"; inputType = android.text.InputType.TYPE_CLASS_TEXT }
-            box.addView(ll); box.addView(nm)
-            android.app.AlertDialog.Builder(this).setTitle("Koordinatės ranka").setView(box)
-                .setPositiveButton("Pridėti") { _, _ ->
-                    val v = ll.text.toString().split(Regex("[,;\\s]+")).mapNotNull { it.trim().toDoubleOrNull() }
-                    if (v.size < 2 || v[0] !in -90.0..90.0 || v[1] !in -180.0..180.0) { Toast.makeText(this, "Įveskite platumą ir ilgumą laipsniais", Toast.LENGTH_SHORT).show(); return@setPositiveButton }
-                    PgdCal.add(this, PgdCal.Pt(uv[0], uv[1], v[0], v[1], nm.text.toString().ifBlank { "taškas" })); pv.invalidate(); showPgdCal(pv)
-                }.setNegativeButton("Atšaukti", null).show()
-        }.show()
-    }
 
     private fun openPgd(uri: Uri) {
         Thread {
@@ -12900,9 +12794,7 @@ class MainActivity : AppCompatActivity() {
         panel.onScreenTest = { runScreenTest() }
         panel.onPickSp3 = { launchSp3Picker() }
         panel.onOpenPgd = { try { pgdPickLauncher.launch(arrayOf("*/*")) } catch (e: Exception) { Toast.makeText(this, "Failo pasirinkimas nepasiekiamas", Toast.LENGTH_SHORT).show() } }
-        panel.onViewPgd = { openPlanView() }
         panel.onViewPgd3d = { if (PgdOverlay.corners == null) Toast.makeText(this, "PGD planas neįkeltas", Toast.LENGTH_SHORT).show() else travelToPlan() }
-        panel.onCranes = { showCrane3D() }
         panel.onPlanShow = { i ->
             when (i) {
                 0 -> { if (PgdOverlay.backToPgd(this)) { PgdOverlay.setHidden(this, false); Toast.makeText(this, "Žemėlapyje – AlpineQuest PGD", Toast.LENGTH_SHORT).show() }

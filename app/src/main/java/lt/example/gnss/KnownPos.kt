@@ -89,7 +89,8 @@ object KnownPos {
         appCtx = ctx.applicationContext
         val p = ctx.getSharedPreferences("known_ref", Context.MODE_PRIVATE)
         rotKey = p.getString("rot_key", "") ?: ""; rotOff = p.getFloat("rot_off", Float.NaN).toDouble(); rotR = p.getFloat("rot_r", Float.NaN).toDouble()
-        set(p.getBoolean("coord_use", false), parse(p.getString("coord", "") ?: ""), parseSigma(p.getString("coord_sig", "")))
+        // „Naudoti žinomą vietą programos padėtyje“ pašalinta (vartotojas): koordinatės – tik etalonas paklaidoms, ne apribojimas
+        set(false, parse(p.getString("coord", "") ?: ""), parseSigma(p.getString("coord_sig", "")))
     }
 
     @Synchronized fun set(on: Boolean, ll: Pair<Double, Double>?, sig: Double) {

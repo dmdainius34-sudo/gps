@@ -3,6 +3,11 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-12 – planšetė (NLO: be „Naudoti žinomą vietą“, 2D ir 🛠)
+
+- „Naudoti žinomą vietą (±) programos padėtyje“ – varnelė pašalinta, `KnownPos.use` visada false (žinomos koordinatės lieka etalonu paklaidoms / ataskaitai; krano režimo kelias per Crane.sppActive nepaliestas).
+- „2D“ ir 🛠 mygtukai pašalinti su funkcijomis: `openPlanView` (plokščia PGD peržiūra), `showPgdCal` ir `pickCalCoords` (PGD kalibravimas taškais – jau išsaugotas kalibravimas lieka, PgdCal taikomas įkeliant). Kranų meniu – per 🏗 plano nuotraukos peržiūroje; „Plano peržiūra“ (3D) lieka.
+
 ## 2026-12-12 – planšetė (įrašas tik paspaudus; trukmė sekundėmis)
 
 - Paleidus programą įrašas nebepradedamas (`recordEnded = true` iš pradžių; palydovų varnelės nebeįjungia įrašo). „Pradėti įrašą“ – naujas įrašas; laukas šalia (s, keičiamas, išsaugomas raw_secs, numatyta 300) įrašant rodo likusias sekundes; išsekus – įrašas baigiamas ir kuriamas ZIP; „Baigti įrašą“ – tas pats anksčiau. Varnelė „Rinkti GNSS matavimus…“ pašalinta (CSV į ZIP visada).

@@ -10064,13 +10064,7 @@ class DraggablePanel(
         bodyInner.addView(optionsLayout)
         bodyInner.addView(rawRow)
         bodyInner.addView(envSpinner)
-        bodyInner.addView(TextView(context).apply {
-            text = "Žinomos (tikrosios) vertės – paklaidoms skaičiuoti:"
-            textSize = 12f
-            setTextColor(Color.DKGRAY)
-        })
         // žemės aukščio šaltinis – prie žinomo aukščio (abu apie aukštį)
-        bodyInner.addView(demLbl)
         bodyInner.addView(demSpinner)
         bodyInner.addView(aglInput)
         bodyInner.addView(mslInput)

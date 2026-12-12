@@ -19,7 +19,15 @@ object SpaceWeather {
     fun cmeNow(now: Long, list: List<Donki.Cme> = Donki.list): Pair<Donki.Cme, Long>? =
         earthArrivals(list).filter { now in (it.second - 6 * 3_600_000L)..(it.second + 24 * 3_600_000L) }.maxByOrNull { it.first.speed }
 
-    fun storm(now: Long = System.currentTimeMillis()): Boolean = (!kp.isNaN() && kp >= 5.0) || cmeNow(now) != null
+    /**
+     * Audra – tik kai tikrai yra: Kp ≥ 5 (G1+). Greitas CME (≥ 600 km/s) – įspėjama dar prieš atvykstant arba kai Kp jau ≥ 4;
+     * lėtas (pvz. 278 km/s) ar jau atvykęs, bet Kp žemas – ramu (anksčiau bet koks atvykęs CME rodė „Saulės audra“ esant Kp 1,7).
+     */
+    fun storm(now: Long = System.currentTimeMillis()): Boolean {
+        if (!kp.isNaN() && kp >= 5.0) return true
+        val c = cmeNow(now) ?: return false
+        return c.first.speed >= 600.0 && (c.second > now || kp.isNaN() || kp >= 4.0)
+    }
 
     /** Lentelės tekstas; null – ramu. */
     fun banner(now: Long = System.currentTimeMillis()): Pair<String, String>? {
@@ -32,7 +40,7 @@ object SpaceWeather {
                 else "Saulės išmetimas (CME, %.0f km/s) pasiekė Žemę prieš %d h. ".format(Locale.US, c.first.speed, (now - c.second) / 3_600_000L))
             append("Jonosfera neramiai – padėtis gali šokinėti keliais metrais, RTK FIX gali užtrukti.")
         }
-        return "☀ Saulės audra" to sub
+        return (if (!kp.isNaN() && kp >= 5.0) "☀ Saulės audra" else "☀ Laukiama Saulės audros") to sub
     }
 
     fun text(now: Long = System.currentTimeMillis()): String = buildString {

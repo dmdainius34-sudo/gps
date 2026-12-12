@@ -3,6 +3,12 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-12 – planšetė (krano modelio pasirinkimas: bokštinis / bėginis)
+
+- Vartotojo bėginis kranas (3D Warehouse, 72 844 trik.) → assets/crane_rail.bin (scratchpad crane3d/simp_rail.py 0,14 m / LOD 0,4 m, vežimėliai ×3 grubiau; mkbin_rail.py): 11 924 / 6 511 trik. Ašis x 10,5 y 3,14, sukimosi lygis 14,5 m; strėlė 31,14, uodega 18,28, kabinos grindys +1,4, atsvarai iki −16,24, kablys −3,35…−2,3, lyno viršus +0,8, karutis 9,1 m. Važiuoklė iki 3,92 m neištempiama, stiebas virš – iki sukimosi aukščio. Žmogus ir bėgiai išmesti.
+- Crane3D: `Model` (failas + matmenys), `MODELS` (0 bokštinis, 1 bėginis), `C.model` (išsaugoma). Visi konstantų naudojimai (strėlė, uodega, kabina, kablys, lynas, karutis, atsvarai, susidūrimų aukščiai) – iš modelio. Stiebas / važiuoklė ant bėgių pasukami bėgių kryptimi.
+- Kortelėje „Modelis: Bokštinis | Bėginis“: pakeitus – naujo modelio numatytieji matmenys (bėginis 15,9 / 31,1 / 18,3 m), bėginis – iškart „Ant bėgių“.
+
 ## 2026-12-12 – planšetė (kranų valdymas kryžiukais: krovinys, karutis, bėgiai)
 
 - Vartotojas: krovinio kėlimui – tik rodyklės; reikia karučio stumdymo per strėlę (kryžiukas) ir kryžiuko kranui ant bėgių (pirmyn / atgal).

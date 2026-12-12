@@ -22,7 +22,22 @@ import kotlin.math.sqrt
  * Besisukančios dalies z – nuo sukimosi lygio (m); stiebo z – dalis 0..1. Modelio strėlė 39,8 m, uodega 17,0 m, kabinos grindys +0,3 m.
  */
 object Crane3D {
-    const val JIB0 = 39.8; const val TAIL0 = 17.0; const val CAB0 = 0.3; const val CORE = 1.0
+    const val CORE = 1.0
+
+    /**
+     * Krano modelis: failas ir jo matmenys (m; besisukančios dalies aukščiai – nuo sukimosi lygio, y – išilgai strėlės nuo ašies).
+     * Stiebo z: norm – dalis 0..1 (ištempiama iki sukimosi aukščio), kitaip metrai: iki base – nekinta (važiuoklė), virš – ištempiama iki slew0 → slew.
+     */
+    class Model(val name: String, val file: String, val jib0: Double, val tail0: Double, val cab0: Double,
+                val cwOut: Double, val loadBot0: Double, val hookTop0: Double, val ropeTop: Double, val trolley0: Double,
+                val norm: Boolean, val base: Double, val slew0: Double, val jibZ: Double, val tailZ: Double, val apexH: Double,
+                val defH: Double, val defJib: Double, val defTail: Double, val rail: Boolean) {
+        var mesh: Array<Mesh> = emptyArray()
+    }
+    val MODELS = arrayOf(
+        Model("Bokštinis", "crane.bin", 39.8, 17.0, 0.3, -14.63, -10.0, -5.47, 1.84, 37.1, true, 0.0, 1.0, 2.9, 3.05, 11.3, 19.5, 40.0, 17.0, false),
+        Model("Bėginis", "crane_rail.bin", 31.14, 18.28, 1.4, -16.24, -3.35, -2.3, 0.8, 9.1, false, 3.92, 14.5, 2.2, 1.4, 7.9, 15.9, 31.1, 18.3, true))
+    fun md(c: C) = MODELS[c.model.coerceIn(0, MODELS.size - 1)]
     const val DEF_LAT = 54.7400170; const val DEF_LON = 25.2545162      // išmatuotas bokšto centras (ETRS89, 2026-12-10)
 
     class C(var id: Int, var lat: Double, var lon: Double,
@@ -34,6 +49,8 @@ object Crane3D {
             var own: Boolean = true,
             /** Strėlės kryptis − planšetės kryptis šio krano kabinoje (°); NaN – bendras offset. */
             var off: Double = Double.NaN) {
+        /** Modelis (MODELS indeksas). */
+        @Volatile var model = 0
         /** 360° sukimas (▶): pradžios laikas (0 – nesisuka) ir kryptis tada; neišsaugoma. */
         @Volatile var spinT0 = 0L
         var spinAz0 = 0.0
@@ -49,14 +66,18 @@ object Crane3D {
     const val SPIN_DPS = 6.0
     // krovinys modelyje (m nuo sukimosi aukščio): apačia, kablio viršus, lyno viršus (vežimėlio blokas)
     /** Atsvarų išorinis kraštas modelyje (m); piešiant pastumiami, kad baigtųsi uodegos gale (ne ištempiami). */
-    const val CW_OUT = -14.63
-    const val LOAD_BOT0 = -10.0; const val HOOK_TOP0 = -5.47; const val ROPE_TOP = 1.84
     /** Kablio greitis animacijoje, m/s. */
     const val HOOK_MPS = 3.0
+    /** Pakeisti modelį: matmenys – naujo modelio numatytieji, bėginis – ant bėgių. */
+    fun setModel(c: C, m: Int) {
+        if (c.model == m) return
+        c.model = m; val M = md(c); c.h = M.defH; c.jib = M.defJib; c.tail = M.defTail; c.tr = Double.NaN; c.hook = 0.0; c.hookT0 = 0L
+        c.rail = M.rail; if (!c.rail) c.railPos = 0.0
+    }
     /** Kiek kablys gali pakilti: viršus ~0,6 m po vežimėlio bloku. */
-    fun hookMax() = ROPE_TOP - 0.6 - HOOK_TOP0
+    fun hookMax(c: C) = md(c).let { it.ropeTop - 0.6 - it.hookTop0 }
     /** Kiek nuleisti, kad krovinio apačia būtų ant žemės (ortofoto). */
-    fun hookMin(c: C) = -(c.h - CAB0 + LOAD_BOT0)
+    fun hookMin(c: C) = md(c).let { -(c.h - it.cab0 + it.loadBot0) }
     fun hookDz(c: C): Double {
         if (c.hookT0 == 0L) return c.hook
         val t = (System.currentTimeMillis() - c.hookT0) / 1000.0
@@ -66,7 +87,7 @@ object Crane3D {
     }
     fun hookMoving(c: C) = c.hookT0 != 0L
     /** Karučio vieta nuo ašies (m). */
-    fun trolleyY(c: C) = if (c.tr.isNaN()) stretch(TROLLEY0, (c.jib - CORE) / (JIB0 - CORE), 1.0) else c.tr.coerceIn(TR_MIN, c.jib - 1.5)
+    fun trolleyY(c: C) = if (c.tr.isNaN()) stretch(md(c).trolley0, (c.jib - CORE) / (md(c).jib0 - CORE), 1.0) else c.tr.coerceIn(TR_MIN, c.jib - 1.5)
     const val TR_MIN = 3.0
     /** Bokšto vieta dabar (pastatymo vieta + nuvažiuota bėgiais). */
     fun posOf(c: C): DoubleArray {
@@ -75,7 +96,7 @@ object Crane3D {
         return doubleArrayOf(c.lat + c.railPos * cos(a) / 111_320.0, c.lon + c.railPos * sin(a) / (111_320.0 * cos(Math.toRadians(c.lat))))
     }
     // ---- valdymas kryžiukais (laikant – juda) ----
-    fun moveHook(c: C, dm: Double) { c.hook = (hookDz(c) + dm).coerceIn(minOf(hookMin(c), hookMax()), hookMax()); c.hookT0 = 0L }
+    fun moveHook(c: C, dm: Double) { c.hook = (hookDz(c) + dm).coerceIn(minOf(hookMin(c), hookMax(c)), hookMax(c)); c.hookT0 = 0L }
     fun moveTrolley(c: C, dm: Double) { c.tr = (trolleyY(c) + dm).coerceIn(TR_MIN, c.jib - 1.5) }
     fun moveRail(c: C, dm: Double) { c.railPos = (c.railPos + dm).coerceIn(-500.0, 500.0) }
     fun slew(c: C, dDeg: Double, devHead: Double) {
@@ -84,12 +105,12 @@ object Crane3D {
     }
     /** Kelti (up) arba leisti iki žemės; jei jau juda ta kryptimi – sustabdyti. */
     fun hookGo(c: C, up: Boolean) {
-        val cur = hookDz(c); val tgt = if (up) hookMax() else hookMin(c)
+        val cur = hookDz(c); val tgt = if (up) hookMax(c) else hookMin(c)
         if (hookMoving(c) && (c.hookTo > c.hookFrom) == up) { c.hook = cur; c.hookT0 = 0L; return }
         c.hookFrom = cur; c.hookTo = tgt; c.hookT0 = System.currentTimeMillis()
     }
     /** Krovinio apačios aukštis virš žemės, m. */
-    fun loadAgl(c: C) = c.h - CAB0 + LOAD_BOT0 + hookDz(c)
+    fun loadAgl(c: C) = md(c).let { c.h - it.cab0 + it.loadBot0 + hookDz(c) }
     fun spinning(c: C) = c.spinT0 != 0L
     fun toggleSpin(c: C, devHead: Double) {
         if (spinning(c)) { c.az = azOf(c, devHead); c.spinT0 = 0L }
@@ -137,8 +158,7 @@ object Crane3D {
     @Volatile var lastAz = 0.0
 
     /** kind: 0 – bokštas, 1 – sukasi, 2 – kablys su kroviniu (juda aukštyn / žemyn), 3 – lynas (tempiasi). */
-    private class Mesh(val n: Int, val pos: FloatArray, val col: IntArray, val kind: ByteArray)
-    private var mesh: Array<Mesh> = emptyArray()
+    class Mesh(val n: Int, val pos: FloatArray, val col: IntArray, val kind: ByteArray)
 
     class Scr(val v: FloatArray, val c: IntArray, val cnt: Int)
     @Volatile var scr: Scr? = null
@@ -156,7 +176,7 @@ object Crane3D {
             val a = JSONArray(js)
             (0 until a.length()).map { i -> val o = a.getJSONObject(i)
                 C(o.getInt("id"), o.getDouble("lat"), o.getDouble("lon"), o.optDouble("h", 19.5), o.optDouble("jib", 40.0),
-                    o.optDouble("tail", 17.0), o.optDouble("az", 0.0), o.optBoolean("own", false), o.optDouble("off", Double.NaN)).apply { hook = o.optDouble("hook", 0.0); tr = o.optDouble("tr", Double.NaN)
+                    o.optDouble("tail", 17.0), o.optDouble("az", 0.0), o.optBoolean("own", false), o.optDouble("off", Double.NaN)).apply { model = o.optInt("model", 0); hook = o.optDouble("hook", 0.0); tr = o.optDouble("tr", Double.NaN)
                         rail = o.optBoolean("rail", false); railAz = o.optDouble("rail_az", 0.0); railPos = o.optDouble("rail_pos", 0.0) } }
         } catch (_: Exception) { emptyList() } else {
             // ankstesnė versija – vienas kranas (vieta dviem float dalimis)
@@ -169,13 +189,13 @@ object Crane3D {
             for (c in list) { if (c.own && c.off.isNaN()) c.off = offset; c.own = true }
             save(ctx); p.edit().putBoolean("auto_v2", true).apply()
         }
-        if (mesh.isEmpty()) try { parse(ctx.assets.open("crane.bin").use { it.readBytes() }) } catch (_: Exception) {}
+        for (M in MODELS) if (M.mesh.isEmpty()) try { M.mesh = parse(ctx.assets.open(M.file).use { it.readBytes() }) } catch (_: Exception) {}
     }
 
     fun save(ctx: Context) {
         val a = JSONArray()
         for (c in list) a.put(JSONObject().put("id", c.id).put("lat", c.lat).put("lon", c.lon).put("h", c.h).put("jib", c.jib)
-            .put("tail", c.tail).put("az", c.az).put("own", c.own).put("hook", hookDz(c)).put("rail", c.rail).put("rail_az", c.railAz).put("rail_pos", c.railPos)
+            .put("tail", c.tail).put("az", c.az).put("own", c.own).put("model", c.model).put("hook", hookDz(c)).put("rail", c.rail).put("rail_az", c.railAz).put("rail_pos", c.railPos)
             .apply { if (!c.off.isNaN()) put("off", c.off); if (!c.tr.isNaN()) put("tr", c.tr) })
         ctx.getSharedPreferences("crane3d", Context.MODE_PRIVATE).edit().putBoolean("on", on).putString("list", a.toString())
             .putFloat("offset", offset.toFloat()).putBoolean("cal", calibrated)
@@ -186,14 +206,15 @@ object Crane3D {
     fun add(lat: Double, lon: Double): C {
         val last = list.lastOrNull()
         val c = C((list.maxOfOrNull { it.id } ?: 0) + 1, lat, lon, last?.h ?: 19.5, last?.jib ?: 40.0, last?.tail ?: 17.0, 0.0, true)
+        if (last != null) c.model = last.model
         list = list + c; return c
     }
     fun remove(id: Int) { list = list.filter { it.id != id } }
 
-    private fun parse(b: ByteArray) {
+    private fun parse(b: ByteArray): Array<Mesh> {
         val bb = ByteBuffer.wrap(b).order(ByteOrder.LITTLE_ENDIAN)
-        val mg = ByteArray(4); bb.get(mg); if (String(mg) != "CRN2") return
-        mesh = Array(2) {
+        val mg = ByteArray(4); bb.get(mg); if (String(mg) != "CRN2") return emptyArray()
+        return Array(2) {
             val k = bb.int
             val ps = FloatArray(9 * k); val cs = IntArray(k); val rs = ByteArray(k)
             for (i in 0 until k) {
@@ -243,19 +264,18 @@ object Crane3D {
     @Volatile var hitParts: Map<Int, Int> = emptyMap()
     /** Ar yra susidūrimų (kortelei / sąrašui). */
     val anyHit get() = hitParts.isNotEmpty()
-    private const val TROLLEY0 = 37.1   // vežimėlio vieta modelyje nuo ašies, m
     /** Krano dalių atkarpos (E, N, U nuo atskaitos taško; 6 skaičiai vienai daliai). */
     private fun segs(c: C, e0: Double, n0: Double, devHead: Double): Array<DoubleArray> {
-        val slew = c.h - CAB0; val az = Math.toRadians(azOf(c, devHead)); val ue = sin(az); val un = cos(az)
-        val kj = (c.jib - CORE) / (JIB0 - CORE); val hd = hookDz(c); val ty = trolleyY(c)
+        val M = md(c); val slew = c.h - M.cab0; val az = Math.toRadians(azOf(c, devHead)); val ue = sin(az); val un = cos(az)
+        val hd = hookDz(c); val ty = trolleyY(c)
         fun s(y0: Double, z0: Double, y1: Double, z1: Double) = doubleArrayOf(e0 + ue * y0, n0 + un * y0, z0, e0 + ue * y1, n0 + un * y1, z1)
         return arrayOf(
             s(0.0, 0.0, 0.0, slew),                                         // bokštas
-            s(1.2, slew + 2.9, c.jib, slew + 2.9),                           // strėlė
-            s(-1.2, slew + 3.05, -c.tail, slew + 3.05),                      // uodega
-            s(0.0, slew, 0.0, slew + 11.3),                                  // viršūnė
-            s(ty, slew + ROPE_TOP, ty, slew + HOOK_TOP0 + hd),               // lynas
-            s(ty, slew + LOAD_BOT0 + hd + 1.0, ty, slew + HOOK_TOP0 + hd))   // krovinys
+            s(1.2, slew + M.jibZ, c.jib, slew + M.jibZ),                       // strėlė
+            s(-1.2, slew + M.tailZ, -c.tail, slew + M.tailZ),                  // uodega
+            s(0.0, slew, 0.0, slew + M.apexH),                                 // viršūnė
+            s(ty, slew + M.ropeTop, ty, slew + M.hookTop0 + hd),               // lynas
+            s(ty, minOf(slew + M.loadBot0 + hd + 1.0, slew + M.hookTop0 + hd), ty, slew + M.hookTop0 + hd))   // krovinys
     }
     /** Mažiausias atstumas tarp atkarpų p0–p1 ir q0–q1 (3D). */
     private fun segDist(a: DoubleArray, b: DoubleArray): Double {
@@ -301,7 +321,7 @@ object Crane3D {
      */
     fun project(devHead: Double, w: Int, h: Int, frame: (Double, Double, DoubleArray) -> Boolean,
                 toScr: (DoubleArray, FloatArray, Int) -> Boolean) {
-        if (!on || mesh.isEmpty() || list.isEmpty()) { scr = null; hits = emptyList(); return }
+        if (!on || MODELS[0].mesh.isEmpty() || list.isEmpty()) { scr = null; hits = emptyList(); return }
         val fr = DoubleArray(12); val ey = DoubleArray(3); val tmp = FloatArray(2); val tmp2 = FloatArray(2)
         val wE = DoubleArray(3); val wN = DoubleArray(3); val wU = DoubleArray(3)
         val lx = -0.45; val ly = -0.55; val lz = 0.70
@@ -313,8 +333,9 @@ object Crane3D {
         for (c in list) {
             val pp = posOf(c)
             if (!frame(pp[0], pp[1], fr)) continue
-            val trD = trolleyY(c) - stretch(TROLLEY0, (c.jib - CORE) / (JIB0 - CORE), 1.0)   // karučio poslinkis nuo modelio vietos
-            val slew = c.h - CAB0
+            val trD = trolleyY(c) - stretch(md(c).trolley0, (c.jib - CORE) / (md(c).jib0 - CORE), 1.0)   // karučio poslinkis nuo modelio vietos
+            val M = md(c); if (M.mesh.isEmpty()) continue
+            val slew = c.h - M.cab0
             // bokšto apačia ir viršus ekrane (paspaudimui) ir mastelis (px / m) – detalumo lygiui ir matomumui
             for (j in 0 until 3) ey[j] = fr[j]
             if (!toScr(ey, tmp, 0)) continue
@@ -326,9 +347,10 @@ object Crane3D {
             val pxm = hypot((t3[0] - tmp[0]).toDouble(), (t3[1] - tmp[1]).toDouble()) / 10.0
             val reach = (maxOf(c.jib, c.tail, c.h) + 5) * pxm
             if (tmp[0] < -reach || tmp[0] > w + reach || tmp[1] < -reach || tmp[1] > h + reach) continue
-            val m = mesh[if (c.jib * pxm > 900 || mesh.size < 2) 0 else 1]
+            val m = M.mesh[if (c.jib * pxm > 900 || M.mesh.size < 2) 0 else 1]
+            val rA = if (c.rail) Math.toRadians(c.railAz) else 0.0; val rc = cos(rA); val rsn = sin(rA)
             val az = Math.toRadians(azOf(c, devHead)); val ca = cos(az); val sa = sin(az)
-            val kj = (c.jib - CORE) / (JIB0 - CORE); val kt = (c.tail - CORE) / (TAIL0 - CORE)
+            val kj = (c.jib - CORE) / (M.jib0 - CORE); val kt = (c.tail - CORE) / (M.tail0 - CORE)
             val hd = hookDz(c)
             val hitMask = hitParts[c.id] ?: 0
             val k = m.n; val p = m.pos
@@ -338,9 +360,10 @@ object Crane3D {
                 for (v in 0 until 3) {
                     val x = p[9 * i + 3 * v].toDouble(); val y0 = p[9 * i + 3 * v + 1].toDouble(); val z0 = p[9 * i + 3 * v + 2].toDouble()
                     val ee: Double; val nn: Double; val z: Double
-                    if (r) { val y = if (kd == 4) y0 + (CW_OUT - (-c.tail)) * -1.0 else if (kd == 2 || kd == 3 || kd == 5) stretch(y0, kj, kt) + trD else stretch(y0, kj, kt); ee = x * ca + y * sa; nn = -x * sa + y * ca
-                        z = slew + z0 + when (kd) { 2 -> hd; 3 -> hd * ((ROPE_TOP - z0) / (ROPE_TOP - HOOK_TOP0)).coerceIn(0.0, 1.0); else -> 0.0 } }
-                    else { ee = x; nn = y0; z = z0 * slew }
+                    if (r) { val y = if (kd == 4) y0 - M.cwOut - c.tail else if (kd == 2 || kd == 3 || kd == 5) stretch(y0, kj, kt) + trD else stretch(y0, kj, kt); ee = x * ca + y * sa; nn = -x * sa + y * ca
+                        z = slew + z0 + when (kd) { 2 -> hd; 3 -> hd * ((M.ropeTop - z0) / (M.ropeTop - M.hookTop0)).coerceIn(0.0, 1.0); else -> 0.0 } }
+                    else { ee = x * rc + y0 * rsn; nn = -x * rsn + y0 * rc
+                        z = if (M.norm) z0 * slew else if (z0 <= M.base) z0 else M.base + (z0 - M.base) * (slew - M.base) / (M.slew0 - M.base) }
                     wE[v] = ee; wN[v] = nn; wU[v] = z
                     for (j in 0 until 3) ey[j] = fr[j] + ee * fr[3 + j] + nn * fr[6 + j] + z * fr[9 + j]
                     dz += ey[1] * tS + (ey[2] - tPz) * tC + tPz   // gylis po pasvirimo

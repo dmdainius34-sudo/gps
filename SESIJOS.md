@@ -3,6 +3,13 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-12 – planšetė (2D plano peržiūroje – kranai ir pasvirimas)
+
+- Vartotojas turėjo omenyje 2D plano peržiūrą (PlanView): ten sustatyti kranus, dviem pirštais paversti ir tikrinti veikimą / avarijas; kampe šalia 📐 – krano ženkliukas.
+- PlanView: pasvirimas dviem pirštais (abu kartu aukštyn, iki 70°; atpažinimas kaip gaublyje) – planas kaip žemės plokštuma, perspektyva apie ekrano centrą (F = 1,4 × ilgesnė kraštinė); planas piešiamas 8 × 8 dalimis su apkirpimu (už kameros – dalijama iki 5 lygių). Žymės (padėtis, kalibravimo taškai, šiaurė) – per tą pačią projekciją.
+- Kranai PlanView: `Crane3D.project(..., publish = false, tiltDepth = false)` – akies sistema iš plano (uvOf → ekranas, metrai pagal plano mastelį); Scr dabar turi ir bokštų vietas (`hl`) – ilgai palaikius bokštą – krano kortelė toje pačioje peržiūroje (`craneParent`). Kranai juda – perpiešiama kas kadrą.
+- Ženkliukas 🏗 (apačioje kairėje šalia 📐): kranų meniu; kryželis – plano peržiūros centras (`planCentre`), įjungia „Kranų 3D modeliai“, jei išjungta.
+
 ## 2026-12-12 – planšetė (kryžiukai kaip krano pultas, NLO „Plano peržiūra“ + 🛠, kampamačio slėpimas)
 
 - Modeliai: „Stacionarus“ ir „Bėginis“ (abu bokštiniai). Varnelė „Ant bėgių“ pašalinta – bėginis visada ant bėgių (`rail` iš modelio), stacionarus važiuoti negali (`moveRail` nieko nedaro). Bėgių kryptis – tik bėginiui.

@@ -160,7 +160,7 @@ object Crane3D {
     /** kind: 0 – bokštas, 1 – sukasi, 2 – kablys su kroviniu (juda aukštyn / žemyn), 3 – lynas (tempiasi). */
     class Mesh(val n: Int, val pos: FloatArray, val col: IntArray, val kind: ByteArray)
 
-    class Scr(val v: FloatArray, val c: IntArray, val cnt: Int)
+    class Scr(val v: FloatArray, val c: IntArray, val cnt: Int, val hl: List<FloatArray> = emptyList())
     @Volatile var scr: Scr? = null
     /** Bokštų vietos ekrane (id, apačia x y, viršus x y) – ilgam palaikymui. */
     @Volatile var hits: List<FloatArray> = emptyList()
@@ -243,9 +243,9 @@ object Crane3D {
     }
 
     /** Ekrano taškas → artimiausio bokšto id (≤ tol px) arba null. */
-    fun hit(x: Float, y: Float, tol: Float): Int? {
+    fun hit(x: Float, y: Float, tol: Float, list: List<FloatArray> = hits): Int? {
         var best: Int? = null; var bd = tol
-        for (h in hits) {
+        for (h in list) {
             val ax = h[1]; val ay = h[2]; val bx = h[3]; val by = h[4]
             val dx = bx - ax; val dy = by - ay; val l2 = dx * dx + dy * dy
             val t = if (l2 < 1e-6f) 0f else (((x - ax) * dx + (y - ay) * dy) / l2).coerceIn(0f, 1f)
@@ -319,9 +319,13 @@ object Crane3D {
      * Projekcija į ekraną (GL gija, kas kadrą). frame(lat, lon, out) – pagrindo akies taškas ir ENU ašys akies sistemoje (12 double:
      * e0, eE, eN, eU, ašys – vienam metrui); toScr – akies taškas → ekranas. Akis žiūri į −z.
      */
+    /**
+     * publish – rezultatas į scr / hits (gaublio sluoksnis); kitaip tik grąžinamas (plano peržiūra). tiltDepth – gylis pagal gaublio
+     * pasvirimą (tS, tC, tPz); kitaip – akies z (kuo mažesnis, tuo toliau).
+     */
     fun project(devHead: Double, w: Int, h: Int, frame: (Double, Double, DoubleArray) -> Boolean,
-                toScr: (DoubleArray, FloatArray, Int) -> Boolean) {
-        if (!on || MODELS[0].mesh.isEmpty() || list.isEmpty()) { scr = null; hits = emptyList(); return }
+                toScr: (DoubleArray, FloatArray, Int) -> Boolean, publish: Boolean = true, tiltDepth: Boolean = true): Scr? {
+        if (!on || MODELS[0].mesh.isEmpty() || list.isEmpty()) { if (publish) { scr = null; hits = emptyList() }; return null }
         val fr = DoubleArray(12); val ey = DoubleArray(3); val tmp = FloatArray(2); val tmp2 = FloatArray(2)
         val wE = DoubleArray(3); val wN = DoubleArray(3); val wU = DoubleArray(3)
         val lx = -0.45; val ly = -0.55; val lz = 0.70
@@ -366,7 +370,7 @@ object Crane3D {
                         z = if (M.norm) z0 * slew else if (z0 <= M.base) z0 else M.base + (z0 - M.base) * (slew - M.base) / (M.slew0 - M.base) }
                     wE[v] = ee; wN[v] = nn; wU[v] = z
                     for (j in 0 until 3) ey[j] = fr[j] + ee * fr[3 + j] + nn * fr[6 + j] + z * fr[9 + j]
-                    dz += ey[1] * tS + (ey[2] - tPz) * tC + tPz   // gylis po pasvirimo
+                    dz += if (tiltDepth) ey[1] * tS + (ey[2] - tPz) * tC + tPz else ey[2]   // gylis po pasvirimo
                     if (!toScr(ey, tmp, 0)) { good = false; break }
                     sv[6 * o + 2 * v] = tmp[0]; sv[6 * o + 2 * v + 1] = tmp[1]
                 }
@@ -383,8 +387,8 @@ object Crane3D {
             }
             parts.add(Triple(sv, dep, cl.copyOf(o).also { total += o }))
         }
-        hits = hl
-        if (total == 0) { scr = null; return }
+        if (publish) hits = hl
+        if (total == 0) { if (publish) scr = null; return Scr(FloatArray(0), IntArray(0), 0, hl) }
         // visų kranų trikampiai kartu: tolimesni (labiau neigiamas z) – pirmiau
         val src = IntArray(total); val loc = IntArray(total); val dAll = FloatArray(total); var q = 0
         for ((pi, pt) in parts.withIndex()) for (i in pt.third.indices) { src[q] = pi; loc[q] = i; dAll[q] = pt.second[i]; q++ }
@@ -395,7 +399,9 @@ object Crane3D {
             System.arraycopy(pt.first, 6 * i, outV, 6 * o, 6)
             val cc = pt.third[i]; outC[3 * o] = cc; outC[3 * o + 1] = cc; outC[3 * o + 2] = cc; o++
         }
-        scr = Scr(outV, outC, o * 3)
+        val res = Scr(outV, outC, o * 3, hl)
+        if (publish) scr = res
+        return res
     }
 
     fun clear() { scr = null; hits = emptyList() }

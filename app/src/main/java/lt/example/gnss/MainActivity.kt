@@ -11212,6 +11212,14 @@ class MainActivity : AppCompatActivity() {
                 // brėžinio kalibravimas išmatuotais taškais (kaip AlpineQuest): kryželio vieta ↔ išmatuotos koordinatės
                 PgdCal.load(this)
                 btn("\uD83D\uDCD0", Gravity.BOTTOM or Gravity.START) { showPgdCal(pv) }
+                // kranai: ženkliukas šalia kampainio – kranų meniu (pridėti ties kryželiu, sąrašas); dviem pirštais aukštyn – vaizdas iš šono
+                btn("\uD83C\uDFD7", Gravity.BOTTOM or Gravity.START) {
+                    if (!Crane3D.on) { Crane3D.on = true; Crane3D.save(this); sharePanel?.craneCb?.isChecked = true }
+                    showCrane3D() }.apply { (layoutParams as android.widget.FrameLayout.LayoutParams).marginStart = (80 * dp).toInt() }
+                pv.headProvider = { if (::skyDome.isInitialized) skyDome.headingDeg() ?: Double.NaN else Double.NaN }
+                pv.onCraneLong = { id -> showCraneEdit(id) }
+                planCentre = { pv.centreLatLon() }; craneParent = root
+                dlg.setOnDismissListener { craneEdit?.close(); planCentre = null; craneParent = null }
                 dlg.setContentView(root)
                 dlg.show()
                 Toast.makeText(this, "${PgdOverlay.name}: žiupsneliu – priartinti iki taškų, ◎ – mano vieta", Toast.LENGTH_SHORT).show()
@@ -11220,9 +11228,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Brėžinio kalibravimo taškai: sąrašas su liekanomis, pridėti (kryželio vieta plane + išmatuotos koordinatės), pritaikyti, grąžinti. */
+    /** Atidaryta plano peržiūra (2D): kryželis – jos centras, krano kortelė – jos lange. */
+    private var planCentre: (() -> DoubleArray?)? = null
+    private var craneParent: android.view.ViewGroup? = null
     private fun craneCtx(): Pair<DoubleArray?, Double> {
-        val ci = if (::skyDome.isInitialized) skyDome.centreInfo() else null
         val head = if (::skyDome.isInitialized) skyDome.headingDeg() ?: Double.NaN else Double.NaN
+        planCentre?.let { return Pair(it(), head) }
+        val ci = if (::skyDome.isInitialized) skyDome.centreInfo() else null
         return Pair(ci?.takeIf { !it[0].isNaN() }, head)
     }
 
@@ -11281,7 +11293,7 @@ class MainActivity : AppCompatActivity() {
         val c = Crane3D.byId(id) ?: return
         val (_, head) = craneCtx()
         craneEdit?.close()
-        val root = findViewById<android.view.ViewGroup>(android.R.id.content)
+        val root = craneParent ?: findViewById<android.view.ViewGroup>(android.R.id.content)
         val pnl = CraneEditPanel(this, c, head, onMore = { cr -> showCraneMore(cr) }, onClose = { craneEdit = null })
         pnl.elevation = 30 * resources.displayMetrics.density
         root.addView(pnl, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))

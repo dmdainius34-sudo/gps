@@ -3,6 +3,10 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-12 – planšetė („Pasirinkti SP3 aplanką“ pašalintas)
+
+- Planšetėje SAF aplankas niekada nepasirinktas (prefs sp3_source nėra), SP3 – files/sp3_aiub/COD0OPSULT.SP3 (atsisiųstas automatiškai). NLO mygtukas pašalintas, eksportui nebesiūlomas aplanko parinkiklis; paieška Download ir programos aplanke lieka.
+
 ## 2026-12-12 – planšetė (NLO sutvarkytas: „Baigti įrašą“ su ZIP eiga, be tamsaus PGD, žemėlapiai – tik 🗺)
 
 - Iš NLO pašalinta: permatomumo šliaužiklis (NLO nepermatomas), Sentinel-2 / ortofoto / teritorijų planavimo jungikliai ir „Planas žemėlapyje“ (liko 🗺 meniu), „Kryptis (šiaurės tikslumas)“ mygtukas (jo tekstas – ataskaitoje „=== KRYPTIS (ŠIAURĖS TIKSLUMAS) ===“).

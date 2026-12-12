@@ -10062,7 +10062,7 @@ class DraggablePanel(
         bodyInner.addView(coordInput)
         bodyInner.addView(coordSigInput)
         bodyInner.addView(coordUse)
-        bodyInner.addView(sp3Btn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (48 * density).toInt()))
+        // „Pasirinkti SP3 aplanką“ pašalintas: SP3 atsisiunčiamas pats (Sp3Aiub, „Atnaujinti SP3“), dar ieškoma Download ir programos aplanke
         bodyInner.addView(pgdBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (48 * density).toInt()))
 
         bodyInner.addView(LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL
@@ -11782,6 +11782,9 @@ class MainActivity : AppCompatActivity() {
 
     /** Vieną kartą pasiūlo pasirinkti SP3 aplanką, jei failo nerasta; po to tęsia eksportą. */
     private fun offerSp3PickerOnce(next: () -> Unit) {
+        // SP3 atsisiunčiamas automatiškai – aplanko rinktis nebereikia (eksportas nebelaukia parinkiklio)
+        next(); return
+        @Suppress("UNREACHABLE_CODE")
         if (Sp3Storage.pickerOffered(this)) { next(); return }
         Thread {
             val missing = try { Sp3Storage.search(this).used == null } catch (e: Exception) { false }

@@ -10,7 +10,8 @@ import java.io.File
  * prieš perjungiant jo būsena įrašoma atgal.
  */
 object ObjectStore {
-    class Obj(val id: String, val name: String, val created: Long)
+    /** anchored – pririštas prie koordinačių (📍) – tai jau „objektas“ žemėlapyje; nepririštas – „projektas“. */
+    class Obj(val id: String, val name: String, val created: Long, val anchored: Boolean)
 
     private fun root(ctx: Context) = File(ctx.filesDir, "objects").apply { mkdirs() }
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("objects", Context.MODE_PRIVATE)
@@ -18,7 +19,9 @@ object ObjectStore {
     fun activeName(ctx: Context): String? = activeId(ctx)?.let { id -> list(ctx).firstOrNull { it.id == id }?.name }
 
     fun list(ctx: Context): List<Obj> = (root(ctx).listFiles() ?: emptyArray()).filter { it.isDirectory }.mapNotNull { d ->
-        try { val m = JSONObject(File(d, "meta.json").readText()); Obj(d.name, m.optString("name", d.name), m.optLong("created", 0L)) } catch (_: Exception) { null }
+        try { val m = JSONObject(File(d, "meta.json").readText())
+            val anc = m.optJSONObject("photoplan")?.optJSONObject("anchored")?.optString("v")?.toIntOrNull() ?: 0
+            Obj(d.name, m.optString("name", d.name), m.optLong("created", 0L), anc > 0) } catch (_: Exception) { null }
     }.sortedBy { it.name.lowercase() }
 
     /** Dabartinę būseną (plano nuotrauka, jos nustatymai, kranai) įrašyti į aktyvų objektą. */

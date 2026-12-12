@@ -9967,7 +9967,7 @@ class DraggablePanel(
     private val pgdViewBtn = Button(context).apply { text = "Objektai"; textSize = 12f; isAllCaps = false }
     var onViewPgd3d: (() -> Unit)? = null
     /** Plano nuotrauka / PDF – vietinė erdvė kranams be koordinačių. */
-    private val photoPlanBtn = Button(context).apply { text = "Plano nuotrauka"; textSize = 12f; isAllCaps = false }
+    private val photoPlanBtn = Button(context).apply { text = "Projektai"; textSize = 12f; isAllCaps = false }
     var onPhotoPlan: (() -> Unit)? = null
     var onPhotoPlanLong: (() -> Unit)? = null
     /** Kuris planas rodomas žemėlapyje: 0 – AlpineQuest PGD, 1 – plano nuotrauka, 2 – nerodyti. */
@@ -10401,7 +10401,7 @@ class DraggablePanel(
     /** Virš kitų programų: didžiausias aukštis, px (0 – pagal tėvą). */
     var overlayMaxH = 0
 
-    private fun minimize() {
+    fun minimize() {
         setOwnWidth(FrameLayout.LayoutParams.WRAP_CONTENT)
         shimmerAnim.cancel()
         panel.visibility = GONE
@@ -11257,7 +11257,7 @@ class MainActivity : AppCompatActivity() {
     /** Naujas objektas: pirma pavadinimas, tada plano failas (nuotrauka / PDF). */
     private fun askNewObject() {
         val e = EditText(this).apply { setHint("pvz. Žirmūnų g. 1H sporto pastatas"); inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES }
-        android.app.AlertDialog.Builder(this).setTitle("Naujas objektas").setMessage("Objekto pavadinimas (po to – plano nuotrauka arba PDF):")
+        android.app.AlertDialog.Builder(this).setTitle("Naujas projektas").setMessage("Objekto pavadinimas (po to – plano nuotrauka arba PDF):")
             .setView(e).setPositiveButton("Toliau") { _, _ ->
                 val nm = e.text.toString().trim()
                 if (nm.isEmpty()) { Toast.makeText(this, "Įveskite pavadinimą", Toast.LENGTH_SHORT).show(); askNewObject(); return@setPositiveButton }
@@ -11267,23 +11267,36 @@ class MainActivity : AppCompatActivity() {
             }.setNegativeButton("Atšaukti", null).show()
     }
 
-    /** NLO „Objektai“: išsaugoti objektai; pasirinkus – atidaromas (planas, mastelis, pririšimas, kranai); ilgai – pervadinti / ištrinti. */
-    private fun showObjects() {
+    /**
+     * NLO „Objektai“ (projects = false): pririšti (📍) statybos objektai – pasirinkus atidaromas 3D žemėlapyje (planas ir kranai savo vietoje).
+     * NLO „Projektai“ (projects = true): visi – pasirinkus atidaroma plano peržiūra (mastelis, kranai, pririšimas); „+ Naujas projektas“.
+     * Ilgai palaikius – pervadinti / ištrinti.
+     */
+    private fun showObjects(projects: Boolean = false) {
         ObjectStore.migrate(this)
-        val l = ObjectStore.list(this); val act = ObjectStore.activeId(this)
-        if (l.isEmpty()) { askNewObject(); return }
-        val names = l.map { (if (it.id == act) "● " else "") + it.name }
-        val dlg = android.app.AlertDialog.Builder(this).setTitle("Objektai (${l.size})")
+        val l = ObjectStore.list(this).filter { projects || it.anchored }; val act = ObjectStore.activeId(this)
+        if (l.isEmpty()) {
+            if (projects) askNewObject()
+            else Toast.makeText(this, "Dar nėra objektų žemėlapyje – „Projektai“: planas, mastelis, kranai, tada 📍 pririšti", Toast.LENGTH_LONG).show()
+            return
+        }
+        val names = l.map { (if (it.id == act) "● " else "") + it.name + (if (projects && !it.anchored) "  (nepririštas)" else "") }
+        val b = android.app.AlertDialog.Builder(this).setTitle(if (projects) "Projektai (${l.size})" else "Objektai (${l.size})")
             .setItems(names.toTypedArray()) { _, w ->
                 val o = l[w]
                 if (ObjectStore.open(this, o.id)) {
-                    if (PhotoPlan.anchored > 0) { showPhotoOnMap(); PgdOverlay.setHidden(this, false); travelToPlan() }
+                    if (PhotoPlan.anchored > 0) { showPhotoOnMap(); PgdOverlay.setHidden(this, false) }
                     else if (PgdOverlay.isPhoto) PgdOverlay.setHidden(this, true)
-                    if (PhotoPlan.exists(this)) openPhotoPlan() else pickPhotoPlan()
-                    Toast.makeText(this, "Objektas „${o.name}“", Toast.LENGTH_SHORT).show()
+                    if (projects) { if (PhotoPlan.exists(this)) openPhotoPlan() else pickPhotoPlan() }
+                    else {
+                        // objektas – į žemėlapį: laisvas gaublys, nuskrendama prie plano (kranai ir planas savo vietoje)
+                        sharePanel?.minimize(); travelToPlan()
+                    }
+                    Toast.makeText(this, (if (projects) "Projektas" else "Objektas") + " „${o.name}“", Toast.LENGTH_SHORT).show()
                 }
             }
-            .setNeutralButton("+ Naujas objektas") { _, _ -> askNewObject() }
+        if (projects) b.setNeutralButton("+ Naujas projektas") { _, _ -> askNewObject() }
+        val dlg = b
             .setNegativeButton("Uždaryti", null).create()
         dlg.setOnShowListener {
             dlg.listView?.setOnItemLongClickListener { _, _, w, _ ->
@@ -11291,9 +11304,9 @@ class MainActivity : AppCompatActivity() {
                 android.app.AlertDialog.Builder(this).setTitle(o.name).setItems(arrayOf("Pervadinti", "Ištrinti")) { _, k ->
                     if (k == 0) { val e = EditText(this).apply { setText(o.name) }
                         android.app.AlertDialog.Builder(this).setTitle("Pervadinti").setView(e).setPositiveButton("Gerai") { _, _ ->
-                            ObjectStore.rename(this, o.id, e.text.toString().trim().ifEmpty { o.name }); showObjects() }.setNegativeButton("Atšaukti", null).show() }
+                            ObjectStore.rename(this, o.id, e.text.toString().trim().ifEmpty { o.name }); showObjects(projects) }.setNegativeButton("Atšaukti", null).show() }
                     else android.app.AlertDialog.Builder(this).setTitle("Ištrinti „${o.name}“?").setMessage("Bus ištrintas objekto planas ir jo kranai.")
-                        .setPositiveButton("Ištrinti") { _, _ -> ObjectStore.delete(this, o.id); showObjects() }.setNegativeButton("Atšaukti", null).show()
+                        .setPositiveButton("Ištrinti") { _, _ -> ObjectStore.delete(this, o.id); showObjects(projects) }.setNegativeButton("Atšaukti", null).show()
                 }.show(); true }
         }
         dlg.show()
@@ -11338,7 +11351,7 @@ class MainActivity : AppCompatActivity() {
             setOnClickListener { f() }
             // apačioje kairėje – su užrašu po mygtuku (kad būtų aišku, kuris kam)
             val cap = mapOf("\u26F6" to "Ištiesinti\nplaną", "\u25EF" to "Mastelis\n(apskritimas)", "\u27F7" to "Mastelis\n(atstumas)",
-                "\u25A3" to "Bokšto\nkampai", "\uD83C\uDFD7" to "Kranai", "\uD83D\uDCC2" to "Naujas\nobjektas", "\uD83D\uDCCD" to "Vieta\n(koordinatės)", "1:N" to "PDF\nmastelis")[t]
+                "\u25A3" to "Bokšto\nkampai", "\uD83C\uDFD7" to "Kranai", "\uD83D\uDCC2" to "Naujas\nprojektas", "\uD83D\uDCCD" to "Vieta\n(koordinatės)", "1:N" to "PDF\nmastelis")[t]
             val bottomStart = g == (Gravity.BOTTOM or Gravity.START)
             root.addView(this, android.widget.FrameLayout.LayoutParams((52 * dp).toInt(), (52 * dp).toInt(), g).apply { val mg = (14 * dp).toInt()
                 setMargins(mg + (dx * dp).toInt(), mg, mg, if (bottomStart && cap != null) (40 * dp).toInt() else mg) })
@@ -12850,14 +12863,7 @@ class MainActivity : AppCompatActivity() {
                 else Toast.makeText(this, "PGD brėžinio nėra", Toast.LENGTH_SHORT).show() }
             else { PhotoPlan.load(this); if (PhotoPlan.anchored > 0) showPhotoOnMap() else Toast.makeText(this, "Plano nuotrauka dar nepririšta (📍)", Toast.LENGTH_LONG).show() }
         }
-        panel.onPhotoPlan = {
-            ObjectStore.migrate(this); PhotoPlan.load(this)
-            when {
-                ObjectStore.activeId(this) == null -> askNewObject()
-                PhotoPlan.exists(this) -> openPhotoPlan()
-                else -> pickPhotoPlan()
-            }
-        }
+        panel.onPhotoPlan = { showObjects(projects = true) }
         panel.onHeadingCard = { showHeadingCard() }
         // žemėlapyje kalibruota – įrašas žurnale (su kompaso kryptimi): paleidus iš naujo šiaurė atkuriama pagal kompasą
         if (::skyDome.isInitialized) skyDome.onCalList = { showCalUndo() }

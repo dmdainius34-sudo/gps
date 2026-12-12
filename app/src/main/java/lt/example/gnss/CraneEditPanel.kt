@@ -172,7 +172,9 @@ class CraneEditPanel(
         // kairysis: ▲ karutis tolyn nuo kabinos, ▼ atgal; ◀ ▶ – posūkis į kairę / dešinę
         pads.addView(dpad("Karutis / posūkis", "") { dx, dy, dt ->
             if (dy != 0) Crane3D.moveTrolley(c, dy * 2.0 * dt)
-            if (dx != 0) Crane3D.slew(c, dx * Crane3D.SPIN_DPS * dt, head) })
+            if (dx != 0) { Crane3D.slew(c, dx * Crane3D.SPIN_DPS * dt, head)
+                // laukas „Strėlės kryptis“ – kartu (kitaip „Gerai“ įrašydavo seną kryptį ir strėlė grįždavo)
+                if (c.id != Crane3D.activeId && !Crane3D.spinning(c)) eA.setText("%.1f".format(Locale.US, c.az)) } })
         // dešinysis: ▲ kelti, ▼ nuleisti; ◀ ▶ – važiuoti bėgiais (tik bėginis)
         val rightPad = dpad("Krovinys / važiavimas", "") { dx, dy, dt ->
             if (dy != 0) Crane3D.moveHook(c, dy * Crane3D.HOOK_MPS * dt)

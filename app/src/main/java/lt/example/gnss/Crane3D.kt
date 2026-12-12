@@ -29,7 +29,42 @@ object Crane3D {
             /** Bokšto aukštis nuo žemės iki kabinos grindų, m. */
             var h: Double = 19.5, var jib: Double = 40.0, var tail: Double = 17.0,
             /** Strėlės azimutas (°), kai ne „mano“. */
-            var az: Double = 0.0, var own: Boolean = false)
+            var az: Double = 0.0,
+            /** Gali suktis su planšete – kai planšetė prie šio bokšto (≤ NEAR m). */
+            var own: Boolean = true,
+            /** Strėlės kryptis − planšetės kryptis šio krano kabinoje (°); NaN – bendras offset. */
+            var off: Double = Double.NaN)
+
+    /** Planšetė laikoma „šiame krane“, kai Vault vieta ≤ NEAR m nuo bokšto ašies (išeina > FAR m). */
+    const val NEAR = 12.0
+    const val FAR = 20.0
+    /** Kranas, kuris dabar sukasi su planšete (artimiausias), arba null. */
+    @Volatile var activeId: Int? = null
+        private set
+    @Volatile var activeDist = Double.NaN
+        private set
+    fun distTo(c: C, la: Double, lo: Double) = hypot((lo - c.lon) * 111_320.0 * cos(Math.toRadians(c.lat)), (la - c.lat) * 111_320.0)
+    /** Atnaujina, kuris kranas sukasi su planšete (pagal Vault vietą). */
+    fun updateActive(devHead: Double) {
+        val p = LiveRtk.ownPos()
+        if (p == null) return   // vietos nėra – paliekama, kaip buvo
+        var best: C? = null; var bd = Double.MAX_VALUE
+        for (c in list) if (c.own) { val d = distTo(c, p[0], p[1]); if (d < bd) { bd = d; best = c } }
+        val cur = activeId?.let { byId(it) }?.takeIf { it.own }
+        val curD = cur?.let { distTo(it, p[0], p[1]) } ?: Double.MAX_VALUE
+        val next = when {
+            cur != null && curD <= FAR && !(best != null && best !== cur && bd < NEAR && bd < curD - 5.0) -> cur
+            best != null && bd <= NEAR -> best
+            else -> null
+        }
+        if (next?.id != activeId) {
+            // išeinantis kranas lieka paskutinėje kryptyje
+            cur?.let { c -> if (!devHead.isNaN()) c.az = (((devHead + offOf(c)) % 360) + 360) % 360 }
+            activeId = next?.id
+        }
+        activeDist = next?.let { distTo(it, p[0], p[1]) } ?: (best?.let { bd } ?: Double.NaN)
+    }
+    fun offOf(c: C) = if (c.off.isNaN()) offset else c.off
 
     @Volatile var on = false
     @Volatile var list: List<C> = emptyList()
@@ -55,12 +90,17 @@ object Crane3D {
             val a = JSONArray(js)
             (0 until a.length()).map { i -> val o = a.getJSONObject(i)
                 C(o.getInt("id"), o.getDouble("lat"), o.getDouble("lon"), o.optDouble("h", 19.5), o.optDouble("jib", 40.0),
-                    o.optDouble("tail", 17.0), o.optDouble("az", 0.0), o.optBoolean("own", false)) }
+                    o.optDouble("tail", 17.0), o.optDouble("az", 0.0), o.optBoolean("own", false), o.optDouble("off", Double.NaN)) }
         } catch (_: Exception) { emptyList() } else {
             // ankstesnė versija – vienas kranas (vieta dviem float dalimis)
             val la = p.getFloat("lat_hi", 0f).toDouble().let { if (it == 0.0) DEF_LAT else it + p.getFloat("lat_lo", 0f) }
             val lo = p.getFloat("lon_hi", 0f).toDouble().let { if (it == 0.0) DEF_LON else it + p.getFloat("lon_lo", 0f) }
             listOf(C(1, la, lo, own = true))
+        }
+        if (!p.getBoolean("auto_v2", false)) {
+            // ankstesnė versija: vienas „mano“ visur – dabar sukasi tas, prie kurio planšetė; „mano“ kampas lieka jam
+            for (c in list) { if (c.own && c.off.isNaN()) c.off = offset; c.own = true }
+            save(ctx); p.edit().putBoolean("auto_v2", true).apply()
         }
         if (mesh.isEmpty()) try { parse(ctx.assets.open("crane.bin").use { it.readBytes() }) } catch (_: Exception) {}
     }
@@ -68,7 +108,7 @@ object Crane3D {
     fun save(ctx: Context) {
         val a = JSONArray()
         for (c in list) a.put(JSONObject().put("id", c.id).put("lat", c.lat).put("lon", c.lon).put("h", c.h).put("jib", c.jib)
-            .put("tail", c.tail).put("az", c.az).put("own", c.own))
+            .put("tail", c.tail).put("az", c.az).put("own", c.own).apply { if (!c.off.isNaN()) put("off", c.off) })
         ctx.getSharedPreferences("crane3d", Context.MODE_PRIVATE).edit().putBoolean("on", on).putString("list", a.toString())
             .putFloat("offset", offset.toFloat()).putBoolean("cal", calibrated).apply()
     }
@@ -76,12 +116,10 @@ object Crane3D {
     fun byId(id: Int) = list.firstOrNull { it.id == id }
     fun add(lat: Double, lon: Double): C {
         val last = list.lastOrNull()
-        val c = C((list.maxOfOrNull { it.id } ?: 0) + 1, lat, lon, last?.h ?: 19.5, last?.jib ?: 40.0, last?.tail ?: 17.0, 0.0, list.isEmpty())
+        val c = C((list.maxOfOrNull { it.id } ?: 0) + 1, lat, lon, last?.h ?: 19.5, last?.jib ?: 40.0, last?.tail ?: 17.0, 0.0, true)
         list = list + c; return c
     }
     fun remove(id: Int) { list = list.filter { it.id != id } }
-    /** Tik vienas „mano“. */
-    fun setOwn(id: Int) { for (c in list) c.own = c.id == id }
 
     private fun parse(b: ByteArray) {
         val bb = ByteBuffer.wrap(b).order(ByteOrder.LITTLE_ENDIAN)
@@ -100,7 +138,7 @@ object Crane3D {
     }
 
     fun azOf(c: C, devHead: Double): Double =
-        if (c.own) { if (!devHead.isNaN()) lastAz = ((devHead + offset) % 360 + 360) % 360; lastAz } else c.az
+        if (c.id == activeId) { if (!devHead.isNaN()) lastAz = ((devHead + offOf(c)) % 360 + 360) % 360; lastAz } else c.az
 
     /** Strėlė dabar rodo į tašką (la, lo): „mano“ – kalibruojamas kampas, kitam – nustatoma kryptis. */
     fun pointTo(c: C, la: Double, lo: Double, devHead: Double): Boolean {
@@ -108,7 +146,7 @@ object Crane3D {
         val e = (lo - c.lon) * k * cos(Math.toRadians(c.lat)); val nn = (la - c.lat) * k
         if (hypot(e, nn) < 2.0) return false
         val az = (Math.toDegrees(kotlin.math.atan2(e, nn)) + 360) % 360
-        if (c.own) { if (devHead.isNaN()) return false; offset = ((az - devHead) % 360 + 360) % 360; calibrated = true; lastAz = az }
+        if (c.id == activeId) { if (devHead.isNaN()) return false; c.off = ((az - devHead) % 360 + 360) % 360; offset = c.off; calibrated = true; lastAz = az }
         else c.az = az
         return true
     }
@@ -143,6 +181,7 @@ object Crane3D {
         var total = 0
         val parts = ArrayList<Triple<FloatArray, FloatArray, IntArray>>()   // (ekrano viršūnės 6/trik., gylis, spalva)
         val hl = ArrayList<FloatArray>()
+        try { updateActive(devHead) } catch (_: Exception) {}
         for (c in list) {
             if (!frame(c.lat, c.lon, fr)) continue
             val slew = c.h - CAB0

@@ -11163,7 +11163,7 @@ class MainActivity : AppCompatActivity() {
     private fun showCrane3D() {
         val (ci, _) = craneCtx()
         val l = Crane3D.list
-        val names = l.map { c -> "Kranas ${c.id}${if (c.own) " (mano)" else ""} · bokštas %.1f m · strėlė %.0f m · uodega %.0f m".format(Locale.US, c.h, c.jib, c.tail) }
+        val names = l.map { c -> "Kranas ${c.id}${if (c.id == Crane3D.activeId) " (sukasi su planšete)" else ""} · bokštas %.1f m · strėlė %.0f m · uodega %.0f m".format(Locale.US, c.h, c.jib, c.tail) }
         android.app.AlertDialog.Builder(this).setTitle("Kranai 3D (${l.size})")
             .setItems((names + "+ Pridėti kraną ties kryželiu").toTypedArray()) { _, w ->
                 if (w < l.size) showCraneEdit(l[w].id)

@@ -3,6 +3,13 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-12 – planšetė (kranai 3D: su planšete sukasi tas kranas, prie kurio ji yra)
+
+- Vartotojas: būnant prie kito krano sukosi ankstesnis („mano“ buvo rankinė žymė, galiojo visur).
+- Dabar `Crane3D.updateActive` (kiekviename piešime): su planšete sukasi artimiausias kranas, kai Vault vieta ≤ 12 m nuo bokšto (išeina > 20 m; perjungia į kitą, jei tas < 12 m ir ≥ 5 m arčiau). Toli nuo visų – nesisuka nė vienas; išeinantis lieka paskutinėje kryptyje.
+- Kampas „strėlė − planšetės kryptis“ kiekvienam kranui atskirai (`C.off`; „Strėlė dabar rodo į kryželį“ kalibruoja aktyvų kraną). `own` dabar reiškia „gali suktis su planšete“ (numatyta taip). Migracija (`auto_v2`): visi kranai gali suktis, ankstesnio „mano“ kampas – jam.
+- Langelyje vietoj „Mano kranas“: varnelė „Sukasi su planšete, kai ji prie šio bokšto (≤ 12 m)“ ir būsena („Dabar sukasi…, planšetė N m nuo bokšto“ / „nesisuka“); sąraše – „(sukasi su planšete)“.
+
 ## 2026-12-12 – planšetė (klausimas „ar aukštis vis dar X m?“)
 
 - Įrašas 10:53–10:58 (gnss_20261212_105843): kito krano bokšto apačia, palypėta ~6 m, bet liko įvesta 23 m. Replay su fiksuotu aukščiu (out_KH, `ReplayKh` vietoj KnownHeight.constraint): 23 m E −39,06 N +22,60; 6 m E −39,11 N +22,42; be aukščio N +22,32 (AGL −2) – horizontaliai tik ~0,2 m. Žymeklis prieš pakeliant planšetę (10:58:30) 54.74022343, 25.25389904; su 6 m ≈ 54.7402218, 25.2538983 (nuo matuoto pirmo krano centro E −39,7 N +22,6). Paskutinės 12 s – planšetė pakelta (žymeklis nuslydo 8 m), nenaudoti.

@@ -87,10 +87,13 @@ class CraneEditPanel(
         eT = row("Uodega nuo ašies", c.tail, "m")
         eA = row("Strėlės kryptis", Crane3D.azOf(c, head), "°")
         card.addView(grid)
-        own = CheckBox(context).apply { text = "Mano kranas (sukasi su planšete)"; textSize = 12f; setTextColor(0xFFDDE3EA.toInt())
+        own = CheckBox(context).apply { text = "Sukasi su planšete, kai ji prie šio bokšto (≤ ${Crane3D.NEAR.toInt()} m)"; textSize = 12f; setTextColor(0xFFDDE3EA.toInt())
             buttonTintList = android.content.res.ColorStateList.valueOf(accent); isChecked = c.own }
         card.addView(own)
-        eA.isEnabled = !c.own; eA.alpha = if (c.own) 0.45f else 1f
+        val act = c.id == Crane3D.activeId
+        card.addView(lbl(if (act) "● Dabar sukasi su planšete (planšetė ${"%.0f".format(Locale.US, Crane3D.activeDist)} m nuo bokšto)"
+            else "Dabar nesisuka – planšetė ne prie šio bokšto", 11f, if (act) accent else 0xFF8A93A0.toInt()))
+        eA.isEnabled = !act; eA.alpha = if (act) 0.45f else 1f
 
         // permatomumas
         val aRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
@@ -129,7 +132,7 @@ class CraneEditPanel(
             override fun afterTextChanged(s: Editable?) = apply(false)
         }
         listOf(eH, eJ, eT, eA).forEach { it.addTextChangedListener(tw) }
-        own.setOnCheckedChangeListener { _, on -> eA.isEnabled = !on; eA.alpha = if (on) 0.45f else 1f; apply(false) }
+        own.setOnCheckedChangeListener { _, _ -> apply(false) }
 
         // stumdymas už antraštės
         var dx = 0f; var dy = 0f
@@ -155,7 +158,8 @@ class CraneEditPanel(
 
     private fun apply(save: Boolean = true) {
         num(eH, 2.0, 120.0)?.let { c.h = it }; num(eJ, 5.0, 90.0)?.let { c.jib = it }; num(eT, 3.0, 40.0)?.let { c.tail = it }
-        if (own.isChecked) Crane3D.setOwn(c.id) else { c.own = false; num(eA, -360.0, 720.0)?.let { c.az = (it % 360 + 360) % 360 } }
+        c.own = own.isChecked
+        if (c.id != Crane3D.activeId) num(eA, -360.0, 720.0)?.let { c.az = (it % 360 + 360) % 360 }
         if (save) Crane3D.save(context)
     }
 

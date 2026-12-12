@@ -115,7 +115,7 @@ class CraneEditPanel(
         }
         // modelis: bokštinis / bėginis (kiekvienam kranui atskirai)
         val chips = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, 0, 0, (4 * dp).toInt()) }
-        val chipViews = Crane3D.MODELS.mapIndexed { i, M -> TextView(context).apply {
+        val chipViews = Crane3D.MODEL_ORDER.map { i -> val M = Crane3D.MODELS[i]; TextView(context).apply {
             text = M.name; textSize = 11f; gravity = Gravity.CENTER; typeface = Typeface.DEFAULT_BOLD
             setPadding((8 * dp).toInt(), 0, (8 * dp).toInt(), 0); tag = i } }
         fun chipStyle() { for (v in chipViews) { val on = v.tag == c.model
@@ -273,7 +273,7 @@ class CraneEditPanel(
 
     private fun apply(save: Boolean = true) {
         num(eH, 2.0, 120.0)?.let { c.h = it }; num(eJ, 5.0, 90.0)?.let { c.jib = it }; num(eT, 3.0, 40.0)?.let { c.tail = it }
-        num(eW, 0.8, 6.0)?.let { c.tw = if (kotlin.math.abs(it - Crane3D.md(c).mastW) < 0.005) Double.NaN else it }
+        num(eW, 0.8, 6.0)?.let { c.tw = if (kotlin.math.abs(it - Crane3D.md(c).defTw) < 0.005) Double.NaN else it }
         c.own = own.isChecked
         if (c.id != Crane3D.activeId) num(eA, -360.0, 720.0)?.let { c.az = (it % 360 + 360) % 360 }
         if (save) Crane3D.save(context)

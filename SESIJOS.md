@@ -3,6 +3,11 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-12 – planšetė (modeliai pagal brėžinį: CTT-332, CTT-181, Bėginis)
+
+- Vartotojas: modelių pasirinkimas pagal brėžinio kranus (du tipai). Uodegos išmatuotos DVP (juodas atsvarų strėlės kontūras nuo bokšto ašies): CTT-332 ~19,9 m, CTT-181 ~15,2–15,6 m.
+- `MODELS`: 0 „CTT-332“ (Flat Top tinklas; bokštas iki kabinos 39,0 ≈ Ho − 0,5; strėlė 45; uodega 19,9; bokšto plotis 1,76), 1 „Bėginis“, 2 „CTT-181“ (32,4; 45; 15,4; 1,90). `Model.defTw` – numatytas bokšto plotis (geometrijos plotis `mastW` 2,28 lieka); tinklas su tuo pačiu failu įkeliamas kartą. Kortelėje tvarka CTT-332, CTT-181, Bėginis (`MODEL_ORDER`). Buvę „Stacionarus“ kranai → CTT-332.
+
 ## 2026-12-12 – planšetė (DVP brėžinio mastelis ir bokštų plotis; geltonas modelis pašalintas)
 
 - Vartotojo DVP „Visorių g. 27“ (2026-08-17, A3, 1 lapas, vektorinis): tekstas – CID glifai (kodas + 29 = ASCII); brėžinys perpieštas be įrankių (scratchpad dvp/rend.py). Mastelio užrašo nėra; iš 45 m apskritimo apie CTT-332 (spindulys 2087 vnt.) – 46,4 vnt./m, t. y. ~1:505 (≈ M 1:500 A3).

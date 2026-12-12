@@ -33,13 +33,20 @@ object Crane3D {
                 val norm: Boolean, val base: Double, val slew0: Double, val jibZ: Double, val tailZ: Double, val apexH: Double,
                 val defH: Double, val defJib: Double, val defTail: Double, val rail: Boolean,
                 /** Stiebo plotis modelyje, m (keičiamas pagal projektą – bokšto kvadratas brėžinyje). */
-                val mastW: Double) {
+                val mastW: Double,
+                /** Numatytas bokšto plotis, m (iš projekto). */
+                val defTw: Double = mastW) {
         var mesh: Array<Mesh> = emptyArray()
     }
     val MODELS = arrayOf(
         // stacionarus „Flat Top“ (pagal Terex CTT 331-16 HD23 lankstinuką ir nuotrauką) – sugeneruotas tools/crane_models/flat_top_gen.py
-        Model("Stacionarus", "crane_ft.bin", 50.0, 17.0, 0.5, -17.0, -7.5, -6.0, 1.55, 25.0, true, 0.0, 1.0, 2.8, 2.1, 3.6, 35.0, 50.0, 17.0, false, 2.28),
-        Model("Bėginis", "crane_rail.bin", 31.14, 18.28, 1.4, -16.24, -3.35, -2.3, 0.8, 9.1, false, 3.92, 14.5, 2.2, 1.4, 7.9, 15.9, 31.1, 18.3, true, 2.99))
+        // DVP „Visorių g. 27“ (M ~1:500): CTT-332 – Lstr 45 m, Ho 39,45 m, bokštas 1,76 m, uodega ~19,9 m;
+        // CTT-181 – Lstr 45 / 40 m, Ho 32,9 / 21,1 m, bokštas 1,90 m, uodega ~15,4 m. Abu – „Flat Top“ modelis.
+        Model("CTT-332", "crane_ft.bin", 50.0, 17.0, 0.5, -17.0, -7.5, -6.0, 1.55, 25.0, true, 0.0, 1.0, 2.8, 2.1, 3.6, 39.0, 45.0, 19.9, false, 2.28, 1.76),
+        Model("Bėginis", "crane_rail.bin", 31.14, 18.28, 1.4, -16.24, -3.35, -2.3, 0.8, 9.1, false, 3.92, 14.5, 2.2, 1.4, 7.9, 15.9, 31.1, 18.3, true, 2.99),
+        Model("CTT-181", "crane_ft.bin", 50.0, 17.0, 0.5, -17.0, -7.5, -6.0, 1.55, 25.0, true, 0.0, 1.0, 2.8, 2.1, 3.6, 32.4, 45.0, 15.4, false, 2.28, 1.90))
+    /** Mygtukų tvarka kortelėje. */
+    val MODEL_ORDER = intArrayOf(0, 2, 1)
     fun md(c: C) = MODELS[c.model.coerceIn(0, MODELS.size - 1)]
     const val DEF_LAT = 54.7400170; const val DEF_LON = 25.2545162      // išmatuotas bokšto centras (ETRS89, 2026-12-10)
 
@@ -80,7 +87,7 @@ object Crane3D {
         c.rail = M.rail; if (!c.rail) c.railPos = 0.0; c.tw = Double.NaN
     }
     /** Bokšto (stiebo) plotis, m. */
-    fun towerW(c: C) = if (c.tw.isNaN()) md(c).mastW else c.tw
+    fun towerW(c: C) = if (c.tw.isNaN()) md(c).defTw else c.tw
     /** Kiek kablys gali pakilti: viršus ~0,6 m po vežimėlio bloku. */
     fun hookMax(c: C) = md(c).let { it.ropeTop - 0.6 - it.hookTop0 }
     /** Kiek nuleisti, kad krovinio apačia būtų ant žemės (ortofoto). */
@@ -198,7 +205,9 @@ object Crane3D {
             for (c in list) { if (c.own && c.off.isNaN()) c.off = offset; c.own = true }
             save(ctx); p.edit().putBoolean("auto_v2", true).apply()
         }
-        for (M in MODELS) if (M.mesh.isEmpty()) try { M.mesh = parse(ctx.assets.open(M.file).use { it.readBytes() }) } catch (_: Exception) {}
+        for (M in MODELS) if (M.mesh.isEmpty()) try {
+            M.mesh = MODELS.firstOrNull { it !== M && it.file == M.file && it.mesh.isNotEmpty() }?.mesh ?: parse(ctx.assets.open(M.file).use { it.readBytes() })
+        } catch (_: Exception) {}
     }
 
     fun save(ctx: Context) {

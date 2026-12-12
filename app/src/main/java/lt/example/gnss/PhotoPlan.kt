@@ -23,6 +23,8 @@ object PhotoPlan : PlanGeo {
     @Volatile var mpp = Double.NaN
     @Volatile var lat0 = 0.0; @Volatile var lon0 = 0.0
     @Volatile var name = ""
+    /** PDF: popieriaus milimetrų viename vaizdo taške (iš lapo dydžio); NaN – nuotrauka (mastelis 1:N netinka). */
+    @Volatile var paperMmPx = Double.NaN
     private const val M = 111_320.0
     fun mppOr() = if (mpp.isNaN()) 0.02 else mpp
     private fun file(ctx: Context) = File(ctx.filesDir, "photoplan.png")
@@ -33,17 +35,19 @@ object PhotoPlan : PlanGeo {
         w = p.getInt("w", 0); h = p.getInt("h", 0); mpp = p.getFloat("mpp", Float.NaN).toDouble()
         lat0 = java.lang.Double.longBitsToDouble(p.getLong("lat0", 0L)); lon0 = java.lang.Double.longBitsToDouble(p.getLong("lon0", 0L))
         name = p.getString("name", "") ?: ""
+        paperMmPx = p.getFloat("paper_mm_px", Float.NaN).toDouble()
     }
     private fun save(ctx: Context) {
         ctx.getSharedPreferences("photoplan", Context.MODE_PRIVATE).edit().putInt("w", w).putInt("h", h).putFloat("mpp", mpp.toFloat())
             .putLong("lat0", java.lang.Double.doubleToRawLongBits(lat0)).putLong("lon0", java.lang.Double.doubleToRawLongBits(lon0))
-            .putString("name", name).apply()
+            .putString("name", name).putFloat("paper_mm_px", paperMmPx.toFloat()).apply()
     }
     fun bitmap(ctx: Context): Bitmap? = try { BitmapFactory.decodeFile(file(ctx).path) } catch (_: Throwable) { null }
 
     /** Įkelti JPEG / PNG arba PDF (pirmas puslapis); ilgiausia kraštinė ≤ 4096 px. */
     fun import(ctx: Context, uri: Uri, lat: Double, lon: Double, nm: String): String? {
         val mime = ctx.contentResolver.getType(uri) ?: ""
+        var pmm = Double.NaN
         val bmp: Bitmap = if (mime.contains("pdf") || nm.lowercase().endsWith(".pdf")) {
             val fd = ctx.contentResolver.openFileDescriptor(uri, "r") ?: return "PDF neatsidaro"
             fd.use { pfd ->
@@ -53,7 +57,7 @@ object PhotoPlan : PlanGeo {
                     rr.openPage(0).use { pg ->
                         val k = 4096.0 / maxOf(pg.width, pg.height)
                         val b = Bitmap.createBitmap((pg.width * k).toInt(), (pg.height * k).toInt(), Bitmap.Config.ARGB_8888)
-                        b.eraseColor(Color.WHITE)
+                        b.eraseColor(Color.WHITE); pmm = 25.4 / 72.0 / k   // PDF taškas = 1/72 colio
                         pg.render(b, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY); b
                     }
                 }
@@ -66,7 +70,7 @@ object PhotoPlan : PlanGeo {
                 ?: return "Paveikslo nepavyko perskaityti"
             rotateExif(ctx, uri, b)
         }
-        store(ctx, bmp); mpp = Double.NaN; lat0 = lat; lon0 = lon; name = nm; save(ctx)
+        store(ctx, bmp); mpp = Double.NaN; lat0 = lat; lon0 = lon; name = nm; paperMmPx = pmm; save(ctx)
         return null
     }
     private fun rotateExif(ctx: Context, uri: Uri, b: Bitmap): Bitmap = try {
@@ -99,7 +103,7 @@ object PhotoPlan : PlanGeo {
                 floatArrayOf(0f, 0f, W.toFloat(), 0f, W.toFloat(), H.toFloat(), 0f, H.toFloat()), 0, 4)) return null
         val out = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
         Canvas(out).apply { drawColor(Color.WHITE); drawBitmap(src, m, Paint(Paint.FILTER_BITMAP_FLAG)) }
-        store(ctx, out); mpp = Double.NaN; save(ctx)
+        store(ctx, out); mpp = Double.NaN; paperMmPx = Double.NaN; save(ctx)
         return intArrayOf(W, H)
     }
 

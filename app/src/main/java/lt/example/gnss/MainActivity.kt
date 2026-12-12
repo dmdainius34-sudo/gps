@@ -11197,12 +11197,13 @@ class MainActivity : AppCompatActivity() {
         val info = TextView(this).apply { textSize = 14f; setTextColor(0xFFFFFFFF.toInt()); setShadowLayer(4f, 0f, 0f, 0xFF000000.toInt())
             setPadding((14 * dp).toInt(), (10 * dp).toInt(), (80 * dp).toInt(), 0) }
         root.addView(info, android.widget.FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
-        var mode = 0   // 0 – nieko, 1 – ištiesinimas (4 taškai), 2 – mastelis (3 taškai)
+        var mode = 0   // 0 – nieko, 1 – ištiesinimas (4 taškai), 2 – mastelis (3 taškai), 3 – du taškai ir atstumas
         val pts = ArrayList<FloatArray>()
         fun status() {
             info.text = when (mode) {
                 1 -> "⛶ Ištiesinimas: nuveskite kryželį ant plano rėmelio kampo ir spauskite ＋ (${pts.size}/4)"
-                2 -> "◯ Mastelis: kryželį ant krano apskritimo linijos ir ＋ – 3 taškai toli vienas nuo kito (${pts.size}/3)"
+                2 -> "◯ Apskritimas: kryželį ant linijos ir ＋ – 3 taškai toli vienas nuo kito; mastelį geriausia pagal vidinį (strėlės siekio) apskritimą (${pts.size}/3)"
+                3 -> "⟷ Du taškai: pvz. krano ašis ir strėlės galas, mastelio liniuotės ar matmens galai (${pts.size}/2)"
                 else -> "${PhotoPlan.name} · " + (if (PhotoPlan.mpp.isNaN()) "mastelis nenustatytas (◯)" else "1 px = %.1f cm".format(Locale.US, PhotoPlan.mpp * 100)) +
                     " · dviem pirštais aukštyn – iš šono"
             }
@@ -11222,7 +11223,16 @@ class MainActivity : AppCompatActivity() {
             if (!Crane3D.on) { Crane3D.on = true; Crane3D.save(this); sharePanel?.craneCb?.isChecked = true }
             if (PhotoPlan.mpp.isNaN()) Toast.makeText(this, "Mastelis dar nenustatytas (◯) – kranų dydis bus netikslus", Toast.LENGTH_LONG).show()
             showCrane3D() }
-        btn("\uD83D\uDCC2", Gravity.BOTTOM or Gravity.START, 198) { dlg.dismiss(); pickPhotoPlan() }
+        btn("\uD83D\uDCC2", Gravity.BOTTOM or Gravity.START, 264) { dlg.dismiss(); pickPhotoPlan() }
+        btn("\u27F7", Gravity.BOTTOM or Gravity.START, 198) { if (pv.tilt > 0.5f) Toast.makeText(this, "Pirma grąžinkite vaizdą iš viršaus (dviem pirštais žemyn)", Toast.LENGTH_SHORT).show() else setMode(if (mode == 3) 0 else 3) }
+        // PDF: mastelis iš brėžinio užrašo (1:N) – pagal tikrą lapo dydį
+        if (!PhotoPlan.paperMmPx.isNaN()) btn("1:N", Gravity.BOTTOM or Gravity.START, 330) {
+            val input = EditText(this).apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER; setText("500"); setSelectAllOnFocus(true) }
+            android.app.AlertDialog.Builder(this).setTitle("Brėžinio mastelis 1 : N").setMessage("Įveskite N iš brėžinio užrašo (pvz. M 1:500 → 500). Tinka tik PDF, ne nuotraukai.")
+                .setView(input).setPositiveButton("Gerai") { _, _ ->
+                    input.text.toString().toDoubleOrNull()?.takeIf { it > 0 }?.let { n -> PhotoPlan.setScale(this, PhotoPlan.paperMmPx * n / 1000.0); status(); pv.invalidate() } }
+                .setNegativeButton("Atšaukti", null).show()
+        }.apply { textSize = 13f }
         plus = btn("\uFF0B", Gravity.BOTTOM or Gravity.END) {
             val p = pv.centrePx() ?: return@btn
             pts.add(p); pv.marks = pts.toList(); status()
@@ -11231,12 +11241,27 @@ class MainActivity : AppCompatActivity() {
                 Thread { val r = PhotoPlan.rectify(this, q)
                     runOnUiThread { if (r == null) Toast.makeText(this, "Nepavyko ištiesinti (kampai vienoje linijoje?)", Toast.LENGTH_LONG).show()
                         else { dlg.dismiss(); openPhotoPlan(hint = 2) } } }.start()
+            } else if (mode == 3 && pts.size == 2) {
+                val dpx = kotlin.math.hypot((pts[1][0] - pts[0][0]).toDouble(), (pts[1][1] - pts[0][1]).toDouble())
+                if (dpx < 5) { Toast.makeText(this, "Taškai per arti", Toast.LENGTH_SHORT).show(); setMode(3); return@btn }
+                val input = EditText(this).apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL; setSelectAllOnFocus(true)
+                    setText(if (PhotoPlan.mpp.isNaN()) "45" else "%.2f".format(Locale.US, dpx * PhotoPlan.mpp)) }
+                android.app.AlertDialog.Builder(this).setTitle("Atstumas tarp taškų, m")
+                    .setMessage((if (PhotoPlan.mpp.isNaN()) "" else "Pagal dabartinį mastelį – %.2f m.\n".format(Locale.US, dpx * PhotoPlan.mpp)) +
+                        "Įveskite tikrą atstumą metrais (pvz. krano ašis – strėlės galas = strėlės ilgis; matmuo 6000 → 6).")
+                    .setView(input)
+                    .setPositiveButton("Nustatyti mastelį") { _, _ ->
+                        input.text.toString().replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 }?.let { d -> PhotoPlan.setScale(this, d / dpx) }
+                        setMode(0); pv.invalidate() }
+                    .setNegativeButton("Atšaukti") { _, _ -> setMode(0) }.show()
             } else if (mode == 2 && pts.size == 3) {
                 val cc = PhotoPlan.circle(pts)
                 if (cc == null) { Toast.makeText(this, "Taškai vienoje linijoje – žymėkite toliau vienas nuo kito", Toast.LENGTH_LONG).show(); setMode(2); return@btn }
                 val input = EditText(this).apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL; setText("45") ; setSelectAllOnFocus(true) }
+                val known = if (PhotoPlan.mpp.isNaN()) "" else "Pagal dabartinį mastelį šio apskritimo spindulys %.2f m (mažesnis apie tą patį centrą – strėlės siekis, didesnis – pavojinga krovinio kritimo zona).\n\nJei tai strėlės siekis ir norite mastelį nustatyti pagal jį – įveskite spindulį metrais; tik patikrai – Atšaukti.\n\n".format(Locale.US, cc[2] * PhotoPlan.mpp)
+                if (!PhotoPlan.mpp.isNaN()) input.setText("%.1f".format(Locale.US, cc[2] * PhotoPlan.mpp))
                 android.app.AlertDialog.Builder(this).setTitle("Apskritimo spindulys, m")
-                    .setMessage("Apskritimo spindulys plane – %.0f px. Įveskite jo spindulį metrais (pvz. R45000 → 45).".format(Locale.US, cc[2]))
+                    .setMessage(known + "Spindulys plane – %.0f px. Įveskite spindulį metrais (pvz. R45000 → 45). Geriausia – vidinis apskritimas (strėlės siekis).".format(Locale.US, cc[2]))
                     .setView(input)
                     .setPositiveButton("Gerai") { _, _ ->
                         val r = input.text.toString().replace(',', '.').toDoubleOrNull()

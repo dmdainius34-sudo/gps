@@ -3,6 +3,13 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-12 – planšetė (plano mastelis: apskritimas, du taškai, PDF 1:N)
+
+- Vartotojas: vienam kranui du apskritimai – strėlės siekis ir pavojinga krovinio kritimo zona (DVP: 45/52, 40/47 m – +7 m). Mastelis – pagal vidinį (strėlės siekio); bokšto aukštis iš viršaus neišmatuojamas.
+- ◯: kai mastelis jau yra – rodomas pažymėto apskritimo spindulys metrais (patikra / atpažinimas, kuris apskritimas), mastelį galima perrašyti.
+- ⟷ (mode 3): du taškai + atstumas m (krano ašis – strėlės galas, mastelio liniuotė, matmuo).
+- 1:N (tik PDF): `PhotoPlan.paperMmPx` (PDF taškas 1/72 colio, atvaizduota 4096 px) – mpp = paperMmPx × N / 1000; po ištiesinimo nebetinka (NaN).
+
 ## 2026-12-12 – planšetė (plano nuotrauka / PDF – kranų erdvė be koordinačių)
 
 - Sutarta debesų sesijoje „Pagrindinis_Kodas“ (vartotojo ekrano kopija): A – bokštas pagal du įstrižus kampus + „Bokšto pasukimas“; B – kranai pririšti prie brėžinio; C – plano erdvė iš nuotraukos / PDF. Vartotojas parodė C pavyzdį (nufotografuotas statybvietės planas su R40000 / R45000 apskritimais) – daroma pirma.

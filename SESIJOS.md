@@ -3,6 +3,12 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-12 – planšetė (NLO skydelio nustatymai išlieka)
+
+- Vartotojas: NLO skydelyje neišlieka varnelės; apvalūs pasirinkimai nepatogūs.
+- Išsaugoma (prefs `panel_ui`): „Įtraukti ekrano kopiją“, „Rinkti GNSS matavimus“, įrašo trukmė (s, išsaugoma paleidus įrašą), permatomumas, aplinka.
+- Žemės aukščio šaltinis (Pasaulinis / FABDEM) – išskleidžiamas sąrašas vietoj apvalių mygtukų (kaip ir anksčiau saugomas `sky_cal` dem_src).
+
 ## 2026-12-12 – planšetė (geltonas žymeklis – vieta nusistovėjo)
 
 - Vartotojas: kai taškas jau tinka vertinti, žymeklio spalva – geltona.

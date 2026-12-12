@@ -9637,7 +9637,7 @@ class DraggablePanel(
                 panel.alpha = (20 + p) / 100f
             }
             override fun onStartTrackingTouch(sb: SeekBar?) {}
-            override fun onStopTrackingTouch(sb: SeekBar?) {}
+            override fun onStopTrackingTouch(sb: SeekBar?) { sb?.let { context.getSharedPreferences("panel_ui", Context.MODE_PRIVATE).edit().putInt("alpha", it.progress).apply() } }
         })
     }
 
@@ -9820,11 +9820,12 @@ class DraggablePanel(
     val pgdDarkCb = CheckBox(context).apply { text = "PGD planas tamsus (naktinis, kaip AlpineQuest)"; textSize = 13f }
     val pgdBlendCb = CheckBox(context).apply { text = "PGD planas įsipaišo į žemėlapį (be balto lapo, kaip AlpineQuest Darken)"; textSize = 13f }
     /** Žemės aukščio šaltinis: pasaulinis / FABDEM. */
-    val demGroup = android.widget.RadioGroup(context).apply {
-        orientation = android.widget.RadioGroup.VERTICAL
-        addView(TextView(context).apply { text = "Žemės aukščio šaltinis (ekrano centras, „Aukštis virš žemės“, barometro inkaras):"; textSize = 12f; setTextColor(Color.DKGRAY) })
-        addView(android.widget.RadioButton(context).apply { id = 7701; text = "Pasaulinis (SRTM / EU-DEM, ±2–5 m, su pastatais)"; textSize = 13f })
-        addView(android.widget.RadioButton(context).apply { id = 7702; text = "FABDEM (be pastatų ir miškų, ±1,5–3 m; Vilniaus bandomasis plotas)"; textSize = 13f })
+    val demLbl = TextView(context).apply { text = "Žemės aukščio šaltinis (ekrano centras, „Aukštis virš žemės“, barometro inkaras):"; textSize = 12f; setTextColor(Color.DKGRAY) }
+    /** 0 – pasaulinis, 1 – FABDEM (išskleidžiamas sąrašas vietoj apvalių pasirinkimų). */
+    val demSpinner = Spinner(context).apply {
+        adapter = ArrayAdapter(context, android.R.layout.simple_spinner_dropdown_item,
+            arrayOf("Pasaulinis (SRTM / EU-DEM, ±2–5 m, su pastatais)", "FABDEM (be pastatų ir miškų, ±1,5–3 m; Vilniaus bandomasis plotas)"))
+        minimumHeight = (44 * resources.displayMetrics.density).toInt()
     }
     val satImgCb = CheckBox(context).apply { text = "Palydovinė nuotrauka (Sentinel-2, 10 m) – priartinus gaublį"; textSize = 13f }
     val orthoCb = CheckBox(context).apply { text = "Vilniaus ortofoto (aerofoto ~5 cm, gis.vplanas.lt) – priartinus gaublį"; textSize = 13f }
@@ -9936,7 +9937,8 @@ class DraggablePanel(
         bodyInner.addView(pgdAlphaSeek)
         bodyInner.addView(pgdDarkCb)
         bodyInner.addView(pgdBlendCb)
-        bodyInner.addView(demGroup)
+        bodyInner.addView(demLbl)
+        bodyInner.addView(demSpinner)
         bodyInner.addView(satImgCb)
         bodyInner.addView(orthoCb)
         bodyInner.addView(planningCb)
@@ -9957,6 +9959,20 @@ class DraggablePanel(
         sp3UpdateBtn.setOnClickListener { onUpdateSp3?.invoke() }
 
         bubble.setOnTouchListener { _, ev -> bubbleGd.onTouchEvent(ev); false }
+
+        // nustatymai išlieka po programos paleidimo iš naujo: varnelės, įrašo trukmė, permatomumas, aplinka
+        val ui = context.getSharedPreferences("panel_ui", Context.MODE_PRIVATE)
+        for ((k, cb) in boxes) {
+            cb.isChecked = ui.getBoolean("cb_$k", false)
+            cb.setOnCheckedChangeListener { _, on -> ui.edit().putBoolean("cb_$k", on).apply() }
+        }
+        rawSecs.setText(ui.getInt("raw_secs", 900).toString())
+        alphaSeek.progress = ui.getInt("alpha", 72).coerceIn(0, 80); panel.alpha = (20 + alphaSeek.progress) / 100f
+        envSpinner.setSelection(ui.getInt("env", 0).coerceIn(0, envOptions.size - 1))
+        envSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(p: android.widget.AdapterView<*>?, v: View?, pos: Int, id: Long) { ui.edit().putInt("env", pos).apply() }
+            override fun onNothingSelected(p: android.widget.AdapterView<*>?) {}
+        }
     }
 
     /** Burbulo spalva ir efektai: avg – vidutinis C/N0, peak – maksimalus. */
@@ -9998,6 +10014,7 @@ class DraggablePanel(
         val screenshot = "screenshot" in selected
         if ("raw" in selected) {
             val secs = rawSecs.text.toString().toIntOrNull()?.coerceIn(5, 1800) ?: 900
+            context.getSharedPreferences("panel_ui", Context.MODE_PRIVATE).edit().putInt("raw_secs", secs).apply()
             startCountdown(secs) {
                 // Klausimas nuskaitomas tik pasibaigus laikmačiui, kad spėtumėte parašyti per įrašymą
                 val question = questionInput.text.toString().trim()
@@ -12327,12 +12344,16 @@ class MainActivity : AppCompatActivity() {
         panel.pgdDarkCb.isChecked = PgdOverlay.dark
         panel.pgdDarkCb.setOnCheckedChangeListener { _, on -> PgdOverlay.dark = on
             getSharedPreferences("sky_cal", Context.MODE_PRIVATE).edit().putBoolean("pgd_dark", on).apply() }
-        panel.demGroup.check(if (Elev.source == 1) 7702 else 7701)
-        panel.demGroup.setOnCheckedChangeListener { _, id ->
-            Elev.source = if (id == 7702) 1 else 0
-            getSharedPreferences("sky_cal", Context.MODE_PRIVATE).edit().putInt("dem_src", Elev.source).apply()
-            elevKey = ""                                   // ekrano centro aukštis – iš naujo
-            KnownHeight.demChanged()
+        panel.demSpinner.setSelection(if (Elev.source == 1) 1 else 0, false)
+        panel.demSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(p: android.widget.AdapterView<*>?, v: View?, pos: Int, id: Long) {
+                if (pos == Elev.source) return
+                Elev.source = pos
+                getSharedPreferences("sky_cal", Context.MODE_PRIVATE).edit().putInt("dem_src", Elev.source).apply()
+                elevKey = ""                                   // ekrano centro aukštis – iš naujo
+                KnownHeight.demChanged()
+            }
+            override fun onNothingSelected(p: android.widget.AdapterView<*>?) {}
         }
         panel.satImgCb.isChecked = GlobeTiles.enabled
         panel.satImgCb.setOnCheckedChangeListener { _, on -> GlobeTiles.enabled = on

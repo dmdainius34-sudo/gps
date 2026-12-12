@@ -29,7 +29,8 @@ class CraneEditPanel(
     context: Context,
     private val c: Crane3D.C,
     head: Double,
-    private val onMore: (Crane3D.C) -> Unit,
+    /** „Daugiau…“ veiksmai (pavadinimas, pavojingas, veiksmas) – sudaromi paspaudus, kad atstumai būtų švieži. */
+    private val onMore: (Crane3D.C) -> List<Triple<String, Boolean, () -> Unit>>,
     private val onClose: () -> Unit
 ) : FrameLayout(context) {
     private val dp = resources.displayMetrics.density
@@ -58,6 +59,34 @@ class CraneEditPanel(
         return row to e
     }
 
+    /** Pagrindinis puslapis (laukai) ir „Daugiau…“ puslapis keičiasi toje pačioje kortelėje. */
+    private val page = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+    private val morePage = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+
+    private fun showMore() {
+        morePage.removeAllViews()
+        var armed: TextView? = null
+        for ((t, danger, f) in onMore(c)) {
+            val col = if (danger) 0xFFFF6B6B.toInt() else 0xFFDDE3EA.toInt()
+            morePage.addView(TextView(context).apply {
+                text = t; textSize = 14f; setTextColor(col); gravity = Gravity.CENTER_VERTICAL
+                setPadding((10 * dp).toInt(), (9 * dp).toInt(), (10 * dp).toInt(), (9 * dp).toInt())
+                background = GradientDrawable().apply { cornerRadius = 10 * dp; setColor(0x1FFFFFFF) }
+                setOnClickListener {
+                    if (danger && armed !== this) { armed = this; text = "Tikrai? Paspauskite dar kartą"; return@setOnClickListener }
+                    f()
+                }
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = (5 * dp).toInt() })
+        }
+        morePage.addView(TextView(context).apply {
+            text = "‹  Atgal"; textSize = 14f; setTextColor(accent); typeface = Typeface.DEFAULT_BOLD
+            setPadding((10 * dp).toInt(), (10 * dp).toInt(), (10 * dp).toInt(), (4 * dp).toInt())
+            setOnClickListener { showMain() }
+        })
+        card.removeView(page); if (morePage.parent == null) card.addView(morePage)
+    }
+    fun showMain() { card.removeView(morePage); if (page.parent == null) card.addView(page) }
+
     private val eH: EditText; private val eJ: EditText; private val eT: EditText; private val eA: EditText
     private val own: CheckBox
 
@@ -71,6 +100,7 @@ class CraneEditPanel(
             setOnClickListener { close() } }
         title.addView(x, LinearLayout.LayoutParams((36 * dp).toInt(), (36 * dp).toInt()))
         card.addView(title)
+        card.addView(page)
 
         // laukai: etiketė kairėje, skaičius dešinėje
         val grid = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
@@ -86,12 +116,12 @@ class CraneEditPanel(
         eJ = row("Strėlė nuo ašies", c.jib, "m")
         eT = row("Uodega nuo ašies", c.tail, "m")
         eA = row("Strėlės kryptis", Crane3D.azOf(c, head), "°")
-        card.addView(grid)
+        page.addView(grid)
         own = CheckBox(context).apply { text = "Sukasi su planšete, kai ji prie šio bokšto (≤ ${Crane3D.NEAR.toInt()} m)"; textSize = 12f; setTextColor(0xFFDDE3EA.toInt())
             buttonTintList = android.content.res.ColorStateList.valueOf(accent); isChecked = c.own }
-        card.addView(own)
+        page.addView(own)
         val act = c.id == Crane3D.activeId
-        card.addView(lbl(if (act) "● Dabar sukasi su planšete (planšetė ${"%.0f".format(Locale.US, Crane3D.activeDist)} m nuo bokšto)"
+        page.addView(lbl(if (act) "● Dabar sukasi su planšete (planšetė ${"%.0f".format(Locale.US, Crane3D.activeDist)} m nuo bokšto)"
             else "Dabar nesisuka – planšetė ne prie šio bokšto", 11f, if (act) accent else 0xFF8A93A0.toInt()))
         eA.isEnabled = !act; eA.alpha = if (act) 0.45f else 1f
 
@@ -101,7 +131,7 @@ class CraneEditPanel(
         val seek = SeekBar(context).apply { max = 85; progress = prefs.getInt("edit_alpha", 85)
             progressTintList = android.content.res.ColorStateList.valueOf(accent); thumbTintList = android.content.res.ColorStateList.valueOf(accent) }
         aRow.addView(seek, LinearLayout.LayoutParams(0, (32 * dp).toInt(), 1f))
-        card.addView(aRow)
+        page.addView(aRow)
         fun setA(p: Int) { card.alpha = (15 + p) / 100f }
         setA(seek.progress)
         seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -119,9 +149,9 @@ class CraneEditPanel(
             background = GradientDrawable().apply { cornerRadius = 18 * dp; if (fill) setColor(accent) else setStroke((1 * dp).toInt(), accent) }
             setOnClickListener { f() }
         }
-        btns.addView(btn("Daugiau…", false) { apply(); onMore(c) }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (34 * dp).toInt()))
+        btns.addView(btn("Daugiau…", false) { apply(); showMore() }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (34 * dp).toInt()))
         btns.addView(btn("Gerai", true) { apply(); close() }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (34 * dp).toInt()).apply { marginStart = (8 * dp).toInt() })
-        card.addView(btns, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = (4 * dp).toInt() })
+        page.addView(btns, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = (4 * dp).toInt() })
 
         addView(card, LayoutParams((250 * dp).toInt(), LayoutParams.WRAP_CONTENT))
 

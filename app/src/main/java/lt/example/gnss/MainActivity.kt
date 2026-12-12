@@ -11176,6 +11176,7 @@ class MainActivity : AppCompatActivity() {
 
     /** Vieno krano nustatymai (ir ilgai palaikius jo bokštą): mažas stumdomas permatomas langelis virš žemėlapio. */
     private var knownHDlg: android.app.AlertDialog? = null
+    private var yelSaved = 0L
     private fun showKnownHAsk() {
         if (knownHDlg?.isShowing == true) return
         val isAgl = KnownHeight.agl != null
@@ -11220,19 +11221,36 @@ class MainActivity : AppCompatActivity() {
         craneEdit = pnl
     }
 
-    private fun showCraneMore(c: Crane3D.C) {
+    /** Ankstesnės krano vietos (grąžinimui), naujausia gale. */
+    private val craneUndo = HashMap<Int, ArrayList<DoubleArray>>()
+    private fun craneMove(c: Crane3D.C, la: Double, lo: Double, what: String) {
+        val d = Crane3D.distTo(c, la, lo)
+        craneUndo.getOrPut(c.id) { ArrayList() }.add(doubleArrayOf(c.lat, c.lon))
+        c.lat = la; c.lon = lo; Crane3D.save(this)
+        Toast.makeText(this, "Kranas ${c.id} perkeltas $what (%.1f m)".format(Locale.US, d), Toast.LENGTH_SHORT).show()
+        craneEdit?.showMain()
+    }
+    private fun showCraneMore(c: Crane3D.C): List<Triple<String, Boolean, () -> Unit>> {
         val (ci, head) = craneCtx()
-        val acts = arrayOf("Perkelti ties kryželiu", "Strėlė dabar rodo į kryželį", "Į išmatuotą bokšto centrą", "Ištrinti kraną")
-        android.app.AlertDialog.Builder(this).setTitle("Kranas ${c.id}").setItems(acts) { _, w ->
-            when (w) {
-                0 -> ci?.let { c.lat = it[0]; c.lon = it[1]; Crane3D.save(this) }
-                1 -> if (ci != null && Crane3D.pointTo(c, ci[0], ci[1], head)) { Crane3D.save(this); craneEdit?.close(); showCraneEdit(c.id)
-                        Toast.makeText(this, "Strėlės kryptis nustatyta", Toast.LENGTH_SHORT).show() }
-                     else Toast.makeText(this, "Nepavyko: kryželis per arti ašies (< 2 m) arba planšetės kryptis nežinoma", Toast.LENGTH_LONG).show()
-                2 -> { c.lat = Crane3D.DEF_LAT; c.lon = Crane3D.DEF_LON; Crane3D.save(this) }
-                3 -> { craneEdit?.close(); Crane3D.remove(c.id); Crane3D.save(this) }
-            }
-        }.setNegativeButton("Atšaukti", null).show()
+        val l = ArrayList<Triple<String, Boolean, () -> Unit>>()
+        val hm = java.text.SimpleDateFormat("HH:mm", Locale.US)
+        fun dist(la: Double, lo: Double) = "%.0f m nuo krano".format(Locale.US, Crane3D.distTo(c, la, lo))
+        if (ci != null) l.add(Triple("Perkelti ties kryželiu (${dist(ci[0], ci[1])})", false) { craneMove(c, ci[0], ci[1], "ties kryželiu") })
+        if (!PosFilter.yLat.isNaN()) {
+            val la = PosFilter.yLat; val lo = PosFilter.yLon
+            l.add(Triple("Į paskutinį geltoną tašką (${hm.format(java.util.Date(PosFilter.yFrom))}–${hm.format(java.util.Date(PosFilter.yTo))}, ${dist(la, lo)})", false) { craneMove(c, la, lo, "į geltoną tašką") })
+        }
+        LiveRtk.ownPos()?.let { p -> l.add(Triple("Į Vault vietą dabar (±%.1f m, ${dist(p[0], p[1])})".format(Locale.US, p[2]), false) { craneMove(c, p[0], p[1], "į Vault vietą") }) }
+        if (ci != null) l.add(Triple("Strėlė dabar rodo į kryželį", false) {
+            if (Crane3D.pointTo(c, ci[0], ci[1], head)) { Crane3D.save(this); craneEdit?.close(); showCraneEdit(c.id)
+                Toast.makeText(this, "Strėlės kryptis nustatyta", Toast.LENGTH_SHORT).show() }
+            else Toast.makeText(this, "Nepavyko: kryželis per arti ašies (< 2 m) arba planšetės kryptis nežinoma", Toast.LENGTH_LONG).show()
+        })
+        craneUndo[c.id]?.lastOrNull()?.let { u -> l.add(Triple("↶ Grąžinti, kur buvo (${dist(u[0], u[1])})", false) {
+            craneUndo[c.id]?.removeAt(craneUndo[c.id]!!.size - 1); c.lat = u[0]; c.lon = u[1]; Crane3D.save(this)
+            Toast.makeText(this, "Kranas ${c.id} grąžintas", Toast.LENGTH_SHORT).show(); craneEdit?.showMain() }) }
+        l.add(Triple("Ištrinti kraną", true) { craneEdit?.close(); Crane3D.remove(c.id); Crane3D.save(this) })
+        return l
     }
 
     private fun showPgdCal(pv: PlanView) {
@@ -12493,6 +12511,8 @@ class MainActivity : AppCompatActivity() {
         // įvestas aukštis ilgai nesutampa su GNSS – paklausti (pvz. nulipus iš kabinos ar matuojant prie bokšto apačios)
         val askTick = object : Runnable { override fun run() {
             if (KnownHeight.askNeeded && !isFinishing) showKnownHAsk()
+            // paskutinis geltonas taškas išsaugomas (krano vietai – ir po programos paleidimo iš naujo)
+            if (PosFilter.yTo - yelSaved > 30_000L) { yelSaved = PosFilter.yTo; Crane3D.save(this@MainActivity) }
             mainHandler.postDelayed(this, 2000L)
         } }
         mainHandler.postDelayed(askTick, 5000L)

@@ -884,6 +884,7 @@ object LiveRtk {
         // kabinos sekimas: žinoma vieta naudojama ir sukama kartu su kranu (giroskopas) – žymeklis rodo kabiną tiesiogiai,
         // nes palydovų padėtis kabinoje (atspindžiai) krano posūkio nejaučia
         if (PointMeasure.active) PointMeasure.onSpp(q[0], q[1], q[2], fs.lat, fs.lon)
+        if (PosFilter.settled && !mv) PosFilter.yellow(now, q[0], q[1])
         val cab = if (!PointMeasure.active && KnownPos.valid && !KnownPos.conflict && (KnownPos.use || Crane.sppActive)) KnownPos.pos().takeIf { !KnownPos.rotAz.isNaN() } else null
         if (cab == null && KnownPos.valid) KnownPos.pos()   // krypties būsena ataskaitai
         cabinFollow = cab != null

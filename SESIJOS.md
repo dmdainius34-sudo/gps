@@ -3,6 +3,13 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-12 – planšetė (krano „Daugiau…“ tamsioje kortelėje, geltonas taškas)
+
+- Vartotojas: „Daugiau…“ atidarydavo seną baltą nejudinamą langą; „Į išmatuotą bokšto centrą“ krano 2 vietą perrašė į krano 1 centrą (DEF_LAT/LON) – kranas atsidūrė ant krano 1 ir nebesimatė (neištrintas; planšetės prefs patvirtino).
+- Dabar „Daugiau…“ pakeičia tos pačios kortelės turinį: Perkelti ties kryželiu (N m) / Į paskutinį geltoną tašką (HH:mm–HH:mm, N m) / Į Vault vietą dabar / Strėlė dabar rodo į kryželį / ↶ Grąžinti, kur buvo / Ištrinti (raudona, du paspaudimai) / ‹ Atgal. „Į išmatuotą bokšto centrą“ pašalintas (tiko tik kranui 1).
+- `PosFilter.yellow`: kol žymeklis geltonas ir nejudama – įsimenamas paskutinis geltonas taškas ir nuo–iki laikas (prefs crane3d `yel`, išsaugoma kas ≥ 30 s pokytis).
+- Krano 2 senoji vieta neatkurta (perrašyta prieš šią versiją).
+
 ## 2026-12-12 – planšetė (kranai 3D: su planšete sukasi tas kranas, prie kurio ji yra)
 
 - Vartotojas: būnant prie kito krano sukosi ankstesnis („mano“ buvo rankinė žymė, galiojo visur).

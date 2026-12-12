@@ -29,6 +29,12 @@ object PosFilter {
     @Volatile var pdop = 0.0
     const val PDOP_MAX = 4.0
     private val hist = ArrayDeque<DoubleArray>()   // (ms, n, e) stovėjimo vidurkio istorija
+    /** Paskutinis geltonas (nusistovėjęs) taškas: platuma, ilguma, nuo kada ir iki kada geltonas (ms). Krano vietai nustatyti. */
+    @Volatile var yLat = Double.NaN; @Volatile var yLon = Double.NaN; @Volatile var yFrom = 0L; @Volatile var yTo = 0L
+    fun yellow(ms: Long, la: Double, lo: Double) {
+        if (yTo == 0L || ms - yTo > 5_000L) yFrom = ms
+        yLat = la; yLon = lo; yTo = ms
+    }
 
     @Synchronized fun reset() { win.clear(); sn = Double.NaN; lat0 = Double.NaN; far.clear(); farN = 0; wasMoving = false; hist.clear(); settled = false }
 

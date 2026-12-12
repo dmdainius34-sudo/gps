@@ -85,6 +85,8 @@ object Crane3D {
         val p = ctx.getSharedPreferences("crane3d", Context.MODE_PRIVATE)
         on = p.getBoolean("on", false)
         offset = p.getFloat("offset", 0f).toDouble(); calibrated = p.getBoolean("cal", false)
+        if (PosFilter.yTo == 0L) p.getString("yel", null)?.split(',')?.takeIf { it.size == 4 }?.let { a ->
+            PosFilter.yLat = a[0].toDouble(); PosFilter.yLon = a[1].toDouble(); PosFilter.yFrom = a[2].toLong(); PosFilter.yTo = a[3].toLong() }
         val js = p.getString("list", null)
         list = if (js != null) try {
             val a = JSONArray(js)
@@ -110,7 +112,8 @@ object Crane3D {
         for (c in list) a.put(JSONObject().put("id", c.id).put("lat", c.lat).put("lon", c.lon).put("h", c.h).put("jib", c.jib)
             .put("tail", c.tail).put("az", c.az).put("own", c.own).apply { if (!c.off.isNaN()) put("off", c.off) })
         ctx.getSharedPreferences("crane3d", Context.MODE_PRIVATE).edit().putBoolean("on", on).putString("list", a.toString())
-            .putFloat("offset", offset.toFloat()).putBoolean("cal", calibrated).apply()
+            .putFloat("offset", offset.toFloat()).putBoolean("cal", calibrated)
+            .apply { if (PosFilter.yTo > 0L) putString("yel", "${PosFilter.yLat},${PosFilter.yLon},${PosFilter.yFrom},${PosFilter.yTo}") }.apply()
     }
 
     fun byId(id: Int) = list.firstOrNull { it.id == id }

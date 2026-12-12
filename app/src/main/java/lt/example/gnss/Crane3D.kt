@@ -36,7 +36,9 @@ object Crane3D {
     }
     val MODELS = arrayOf(
         Model("Stacionarus", "crane.bin", 39.8, 17.0, 0.3, -14.63, -10.0, -5.47, 1.84, 37.1, true, 0.0, 1.0, 2.9, 3.05, 11.3, 19.5, 40.0, 17.0, false),
-        Model("Bėginis", "crane_rail.bin", 31.14, 18.28, 1.4, -16.24, -3.35, -2.3, 0.8, 9.1, false, 3.92, 14.5, 2.2, 1.4, 7.9, 15.9, 31.1, 18.3, true))
+        Model("Bėginis", "crane_rail.bin", 31.14, 18.28, 1.4, -16.24, -3.35, -2.3, 0.8, 9.1, false, 3.92, 14.5, 2.2, 1.4, 7.9, 15.9, 31.1, 18.3, true),
+        // „Flat Top“ (pagal Terex CTT 331-16 HD23 lankstinuką ir nuotrauką) – sugeneruotas tools/crane_models/flat_top_gen.py
+        Model("Flat Top", "crane_ft.bin", 50.0, 17.0, 0.5, -17.0, -7.5, -6.0, 1.55, 25.0, true, 0.0, 1.0, 2.8, 2.1, 3.6, 35.0, 50.0, 17.0, false))
     fun md(c: C) = MODELS[c.model.coerceIn(0, MODELS.size - 1)]
     const val DEF_LAT = 54.7400170; const val DEF_LON = 25.2545162      // išmatuotas bokšto centras (ETRS89, 2026-12-10)
 

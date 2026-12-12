@@ -115,14 +115,13 @@ class CraneEditPanel(
         // modelis: bokštinis / bėginis (kiekvienam kranui atskirai)
         val chips = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, 0, 0, (4 * dp).toInt()) }
         val chipViews = Crane3D.MODELS.mapIndexed { i, M -> TextView(context).apply {
-            text = M.name; textSize = 12f; gravity = Gravity.CENTER; typeface = Typeface.DEFAULT_BOLD
-            setPadding((10 * dp).toInt(), 0, (10 * dp).toInt(), 0); tag = i } }
+            text = M.name; textSize = 11f; gravity = Gravity.CENTER; typeface = Typeface.DEFAULT_BOLD
+            setPadding((8 * dp).toInt(), 0, (8 * dp).toInt(), 0); tag = i } }
         fun chipStyle() { for (v in chipViews) { val on = v.tag == c.model
             v.setTextColor(if (on) 0xFF1C2230.toInt() else accent)
             v.background = GradientDrawable().apply { cornerRadius = 14 * dp; if (on) setColor(accent) else setStroke((1 * dp).toInt(), accent) } } }
         chipStyle()
-        chips.addView(lbl("Modelis ", 12f, 0xFFDDE3EA.toInt()))
-        for (v in chipViews) chips.addView(v, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (28 * dp).toInt()).apply { marginStart = (6 * dp).toInt() })
+        for ((i, v) in chipViews.withIndex()) chips.addView(v, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (28 * dp).toInt()).apply { if (i > 0) marginStart = (5 * dp).toInt() })
         chips.gravity = Gravity.CENTER_VERTICAL
         grid.addView(chips)
         eH = row("Bokštas iki kabinos", c.h, "m")

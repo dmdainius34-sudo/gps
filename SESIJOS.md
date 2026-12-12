@@ -3,6 +3,12 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-12 – planšetė (savas „Flat Top“ krano modelis pagal Terex CTT 331-16 HD23)
+
+- Vartotojas atsiuntė CTT 331-16 HD23 lankstinuką (PDF) ir nuotrauką, paklausė, ar galiu pats padaryti modelį. PDF tekstas ištrauktas be įrankių (zlib srautai): stiebo sekcija HD23 2,28 m, strėlė 32–75 m, sukimas 0,73 aps./min., kėlimas iki 72 m/min., karutis iki 95 m/min.
+- `tools/crane_models/flat_top_gen.py` – procedūrinis modelis (CRN2): juodas grotelių stiebas 2,28 m (1,5 m segmentai), oranžinis sukimo mazgas, balta strėlė trikampio pjūvio (oranžinės sekcijos 0–12 ir 20–26 m kaip nuotraukoje), uodega su taku ir turėklais, gervė, betoniniai atsvarai uodegos gale, žalia lenta, kabina šone su langais, oranžinis karutis, du lynai, kablys. 5 028 / 2 100 trik. → assets/crane_ft.bin.
+- `MODELS[2]` „Flat Top“: strėlė 50, uodega 17, kabina +0,5, kablys −6…−7,5, lyno viršus +1,55, karutis 25 m, numatytas bokštas 35 m. Kortelėje – trys modelio mygtukai (be užrašo „Modelis“, kad tilptų).
+
 ## 2026-12-12 – planšetė (2D plano peržiūroje – kranai ir pasvirimas)
 
 - Vartotojas turėjo omenyje 2D plano peržiūrą (PlanView): ten sustatyti kranus, dviem pirštais paversti ir tikrinti veikimą / avarijas; kampe šalia 📐 – krano ženkliukas.

@@ -3,6 +3,14 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-12 – planšetė (plano nuotrauka / PDF – kranų erdvė be koordinačių)
+
+- Sutarta debesų sesijoje „Pagrindinis_Kodas“ (vartotojo ekrano kopija): A – bokštas pagal du įstrižus kampus + „Bokšto pasukimas“; B – kranai pririšti prie brėžinio; C – plano erdvė iš nuotraukos / PDF. Vartotojas parodė C pavyzdį (nufotografuotas statybvietės planas su R40000 / R45000 apskritimais) – daroma pirma.
+- `PhotoPlan` (PlanGeo): JPEG/PNG (EXIF pasukimas, ≤ 4096 px) arba PDF pirmas puslapis (PdfRenderer, 4096 px) → files/photoplan.png; tariamas ryšys su žemėlapiu: plano centras – įkėlimo metu žemėlapio kryželis, viršus – šiaurė, m/px – iš mastelio (kol nenustatyta – 2 cm).
+- Ištiesinimas ⛶: 4 rėmelio kampai (kryželis + ＋), perspektyva → stačiakampis (Matrix.setPolyToPoly), kraštinių santykis iš vidutinių ilgių. Mastelis ◯: 3 taškai ant krano apskritimo → apskritimo centras ir spindulys px, įvedamas spindulys m → m/px; ant plano esantys kranai lieka plano vietoje; pasiūloma pastatyti kraną apskritimo centre (strėlė = spindulys).
+- PlanView: `PlanGeo` (PgdGeo / PhotoPlan), `marks`, `centrePx()`. NLO – mygtukas „Plano nuotrauka“ (yra – atidaro, nėra – parinkti failą; 📂 viduje – kitas planas).
+- Liko: A (du bokšto kampai, bokšto pasukimas, pagrindo kontūras, tikslinimas rodyklėmis), B (kranų pririšimas prie brėžinio), georeferencija 2–3 taškais.
+
 ## 2026-12-12 – planšetė (modeliai pagal brėžinį: CTT-332, CTT-181, Bėginis)
 
 - Vartotojas: modelių pasirinkimas pagal brėžinio kranus (du tipai). Uodegos išmatuotos DVP (juodas atsvarų strėlės kontūras nuo bokšto ašies): CTT-332 ~19,9 m, CTT-181 ~15,2–15,6 m.

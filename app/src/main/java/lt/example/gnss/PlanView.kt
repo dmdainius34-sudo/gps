@@ -15,8 +15,24 @@ import android.view.View
  * PGD plano peržiūra plokščiai (kaip AlpineQuest): vilkimas, žiupsnelis, priartinus – ryškūs taškai (be glotninimo),
  * mastelio liniuotė ir dabartinė padėtis (raudonas taškas su tikslumo apskritimu).
  */
+/** Plano vaizdo ir vietovės ryšys: PGD (kalibruotas brėžinys) arba plano nuotrauka (vietinė erdvė metrais). */
+interface PlanGeo {
+    fun uvOf(lat: Double, lon: Double): DoubleArray?
+    fun latLonOf(u: Double, v: Double): DoubleArray?
+    /** Plano plotis metrais arba null. */
+    fun widthM(): Double?
+    /** PGD kalibravimo taškai ir tamsus režimas – tik PGD. */
+    val isPgd: Boolean
+}
+object PgdGeo : PlanGeo {
+    override fun uvOf(lat: Double, lon: Double) = geo.uvOf(lat, lon)
+    override fun latLonOf(u: Double, v: Double) = geo.latLonOf(u, v)
+    override fun widthM() = PgdOverlay.sizeM()?.get(0)
+    override val isPgd = true
+}
+
 @SuppressLint("ViewConstructor")
-class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: () -> DoubleArray?) : View(ctx) {
+class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: () -> DoubleArray?, private val geo: PlanGeo = PgdGeo) : View(ctx) {
     private val m = Matrix()
     private val inv = Matrix()
     private var fitted = false
@@ -32,7 +48,12 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
     private val pTxt = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = 13f * dp; setShadowLayer(3f * dp, 0f, 0f, Color.BLACK) }
     private val pBar = Paint().apply { color = Color.WHITE; strokeWidth = 3f * dp; setShadowLayer(3f * dp, 0f, 0f, Color.BLACK) }
     /** Metrų viename vaizdo taške. */
-    private val mPerPx: Double = PgdOverlay.sizeM()?.let { it[0] / bmp.width } ?: Double.NaN
+    private val mPerPx: Double get() = geo.widthM()?.let { it / bmp.width } ?: Double.NaN
+    /** Pažymėti taškai (vaizdo px) – ištiesinimui / masteliui; rodomi žydrais ratais su numeriais. */
+    var marks: List<FloatArray> = emptyList()
+        set(v) { field = v; invalidate() }
+    /** Ekrano centro (kryželio) taškas vaizdo px. */
+    fun centrePx(): FloatArray? { if (!m.invert(inv)) return null; val pt = floatArrayOf(width / 2f, height / 2f); inv.mapPoints(pt); return pt }
 
     private fun scale(): Float { val v = FloatArray(9); m.getValues(v); return kotlin.math.hypot(v[0], v[3]) }
 
@@ -162,12 +183,12 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
     fun centreLatLon(): DoubleArray? {
         if (!m.invert(inv)) return null
         val pt = floatArrayOf(width / 2f, height / 2f); inv.mapPoints(pt)
-        return PgdOverlay.latLonOf(pt[0].toDouble() / bmp.width, pt[1].toDouble() / bmp.height)
+        return geo.latLonOf(pt[0].toDouble() / bmp.width, pt[1].toDouble() / bmp.height)
     }
 
     /** Centruoti ties padėtimi (jei ji plane), kitaip – visas planas. */
     fun centreOnMe() {
-        val p = posProvider()?.let { PgdOverlay.uvOf(it[0], it[1]) }
+        val p = posProvider()?.let { geo.uvOf(it[0], it[1]) }
         if (p == null || p[0] !in 0.0..1.0 || p[1] !in 0.0..1.0) { fit(); return }
         val s = scale().coerceAtLeast(2f)
         m.setScale(s, s)
@@ -185,17 +206,17 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
         if (!fitted && width > 0) { fitted = true; fit() }
         c.drawColor(Color.BLACK)
         val s = scale()
-        val bp = if (PgdOverlay.dark) (if (s >= 2f) pDarkSharp else pDarkSmooth) else if (s >= 2f) pSharp else pSmooth
+        val bp = if (geo.isPgd && PgdOverlay.dark) (if (s >= 2f) pDarkSharp else pDarkSmooth) else if (s >= 2f) pSharp else pSmooth
         if (tilt <= 0.01f) c.drawBitmap(bmp, m, bp)
         else for (j in 0 until 8) for (i in 0 until 8) {
             val w8 = bmp.width / 8f; val h8 = bmp.height / 8f
             drawTilted(c, bp, i * w8, j * h8, (i + 1) * w8, (j + 1) * h8, 0)
         }
         // kalibravimo taškai: žydras ratas – brėžinio taškas, geltonas kryžiukas – išmatuota vieta pagal dabartinius kampus (liekana)
-        for ((i, p) in PgdCal.points.withIndex()) {
+        for ((i, p) in (if (geo.isPgd) PgdCal.points else emptyList()).withIndex()) {
             val a = floatArrayOf((p.u * bmp.width).toFloat(), (p.v * bmp.height).toFloat()); if (!mapP(a)) continue
             c.drawCircle(a[0], a[1], 9f * dp, pCal)
-            PgdOverlay.uvOf(p.lat, p.lon)?.let { uv ->
+            geo.uvOf(p.lat, p.lon)?.let { uv ->
                 val b = floatArrayOf((uv[0] * bmp.width).toFloat(), (uv[1] * bmp.height).toFloat()); if (!mapP(b)) return@let
                 val r = 6f * dp
                 c.drawLine(b[0] - r, b[1] - r, b[0] + r, b[1] + r, pCalM); c.drawLine(b[0] - r, b[1] + r, b[0] + r, b[1] - r, pCalM)
@@ -203,9 +224,14 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
             }
             c.drawText("${i + 1}" + (if (p.res.isNaN()) "" else " (%.2f m)".format(java.util.Locale.US, p.res)), a[0] + 11 * dp, a[1] - 11 * dp, pCalT)
         }
+        // pažymėti taškai (ištiesinimas / mastelis)
+        for ((i, p) in marks.withIndex()) {
+            val a = floatArrayOf(p[0], p[1]); if (!mapP(a)) continue
+            c.drawCircle(a[0], a[1], 9f * dp, pCal); c.drawText("${i + 1}", a[0] + 11 * dp, a[1] - 11 * dp, pCalT)
+        }
         // padėtis
         posProvider()?.let { pos ->
-            PgdOverlay.uvOf(pos[0], pos[1])?.let { uv ->
+            geo.uvOf(pos[0], pos[1])?.let { uv ->
                 val pt = floatArrayOf((uv[0] * bmp.width).toFloat(), (uv[1] * bmp.height).toFloat()); if (!mapP(pt)) return@let
                 if (!mPerPx.isNaN() && pos.size > 2 && !pos[2].isNaN()) {
                     val r = (pos[2] / mPerPx).toFloat() * s
@@ -220,7 +246,7 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
             val pxm = s / mPerPx   // ekrano px viename metre (iš viršaus)
             val tmp = floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f)
             val k = Crane3D.project(headProvider(), width, height, { la, lo, fr ->
-                val a = PgdOverlay.uvOf(la, lo); val b = PgdOverlay.uvOf(la, lo + 1e-4); val n = PgdOverlay.uvOf(la + 1e-4, lo)
+                val a = geo.uvOf(la, lo); val b = geo.uvOf(la, lo + 1e-4); val n = geo.uvOf(la + 1e-4, lo)
                 if (a == null || b == null || n == null) false else {
                     tmp[0] = (a[0] * bmp.width).toFloat(); tmp[1] = (a[1] * bmp.height).toFloat()
                     tmp[2] = (b[0] * bmp.width).toFloat(); tmp[3] = (b[1] * bmp.height).toFloat()
@@ -258,7 +284,7 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
         val cx = width / 2f; val cy = height / 2f
         if (m.invert(inv)) {
             val pt = floatArrayOf(cx, cy); inv.mapPoints(pt)
-            val ll = PgdOverlay.latLonOf(pt[0].toDouble() / bmp.width, pt[1].toDouble() / bmp.height)
+            val ll = geo.latLonOf(pt[0].toDouble() / bmp.width, pt[1].toDouble() / bmp.height)
             if (ll != null) {
                 centreText = "%.7f, %.7f".format(java.util.Locale.US, ll[0], ll[1])
                 val r = 14f * dp
@@ -267,7 +293,7 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
                 val tw = pTxt.measureText(centreText)
                 c.drawText(centreText, cx - tw / 2, cy + r + 18 * dp, pTxt)
                 // šiaurės kryptis ekrane (planą pasukus)
-                PgdOverlay.uvOf(ll[0] + 0.0005, ll[1])?.let { uv ->
+                geo.uvOf(ll[0] + 0.0005, ll[1])?.let { uv ->
                     val q = floatArrayOf((uv[0] * bmp.width).toFloat(), (uv[1] * bmp.height).toFloat()); if (!mapP(q)) return@let
                     val dx = q[0] - cx; val dy = q[1] - cy; val dl = kotlin.math.hypot(dx, dy)
                     if (dl > 1e-3f) {

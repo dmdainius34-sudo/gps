@@ -9928,6 +9928,9 @@ class DraggablePanel(
     /** Įrankio ženkliukas – kranų meniu (pridėti, sąrašas). */
     private val craneToolBtn = Button(context).apply { text = "🛠"; textSize = 16f; isAllCaps = false }
     var onViewPgd3d: (() -> Unit)? = null
+    /** Plano nuotrauka / PDF – vietinė erdvė kranams be koordinačių. */
+    private val photoPlanBtn = Button(context).apply { text = "Plano nuotrauka"; textSize = 12f; isAllCaps = false }
+    var onPhotoPlan: (() -> Unit)? = null
     var onCranes: (() -> Unit)? = null
     private val headingBtn = Button(context).apply { text = "Kryptis (šiaurės tikslumas)"; textSize = 12f; isAllCaps = false }
     private val pgdBtn = Button(context).apply {
@@ -10033,6 +10036,7 @@ class DraggablePanel(
             addView(pgdViewBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (48 * density).toInt()))
             addView(pgdView2dBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (48 * density).toInt()))
             addView(craneToolBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (48 * density).toInt())) })
+        bodyInner.addView(photoPlanBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (48 * density).toInt()))
         bodyInner.addView(craneCb)
         bodyInner.addView(headingBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (48 * density).toInt()))
         bodyInner.addView(pgdAlphaLbl)
@@ -10059,6 +10063,7 @@ class DraggablePanel(
         pgdViewBtn.setOnClickListener { onViewPgd3d?.invoke() }
         pgdView2dBtn.setOnClickListener { onViewPgd?.invoke() }
         craneToolBtn.setOnClickListener { onCranes?.invoke() }
+        photoPlanBtn.setOnClickListener { onPhotoPlan?.invoke() }
         headingBtn.setOnClickListener { onHeadingCard?.invoke() }
         sp3UpdateBtn.setOnClickListener { onUpdateSp3?.invoke() }
 
@@ -11162,6 +11167,106 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** PGD failas (AlpineQuest): nuskaitomas fone, išsaugomas ir piešiamas ant gaublio. */
+    private val photoPickLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        val (ci, _) = run { planCentre = null; craneCtx() }
+        val la = ci?.get(0) ?: LiveRtk.ownPos()?.get(0) ?: Crane3D.DEF_LAT; val lo = ci?.get(1) ?: LiveRtk.ownPos()?.get(1) ?: Crane3D.DEF_LON
+        Toast.makeText(this, "Įkeliamas planas…", Toast.LENGTH_SHORT).show()
+        Thread {
+            val nm = try { contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null } } catch (_: Exception) { null } ?: "planas"
+            val err = try { PhotoPlan.import(this, uri, la, lo, nm) } catch (e: Throwable) { e.message ?: "klaida" }
+            runOnUiThread { if (err == null) openPhotoPlan(hint = 1) else Toast.makeText(this, "Planas neįkeltas: $err", Toast.LENGTH_LONG).show() }
+        }.start()
+    }
+    private fun pickPhotoPlan() {
+        try { photoPickLauncher.launch(arrayOf("image/*", "application/pdf")) } catch (e: Exception) { Toast.makeText(this, "Failo pasirinkimas nepasiekiamas", Toast.LENGTH_SHORT).show() }
+    }
+
+    /**
+     * Plano nuotraukos peržiūra: tie patys kranai, pasvirimas ir gestai kaip PGD peržiūroje. Įrankiai: ⛶ ištiesinti (4 rėmelio kampai),
+     * ◯ mastelis (3 taškai ant krano apskritimo + spindulys m), 🏗 kranai, 📂 kitas planas. Taškas žymimas kryželiu ir mygtuku „＋“.
+     */
+    private fun openPhotoPlan(hint: Int = 0) {
+        PhotoPlan.load(this)
+        val img = PhotoPlan.bitmap(this) ?: run { pickPhotoPlan(); return }
+        val dp = resources.displayMetrics.density
+        val pv = PlanView(this, img, { (if (NetLoc.on) NetLoc.pos() else if (ChipMode.on) ChipMode.pos() else LiveRtk.ownPos()) }, PhotoPlan)
+        val dlg = android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
+        val root = android.widget.FrameLayout(this)
+        root.addView(pv, android.widget.FrameLayout.LayoutParams(-1, -1))
+        val info = TextView(this).apply { textSize = 14f; setTextColor(0xFFFFFFFF.toInt()); setShadowLayer(4f, 0f, 0f, 0xFF000000.toInt())
+            setPadding((14 * dp).toInt(), (10 * dp).toInt(), (80 * dp).toInt(), 0) }
+        root.addView(info, android.widget.FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
+        var mode = 0   // 0 – nieko, 1 – ištiesinimas (4 taškai), 2 – mastelis (3 taškai)
+        val pts = ArrayList<FloatArray>()
+        fun status() {
+            info.text = when (mode) {
+                1 -> "⛶ Ištiesinimas: nuveskite kryželį ant plano rėmelio kampo ir spauskite ＋ (${pts.size}/4)"
+                2 -> "◯ Mastelis: kryželį ant krano apskritimo linijos ir ＋ – 3 taškai toli vienas nuo kito (${pts.size}/3)"
+                else -> "${PhotoPlan.name} · " + (if (PhotoPlan.mpp.isNaN()) "mastelis nenustatytas (◯)" else "1 px = %.1f cm".format(Locale.US, PhotoPlan.mpp * 100)) +
+                    " · dviem pirštais aukštyn – iš šono"
+            }
+        }
+        fun btn(t: String, g: Int, dx: Int = 0, f: () -> Unit) = TextView(this).apply {
+            text = t; textSize = 20f; gravity = Gravity.CENTER; setTextColor(0xFFFFFFFF.toInt())
+            background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(0x88000000.toInt()) }
+            setOnClickListener { f() }
+            root.addView(this, android.widget.FrameLayout.LayoutParams((52 * dp).toInt(), (52 * dp).toInt(), g).apply { val mg = (14 * dp).toInt(); setMargins(mg + (dx * dp).toInt(), mg, mg, mg) })
+        }
+        lateinit var plus: TextView
+        fun setMode(m: Int) { mode = m; pts.clear(); pv.marks = emptyList(); plus.visibility = if (m == 0) View.GONE else View.VISIBLE; status() }
+        btn("\u2715", Gravity.TOP or Gravity.END) { dlg.dismiss() }
+        btn("\u26F6", Gravity.BOTTOM or Gravity.START) { if (pv.tilt > 0.5f) Toast.makeText(this, "Pirma grąžinkite vaizdą iš viršaus (dviem pirštais žemyn)", Toast.LENGTH_SHORT).show() else setMode(if (mode == 1) 0 else 1) }
+        btn("\u25EF", Gravity.BOTTOM or Gravity.START, 66) { if (pv.tilt > 0.5f) Toast.makeText(this, "Pirma grąžinkite vaizdą iš viršaus (dviem pirštais žemyn)", Toast.LENGTH_SHORT).show() else setMode(if (mode == 2) 0 else 2) }
+        btn("\uD83C\uDFD7", Gravity.BOTTOM or Gravity.START, 132) {
+            if (!Crane3D.on) { Crane3D.on = true; Crane3D.save(this); sharePanel?.craneCb?.isChecked = true }
+            if (PhotoPlan.mpp.isNaN()) Toast.makeText(this, "Mastelis dar nenustatytas (◯) – kranų dydis bus netikslus", Toast.LENGTH_LONG).show()
+            showCrane3D() }
+        btn("\uD83D\uDCC2", Gravity.BOTTOM or Gravity.START, 198) { dlg.dismiss(); pickPhotoPlan() }
+        plus = btn("\uFF0B", Gravity.BOTTOM or Gravity.END) {
+            val p = pv.centrePx() ?: return@btn
+            pts.add(p); pv.marks = pts.toList(); status()
+            if (mode == 1 && pts.size == 4) {
+                val q = pts.toList(); setMode(0); info.text = "Ištiesinama…"
+                Thread { val r = PhotoPlan.rectify(this, q)
+                    runOnUiThread { if (r == null) Toast.makeText(this, "Nepavyko ištiesinti (kampai vienoje linijoje?)", Toast.LENGTH_LONG).show()
+                        else { dlg.dismiss(); openPhotoPlan(hint = 2) } } }.start()
+            } else if (mode == 2 && pts.size == 3) {
+                val cc = PhotoPlan.circle(pts)
+                if (cc == null) { Toast.makeText(this, "Taškai vienoje linijoje – žymėkite toliau vienas nuo kito", Toast.LENGTH_LONG).show(); setMode(2); return@btn }
+                val input = EditText(this).apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL; setText("45") ; setSelectAllOnFocus(true) }
+                android.app.AlertDialog.Builder(this).setTitle("Apskritimo spindulys, m")
+                    .setMessage("Apskritimo spindulys plane – %.0f px. Įveskite jo spindulį metrais (pvz. R45000 → 45).".format(Locale.US, cc[2]))
+                    .setView(input)
+                    .setPositiveButton("Gerai") { _, _ ->
+                        val r = input.text.toString().replace(',', '.').toDoubleOrNull()
+                        if (r == null || r <= 0) { setMode(0); return@setPositiveButton }
+                        val old = PhotoPlan.mpp; PhotoPlan.setScale(this, r / cc[2]); setMode(0)
+                        val diff = if (old.isNaN()) "" else " (anksčiau %.2f cm – skirtumas %+.1f %%)".format(Locale.US, old * 100, (r / cc[2] / old - 1) * 100)
+                        val ll = PhotoPlan.latLonOf(cc[0] / PhotoPlan.w, cc[1] / PhotoPlan.h)
+                        android.app.AlertDialog.Builder(this).setTitle("Mastelis nustatytas")
+                            .setMessage("1 plano taškas = %.2f cm%s.\nKitas apskritimas – patikrai: skirtumas > 1 %% – planas ištiesintas netiksliai.".format(Locale.US, r / cc[2] * 100, diff))
+                            .setPositiveButton("Pastatyti kraną apskritimo centre") { _, _ ->
+                                if (ll != null) { if (!Crane3D.on) { Crane3D.on = true; sharePanel?.craneCb?.isChecked = true }
+                                    val c = Crane3D.add(ll[0], ll[1]); c.jib = r; Crane3D.save(this); showCraneEdit(c.id) } }
+                            .setNegativeButton("Gerai", null).show()
+                        pv.invalidate()
+                    }.setNegativeButton("Atšaukti") { _, _ -> setMode(0) }.show()
+            }
+        }
+        setMode(0)
+        pv.headProvider = { if (::skyDome.isInitialized) skyDome.headingDeg() ?: Double.NaN else Double.NaN }
+        pv.onCraneLong = { id -> showCraneEdit(id) }
+        planCentre = { pv.centreLatLon() }; craneParent = root
+        dlg.setOnDismissListener { craneEdit?.close(); planCentre = null; craneParent = null }
+        dlg.setContentView(root)
+        dlg.show()
+        when (hint) {
+            1 -> Toast.makeText(this, "Planas įkeltas. Jei fotografuotas kampu – ⛶ ištiesinkite (4 kampai), tada ◯ mastelis pagal krano apskritimą", Toast.LENGTH_LONG).show()
+            2 -> Toast.makeText(this, "Ištiesinta. Dabar ◯ – mastelis pagal krano apskritimą", Toast.LENGTH_LONG).show()
+        }
+    }
+
     private val pgdPickLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) openPgd(uri)
     }
@@ -12538,6 +12643,7 @@ class MainActivity : AppCompatActivity() {
         panel.onViewPgd = { openPlanView() }
         panel.onViewPgd3d = { if (PgdOverlay.corners == null) Toast.makeText(this, "PGD planas neįkeltas", Toast.LENGTH_SHORT).show() else travelToPlan() }
         panel.onCranes = { showCrane3D() }
+        panel.onPhotoPlan = { PhotoPlan.load(this); if (PhotoPlan.exists(this)) openPhotoPlan() else pickPhotoPlan() }
         panel.onHeadingCard = { showHeadingCard() }
         // žemėlapyje kalibruota – įrašas žurnale (su kompaso kryptimi): paleidus iš naujo šiaurė atkuriama pagal kompasą
         if (::skyDome.isInitialized) skyDome.onCalList = { showCalUndo() }

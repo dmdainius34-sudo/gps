@@ -9932,6 +9932,14 @@ class DraggablePanel(
     private val photoPlanBtn = Button(context).apply { text = "Plano nuotrauka"; textSize = 12f; isAllCaps = false }
     var onPhotoPlan: (() -> Unit)? = null
     var onPhotoPlanLong: (() -> Unit)? = null
+    /** Kuris planas rodomas žemėlapyje: 0 – AlpineQuest PGD, 1 – plano nuotrauka, 2 – nerodyti. */
+    private val planShowLbl = TextView(context).apply { text = "Planas žemėlapyje"; textSize = 13f }
+    val planShowSpinner = Spinner(context).apply {
+        adapter = ArrayAdapter(context, android.R.layout.simple_spinner_dropdown_item, listOf("AlpineQuest PGD brėžinys", "Plano nuotrauka (pririšta 📍)", "Nerodyti"))
+        minimumHeight = (44 * resources.displayMetrics.density).toInt()
+    }
+    var onPlanShow: ((Int) -> Unit)? = null
+    fun syncPlanShow() { val i = if (!PgdOverlay.visible) 2 else if (PgdOverlay.isPhoto) 1 else 0; planShowSpinner.tag = i; planShowSpinner.setSelection(i) }
     var onCranes: (() -> Unit)? = null
     private val headingBtn = Button(context).apply { text = "Kryptis (šiaurės tikslumas)"; textSize = 12f; isAllCaps = false }
     private val pgdBtn = Button(context).apply {
@@ -10033,6 +10041,7 @@ class DraggablePanel(
         bodyInner.addView(coordUse)
         bodyInner.addView(sp3Btn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (48 * density).toInt()))
         bodyInner.addView(pgdBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (48 * density).toInt()))
+        bodyInner.addView(planShowLbl); bodyInner.addView(planShowSpinner)
         bodyInner.addView(LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL
             addView(pgdViewBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (48 * density).toInt()))
             addView(pgdView2dBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (48 * density).toInt()))
@@ -10066,6 +10075,10 @@ class DraggablePanel(
         craneToolBtn.setOnClickListener { onCranes?.invoke() }
         photoPlanBtn.setOnClickListener { onPhotoPlan?.invoke() }
         photoPlanBtn.setOnLongClickListener { onPhotoPlanLong?.invoke(); true }
+        planShowSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) { if (planShowSpinner.tag != pos) { planShowSpinner.tag = pos; onPlanShow?.invoke(pos) } }
+            override fun onNothingSelected(p: AdapterView<*>?) {}
+        }
         headingBtn.setOnClickListener { onHeadingCard?.invoke() }
         sp3UpdateBtn.setOnClickListener { onUpdateSp3?.invoke() }
 
@@ -12792,6 +12805,17 @@ class MainActivity : AppCompatActivity() {
         panel.onViewPgd = { openPlanView() }
         panel.onViewPgd3d = { if (PgdOverlay.corners == null) Toast.makeText(this, "PGD planas neįkeltas", Toast.LENGTH_SHORT).show() else travelToPlan() }
         panel.onCranes = { showCrane3D() }
+        panel.onPlanShow = { i ->
+            when (i) {
+                0 -> { if (PgdOverlay.backToPgd(this)) { PgdOverlay.setHidden(this, false); Toast.makeText(this, "Žemėlapyje – AlpineQuest PGD", Toast.LENGTH_SHORT).show() }
+                       else Toast.makeText(this, "PGD brėžinio nėra", Toast.LENGTH_SHORT).show() }
+                1 -> { PhotoPlan.load(this); if (PhotoPlan.anchored > 0) { showPhotoOnMap(); PgdOverlay.setHidden(this, false) }
+                       else Toast.makeText(this, "Plano nuotrauka dar nepririšta (📍)", Toast.LENGTH_LONG).show() }
+                else -> { PgdOverlay.setHidden(this, true); Toast.makeText(this, "Planas žemėlapyje nerodomas", Toast.LENGTH_SHORT).show() }
+            }
+            panel.syncPlanShow()
+        }
+        Thread { Thread.sleep(3000); runOnUiThread { try { panel.syncPlanShow() } catch (_: Exception) {} } }.start()
         panel.onPhotoPlanLong = {
             if (PgdOverlay.isPhoto) { if (PgdOverlay.backToPgd(this)) Toast.makeText(this, "Žemėlapyje – PGD brėžinys", Toast.LENGTH_SHORT).show()
                 else Toast.makeText(this, "PGD brėžinio nėra", Toast.LENGTH_SHORT).show() }

@@ -3,6 +3,10 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-12 – planšetė (NLO „Planas žemėlapyje“: PGD / nuotrauka / nerodyti)
+
+- Vartotojas: kartu rodoma ir sena AlpineQuest PGD – kaip ją išjungti. Planšetės prefs: src = photo (vienas sluoksnis). Pridėtas aiškus pasirinkimas NLO (po „PGD failas“): „AlpineQuest PGD brėžinys“ / „Plano nuotrauka (pririšta 📍)“ / „Nerodyti“ (`PgdOverlay.setHidden`, prefs pgd `hidden`, atkuriama paleidus; naujai įkeltas PGD – rodomas).
+
 ## 2026-12-12 – planšetė (pririšta plano nuotrauka – žemėlapyje)
 
 - Vartotojas: po 📍 persikėlė tik kranai, be brėžinio. Dabar pririšus nuotrauka įkeliama į PGD sluoksnį (`PgdOverlay.loadPhoto`: kampai – `PhotoPlan.cornersLL()`, GL tekstūrai ≤ 2048 px, 2D peržiūrai – pilnas vaizdas); `isPhoto`, prefs pgd `src` = photo / pgd (paleidus atkuriama). Keičiant mastelį / pririšimą kampai atnaujinami, ištiesinus – vaizdas. PGD failas diske lieka: NLO „Plano nuotrauka“ ilgai – perjungti PGD ↔ nuotrauka.

@@ -240,7 +240,7 @@ object PgdOverlay {
         if (save) try { File(ctx.filesDir, FILE).writeBytes(bytes); ctx.getSharedPreferences("pgd", Context.MODE_PRIVATE).edit().putString("name", srcName).apply() } catch (_: Exception) {}
         full = null; rawBytes = bytes; rawParsed = p        // be recycle(): senąjį vaizdą dar gali piešti ekrano gija
         bitmap = bmp; corners = p.corners; name = srcName; visible = true; isPhoto = false; version++
-        if (save) try { ctx.getSharedPreferences("pgd", Context.MODE_PRIVATE).edit().putString("src", "pgd").apply() } catch (_: Exception) {}
+        if (save) try { ctx.getSharedPreferences("pgd", Context.MODE_PRIVATE).edit().putString("src", "pgd").putBoolean("hidden", false).apply() } catch (_: Exception) {}
         // kalibravimas taškais: naujai importuotas failas – nauji pradiniai kampai (taškai lieka); paleidus – išsaugotas kalibravimas
         try { if (save) PgdCal.onImport(ctx) else PgdCal.load(ctx) } catch (_: Exception) {}
         return null
@@ -256,6 +256,9 @@ object PgdOverlay {
         bitmap = small; corners = c; name = nm; visible = true; isPhoto = true; version++
         ctx.getSharedPreferences("pgd", Context.MODE_PRIVATE).edit().putString("src", "photo").apply()
     }
+    /** Planą žemėlapyje paslėpti / rodyti (išsaugoma). */
+    fun setHidden(ctx: Context, h: Boolean) { visible = !h; version++; ctx.getSharedPreferences("pgd", Context.MODE_PRIVATE).edit().putBoolean("hidden", h).apply() }
+    private fun applyHidden(ctx: Context) { if (ctx.getSharedPreferences("pgd", Context.MODE_PRIVATE).getBoolean("hidden", false)) visible = false }
     /** Grįžti prie PGD failo (jei jis yra). */
     @Synchronized fun backToPgd(ctx: Context): Boolean {
         val f = File(ctx.filesDir, FILE); if (!f.exists()) return false
@@ -272,10 +275,11 @@ object PgdOverlay {
         if (ctx.getSharedPreferences("pgd", Context.MODE_PRIVATE).getString("src", "pgd") == "photo") try {
             PhotoPlan.load(ctx)
             val img = PhotoPlan.bitmap(ctx)
-            if (img != null && PhotoPlan.anchored > 0) { loadPhoto(ctx, img, PhotoPlan.cornersLL(), PhotoPlan.name); return }
+            if (img != null && PhotoPlan.anchored > 0) { loadPhoto(ctx, img, PhotoPlan.cornersLL(), PhotoPlan.name); applyHidden(ctx); return }
         } catch (_: Exception) {}
         val f = File(ctx.filesDir, FILE); if (!f.exists()) return
         try { load(ctx, f.readBytes(), ctx.getSharedPreferences("pgd", Context.MODE_PRIVATE).getString("name", "") ?: "", save = false) } catch (_: Exception) {}
+        applyHidden(ctx)
     }
 
     fun clear(ctx: Context) {

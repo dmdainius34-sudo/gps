@@ -3,6 +3,11 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-12 – planšetė (📍 plano nuotraukos pririšimas prie 1–2 kranų koordinačių)
+
+- `PhotoPlan.rot` (plano viršaus azimutas) – uv ↔ lat/lon su pasukimu; `anchorOne` (kranas plane ↔ tikros koordinatės – tik poslinkis), `anchorTwo` (du kranai – pasukimas + poslinkis, grąžina tikro / plano atstumų santykį); ant plano esantys kranai lieka plano vietose, jų strėlių ir bokštų kryptys sukamos kartu su planu.
+- Mygtukas 📍 „Vieta (koordinatės)“: kranas → koordinatės (ranka „lat, lon“, dabartinė Vault vieta, paskutinis geltonas taškas) → antras kranas (nebūtina). Su dviem – pasukimas, atstumų palyginimas ir mastelio skirtumas %, „Pataisyti mastelį pagal tikrą atstumą“. Būsenos eilutėje – „pririšta prie N kr.“ arba „koordinatės tariamos (📍)“.
+
 ## 2026-12-12 – planšetė (strėlės kryptis po sukimo kryžiuku išlieka)
 
 - Vartotojas: pasukus strėlę kryžiuku ir paspaudus „Gerai“ – kryptis neišlieka. `apply()` uždarant įrašydavo c.az iš lauko „Strėlės kryptis“, kuris sukant nebuvo atnaujinamas. Dabar sukant laukas atnaujinamas kartu.

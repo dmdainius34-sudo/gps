@@ -11210,7 +11210,7 @@ class MainActivity : AppCompatActivity() {
                 4 -> "▣ Bokštas: kryželį ant bokšto kvadrato kampo ir ＋, tada ant priešingo (įstrižai) kampo (${pts.size}/2)"
                 3 -> "⟷ Du taškai: pvz. krano ašis ir strėlės galas, mastelio liniuotės ar matmens galai (${pts.size}/2)"
                 else -> "${PhotoPlan.name} · " + (if (PhotoPlan.mpp.isNaN()) "mastelis nenustatytas (◯)" else "1 px = %.1f cm".format(Locale.US, PhotoPlan.mpp * 100)) +
-                    " · dviem pirštais aukštyn – iš šono"
+                    (if (PhotoPlan.anchored > 0) " · pririšta prie ${PhotoPlan.anchored} kr." else " · koordinatės tariamos (📍)") + " · dviem pirštais aukštyn – iš šono"
             }
         }
         fun btn(t: String, g: Int, dx: Int = 0, f: () -> Unit) = TextView(this).apply {
@@ -11219,7 +11219,7 @@ class MainActivity : AppCompatActivity() {
             setOnClickListener { f() }
             // apačioje kairėje – su užrašu po mygtuku (kad būtų aišku, kuris kam)
             val cap = mapOf("\u26F6" to "Ištiesinti\nplaną", "\u25EF" to "Mastelis\n(apskritimas)", "\u27F7" to "Mastelis\n(atstumas)",
-                "\u25A3" to "Bokšto\nkampai", "\uD83C\uDFD7" to "Kranai", "\uD83D\uDCC2" to "Kitas\nplanas", "1:N" to "PDF\nmastelis")[t]
+                "\u25A3" to "Bokšto\nkampai", "\uD83C\uDFD7" to "Kranai", "\uD83D\uDCC2" to "Kitas\nplanas", "\uD83D\uDCCD" to "Vieta\n(koordinatės)", "1:N" to "PDF\nmastelis")[t]
             val bottomStart = g == (Gravity.BOTTOM or Gravity.START)
             root.addView(this, android.widget.FrameLayout.LayoutParams((52 * dp).toInt(), (52 * dp).toInt(), g).apply { val mg = (14 * dp).toInt()
                 setMargins(mg + (dx * dp).toInt(), mg, mg, if (bottomStart && cap != null) (40 * dp).toInt() else mg) })
@@ -11248,7 +11248,58 @@ class MainActivity : AppCompatActivity() {
             if (pv.tilt > 0.5f) Toast.makeText(this, "Pirma grąžinkite vaizdą iš viršaus (dviem pirštais žemyn)", Toast.LENGTH_SHORT).show()
             else if (PhotoPlan.mpp.isNaN()) Toast.makeText(this, "Pirma nustatykite mastelį (◯ arba ⟷)", Toast.LENGTH_LONG).show()
             else setMode(if (mode == 4) 0 else 4) }
-        if (!PhotoPlan.paperMmPx.isNaN()) btn("1:N", Gravity.BOTTOM or Gravity.START, 396) {
+        // 📍 pririšti planą su kranais prie tikrų koordinačių (1 kranas – poslinkis, 2 – ir pasukimas, mastelio patikra)
+        btn("\uD83D\uDCCD", Gravity.BOTTOM or Gravity.START, 396) {
+            if (PhotoPlan.mpp.isNaN()) { Toast.makeText(this, "Pirma nustatykite mastelį (◯ arba ⟷)", Toast.LENGTH_LONG).show(); return@btn }
+            val cs = PhotoPlan.cranesOnPlan()
+            if (cs.isEmpty()) { Toast.makeText(this, "Plane nėra kranų – pirma pastatykite (◯ ✓ arba ▣)", Toast.LENGTH_LONG).show(); return@btn }
+            fun pickCrane(title: String, except: Int?, f: (Crane3D.C, DoubleArray) -> Unit) {
+                val l = cs.filter { it.first.id != except }
+                android.app.AlertDialog.Builder(this).setTitle(title).setItems(l.map { "Kranas ${it.first.id} (${Crane3D.md(it.first).name})" }.toTypedArray()) { _, w -> f(l[w].first, l[w].second) }
+                    .setNegativeButton("Atšaukti", null).show()
+            }
+            fun askCoords(title: String, f: (DoubleArray) -> Unit) {
+                val opts = ArrayList<Pair<String, () -> Unit>>()
+                opts.add("Įvesti ranka (platuma, ilguma)" to {
+                    val e = EditText(this).apply { hint = "54.7402218, 25.2538983"; inputType = android.text.InputType.TYPE_CLASS_TEXT }
+                    android.app.AlertDialog.Builder(this).setTitle(title).setView(e).setPositiveButton("Gerai") { _, _ ->
+                        val p = e.text.toString().split(Regex("[,;\\s]+")).mapNotNull { it.toDoubleOrNull() }
+                        if (p.size >= 2 && p[0] in -90.0..90.0 && p[1] in -180.0..180.0) f(doubleArrayOf(p[0], p[1]))
+                        else Toast.makeText(this, "Neteisingos koordinatės", Toast.LENGTH_LONG).show() }.setNegativeButton("Atšaukti", null).show() })
+                LiveRtk.ownPos()?.let { p -> opts.add("Dabartinė Vault vieta (±%.1f m)".format(Locale.US, p[2]) to { f(doubleArrayOf(p[0], p[1])) }) }
+                if (!PosFilter.yLat.isNaN()) opts.add("Paskutinis geltonas taškas (%s)".format(java.text.SimpleDateFormat("MM-dd HH:mm", Locale.US).format(java.util.Date(PosFilter.yTo)))
+                    to { f(doubleArrayOf(PosFilter.yLat, PosFilter.yLon)) })
+                android.app.AlertDialog.Builder(this).setTitle(title).setItems(opts.map { it.first }.toTypedArray()) { _, w -> opts[w].second() }
+                    .setNegativeButton("Atšaukti", null).show()
+            }
+            pickCrane("Pirmas kranas su žinomomis koordinatėmis", null) { c1, uv1 ->
+                askCoords("Krano ${c1.id} bokšto centro koordinatės") { ll1 ->
+                    android.app.AlertDialog.Builder(this).setTitle("Antras kranas?")
+                        .setMessage("Su vienu kranu planas tik pastumiamas (plano viršus – šiaurė). Su dviem – ir pasukamas, patikrinamas mastelis.")
+                        .setPositiveButton("Pridėti antrą") { _, _ ->
+                            pickCrane("Antras kranas", c1.id) { c2, uv2 ->
+                                askCoords("Krano ${c2.id} bokšto centro koordinatės") { ll2 ->
+                                    val ratio = PhotoPlan.anchorTwo(this, uv1, ll1, uv2, ll2); pv.invalidate(); status()
+                                    val dPlan = kotlin.math.hypot((uv2[0] - uv1[0]) * PhotoPlan.w, (uv2[1] - uv1[1]) * PhotoPlan.h) * PhotoPlan.mpp
+                                    android.app.AlertDialog.Builder(this).setTitle("Planas pririštas prie 2 kranų")
+                                        .setMessage("Plano pasukimas %.1f°.\nAtstumas tarp kranų: plane %.2f m, tikras %.2f m – mastelio skirtumas %+.2f %%.".format(Locale.US,
+                                            PhotoPlan.rot, dPlan, dPlan * ratio, (ratio - 1) * 100) +
+                                            (if (kotlin.math.abs(ratio - 1) > 0.01) "\n\nSkirtumas > 1 % – plano mastelis (ar kranų vieta plane) netikslus." else ""))
+                                        .setPositiveButton("Pataisyti mastelį pagal tikrą atstumą") { _, _ ->
+                                            PhotoPlan.setScale(this, PhotoPlan.mpp * ratio); PhotoPlan.anchorTwo(this, uv1, ll1, uv2, ll2); pv.invalidate(); status()
+                                            Toast.makeText(this, "Mastelis pataisytas", Toast.LENGTH_SHORT).show() }
+                                        .setNegativeButton("Palikti", null).show()
+                                }
+                            }
+                        }
+                        .setNegativeButton("Užtenka vieno") { _, _ ->
+                            PhotoPlan.anchorOne(this, uv1, ll1[0], ll1[1]); pv.invalidate(); status()
+                            Toast.makeText(this, "Planas pastumtas į vietą pagal kraną ${c1.id}", Toast.LENGTH_LONG).show() }
+                        .show()
+                }
+            }
+        }
+        if (!PhotoPlan.paperMmPx.isNaN()) btn("1:N", Gravity.BOTTOM or Gravity.START, 462) {
             val input = EditText(this).apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER; setText("500"); setSelectAllOnFocus(true) }
             android.app.AlertDialog.Builder(this).setTitle("Brėžinio mastelis 1 : N").setMessage("Įveskite N iš brėžinio užrašo (pvz. M 1:500 → 500). Tinka tik PDF, ne nuotraukai.")
                 .setView(input).setPositiveButton("Gerai") { _, _ ->

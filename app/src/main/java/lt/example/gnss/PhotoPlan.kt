@@ -26,6 +26,10 @@ object PhotoPlan : PlanGeo {
     @Volatile var name = ""
     /** PDF: popieriaus milimetrų viename vaizdo taške (iš lapo dydžio); NaN – nuotrauka (mastelis 1:N netinka). */
     @Volatile var paperMmPx = Double.NaN
+    /** Plano „viršaus“ azimutas, ° (0 – plano viršus į šiaurę); nustatomas pririšant prie dviejų kranų. */
+    @Volatile var rot = 0.0
+    /** Pririšta prie tikrų koordinačių (1 ar 2 kranais). */
+    @Volatile var anchored = 0
     private const val M = 111_320.0
     fun mppOr() = if (mpp.isNaN()) 0.02 else mpp
     private fun file(ctx: Context) = File(ctx.filesDir, "photoplan.png")
@@ -47,11 +51,13 @@ object PhotoPlan : PlanGeo {
         lat0 = java.lang.Double.longBitsToDouble(p.getLong("lat0", 0L)); lon0 = java.lang.Double.longBitsToDouble(p.getLong("lon0", 0L))
         name = p.getString("name", "") ?: ""
         paperMmPx = p.getFloat("paper_mm_px", Float.NaN).toDouble()
+        rot = p.getFloat("rot", 0f).toDouble(); anchored = p.getInt("anchored", 0)
     }
     private fun save(ctx: Context) {
         ctx.getSharedPreferences("photoplan", Context.MODE_PRIVATE).edit().putInt("w", w).putInt("h", h).putFloat("mpp", mpp.toFloat())
             .putLong("lat0", java.lang.Double.doubleToRawLongBits(lat0)).putLong("lon0", java.lang.Double.doubleToRawLongBits(lon0))
-            .putString("name", name).putFloat("paper_mm_px", paperMmPx.toFloat()).apply()
+            .putString("name", name).putFloat("paper_mm_px", paperMmPx.toFloat())
+            .putFloat("rot", rot.toFloat()).putInt("anchored", anchored).apply()
     }
     fun bitmap(ctx: Context): Bitmap? = try { BitmapFactory.decodeFile(file(ctx).path) } catch (_: Throwable) { null }
 
@@ -82,7 +88,7 @@ object PhotoPlan : PlanGeo {
             rotateExif(ctx, uri, b)
         }
         prev(ctx).delete()
-        store(ctx, bmp); mpp = Double.NaN; lat0 = lat; lon0 = lon; name = nm; paperMmPx = pmm; save(ctx)
+        store(ctx, bmp); mpp = Double.NaN; lat0 = lat; lon0 = lon; name = nm; paperMmPx = pmm; rot = 0.0; anchored = 0; save(ctx)
         return null
     }
     private fun rotateExif(ctx: Context, uri: Uri, b: Bitmap): Bitmap = try {
@@ -158,16 +164,54 @@ object PhotoPlan : PlanGeo {
         Crane3D.save(ctx)
     }
 
-    // ---- PlanGeo: vaizdo (u, v) ↔ tariamos koordinatės (plano centras – lat0, lon0; viršus – šiaurė) ----
+    /** Plano taškas (u, v) → metrai nuo plano centro plano ašimis (x – dešinėn, y – aukštyn). */
+    private fun local(u: Double, v: Double): DoubleArray { val m = mppOr(); return doubleArrayOf((u * w - w / 2.0) * m, -(v * h - h / 2.0) * m) }
+
+    /**
+     * Pririšti prie vieno krano: (u, v) plane ↔ tikros koordinatės; pasukimas nekinta. Ant plano esantys kranai lieka savo plano vietose.
+     */
+    fun anchorOne(ctx: Context, uv: DoubleArray, lat: Double, lon: Double) {
+        val keep = cranesOnPlan()
+        val p = local(uv[0], uv[1]); val r = Math.toRadians(rot)
+        val e = p[0] * kotlin.math.cos(r) + p[1] * kotlin.math.sin(r); val n = -p[0] * kotlin.math.sin(r) + p[1] * kotlin.math.cos(r)
+        lat0 = lat - n / M; lon0 = lon - e / (M * cos(Math.toRadians(lat)))
+        anchored = maxOf(anchored, 1); save(ctx); restore(ctx, keep)
+    }
+    /** Pririšti prie dviejų kranų: poslinkis ir pasukimas; grąžina tikro ir plano atstumų santykį (mastelio patikrai). */
+    fun anchorTwo(ctx: Context, a: DoubleArray, la: DoubleArray, b: DoubleArray, lb: DoubleArray): Double {
+        val pa = local(a[0], a[1]); val pb = local(b[0], b[1])
+        val k = M * cos(Math.toRadians((la[0] + lb[0]) / 2))
+        val de = (lb[1] - la[1]) * k; val dn = (lb[0] - la[0]) * M
+        val angPlan = Math.toDegrees(kotlin.math.atan2(pb[0] - pa[0], pb[1] - pa[1]))   // nuo plano „viršaus“
+        val angReal = Math.toDegrees(kotlin.math.atan2(de, dn))                          // nuo šiaurės
+        val keep = cranesOnPlan(); val oldRot = rot
+        rot = ((angReal - angPlan) % 360 + 360) % 360
+        val ratio = hypot(de, dn) / hypot(pb[0] - pa[0], pb[1] - pa[1])
+        // kranų strėlių ir bokštų kryptys sukasi kartu su planu
+        val d = rot - oldRot
+        for ((c, _) in keep) { c.az = ((c.az + d) % 360 + 360) % 360; c.trot = ((c.trot + d) % 90 + 90) % 90 }
+        restore(ctx, keep)
+        anchorOne(ctx, a, la[0], la[1]); anchored = 2; save(ctx)
+        return ratio
+    }
+    fun cranesOnPlan() = Crane3D.list.mapNotNull { c -> uvOf(c.lat, c.lon)?.takeIf { it[0] in -0.3..1.3 && it[1] in -0.3..1.3 }?.let { c to it } }
+    private fun restore(ctx: Context, keep: List<Pair<Crane3D.C, DoubleArray>>) {
+        for ((c, uv) in keep) latLonOf(uv[0], uv[1])?.let { c.lat = it[0]; c.lon = it[1] }
+        Crane3D.save(ctx)
+    }
+
+    // ---- PlanGeo: vaizdo (u, v) ↔ koordinatės (plano centras – lat0, lon0; plano viršus – azimutu rot) ----
     override fun uvOf(lat: Double, lon: Double): DoubleArray? {
         if (w == 0 || h == 0) return null
         val e = (lon - lon0) * M * cos(Math.toRadians(lat0)); val n = (lat - lat0) * M
+        val r = Math.toRadians(rot); val x = e * kotlin.math.cos(r) - n * kotlin.math.sin(r); val y = e * kotlin.math.sin(r) + n * kotlin.math.cos(r)
         val m = mppOr()
-        return doubleArrayOf((e / m + w / 2.0) / w, (-n / m + h / 2.0) / h)
+        return doubleArrayOf((x / m + w / 2.0) / w, (-y / m + h / 2.0) / h)
     }
     override fun latLonOf(u: Double, v: Double): DoubleArray? {
         if (w == 0 || h == 0) return null
-        val m = mppOr(); val e = (u * w - w / 2.0) * m; val n = -(v * h - h / 2.0) * m
+        val p = local(u, v); val r = Math.toRadians(rot)
+        val e = p[0] * kotlin.math.cos(r) + p[1] * kotlin.math.sin(r); val n = -p[0] * kotlin.math.sin(r) + p[1] * kotlin.math.cos(r)
         return doubleArrayOf(lat0 + n / M, lon0 + e / (M * cos(Math.toRadians(lat0))))
     }
     override fun widthM(): Double? = if (w == 0) null else w * mppOr()

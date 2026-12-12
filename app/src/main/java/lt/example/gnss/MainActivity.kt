@@ -11215,7 +11215,15 @@ class MainActivity : AppCompatActivity() {
             text = t; textSize = 20f; gravity = Gravity.CENTER; setTextColor(0xFFFFFFFF.toInt())
             background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(0x88000000.toInt()) }
             setOnClickListener { f() }
-            root.addView(this, android.widget.FrameLayout.LayoutParams((52 * dp).toInt(), (52 * dp).toInt(), g).apply { val mg = (14 * dp).toInt(); setMargins(mg + (dx * dp).toInt(), mg, mg, mg) })
+            // apačioje kairėje – su užrašu po mygtuku (kad būtų aišku, kuris kam)
+            val cap = mapOf("\u26F6" to "Ištiesinti\nplaną", "\u25EF" to "Mastelis\n(apskritimas)", "\u27F7" to "Mastelis\n(atstumas)",
+                "\u25A3" to "Bokšto\nkampai", "\uD83C\uDFD7" to "Kranai", "\uD83D\uDCC2" to "Kitas\nplanas", "1:N" to "PDF\nmastelis")[t]
+            val bottomStart = g == (Gravity.BOTTOM or Gravity.START)
+            root.addView(this, android.widget.FrameLayout.LayoutParams((52 * dp).toInt(), (52 * dp).toInt(), g).apply { val mg = (14 * dp).toInt()
+                setMargins(mg + (dx * dp).toInt(), mg, mg, if (bottomStart && cap != null) (40 * dp).toInt() else mg) })
+            if (bottomStart && cap != null) root.addView(TextView(this@MainActivity).apply { text = cap; textSize = 10f; gravity = Gravity.CENTER
+                setTextColor(0xFFFFFFFF.toInt()); setShadowLayer(3f, 0f, 0f, 0xFF000000.toInt()) },
+                android.widget.FrameLayout.LayoutParams((66 * dp).toInt(), -2, g).apply { setMargins(((14 - 7 + dx) * dp).toInt(), 0, 0, (6 * dp).toInt()) })
         }
         lateinit var plus: TextView
         lateinit var okBtn: TextView
@@ -11226,15 +11234,15 @@ class MainActivity : AppCompatActivity() {
             else Toast.makeText(this, "Nėra ką atšaukti", Toast.LENGTH_SHORT).show(); true }
         if (PhotoPlan.canUndo(this)) Toast.makeText(this, "⛶ ilgai palaikius – atšaukti paskutinį ištiesinimą", Toast.LENGTH_SHORT).show()
         btn("\u25EF", Gravity.BOTTOM or Gravity.START, 66) { if (pv.tilt > 0.5f) Toast.makeText(this, "Pirma grąžinkite vaizdą iš viršaus (dviem pirštais žemyn)", Toast.LENGTH_SHORT).show() else setMode(if (mode == 2) 0 else 2) }
-        btn("\uD83C\uDFD7", Gravity.BOTTOM or Gravity.START, 132) {
+        btn("\uD83C\uDFD7", Gravity.BOTTOM or Gravity.START, 264) {
             if (!Crane3D.on) { Crane3D.on = true; Crane3D.save(this); sharePanel?.craneCb?.isChecked = true }
             if (PhotoPlan.mpp.isNaN()) Toast.makeText(this, "Mastelis dar nenustatytas (◯) – kranų dydis bus netikslus", Toast.LENGTH_LONG).show()
             showCrane3D() }
-        btn("\uD83D\uDCC2", Gravity.BOTTOM or Gravity.START, 264) { dlg.dismiss(); pickPhotoPlan() }
-        btn("\u27F7", Gravity.BOTTOM or Gravity.START, 198) { if (pv.tilt > 0.5f) Toast.makeText(this, "Pirma grąžinkite vaizdą iš viršaus (dviem pirštais žemyn)", Toast.LENGTH_SHORT).show() else setMode(if (mode == 3) 0 else 3) }
+        btn("\uD83D\uDCC2", Gravity.BOTTOM or Gravity.START, 330) { dlg.dismiss(); pickPhotoPlan() }
+        btn("\u27F7", Gravity.BOTTOM or Gravity.START, 132) { if (pv.tilt > 0.5f) Toast.makeText(this, "Pirma grąžinkite vaizdą iš viršaus (dviem pirštais žemyn)", Toast.LENGTH_SHORT).show() else setMode(if (mode == 3) 0 else 3) }
         // PDF: mastelis iš brėžinio užrašo (1:N) – pagal tikrą lapo dydį
         // ▣ bokštas pagal du įstrižus kampus (artimiausias kranas): centras, pasukimas, pločio patikra
-        btn("\u25A3", Gravity.BOTTOM or Gravity.START, 330) {
+        btn("\u25A3", Gravity.BOTTOM or Gravity.START, 198) {
             if (pv.tilt > 0.5f) Toast.makeText(this, "Pirma grąžinkite vaizdą iš viršaus (dviem pirštais žemyn)", Toast.LENGTH_SHORT).show()
             else if (PhotoPlan.mpp.isNaN()) Toast.makeText(this, "Pirma nustatykite mastelį (◯ arba ⟷)", Toast.LENGTH_LONG).show()
             else setMode(if (mode == 4) 0 else 4) }

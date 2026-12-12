@@ -3,6 +3,10 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-12 – planšetė (plano nuotraukos mygtukai su užrašais)
+
+- Vartotojas: du panašūs „kampų“ ženkliukai (⛶ ir ▣) – neaišku, kuris kas. Po kiekvienu apatiniu mygtuku – užrašas; tvarka pagal darbo eigą: Ištiesinti planą, Mastelis (apskritimas), Mastelis (atstumas), Bokšto kampai, Kranai, Kitas planas, PDF mastelis.
+
 ## 2026-12-12 – planšetė (▣ bokštas pagal du įstrižus kampus; ⛶ apsauga ir atšaukimas)
 
 - Vartotojas bokšto kampų kalibracijai panaudojo ⛶ – nuotrauka ištiesinta / apkirpta iki bokšto kvadrato, mastelis išsitrynė, kranas milžiniškas. Originalas buvo perrašytas.

@@ -44,6 +44,8 @@ object Crane3D {
     /** Sukimo greitis ▶ režime, °/s (apsisukimas per 60 s). */
     const val SPIN_DPS = 6.0
     // krovinys modelyje (m nuo sukimosi aukščio): apačia, kablio viršus, lyno viršus (vežimėlio blokas)
+    /** Atsvarų išorinis kraštas modelyje (m); piešiant pastumiami, kad baigtųsi uodegos gale (ne ištempiami). */
+    const val CW_OUT = -14.63
     const val LOAD_BOT0 = -10.0; const val HOOK_TOP0 = -5.47; const val ROPE_TOP = 1.84
     /** Kablio greitis animacijoje, m/s. */
     const val HOOK_MPS = 3.0
@@ -210,6 +212,63 @@ object Crane3D {
     }
 
     /** Vietinis išilginis atstumas: strėlė / uodega ištempiamos už bokšto šerdies (±1 m). */
+    // ---- susidūrimai tarp kranų: dalys – kapsulės (atkarpa + spindulys), m ----
+    /** Dalys: 0 bokštas, 1 strėlė, 2 uodega (su atsvarais), 3 viršūnė / kabina, 4 lynas, 5 krovinys. */
+    const val P_TOWER = 0; const val P_JIB = 1; const val P_TAIL = 2; const val P_TOP = 3; const val P_ROPE = 4; const val P_LOAD = 5
+    private val PR = doubleArrayOf(1.1, 1.7, 1.7, 1.1, 0.15, 1.6)
+    /** Kiekvieno krano susidūrusios dalys (bitai pagal P_*) – piešiamos raudonai. */
+    @Volatile var hitParts: Map<Int, Int> = emptyMap()
+    /** Ar yra susidūrimų (kortelei / sąrašui). */
+    val anyHit get() = hitParts.isNotEmpty()
+    private const val TROLLEY0 = 37.1   // vežimėlio vieta modelyje nuo ašies, m
+    /** Krano dalių atkarpos (E, N, U nuo atskaitos taško; 6 skaičiai vienai daliai). */
+    private fun segs(c: C, e0: Double, n0: Double, devHead: Double): Array<DoubleArray> {
+        val slew = c.h - CAB0; val az = Math.toRadians(azOf(c, devHead)); val ue = sin(az); val un = cos(az)
+        val kj = (c.jib - CORE) / (JIB0 - CORE); val hd = hookDz(c); val ty = stretch(TROLLEY0, kj, 1.0)
+        fun s(y0: Double, z0: Double, y1: Double, z1: Double) = doubleArrayOf(e0 + ue * y0, n0 + un * y0, z0, e0 + ue * y1, n0 + un * y1, z1)
+        return arrayOf(
+            s(0.0, 0.0, 0.0, slew),                                         // bokštas
+            s(1.2, slew + 2.9, c.jib, slew + 2.9),                           // strėlė
+            s(-1.2, slew + 3.05, -c.tail, slew + 3.05),                      // uodega
+            s(0.0, slew, 0.0, slew + 11.3),                                  // viršūnė
+            s(ty, slew + ROPE_TOP, ty, slew + HOOK_TOP0 + hd),               // lynas
+            s(ty, slew + LOAD_BOT0 + hd + 1.0, ty, slew + HOOK_TOP0 + hd))   // krovinys
+    }
+    /** Mažiausias atstumas tarp atkarpų p0–p1 ir q0–q1 (3D). */
+    private fun segDist(a: DoubleArray, b: DoubleArray): Double {
+        val d1 = DoubleArray(3) { a[3 + it] - a[it] }; val d2 = DoubleArray(3) { b[3 + it] - b[it] }; val r = DoubleArray(3) { a[it] - b[it] }
+        fun dot(x: DoubleArray, y: DoubleArray) = x[0] * y[0] + x[1] * y[1] + x[2] * y[2]
+        val aa = dot(d1, d1); val ee = dot(d2, d2); val f = dot(d2, r)
+        var s: Double; var t: Double
+        if (aa < 1e-9 && ee < 1e-9) { s = 0.0; t = 0.0 }
+        else if (aa < 1e-9) { s = 0.0; t = (f / ee).coerceIn(0.0, 1.0) }
+        else { val c = dot(d1, r)
+            if (ee < 1e-9) { t = 0.0; s = (-c / aa).coerceIn(0.0, 1.0) }
+            else { val bb = dot(d1, d2); val den = aa * ee - bb * bb
+                s = if (den > 1e-12) ((bb * f - c * ee) / den).coerceIn(0.0, 1.0) else 0.0
+                t = (bb * s + f) / ee
+                if (t < 0) { t = 0.0; s = (-c / aa).coerceIn(0.0, 1.0) } else if (t > 1) { t = 1.0; s = ((bb - c) / aa).coerceIn(0.0, 1.0) } } }
+        var d = 0.0; for (k in 0 until 3) { val q = (a[k] + d1[k] * s) - (b[k] + d2[k] * t); d += q * q }
+        return sqrt(d)
+    }
+    private fun findHits(devHead: Double) {
+        val l = list; if (l.size < 2) { hitParts = emptyMap(); return }
+        val la0 = l[0].lat; val lo0 = l[0].lon; val k = 111_320.0 * cos(Math.toRadians(la0))
+        val sg = l.map { segs(it, (it.lon - lo0) * k, (it.lat - la0) * 111_320.0, devHead) }
+        val out = HashMap<Int, Int>()
+        for (i in l.indices) for (j in i + 1 until l.size) for (p in 0 until 6) for (q in 0 until 6) {
+            if (segDist(sg[i][p], sg[j][q]) < PR[p] + PR[q]) {
+                out[l[i].id] = (out[l[i].id] ?: 0) or (1 shl p); out[l[j].id] = (out[l[j].id] ?: 0) or (1 shl q)
+            }
+        }
+        hitParts = out
+    }
+    /** Trikampio dalis pagal rūšį ir padėtį modelyje. */
+    private fun partOf(kd: Int, y0: Double, z0: Double) = when (kd) {
+        0 -> P_TOWER; 2 -> P_LOAD; 3 -> P_ROPE; 4 -> P_TAIL
+        else -> if (y0 > 1.2) P_JIB else if (y0 < -1.2) P_TAIL else P_TOP
+    }
+
     private fun stretch(y: Double, kj: Double, kt: Double): Double =
         if (y > CORE) CORE + (y - CORE) * kj else if (y < -CORE) -CORE + (y + CORE) * kt else y
 
@@ -227,6 +286,7 @@ object Crane3D {
         val parts = ArrayList<Triple<FloatArray, FloatArray, IntArray>>()   // (ekrano viršūnės 6/trik., gylis, spalva)
         val hl = ArrayList<FloatArray>()
         try { updateActive(devHead) } catch (_: Exception) {}
+        try { findHits(devHead) } catch (_: Exception) {}
         for (c in list) {
             if (!frame(c.lat, c.lon, fr)) continue
             val slew = c.h - CAB0
@@ -245,6 +305,7 @@ object Crane3D {
             val az = Math.toRadians(azOf(c, devHead)); val ca = cos(az); val sa = sin(az)
             val kj = (c.jib - CORE) / (JIB0 - CORE); val kt = (c.tail - CORE) / (TAIL0 - CORE)
             val hd = hookDz(c)
+            val hitMask = hitParts[c.id] ?: 0
             val k = m.n; val p = m.pos
             val sv = FloatArray(6 * k); val dep = FloatArray(k); val cl = IntArray(k); var o = 0
             for (i in 0 until k) {
@@ -252,7 +313,7 @@ object Crane3D {
                 for (v in 0 until 3) {
                     val x = p[9 * i + 3 * v].toDouble(); val y0 = p[9 * i + 3 * v + 1].toDouble(); val z0 = p[9 * i + 3 * v + 2].toDouble()
                     val ee: Double; val nn: Double; val z: Double
-                    if (r) { val y = stretch(y0, kj, kt); ee = x * ca + y * sa; nn = -x * sa + y * ca
+                    if (r) { val y = if (kd == 4) y0 + (CW_OUT - (-c.tail)) * -1.0 else stretch(y0, kj, kt); ee = x * ca + y * sa; nn = -x * sa + y * ca
                         z = slew + z0 + when (kd) { 2 -> hd; 3 -> hd * ((ROPE_TOP - z0) / (ROPE_TOP - HOOK_TOP0)).coerceIn(0.0, 1.0); else -> 0.0 } }
                     else { ee = x; nn = y0; z = z0 * slew }
                     wE[v] = ee; wN[v] = nn; wU[v] = z
@@ -267,7 +328,7 @@ object Crane3D {
                 val nx = uy * vz - uz * vy; val ny = uz * vx - ux * vz; val nz = ux * vy - uy * vx
                 val nl = sqrt(nx * nx + ny * ny + nz * nz)
                 val s = if (nl < 1e-12) 0.8 else 0.55 + 0.45 * abs((nx * lx + ny * ly + nz * lz) / nl)
-                val cc = m.col[i]
+                val cc = if (hitMask != 0 && (hitMask shr partOf(kd, p[9 * i + 1].toDouble(), p[9 * i + 2].toDouble()) and 1) != 0) 0xFFFF2A2A.toInt() else m.col[i]
                 val rr = ((cc shr 16 and 255) * s).toInt().coerceIn(0, 255); val gg = ((cc shr 8 and 255) * s).toInt().coerceIn(0, 255); val bb = ((cc and 255) * s).toInt().coerceIn(0, 255)
                 cl[o] = (0xFF shl 24) or (rr shl 16) or (gg shl 8) or bb
                 dep[o] = dz.toFloat(); o++

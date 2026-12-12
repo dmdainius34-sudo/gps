@@ -3,6 +3,12 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-12 – planšetė (kranų susidūrimai raudonai; uodega baigiasi atsvarais)
+
+- Vartotojo kopija: mažesnio krano uodega sukdamasi kliudo aukštesniojo lynus; aukštesnio uodega baigiasi konstrukcija, ne atsvarais.
+- Atsvarai (ID1808, rūšis 4 crane.bin): piešiant pastumiami (ne ištempiami), kad išorinis kraštas (modelyje −14,63 m) būtų uodegos gale.
+- Susidūrimai (`Crane3D.findHits`, kas kadrą): kiekvienas kranas – 6 kapsulės (bokštas r 1,1; strėlė r 1,7 ties +2,9 m; uodega r 1,7 ties +3,05 m; viršūnė iki +11,3 m r 1,1; lynas r 0,15; krovinys r 1,6), skaičiuojama nuo sukimosi aukščio; tarp skirtingų kranų atkarpų atstumas < r1 + r2 – abiejų kranų tos dalys piešiamos raudonai (bokštas, strėlė, uodega, viršūnė / kabina, lynas, krovinys). Veikia su ▶ 360° ir kroviniu.
+
 ## 2026-12-12 – planšetė (krovinys aukštyn / iki žemės; pasvirimo sukimo taškas – žemė)
 
 - Krovinys: crane.bin perdarytas (scratchpad crane3d/mkbin3.py) – dalies baitas dabar rūšis: 0 bokštas, 1 sukasi, 2 kablys + stropai + padėklai (1 584 trik.), 3 lynas (ID600). Modelyje krovinio apačia −10,0 m, kablio viršus −5,47 m, lyno viršus (vežimėlio blokas) +1,84 m nuo sukimosi aukščio.

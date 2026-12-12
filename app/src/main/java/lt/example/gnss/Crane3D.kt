@@ -63,6 +63,8 @@ object Crane3D {
         @Volatile var model = 0
         /** Bokšto plotis, m (NaN – modelio). */
         @Volatile var tw = Double.NaN
+        /** Bokšto (stiebo kvadrato) pasukimas, ° nuo šiaurės (pagal laikrodžio rodyklę); 0..90. */
+        @Volatile var trot = 0.0
         /** 360° sukimas (▶): pradžios laikas (0 – nesisuka) ir kryptis tada; neišsaugoma. */
         @Volatile var spinT0 = 0L
         var spinAz0 = 0.0
@@ -195,7 +197,7 @@ object Crane3D {
             val a = JSONArray(js)
             (0 until a.length()).map { i -> val o = a.getJSONObject(i)
                 C(o.getInt("id"), o.getDouble("lat"), o.getDouble("lon"), o.optDouble("h", 19.5), o.optDouble("jib", 40.0),
-                    o.optDouble("tail", 17.0), o.optDouble("az", 0.0), o.optBoolean("own", false), o.optDouble("off", Double.NaN)).apply { model = o.optInt("model", 0).let { mo -> if (mv2) mo else if (mo == 1) 1 else 0 }; tw = o.optDouble("tw", Double.NaN); hook = o.optDouble("hook", 0.0); tr = o.optDouble("tr", Double.NaN)
+                    o.optDouble("tail", 17.0), o.optDouble("az", 0.0), o.optBoolean("own", false), o.optDouble("off", Double.NaN)).apply { model = o.optInt("model", 0).let { mo -> if (mv2) mo else if (mo == 1) 1 else 0 }; tw = o.optDouble("tw", Double.NaN); trot = o.optDouble("trot", 0.0); hook = o.optDouble("hook", 0.0); tr = o.optDouble("tr", Double.NaN)
                         rail = MODELS[model.coerceIn(0, MODELS.size - 1)].rail; railAz = o.optDouble("rail_az", 0.0); railPos = o.optDouble("rail_pos", 0.0) } }
         } catch (_: Exception) { emptyList() } else {
             // ankstesnė versija – vienas kranas (vieta dviem float dalimis)
@@ -216,7 +218,7 @@ object Crane3D {
     fun save(ctx: Context) {
         val a = JSONArray()
         for (c in list) a.put(JSONObject().put("id", c.id).put("lat", c.lat).put("lon", c.lon).put("h", c.h).put("jib", c.jib)
-            .put("tail", c.tail).put("az", c.az).put("own", c.own).put("model", c.model).apply { if (!c.tw.isNaN()) put("tw", c.tw) }.put("hook", hookDz(c)).put("rail", c.rail).put("rail_az", c.railAz).put("rail_pos", c.railPos)
+            .put("tail", c.tail).put("az", c.az).put("own", c.own).put("model", c.model).apply { if (!c.tw.isNaN()) put("tw", c.tw); if (c.trot != 0.0) put("trot", c.trot) }.put("hook", hookDz(c)).put("rail", c.rail).put("rail_az", c.railAz).put("rail_pos", c.railPos)
             .apply { if (!c.off.isNaN()) put("off", c.off); if (!c.tr.isNaN()) put("tr", c.tr) })
         ctx.getSharedPreferences("crane3d", Context.MODE_PRIVATE).edit().putBoolean("on", on).putString("list", a.toString())
             .putBoolean("models_v2", true).putFloat("offset", offset.toFloat()).putBoolean("cal", calibrated)
@@ -374,7 +376,7 @@ object Crane3D {
             val reach = (maxOf(c.jib, c.tail, c.h) + 5) * pxm
             if (tmp[0] < -reach || tmp[0] > w + reach || tmp[1] < -reach || tmp[1] > h + reach) continue
             val m = M.mesh[if (c.jib * pxm > 900 || M.mesh.size < 2) 0 else 1]
-            val rA = if (c.rail) Math.toRadians(c.railAz) else 0.0; val rc = cos(rA); val rsn = sin(rA)
+            val rA = Math.toRadians((if (c.rail) c.railAz else 0.0) + c.trot); val rc = cos(rA); val rsn = sin(rA)
             val az = Math.toRadians(azOf(c, devHead)); val ca = cos(az); val sa = sin(az)
             val kj = kjOf(c); val kt = (c.tail - CORE) / (M.tail0 - CORE)
             val hd = hookDz(c)

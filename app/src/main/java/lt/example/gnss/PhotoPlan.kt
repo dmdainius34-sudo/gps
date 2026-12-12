@@ -29,6 +29,16 @@ object PhotoPlan : PlanGeo {
     private const val M = 111_320.0
     fun mppOr() = if (mpp.isNaN()) 0.02 else mpp
     private fun file(ctx: Context) = File(ctx.filesDir, "photoplan.png")
+    private fun prev(ctx: Context) = File(ctx.filesDir, "photoplan_prev.png")
+    fun canUndo(ctx: Context) = prev(ctx).exists()
+    /** Atšaukti paskutinį ištiesinimą (grąžinamas ankstesnis vaizdas ir mastelis). */
+    fun undoRectify(ctx: Context): Boolean {
+        val pf = prev(ctx); if (!pf.exists()) return false
+        pf.copyTo(file(ctx), overwrite = true); pf.delete()
+        val p = ctx.getSharedPreferences("photoplan", Context.MODE_PRIVATE)
+        w = p.getInt("pw", w); h = p.getInt("ph", h); mpp = p.getFloat("pmpp", Float.NaN).toDouble(); paperMmPx = p.getFloat("ppaper", Float.NaN).toDouble()
+        save(ctx); return true
+    }
     fun exists(ctx: Context) = file(ctx).exists()
 
     fun load(ctx: Context) {
@@ -71,6 +81,7 @@ object PhotoPlan : PlanGeo {
                 ?: return "Paveikslo nepavyko perskaityti"
             rotateExif(ctx, uri, b)
         }
+        prev(ctx).delete()
         store(ctx, bmp); mpp = Double.NaN; lat0 = lat; lon0 = lon; name = nm; paperMmPx = pmm; save(ctx)
         return null
     }
@@ -102,6 +113,8 @@ object PhotoPlan : PlanGeo {
         val m = Matrix()
         if (!m.setPolyToPoly(floatArrayOf(tl[0], tl[1], tr[0], tr[1], br[0], br[1], bl[0], bl[1]), 0,
                 floatArrayOf(0f, 0f, W.toFloat(), 0f, W.toFloat(), H.toFloat(), 0f, H.toFloat()), 0, 4)) return null
+        file(ctx).copyTo(prev(ctx), overwrite = true)
+        ctx.getSharedPreferences("photoplan", Context.MODE_PRIVATE).edit().putInt("pw", w).putInt("ph", h).putFloat("pmpp", mpp.toFloat()).putFloat("ppaper", paperMmPx.toFloat()).apply()
         val out = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
         Canvas(out).apply { drawColor(Color.WHITE); drawBitmap(src, m, Paint(Paint.FILTER_BITMAP_FLAG)) }
         store(ctx, out); mpp = Double.NaN; paperMmPx = Double.NaN; save(ctx)

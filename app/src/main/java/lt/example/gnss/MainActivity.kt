@@ -11205,6 +11205,7 @@ class MainActivity : AppCompatActivity() {
                 2 -> PhotoPlan.circleLs(pts).let { cc -> if (cc == null) "◯ Apskritimas: kryželį ant linijos ir ＋ – taškai kuo toliau vienas nuo kito, bent 3 (${pts.size})"
                     else "◯ ${pts.size} taškai · lankas %.0f°%s · geltonas apskritimas turi sutapti su brėžinio – tada ✓ (dar taškų – tikslau)".format(Locale.US, cc[3],
                         if (cc[3] < 90) " – PER MAŽAS, žymėkite toliau vienas nuo kito" else "") }
+                4 -> "▣ Bokštas: kryželį ant bokšto kvadrato kampo ir ＋, tada ant priešingo (įstrižai) kampo (${pts.size}/2)"
                 3 -> "⟷ Du taškai: pvz. krano ašis ir strėlės galas, mastelio liniuotės ar matmens galai (${pts.size}/2)"
                 else -> "${PhotoPlan.name} · " + (if (PhotoPlan.mpp.isNaN()) "mastelis nenustatytas (◯)" else "1 px = %.1f cm".format(Locale.US, PhotoPlan.mpp * 100)) +
                     " · dviem pirštais aukštyn – iš šono"
@@ -11220,7 +11221,10 @@ class MainActivity : AppCompatActivity() {
         lateinit var okBtn: TextView
         fun setMode(m: Int) { mode = m; pts.clear(); pv.marks = emptyList(); pv.circle = null; plus.visibility = if (m == 0) View.GONE else View.VISIBLE; okBtn.visibility = View.GONE; status() }
         btn("\u2715", Gravity.TOP or Gravity.END) { dlg.dismiss() }
-        btn("\u26F6", Gravity.BOTTOM or Gravity.START) { if (pv.tilt > 0.5f) Toast.makeText(this, "Pirma grąžinkite vaizdą iš viršaus (dviem pirštais žemyn)", Toast.LENGTH_SHORT).show() else setMode(if (mode == 1) 0 else 1) }
+        btn("\u26F6", Gravity.BOTTOM or Gravity.START) { if (pv.tilt > 0.5f) Toast.makeText(this, "Pirma grąžinkite vaizdą iš viršaus (dviem pirštais žemyn)", Toast.LENGTH_SHORT).show() else setMode(if (mode == 1) 0 else 1) }.setOnLongClickListener {
+            if (PhotoPlan.undoRectify(this)) { Toast.makeText(this, "Ištiesinimas atšauktas", Toast.LENGTH_SHORT).show(); dlg.dismiss(); openPhotoPlan() }
+            else Toast.makeText(this, "Nėra ką atšaukti", Toast.LENGTH_SHORT).show(); true }
+        if (PhotoPlan.canUndo(this)) Toast.makeText(this, "⛶ ilgai palaikius – atšaukti paskutinį ištiesinimą", Toast.LENGTH_SHORT).show()
         btn("\u25EF", Gravity.BOTTOM or Gravity.START, 66) { if (pv.tilt > 0.5f) Toast.makeText(this, "Pirma grąžinkite vaizdą iš viršaus (dviem pirštais žemyn)", Toast.LENGTH_SHORT).show() else setMode(if (mode == 2) 0 else 2) }
         btn("\uD83C\uDFD7", Gravity.BOTTOM or Gravity.START, 132) {
             if (!Crane3D.on) { Crane3D.on = true; Crane3D.save(this); sharePanel?.craneCb?.isChecked = true }
@@ -11229,7 +11233,12 @@ class MainActivity : AppCompatActivity() {
         btn("\uD83D\uDCC2", Gravity.BOTTOM or Gravity.START, 264) { dlg.dismiss(); pickPhotoPlan() }
         btn("\u27F7", Gravity.BOTTOM or Gravity.START, 198) { if (pv.tilt > 0.5f) Toast.makeText(this, "Pirma grąžinkite vaizdą iš viršaus (dviem pirštais žemyn)", Toast.LENGTH_SHORT).show() else setMode(if (mode == 3) 0 else 3) }
         // PDF: mastelis iš brėžinio užrašo (1:N) – pagal tikrą lapo dydį
-        if (!PhotoPlan.paperMmPx.isNaN()) btn("1:N", Gravity.BOTTOM or Gravity.START, 330) {
+        // ▣ bokštas pagal du įstrižus kampus (artimiausias kranas): centras, pasukimas, pločio patikra
+        btn("\u25A3", Gravity.BOTTOM or Gravity.START, 330) {
+            if (pv.tilt > 0.5f) Toast.makeText(this, "Pirma grąžinkite vaizdą iš viršaus (dviem pirštais žemyn)", Toast.LENGTH_SHORT).show()
+            else if (PhotoPlan.mpp.isNaN()) Toast.makeText(this, "Pirma nustatykite mastelį (◯ arba ⟷)", Toast.LENGTH_LONG).show()
+            else setMode(if (mode == 4) 0 else 4) }
+        if (!PhotoPlan.paperMmPx.isNaN()) btn("1:N", Gravity.BOTTOM or Gravity.START, 396) {
             val input = EditText(this).apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER; setText("500"); setSelectAllOnFocus(true) }
             android.app.AlertDialog.Builder(this).setTitle("Brėžinio mastelis 1 : N").setMessage("Įveskite N iš brėžinio užrašo (pvz. M 1:500 → 500). Tinka tik PDF, ne nuotraukai.")
                 .setView(input).setPositiveButton("Gerai") { _, _ ->
@@ -11242,10 +11251,42 @@ class MainActivity : AppCompatActivity() {
             if (mode == 2) { pv.circle = PhotoPlan.circleLs(pts); okBtn.visibility = if (pts.size >= 3) View.VISIBLE else View.GONE }
             status()
             if (mode == 1 && pts.size == 4) {
-                val q = pts.toList(); setMode(0); info.text = "Ištiesinama…"
-                Thread { val r = PhotoPlan.rectify(this, q)
-                    runOnUiThread { if (r == null) Toast.makeText(this, "Nepavyko ištiesinti (kampai vienoje linijoje?)", Toast.LENGTH_LONG).show()
-                        else { dlg.dismiss(); openPhotoPlan(hint = 2) } } }.start()
+                val q = pts.toList(); setMode(0)
+                fun go() { info.text = "Ištiesinama…"
+                    Thread { val r = PhotoPlan.rectify(this, q)
+                        runOnUiThread { if (r == null) Toast.makeText(this, "Nepavyko ištiesinti (kampai vienoje linijoje?)", Toast.LENGTH_LONG).show()
+                            else { dlg.dismiss(); openPhotoPlan(hint = 2) } } }.start() }
+                // plotas mažas – tikriausiai pažymėti ne plano rėmelio kampai (pvz. bokšto) – paklausti
+                val area = kotlin.math.abs((0 until 4).sumOf { i -> val a = q[i]; val b = q[(i + 1) % 4]; (a[0] * b[1] - b[0] * a[1]).toDouble() }) / 2
+                if (area < 0.3 * PhotoPlan.w * PhotoPlan.h)
+                    android.app.AlertDialog.Builder(this).setTitle("Ištiesinti pagal šiuos kampus?")
+                        .setMessage("Pažymėtas plotas – tik %.0f %% nuotraukos. ⛶ ištiesina VISĄ planą pagal jo rėmelio kampus; bokštui skirtas ▣.".format(Locale.US, area * 100 / (PhotoPlan.w * PhotoPlan.h)))
+                        .setPositiveButton("Ištiesinti") { _, _ -> go() }.setNegativeButton("Atšaukti", null).show()
+                else go()
+            } else if (mode == 4 && pts.size == 2) {
+                val a = pts[0]; val b = pts[1]; setMode(0)
+                val dpx = kotlin.math.hypot((b[0] - a[0]).toDouble(), (b[1] - a[1]).toDouble())
+                val wM = dpx * PhotoPlan.mpp / kotlin.math.sqrt(2.0)
+                val ll = PhotoPlan.latLonOf((a[0] + b[0]) / 2.0 / PhotoPlan.w, (a[1] + b[1]) / 2.0 / PhotoPlan.h) ?: return@btn
+                // įstrižainės kryptis (plano viršus – šiaurė, y žemyn) → kvadrato kraštinės pasukimas 0..90°
+                val az = Math.toDegrees(kotlin.math.atan2((b[0] - a[0]).toDouble(), -(b[1] - a[1]).toDouble()))
+                val rot = (((az - 45.0) % 90.0) + 90.0) % 90.0
+                val near = Crane3D.list.minByOrNull { Crane3D.distTo(it, ll[0], ll[1]) }?.takeIf { Crane3D.distTo(it, ll[0], ll[1]) < 20.0 }
+                fun apply(c: Crane3D.C) {
+                    c.lat = ll[0]; c.lon = ll[1]; c.trot = rot; Crane3D.save(this); pv.invalidate()
+                    val tw = Crane3D.towerW(c)
+                    if (kotlin.math.abs(wM - tw) > 0.10)
+                        android.app.AlertDialog.Builder(this).setTitle("Bokšto plotis nesutampa")
+                            .setMessage("Pagal pažymėtus kampus bokšto plotis %.2f m, kranui įrašyta %.2f m (skirtumas %.0f cm).\nGal netikslus mastelis arba pažymėti ne tie kampai.".format(Locale.US, wM, tw, kotlin.math.abs(wM - tw) * 100))
+                            .setPositiveButton("Naudoti %.2f m".format(Locale.US, wM)) { _, _ -> c.tw = wM; Crane3D.save(this); pv.invalidate() }
+                            .setNegativeButton("Palikti %.2f m".format(Locale.US, tw), null).show()
+                    else Toast.makeText(this, "Kranas ${c.id}: bokštas pritaikytas (plotis %.2f m, pasukimas %.1f°)".format(Locale.US, wM, rot), Toast.LENGTH_LONG).show()
+                }
+                if (near != null) apply(near)
+                else android.app.AlertDialog.Builder(this).setTitle("Šalia krano nėra").setMessage("Pastatyti naują kraną šiame bokšte?")
+                    .setPositiveButton("Pastatyti") { _, _ -> if (!Crane3D.on) { Crane3D.on = true; sharePanel?.craneCb?.isChecked = true }
+                        val c = Crane3D.add(ll[0], ll[1]); apply(c); showCraneEdit(c.id) }
+                    .setNegativeButton("Atšaukti", null).show()
             } else if (mode == 3 && pts.size == 2) {
                 val dpx = kotlin.math.hypot((pts[1][0] - pts[0][0]).toDouble(), (pts[1][1] - pts[0][1]).toDouble())
                 if (dpx < 5) { Toast.makeText(this, "Taškai per arti", Toast.LENGTH_SHORT).show(); setMode(3); return@btn }

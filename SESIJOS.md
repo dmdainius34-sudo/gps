@@ -3,6 +3,12 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-12 – planšetė (▣ bokštas pagal du įstrižus kampus; ⛶ apsauga ir atšaukimas)
+
+- Vartotojas bokšto kampų kalibracijai panaudojo ⛶ – nuotrauka ištiesinta / apkirpta iki bokšto kvadrato, mastelis išsitrynė, kranas milžiniškas. Originalas buvo perrašytas.
+- ▣ (A dalis, plano nuotraukoje): du įstrižai priešingi bokšto kampai → artimiausias kranas (≤ 20 m; nėra – pasiūloma pastatyti naują) į įstrižainės vidurį, `C.trot` = (įstrižainės azimutas − 45°) mod 90 (plano viršus – šiaurė), plotis = įstrižainė / √2; skiriasi > 10 cm nuo krano pločio – klausiama, kurį naudoti. `trot` suka stiebą (ir bėginio važiuoklę kartu su bėgių kryptimi), išsaugomas.
+- ⛶: jei pažymėtas plotas < 30 % nuotraukos – klausiama patvirtinimo; prieš ištiesinant saugoma photoplan_prev.png (+ dydis, mastelis); ⛶ ilgai – atšaukti.
+
 ## 2026-12-12 – planšetė (apskritimo mastelis: mažiausi kvadratai, peržiūra, ✓)
 
 - Vartotojo kopija: po ◯ mastelis 9,9 → 1,8 cm/px, kranas „apskritimo centre“ atsidūrė toli už plano – 3 taškai buvo arti (mažas lankas), apskritimas per juos labai jautrus.

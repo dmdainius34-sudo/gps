@@ -11169,55 +11169,33 @@ class MainActivity : AppCompatActivity() {
             }.setNegativeButton("Uždaryti", null).show()
     }
 
-    /** Vieno krano nustatymai (ir ilgai palaikius jo bokštą): aukštis, strėlė, uodega (m), kryptis, vieta. */
+    private var craneEdit: CraneEditPanel? = null
+
+    /** Vieno krano nustatymai (ir ilgai palaikius jo bokštą): mažas stumdomas permatomas langelis virš žemėlapio. */
     private fun showCraneEdit(id: Int) {
         val c = Crane3D.byId(id) ?: return
+        val (_, head) = craneCtx()
+        craneEdit?.close()
+        val root = findViewById<android.view.ViewGroup>(android.R.id.content)
+        val pnl = CraneEditPanel(this, c, head, onMore = { cr -> showCraneMore(cr) }, onClose = { craneEdit = null })
+        pnl.elevation = 30 * resources.displayMetrics.density
+        root.addView(pnl, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        craneEdit = pnl
+    }
+
+    private fun showCraneMore(c: Crane3D.C) {
         val (ci, head) = craneCtx()
-        val dp = resources.displayMetrics.density
-        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding((20 * dp).toInt(), (8 * dp).toInt(), (20 * dp).toInt(), 0) }
-        fun num(label: String, v: Double): EditText {
-            box.addView(TextView(this).apply { text = label; textSize = 13f })
-            return EditText(this).apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
-                setText("%.1f".format(Locale.US, v)); setSelectAllOnFocus(true); box.addView(this) }
-        }
-        val eH = num("Bokšto aukštis nuo žemės iki kabinos, m", c.h)
-        val eJ = num("Strėlės ilgis nuo bokšto ašies, m", c.jib)
-        val eT = num("Uodegos (priešsvorio konsolės) ilgis nuo ašies, m", c.tail)
-        val eA = num("Strėlės kryptis, ° (0 – šiaurė, 90 – rytai)", Crane3D.azOf(c, head))
-        val own = CheckBox(this).apply { text = "Mano kranas (planšetė jo kabinoje – strėlė sukasi su planšete)"; isChecked = c.own; box.addView(this) }
-        if (c.own) eA.isEnabled = false
-        own.setOnCheckedChangeListener { _, on -> eA.isEnabled = !on }
-        val k = 111_320.0
-        val info = if (ci == null) "" else {
-            val dE = (ci[1] - c.lon) * k * cos(Math.toRadians(c.lat)); val dN = (ci[0] - c.lat) * k
-            "Ašis %.7f, %.7f · kryželis nuo ašies %.1f m".format(Locale.US, c.lat, c.lon, kotlin.math.hypot(dE, dN)) +
-                if (c.own) "\nKryptis ${if (Crane3D.calibrated) "kalibruota" else "NEkalibruota"} (planšetė ${if (head.isNaN()) "–" else "%.0f°".format(Locale.US, head)})" else ""
-        }
-        box.addView(TextView(this).apply { text = info; textSize = 12f; setTextColor(Color.GRAY) })
-        fun d(e: EditText, lo: Double, hi: Double) = e.text.toString().replace(',', '.').toDoubleOrNull()?.takeIf { it in lo..hi }
-        fun apply() {
-            d(eH, 2.0, 120.0)?.let { c.h = it }; d(eJ, 5.0, 90.0)?.let { c.jib = it }; d(eT, 3.0, 40.0)?.let { c.tail = it }
-            if (own.isChecked) Crane3D.setOwn(c.id) else { c.own = false; d(eA, -360.0, 720.0)?.let { c.az = (it % 360 + 360) % 360 } }
-            Crane3D.save(this)
-        }
-        val dlg = android.app.AlertDialog.Builder(this).setTitle("Kranas ${c.id}")
-            .setView(android.widget.ScrollView(this).apply { addView(box) })
-            .setPositiveButton("Gerai") { _, _ -> apply() }
-            .setNeutralButton("Daugiau…") { _, _ ->
-                apply()
-                val acts = arrayOf("Perkelti ties kryželiu", "Strėlė dabar rodo į kryželį", "Į išmatuotą bokšto centrą", "Ištrinti kraną")
-                android.app.AlertDialog.Builder(this).setTitle("Kranas ${c.id}").setItems(acts) { _, w ->
-                    when (w) {
-                        0 -> ci?.let { c.lat = it[0]; c.lon = it[1]; Crane3D.save(this) }
-                        1 -> if (ci != null && Crane3D.pointTo(c, ci[0], ci[1], head)) { Crane3D.save(this); Toast.makeText(this, "Strėlės kryptis nustatyta", Toast.LENGTH_SHORT).show() }
-                             else Toast.makeText(this, "Nepavyko: kryželis per arti ašies (< 2 m) arba planšetės kryptis nežinoma", Toast.LENGTH_LONG).show()
-                        2 -> { c.lat = Crane3D.DEF_LAT; c.lon = Crane3D.DEF_LON; Crane3D.save(this) }
-                        3 -> { Crane3D.remove(c.id); Crane3D.save(this) }
-                    }
-                }.setNegativeButton("Atšaukti", null).show()
+        val acts = arrayOf("Perkelti ties kryželiu", "Strėlė dabar rodo į kryželį", "Į išmatuotą bokšto centrą", "Ištrinti kraną")
+        android.app.AlertDialog.Builder(this).setTitle("Kranas ${c.id}").setItems(acts) { _, w ->
+            when (w) {
+                0 -> ci?.let { c.lat = it[0]; c.lon = it[1]; Crane3D.save(this) }
+                1 -> if (ci != null && Crane3D.pointTo(c, ci[0], ci[1], head)) { Crane3D.save(this); craneEdit?.close(); showCraneEdit(c.id)
+                        Toast.makeText(this, "Strėlės kryptis nustatyta", Toast.LENGTH_SHORT).show() }
+                     else Toast.makeText(this, "Nepavyko: kryželis per arti ašies (< 2 m) arba planšetės kryptis nežinoma", Toast.LENGTH_LONG).show()
+                2 -> { c.lat = Crane3D.DEF_LAT; c.lon = Crane3D.DEF_LON; Crane3D.save(this) }
+                3 -> { craneEdit?.close(); Crane3D.remove(c.id); Crane3D.save(this) }
             }
-            .setNegativeButton("Atšaukti", null).create()
-        dlg.show()
+        }.setNegativeButton("Atšaukti", null).show()
     }
 
     private fun showPgdCal(pv: PlanView) {

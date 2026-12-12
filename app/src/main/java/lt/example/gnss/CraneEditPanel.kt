@@ -1,0 +1,173 @@
+package lt.example.gnss
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.text.Editable
+import android.text.InputType
+import android.text.TextWatcher
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.ViewGroup
+import android.widget.CheckBox
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.SeekBar
+import android.widget.TextView
+import java.util.Locale
+
+/**
+ * Krano matmenų langelis (ilgai palaikius bokštą): mažas, stumdomas už antraštės, su permatomumo šliaužikliu –
+ * kad būtų matyti po juo esantys brėžinio duomenys, kuriuos reikia nurašyti. Pakeitimai pritaikomi iš karto (modelis matyti gyvai).
+ * Vieta ekrane ir permatomumas išsaugomi.
+ */
+@SuppressLint("ViewConstructor")
+class CraneEditPanel(
+    context: Context,
+    private val c: Crane3D.C,
+    head: Double,
+    private val onMore: (Crane3D.C) -> Unit,
+    private val onClose: () -> Unit
+) : FrameLayout(context) {
+    private val dp = resources.displayMetrics.density
+    private val prefs = context.getSharedPreferences("crane3d", Context.MODE_PRIVATE)
+    private val accent = 0xFFFFD600.toInt()
+    private val card = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding((12 * dp).toInt(), (6 * dp).toInt(), (12 * dp).toInt(), (10 * dp).toInt())
+        background = GradientDrawable().apply { cornerRadius = 16 * dp; setColor(0xF01C2230.toInt()); setStroke((1 * dp).toInt(), 0x66FFD600) }
+        elevation = 12 * dp
+    }
+
+    private fun lbl(t: String, size: Float = 12f, col: Int = 0xFFB8C0CC.toInt()) = TextView(context).apply { text = t; textSize = size; setTextColor(col) }
+
+    private fun field(v: Double, unit: String): Pair<LinearLayout, EditText> {
+        val e = EditText(context).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL or InputType.TYPE_NUMBER_FLAG_SIGNED
+            setText("%.1f".format(Locale.US, v)); setSelectAllOnFocus(true); textSize = 15f; setTextColor(Color.WHITE)
+            typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.END or Gravity.CENTER_VERTICAL; isSingleLine = true
+            setPadding((8 * dp).toInt(), (4 * dp).toInt(), (8 * dp).toInt(), (4 * dp).toInt())
+            background = GradientDrawable().apply { cornerRadius = 8 * dp; setColor(0x33FFFFFF) }
+        }
+        val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        row.addView(e, LinearLayout.LayoutParams((76 * dp).toInt(), (34 * dp).toInt()))
+        row.addView(lbl(" $unit", 13f, 0xFFDDE3EA.toInt()), LinearLayout.LayoutParams((22 * dp).toInt(), LinearLayout.LayoutParams.WRAP_CONTENT))
+        return row to e
+    }
+
+    private val eH: EditText; private val eJ: EditText; private val eT: EditText; private val eA: EditText
+    private val own: CheckBox
+
+    init {
+        // antraštė – už jos stumdoma
+        val title = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        title.addView(TextView(context).apply { text = "⠿  Kranas ${c.id}"; textSize = 15f; setTextColor(accent); typeface = Typeface.DEFAULT_BOLD },
+            LinearLayout.LayoutParams(0, (36 * dp).toInt(), 1f).apply { }.also { })
+        (title.getChildAt(0) as TextView).gravity = Gravity.CENTER_VERTICAL
+        val x = TextView(context).apply { text = "✕"; textSize = 17f; setTextColor(0xFFDDE3EA.toInt()); gravity = Gravity.CENTER
+            setOnClickListener { close() } }
+        title.addView(x, LinearLayout.LayoutParams((36 * dp).toInt(), (36 * dp).toInt()))
+        card.addView(title)
+
+        // laukai: etiketė kairėje, skaičius dešinėje
+        val grid = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        fun row(label: String, v: Double, unit: String): EditText {
+            val (fr, e) = field(v, unit)
+            val r = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, (3 * dp).toInt(), 0, (3 * dp).toInt()) }
+            r.addView(lbl(label, 13f, 0xFFDDE3EA.toInt()), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            r.addView(fr)
+            grid.addView(r); return e
+        }
+        eH = row("Bokštas iki kabinos", c.h, "m")
+        eJ = row("Strėlė nuo ašies", c.jib, "m")
+        eT = row("Uodega nuo ašies", c.tail, "m")
+        eA = row("Strėlės kryptis", Crane3D.azOf(c, head), "°")
+        card.addView(grid)
+        own = CheckBox(context).apply { text = "Mano kranas (sukasi su planšete)"; textSize = 12f; setTextColor(0xFFDDE3EA.toInt())
+            buttonTintList = android.content.res.ColorStateList.valueOf(accent); isChecked = c.own }
+        card.addView(own)
+        eA.isEnabled = !c.own; eA.alpha = if (c.own) 0.45f else 1f
+
+        // permatomumas
+        val aRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        aRow.addView(lbl("◐", 15f, 0xFFDDE3EA.toInt()))
+        val seek = SeekBar(context).apply { max = 85; progress = prefs.getInt("edit_alpha", 85)
+            progressTintList = android.content.res.ColorStateList.valueOf(accent); thumbTintList = android.content.res.ColorStateList.valueOf(accent) }
+        aRow.addView(seek, LinearLayout.LayoutParams(0, (32 * dp).toInt(), 1f))
+        card.addView(aRow)
+        fun setA(p: Int) { card.alpha = (15 + p) / 100f }
+        setA(seek.progress)
+        seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(s: SeekBar?, p: Int, u: Boolean) = setA(p)
+            override fun onStartTrackingTouch(s: SeekBar?) {}
+            override fun onStopTrackingTouch(s: SeekBar?) { prefs.edit().putInt("edit_alpha", seek.progress).apply() }
+        })
+
+        // mygtukai
+        val btns = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.END }
+        fun btn(t: String, fill: Boolean, f: () -> Unit) = TextView(context).apply {
+            text = t; textSize = 13f; gravity = Gravity.CENTER; typeface = Typeface.DEFAULT_BOLD
+            setTextColor(if (fill) 0xFF1C2230.toInt() else accent)
+            setPadding((14 * dp).toInt(), 0, (14 * dp).toInt(), 0)
+            background = GradientDrawable().apply { cornerRadius = 18 * dp; if (fill) setColor(accent) else setStroke((1 * dp).toInt(), accent) }
+            setOnClickListener { f() }
+        }
+        btns.addView(btn("Daugiau…", false) { apply(); onMore(c) }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (34 * dp).toInt()))
+        btns.addView(btn("Gerai", true) { apply(); close() }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (34 * dp).toInt()).apply { marginStart = (8 * dp).toInt() })
+        card.addView(btns, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = (4 * dp).toInt() })
+
+        addView(card, LayoutParams((250 * dp).toInt(), LayoutParams.WRAP_CONTENT))
+
+        // gyvas pritaikymas
+        val tw = object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, d: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, d: Int) {}
+            override fun afterTextChanged(s: Editable?) = apply(false)
+        }
+        listOf(eH, eJ, eT, eA).forEach { it.addTextChangedListener(tw) }
+        own.setOnCheckedChangeListener { _, on -> eA.isEnabled = !on; eA.alpha = if (on) 0.45f else 1f; apply(false) }
+
+        // stumdymas už antraštės
+        var dx = 0f; var dy = 0f
+        title.setOnTouchListener { _, ev ->
+            when (ev.actionMasked) {
+                MotionEvent.ACTION_DOWN -> { dx = card.x - ev.rawX; dy = card.y - ev.rawY; true }
+                MotionEvent.ACTION_MOVE -> {
+                    card.x = (ev.rawX + dx).coerceIn(0f, maxOf(0f, width - card.width.toFloat()))
+                    card.y = (ev.rawY + dy).coerceIn(0f, maxOf(0f, height - card.height.toFloat())); true
+                }
+                MotionEvent.ACTION_UP -> { prefs.edit().putFloat("edit_x", card.x).putFloat("edit_y", card.y).apply(); true }
+                else -> false
+            }
+        }
+        // pradinė vieta – paskutinė (numatytai viršuje dešinėje)
+        post {
+            val px = prefs.getFloat("edit_x", width - card.width - 16 * dp); val py = prefs.getFloat("edit_y", 80 * dp)
+            card.x = px.coerceIn(0f, maxOf(0f, width - card.width.toFloat())); card.y = py.coerceIn(0f, maxOf(0f, height - card.height.toFloat()))
+        }
+    }
+
+    private fun num(e: EditText, lo: Double, hi: Double) = e.text.toString().replace(',', '.').toDoubleOrNull()?.takeIf { it in lo..hi }
+
+    private fun apply(save: Boolean = true) {
+        num(eH, 2.0, 120.0)?.let { c.h = it }; num(eJ, 5.0, 90.0)?.let { c.jib = it }; num(eT, 3.0, 40.0)?.let { c.tail = it }
+        if (own.isChecked) Crane3D.setOwn(c.id) else { c.own = false; num(eA, -360.0, 720.0)?.let { c.az = (it % 360 + 360) % 360 } }
+        if (save) Crane3D.save(context)
+    }
+
+    // langelis neužima viso ekrano: lietimai už kortelės ribų pereina žemėlapiui
+    override fun onInterceptTouchEvent(ev: MotionEvent): Boolean = false
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(ev: MotionEvent): Boolean = false
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        val inside = ev.x >= card.x && ev.x <= card.x + card.width && ev.y >= card.y && ev.y <= card.y + card.height
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN && !inside) return false
+        return super.dispatchTouchEvent(ev)
+    }
+
+    fun close() { apply(); (parent as? ViewGroup)?.removeView(this); onClose() }
+}

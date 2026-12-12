@@ -3,6 +3,10 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-12 – planšetė (NLO: „Efemeridės (gr. ἐφημερίς)“ viršuje)
+
+- „Žinutės gyvai“ → „Efemeridės (gr. ἐφημερίς)“, perkelta į NLO antraštės eilutę (tarp „Ką siųsti AI?“ ir ✕); tuščia eilutė (recRow) pašalinta.
+
 ## 2026-12-12 – planšetė („Objektai“ – žemėlapyje, „Projektai“ – kūrimas)
 
 - Vartotojas: „Objektai“ – jau pririšti (po kalibravimo) statybos objektai, atidaromi žemėlapyje; „Plano nuotrauka“ → „Projektai“. `ObjectStore.Obj.anchored` (iš meta photoplan anchored). „Objektai“: tik pririšti; pasirinkus – plano nuotrauka žemėlapyje, NLO suskleidžiamas, nuskrendama (`travelToPlan`). „Projektai“: visi (nepririšti pažymėti), pasirinkus – plano peržiūra; „+ Naujas projektas“ (pavadinimas, tada failas); ilgai – pervadinti / ištrinti.

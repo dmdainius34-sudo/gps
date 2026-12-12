@@ -9871,7 +9871,8 @@ class DraggablePanel(
     var onColdStart: (() -> Unit)? = null
     var onScreenTest: (() -> Unit)? = null
     private val navLiveBtn = Button(context).apply {
-        text = "Žinutės gyvai"; textSize = 12f; isAllCaps = false; minWidth = 0; minimumWidth = 0
+        // efemeridės – gr. ἐφημερίς (dienoraštis, „kasdienis“): palydovų orbitų lentelės iš navigacinių žinučių
+        text = "Efemeridės (gr. ἐφημερίς)"; textSize = 12f; isAllCaps = false; minWidth = 0; minimumWidth = 0
         setPadding((8 * resources.displayMetrics.density).toInt(), 0, (8 * resources.displayMetrics.density).toInt(), 0)
         setOnClickListener { showNavLive() }
     }
@@ -10042,13 +10043,13 @@ class DraggablePanel(
         inputRow.addView(questionInput, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         inputRow.addView(sp3UpdateBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (48 * density).toInt()))
         // dalinimosi mygtukas (pradėdavo 300 s atgalinį skaičiavimą) pašalintas – įrašą valdo „Pradėti / Baigti įrašą“
-        recRow.addView(navLiveBtn, LinearLayout.LayoutParams(0, (48 * density).toInt(), 1f))
+        // efemeridžių mygtukas – viršuje, antraštės eilutėje (prie „Ką siųsti AI?“)
+        header.addView(navLiveBtn, header.childCount - 1, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (44 * density).toInt()))
 
 
         // Veiksmų eilutės neslenka, todėl dalinimosi mygtukas visada matomas
         panel.addView(header)
         panel.addView(body, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-        panel.addView(recRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         panel.addView(inputRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         panel.addView(sp3Status, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         bodyInner.addView(cnoFall, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))

@@ -87,6 +87,7 @@ class CraneEditPanel(
     }
     fun showMain() { card.removeView(morePage); if (page.parent == null) card.addView(page) }
 
+    private val eW: EditText
     private val eH: EditText; private val eJ: EditText; private val eT: EditText; private val eA: EditText
     private val own: CheckBox
 
@@ -127,6 +128,7 @@ class CraneEditPanel(
         eH = row("Bokštas iki kabinos", c.h, "m")
         eJ = row("Strėlė nuo ašies", c.jib, "m")
         eT = row("Uodega nuo ašies", c.tail, "m")
+        eW = row("Bokšto plotis", Crane3D.towerW(c), "m").apply { setText("%.2f".format(Locale.US, Crane3D.towerW(c))) }
         eA = row("Strėlės kryptis", Crane3D.azOf(c, head), "°")
         page.addView(grid)
         own = CheckBox(context).apply { text = "Sukasi su planšete, kai ji prie šio bokšto (≤ ${Crane3D.NEAR.toInt()} m)"; textSize = 12f; setTextColor(0xFFDDE3EA.toInt())
@@ -198,6 +200,7 @@ class CraneEditPanel(
         for (v in chipViews) v.setOnClickListener {
             Crane3D.setModel(c, v.tag as Int); chipStyle()
             listOf(eH to c.h, eJ to c.jib, eT to c.tail).forEach { (e, x) -> e.setText("%.1f".format(Locale.US, x)) }
+            eW.setText("%.2f".format(Locale.US, Crane3D.towerW(c)))
             railVis(); infoText(); Crane3D.save(context)
         }
 
@@ -243,7 +246,7 @@ class CraneEditPanel(
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, d: Int) {}
             override fun afterTextChanged(s: Editable?) = apply(false)
         }
-        listOf(eH, eJ, eT, eA).forEach { it.addTextChangedListener(tw) }
+        listOf(eH, eJ, eT, eW, eA).forEach { it.addTextChangedListener(tw) }
         own.setOnCheckedChangeListener { _, _ -> apply(false) }
 
         // stumdymas už antraštės
@@ -270,6 +273,7 @@ class CraneEditPanel(
 
     private fun apply(save: Boolean = true) {
         num(eH, 2.0, 120.0)?.let { c.h = it }; num(eJ, 5.0, 90.0)?.let { c.jib = it }; num(eT, 3.0, 40.0)?.let { c.tail = it }
+        num(eW, 0.8, 6.0)?.let { c.tw = if (kotlin.math.abs(it - Crane3D.md(c).mastW) < 0.005) Double.NaN else it }
         c.own = own.isChecked
         if (c.id != Crane3D.activeId) num(eA, -360.0, 720.0)?.let { c.az = (it % 360 + 360) % 360 }
         if (save) Crane3D.save(context)

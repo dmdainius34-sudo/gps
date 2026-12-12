@@ -31,14 +31,15 @@ object Crane3D {
     class Model(val name: String, val file: String, val jib0: Double, val tail0: Double, val cab0: Double,
                 val cwOut: Double, val loadBot0: Double, val hookTop0: Double, val ropeTop: Double, val trolley0: Double,
                 val norm: Boolean, val base: Double, val slew0: Double, val jibZ: Double, val tailZ: Double, val apexH: Double,
-                val defH: Double, val defJib: Double, val defTail: Double, val rail: Boolean) {
+                val defH: Double, val defJib: Double, val defTail: Double, val rail: Boolean,
+                /** Stiebo plotis modelyje, m (keičiamas pagal projektą – bokšto kvadratas brėžinyje). */
+                val mastW: Double) {
         var mesh: Array<Mesh> = emptyArray()
     }
     val MODELS = arrayOf(
-        Model("Stacionarus", "crane.bin", 39.8, 17.0, 0.3, -14.63, -10.0, -5.47, 1.84, 37.1, true, 0.0, 1.0, 2.9, 3.05, 11.3, 19.5, 40.0, 17.0, false),
-        Model("Bėginis", "crane_rail.bin", 31.14, 18.28, 1.4, -16.24, -3.35, -2.3, 0.8, 9.1, false, 3.92, 14.5, 2.2, 1.4, 7.9, 15.9, 31.1, 18.3, true),
-        // „Flat Top“ (pagal Terex CTT 331-16 HD23 lankstinuką ir nuotrauką) – sugeneruotas tools/crane_models/flat_top_gen.py
-        Model("Flat Top", "crane_ft.bin", 50.0, 17.0, 0.5, -17.0, -7.5, -6.0, 1.55, 25.0, true, 0.0, 1.0, 2.8, 2.1, 3.6, 35.0, 50.0, 17.0, false))
+        // stacionarus „Flat Top“ (pagal Terex CTT 331-16 HD23 lankstinuką ir nuotrauką) – sugeneruotas tools/crane_models/flat_top_gen.py
+        Model("Stacionarus", "crane_ft.bin", 50.0, 17.0, 0.5, -17.0, -7.5, -6.0, 1.55, 25.0, true, 0.0, 1.0, 2.8, 2.1, 3.6, 35.0, 50.0, 17.0, false, 2.28),
+        Model("Bėginis", "crane_rail.bin", 31.14, 18.28, 1.4, -16.24, -3.35, -2.3, 0.8, 9.1, false, 3.92, 14.5, 2.2, 1.4, 7.9, 15.9, 31.1, 18.3, true, 2.99))
     fun md(c: C) = MODELS[c.model.coerceIn(0, MODELS.size - 1)]
     const val DEF_LAT = 54.7400170; const val DEF_LON = 25.2545162      // išmatuotas bokšto centras (ETRS89, 2026-12-10)
 
@@ -53,6 +54,8 @@ object Crane3D {
             var off: Double = Double.NaN) {
         /** Modelis (MODELS indeksas). */
         @Volatile var model = 0
+        /** Bokšto plotis, m (NaN – modelio). */
+        @Volatile var tw = Double.NaN
         /** 360° sukimas (▶): pradžios laikas (0 – nesisuka) ir kryptis tada; neišsaugoma. */
         @Volatile var spinT0 = 0L
         var spinAz0 = 0.0
@@ -74,8 +77,10 @@ object Crane3D {
     fun setModel(c: C, m: Int) {
         if (c.model == m) return
         c.model = m; val M = md(c); c.h = M.defH; c.jib = M.defJib; c.tail = M.defTail; c.tr = Double.NaN; c.hook = 0.0; c.hookT0 = 0L
-        c.rail = M.rail; if (!c.rail) c.railPos = 0.0
+        c.rail = M.rail; if (!c.rail) c.railPos = 0.0; c.tw = Double.NaN
     }
+    /** Bokšto (stiebo) plotis, m. */
+    fun towerW(c: C) = if (c.tw.isNaN()) md(c).mastW else c.tw
     /** Kiek kablys gali pakilti: viršus ~0,6 m po vežimėlio bloku. */
     fun hookMax(c: C) = md(c).let { it.ropeTop - 0.6 - it.hookTop0 }
     /** Kiek nuleisti, kad krovinio apačia būtų ant žemės (ortofoto). */
@@ -173,12 +178,14 @@ object Crane3D {
         offset = p.getFloat("offset", 0f).toDouble(); calibrated = p.getBoolean("cal", false)
         if (PosFilter.yTo == 0L) p.getString("yel", null)?.split(',')?.takeIf { it.size == 4 }?.let { a ->
             PosFilter.yLat = a[0].toDouble(); PosFilter.yLon = a[1].toDouble(); PosFilter.yFrom = a[2].toLong(); PosFilter.yTo = a[3].toLong() }
+        // modeliai v2: geltonas (senas 0) pašalintas, „Flat Top“ (senas 2) → 0 „Stacionarus“, bėginis lieka 1
+        val mv2 = p.getBoolean("models_v2", false)
         val js = p.getString("list", null)
         list = if (js != null) try {
             val a = JSONArray(js)
             (0 until a.length()).map { i -> val o = a.getJSONObject(i)
                 C(o.getInt("id"), o.getDouble("lat"), o.getDouble("lon"), o.optDouble("h", 19.5), o.optDouble("jib", 40.0),
-                    o.optDouble("tail", 17.0), o.optDouble("az", 0.0), o.optBoolean("own", false), o.optDouble("off", Double.NaN)).apply { model = o.optInt("model", 0); hook = o.optDouble("hook", 0.0); tr = o.optDouble("tr", Double.NaN)
+                    o.optDouble("tail", 17.0), o.optDouble("az", 0.0), o.optBoolean("own", false), o.optDouble("off", Double.NaN)).apply { model = o.optInt("model", 0).let { mo -> if (mv2) mo else if (mo == 1) 1 else 0 }; tw = o.optDouble("tw", Double.NaN); hook = o.optDouble("hook", 0.0); tr = o.optDouble("tr", Double.NaN)
                         rail = MODELS[model.coerceIn(0, MODELS.size - 1)].rail; railAz = o.optDouble("rail_az", 0.0); railPos = o.optDouble("rail_pos", 0.0) } }
         } catch (_: Exception) { emptyList() } else {
             // ankstesnė versija – vienas kranas (vieta dviem float dalimis)
@@ -197,10 +204,10 @@ object Crane3D {
     fun save(ctx: Context) {
         val a = JSONArray()
         for (c in list) a.put(JSONObject().put("id", c.id).put("lat", c.lat).put("lon", c.lon).put("h", c.h).put("jib", c.jib)
-            .put("tail", c.tail).put("az", c.az).put("own", c.own).put("model", c.model).put("hook", hookDz(c)).put("rail", c.rail).put("rail_az", c.railAz).put("rail_pos", c.railPos)
+            .put("tail", c.tail).put("az", c.az).put("own", c.own).put("model", c.model).apply { if (!c.tw.isNaN()) put("tw", c.tw) }.put("hook", hookDz(c)).put("rail", c.rail).put("rail_az", c.railAz).put("rail_pos", c.railPos)
             .apply { if (!c.off.isNaN()) put("off", c.off); if (!c.tr.isNaN()) put("tr", c.tr) })
         ctx.getSharedPreferences("crane3d", Context.MODE_PRIVATE).edit().putBoolean("on", on).putString("list", a.toString())
-            .putFloat("offset", offset.toFloat()).putBoolean("cal", calibrated)
+            .putBoolean("models_v2", true).putFloat("offset", offset.toFloat()).putBoolean("cal", calibrated)
             .apply { if (PosFilter.yTo > 0L) putString("yel", "${PosFilter.yLat},${PosFilter.yLon},${PosFilter.yFrom},${PosFilter.yTo}") }.apply()
     }
 
@@ -302,7 +309,8 @@ object Crane3D {
         val sg = l.map { val p = posOf(it); segs(it, (p[1] - lo0) * k, (p[0] - la0) * 111_320.0, devHead) }
         val out = HashMap<Int, Int>()
         for (i in l.indices) for (j in i + 1 until l.size) for (p in 0 until 6) for (q in 0 until 6) {
-            if (segDist(sg[i][p], sg[j][q]) < PR[p] + PR[q]) {
+            val rp = if (p == P_TOWER) towerW(l[i]) / 2 else PR[p]; val rq = if (q == P_TOWER) towerW(l[j]) / 2 else PR[q]
+            if (segDist(sg[i][p], sg[j][q]) < rp + rq) {
                 out[l[i].id] = (out[l[i].id] ?: 0) or (1 shl p); out[l[j].id] = (out[l[j].id] ?: 0) or (1 shl q)
             }
         }
@@ -358,6 +366,7 @@ object Crane3D {
             val az = Math.toRadians(azOf(c, devHead)); val ca = cos(az); val sa = sin(az)
             val kj = (c.jib - CORE) / (M.jib0 - CORE); val kt = (c.tail - CORE) / (M.tail0 - CORE)
             val hd = hookDz(c)
+            val twk = towerW(c) / M.mastW   // stiebo plotis pagal projektą
             val hitMask = hitParts[c.id] ?: 0
             val k = m.n; val p = m.pos
             val sv = FloatArray(6 * k); val dep = FloatArray(k); val cl = IntArray(k); var o = 0
@@ -368,7 +377,8 @@ object Crane3D {
                     val ee: Double; val nn: Double; val z: Double
                     if (r) { val y = if (kd == 4) y0 - M.cwOut - c.tail else if (kd == 2 || kd == 3 || kd == 5) stretch(y0, kj, kt) + trD else stretch(y0, kj, kt); ee = x * ca + y * sa; nn = -x * sa + y * ca
                         z = slew + z0 + when (kd) { 2 -> hd; 3 -> hd * ((M.ropeTop - z0) / (M.ropeTop - M.hookTop0)).coerceIn(0.0, 1.0); else -> 0.0 } }
-                    else { ee = x * rc + y0 * rsn; nn = -x * rsn + y0 * rc
+                    else { val sx = if (M.norm || z0 > M.base) twk else 1.0; val xx = x * sx; val yy = y0 * sx
+                        ee = xx * rc + yy * rsn; nn = -xx * rsn + yy * rc
                         z = if (M.norm) z0 * slew else if (z0 <= M.base) z0 else M.base + (z0 - M.base) * (slew - M.base) / (M.slew0 - M.base) }
                     wE[v] = ee; wN[v] = nn; wU[v] = z
                     for (j in 0 until 3) ey[j] = fr[j] + ee * fr[3 + j] + nn * fr[6 + j] + z * fr[9 + j]

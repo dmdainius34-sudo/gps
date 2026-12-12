@@ -3,6 +3,13 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-12 – planšetė (DVP brėžinio mastelis ir bokštų plotis; geltonas modelis pašalintas)
+
+- Vartotojo DVP „Visorių g. 27“ (2026-08-17, A3, 1 lapas, vektorinis): tekstas – CID glifai (kodas + 29 = ASCII); brėžinys perpieštas be įrankių (scratchpad dvp/rend.py). Mastelio užrašo nėra; iš 45 m apskritimo apie CTT-332 (spindulys 2087 vnt.) – 46,4 vnt./m, t. y. ~1:505 (≈ M 1:500 A3).
+- Bokštų kvadratai (sužymėti brėžinyje): CTT-332 (Qmax 16 t, Lstr 45 m, Ho 39,45 m) – 1760 mm; abu CTT-181 (Lstr 45 m Ho 32,9 m ir Lstr 40 m Ho 21,1 m) – 1900 mm. Platesni kvadratai (4500, 6000, 5100) – pamatų / aptvėrimo.
+- Geltonas (SketchUp) modelis pašalintas (vartotojas: ne toks bokštas): crane.bin ištrintas; modeliai: 0 „Stacionarus“ (Flat Top), 1 „Bėginis“; migracija `models_v2` (senas 0 ir 2 → 0).
+- Kortelėje „Bokšto plotis“ (m, 2 skaitmenys; numatyta 2,28 / 2,99): stiebas ištempiamas skersai (bėginio – tik virš važiuoklės), susidūrimų bokšto spindulys = plotis / 2.
+
 ## 2026-12-12 – planšetė (savas „Flat Top“ krano modelis pagal Terex CTT 331-16 HD23)
 
 - Vartotojas atsiuntė CTT 331-16 HD23 lankstinuką (PDF) ir nuotrauką, paklausė, ar galiu pats padaryti modelį. PDF tekstas ištrauktas be įrankių (zlib srautai): stiebo sekcija HD23 2,28 m, strėlė 32–75 m, sukimas 0,73 aps./min., kėlimas iki 72 m/min., karutis iki 95 m/min.

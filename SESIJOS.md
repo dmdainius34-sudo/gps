@@ -3,6 +3,11 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-12 – planšetė (susidūrimai: poros vietinė sistema)
+
+- Vartotojo kopija: strėlės raudonos be avarijos. Planšetės prefs: kranai 2 ir 3 plano nuotraukoje (tariama vieta lat −20,7 – įkėlimo metu gaublio kryželis), kranas 1 – Vilniuje. `findHits` visų kranų E/N skaičiavo pagal pirmojo krano platumą (cos 54,7° vietoj cos 20,7°) – 59,6 m tarp 2 ir 3 virto 36,8 m, strėlės „kirtosi“ (tikras mažiausias tarpas ~16 m).
+- Dabar kiekviena pora – savo vietinėje sistemoje (vidutinė poros platuma); toliau nei ~1 km – nelyginama. Plano nuotraukos tariama vieta – pirmiausia Vault vieta, tik tada kryželis.
+
 ## 2026-12-12 – planšetė (mėlynos strėlės sekcijos; susidūrimai tik susilietus)
 
 - Vartotojas: strėlės „savaime raudonos“ (oranžinės modelio sekcijos) – painiojasi su avarija; kranai nesusitrenkė, o strėlės paraudo. Flat Top generatoriuje ORANGE → mėlyna (0,16; 0,40; 0,85), crane_ft.bin perkurtas.

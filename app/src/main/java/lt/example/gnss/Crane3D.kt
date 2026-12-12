@@ -323,13 +323,20 @@ object Crane3D {
     }
     private fun findHits(devHead: Double) {
         val l = list; if (l.size < 2) { hitParts = emptyMap(); return }
-        val la0 = l[0].lat; val lo0 = l[0].lon; val k = 111_320.0 * cos(Math.toRadians(la0))
-        val sg = l.map { val p = posOf(it); segs(it, (p[1] - lo0) * k, (p[0] - la0) * 111_320.0, devHead) }
         val out = HashMap<Int, Int>()
-        for (i in l.indices) for (j in i + 1 until l.size) for (p in 0 until 7) for (q in 0 until 7) {
+        val pos = l.map { posOf(it) }
+        for (i in l.indices) for (j in i + 1 until l.size) {
+            // poros vietinė sistema – kranas i centre, platuma – poros (kitaip skirtingose vietose esantys kranai „suartėdavo“)
+            val pi = pos[i]; val pj = pos[j]
+            if (kotlin.math.abs(pi[0] - pj[0]) > 0.01 || kotlin.math.abs(pi[1] - pj[1]) > 0.02) continue   // > ~1 km – susidurti negali
+            val k = 111_320.0 * cos(Math.toRadians((pi[0] + pj[0]) / 2))
+            val si = segs(l[i], 0.0, 0.0, devHead); val sj = segs(l[j], (pj[1] - pi[1]) * k, (pj[0] - pi[0]) * 111_320.0, devHead)
+            val sg = arrayOf(si, sj); val ii = 0; val jj = 1
+            for (p in 0 until 7) for (q in 0 until 7) {
             val rp = if (p == P_TOWER) towerW(l[i]) / 2 else PR[p]; val rq = if (q == P_TOWER) towerW(l[j]) / 2 else PR[q]
-            if (segDist(sg[i][p], sg[j][q]) < rp + rq) {
+            if (segDist(sg[ii][p], sg[jj][q]) < rp + rq) {
                 out[l[i].id] = (out[l[i].id] ?: 0) or (1 shl PART[p]); out[l[j].id] = (out[l[j].id] ?: 0) or (1 shl PART[q])
+            }
             }
         }
         hitParts = out

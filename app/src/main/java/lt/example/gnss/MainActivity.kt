@@ -11170,7 +11170,9 @@ class MainActivity : AppCompatActivity() {
     private val photoPickLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@registerForActivityResult
         val (ci, _) = run { planCentre = null; craneCtx() }
-        val la = ci?.get(0) ?: LiveRtk.ownPos()?.get(0) ?: Crane3D.DEF_LAT; val lo = ci?.get(1) ?: LiveRtk.ownPos()?.get(1) ?: Crane3D.DEF_LON
+        // tariama plano vieta: pirmiausia dabartinė Vault vieta (statybvietė), tada žemėlapio kryželis
+        val me = LiveRtk.ownPos()
+        val la = me?.get(0) ?: ci?.get(0) ?: Crane3D.DEF_LAT; val lo = me?.get(1) ?: ci?.get(1) ?: Crane3D.DEF_LON
         Toast.makeText(this, "Įkeliamas planas…", Toast.LENGTH_SHORT).show()
         Thread {
             val nm = try { contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null } } catch (_: Exception) { null } ?: "planas"

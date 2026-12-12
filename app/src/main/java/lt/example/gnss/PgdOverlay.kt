@@ -51,6 +51,8 @@ object PgdOverlay {
     @Volatile var screenCorners: FloatArray? = null
     /** Plano dalys ekrane [8 ekrano koord., u0, v0, u1, v1] (pasvirus – be už kameros esančių dalių). */
     @Volatile var screenQuads: List<FloatArray>? = null
+    /** Kampamatis (kryželis, šiaurės kampas, centro koordinatės) paslėptas – ilgai palaikius; grąžinamas mygtuku po NLO. */
+    @Volatile var gaugeHidden = false
     /** Mano (Vault sprendinio) vieta ekrane: x, y, tikslumo spindulys px – sluoksnyje arti žemės. */
     @Volatile var meScreen: FloatArray? = null
     /** Žymeklis – vieta iš žingsnių (be palydovų): piešiamas oranžinis. */

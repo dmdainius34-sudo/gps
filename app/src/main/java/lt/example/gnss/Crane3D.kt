@@ -35,7 +35,7 @@ object Crane3D {
         var mesh: Array<Mesh> = emptyArray()
     }
     val MODELS = arrayOf(
-        Model("Bokštinis", "crane.bin", 39.8, 17.0, 0.3, -14.63, -10.0, -5.47, 1.84, 37.1, true, 0.0, 1.0, 2.9, 3.05, 11.3, 19.5, 40.0, 17.0, false),
+        Model("Stacionarus", "crane.bin", 39.8, 17.0, 0.3, -14.63, -10.0, -5.47, 1.84, 37.1, true, 0.0, 1.0, 2.9, 3.05, 11.3, 19.5, 40.0, 17.0, false),
         Model("Bėginis", "crane_rail.bin", 31.14, 18.28, 1.4, -16.24, -3.35, -2.3, 0.8, 9.1, false, 3.92, 14.5, 2.2, 1.4, 7.9, 15.9, 31.1, 18.3, true))
     fun md(c: C) = MODELS[c.model.coerceIn(0, MODELS.size - 1)]
     const val DEF_LAT = 54.7400170; const val DEF_LON = 25.2545162      // išmatuotas bokšto centras (ETRS89, 2026-12-10)
@@ -98,7 +98,7 @@ object Crane3D {
     // ---- valdymas kryžiukais (laikant – juda) ----
     fun moveHook(c: C, dm: Double) { c.hook = (hookDz(c) + dm).coerceIn(minOf(hookMin(c), hookMax(c)), hookMax(c)); c.hookT0 = 0L }
     fun moveTrolley(c: C, dm: Double) { c.tr = (trolleyY(c) + dm).coerceIn(TR_MIN, c.jib - 1.5) }
-    fun moveRail(c: C, dm: Double) { c.railPos = (c.railPos + dm).coerceIn(-500.0, 500.0) }
+    fun moveRail(c: C, dm: Double) { if (!md(c).rail) return; c.railPos = (c.railPos + dm).coerceIn(-500.0, 500.0) }
     fun slew(c: C, dDeg: Double, devHead: Double) {
         val a = azOf(c, devHead) + dDeg
         if (spinning(c)) c.spinAz0 += dDeg else c.az = ((a % 360) + 360) % 360
@@ -177,7 +177,7 @@ object Crane3D {
             (0 until a.length()).map { i -> val o = a.getJSONObject(i)
                 C(o.getInt("id"), o.getDouble("lat"), o.getDouble("lon"), o.optDouble("h", 19.5), o.optDouble("jib", 40.0),
                     o.optDouble("tail", 17.0), o.optDouble("az", 0.0), o.optBoolean("own", false), o.optDouble("off", Double.NaN)).apply { model = o.optInt("model", 0); hook = o.optDouble("hook", 0.0); tr = o.optDouble("tr", Double.NaN)
-                        rail = o.optBoolean("rail", false); railAz = o.optDouble("rail_az", 0.0); railPos = o.optDouble("rail_pos", 0.0) } }
+                        rail = MODELS[model.coerceIn(0, MODELS.size - 1)].rail; railAz = o.optDouble("rail_az", 0.0); railPos = o.optDouble("rail_pos", 0.0) } }
         } catch (_: Exception) { emptyList() } else {
             // ankstesnė versija – vienas kranas (vieta dviem float dalimis)
             val la = p.getFloat("lat_hi", 0f).toDouble().let { if (it == 0.0) DEF_LAT else it + p.getFloat("lat_lo", 0f) }

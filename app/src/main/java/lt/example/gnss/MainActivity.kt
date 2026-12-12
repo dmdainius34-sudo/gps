@@ -1649,9 +1649,9 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
             Crane3D.hit(e.x, e.y, 28f * resources.displayMetrics.density)?.let { id ->
                 performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); onCraneLong?.invoke(id); return
             }
-            // ilgai palaikius kampo matuoklį – kalibravimų sąrašas (klaidingą galima atšaukti)
-            if (!PgdOverlay.northScr.isNaN() && kotlin.math.hypot(e.x - width / 2f, e.y - height / 2f) < 70f * resources.displayMetrics.density) {
-                performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); onCalList?.invoke(); return
+            // ilgai palaikius kampamatį – jis su kryželiu ir koordinatėmis susideda į mygtuką po NLO (ten ilgai – kalibravimų sąrašas)
+            if (!PgdOverlay.northScr.isNaN() && !PgdOverlay.gaugeHidden && kotlin.math.hypot(e.x - width / 2f, e.y - height / 2f) < 70f * resources.displayMetrics.density) {
+                performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); onGaugeHide?.invoke(); return
             }
             if (renderer.focus == 1 || renderer.pick(e.x, e.y) != 1) return
             performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
@@ -1809,6 +1809,7 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
     /** Po kalibravimo žemėlapyje (centras, rodyklė): įrašas kalibravimų žurnale (az – planšetės tikroji kryptis). */
     var onViewCalibrated: ((Double, Double, String) -> Unit)? = null
     var onCalList: (() -> Unit)? = null
+    var onGaugeHide: (() -> Unit)? = null
 
     // ---- Kalibravimas pagal sieną: žemėlapyje pažymimi du sienos taškai, telefonas pridedamas prie sienos ----
     fun wallReady(): Boolean = renderer.mapNorthScreenDeg() != null
@@ -9922,7 +9923,12 @@ class DraggablePanel(
     val planningCb = CheckBox(context).apply { text = "Teritorijų planavimas (Vilnius, gis.vplanas.lt) – priartinus gaublį"; textSize = 13f }
     val craneCb = CheckBox(context).apply { text = "Kranų 3D modeliai ant plano (ilgai palaikius bokštą – aukštis, strėlė, uodega)"; textSize = 13f }
     val craneBtn = Button(context).apply { text = "Kranai 3D: sąrašas, pridėti"; textSize = 12f; isAllCaps = false }
-    private val pgdViewBtn = Button(context).apply { text = "Plano peržiūra (plokščiai)"; textSize = 12f; isAllCaps = false }
+    private val pgdViewBtn = Button(context).apply { text = "Plano peržiūra"; textSize = 12f; isAllCaps = false }
+    private val pgdView2dBtn = Button(context).apply { text = "2D"; textSize = 12f; isAllCaps = false }
+    /** Įrankio ženkliukas – kranų meniu (pridėti, sąrašas). */
+    private val craneToolBtn = Button(context).apply { text = "🛠"; textSize = 16f; isAllCaps = false }
+    var onViewPgd3d: (() -> Unit)? = null
+    var onCranes: (() -> Unit)? = null
     private val headingBtn = Button(context).apply { text = "Kryptis (šiaurės tikslumas)"; textSize = 12f; isAllCaps = false }
     private val pgdBtn = Button(context).apply {
         text = "Atidaryti PGD planą (AlpineQuest)"; textSize = 12f; isAllCaps = false
@@ -10023,7 +10029,11 @@ class DraggablePanel(
         bodyInner.addView(coordUse)
         bodyInner.addView(sp3Btn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (48 * density).toInt()))
         bodyInner.addView(pgdBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (48 * density).toInt()))
-        bodyInner.addView(pgdViewBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (48 * density).toInt()))
+        bodyInner.addView(LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL
+            addView(pgdViewBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (48 * density).toInt()))
+            addView(pgdView2dBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (48 * density).toInt()))
+            addView(craneToolBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (48 * density).toInt())) })
+        bodyInner.addView(craneCb)
         bodyInner.addView(headingBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (48 * density).toInt()))
         bodyInner.addView(pgdAlphaLbl)
         bodyInner.addView(pgdAlphaSeek)
@@ -10034,8 +10044,6 @@ class DraggablePanel(
         bodyInner.addView(satImgCb)
         bodyInner.addView(orthoCb)
         bodyInner.addView(planningCb)
-        bodyInner.addView(craneCb)
-        bodyInner.addView(craneBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (48 * density).toInt()))
 
         addView(panel)
         addView(bubble)
@@ -10048,7 +10056,9 @@ class DraggablePanel(
         sp3Btn.setOnClickListener { onPickSp3?.invoke() }
         pgdBtn.setOnClickListener { onOpenPgd?.invoke() }
         pgdBtn.setOnLongClickListener { onClearPgd?.invoke(); true }
-        pgdViewBtn.setOnClickListener { onViewPgd?.invoke() }
+        pgdViewBtn.setOnClickListener { onViewPgd3d?.invoke() }
+        pgdView2dBtn.setOnClickListener { onViewPgd?.invoke() }
+        craneToolBtn.setOnClickListener { onCranes?.invoke() }
         headingBtn.setOnClickListener { onHeadingCard?.invoke() }
         sp3UpdateBtn.setOnClickListener { onUpdateSp3?.invoke() }
 
@@ -11368,7 +11378,7 @@ class MainActivity : AppCompatActivity() {
             } catch (e: Exception) { e.message ?: "klaida" }
             runOnUiThread {
                 if (err == null) travelToPlan()
-                Toast.makeText(this, if (err == null) "PGD planas „${PgdOverlay.name}“ įkeltas – nukeliauta prie jo; arti iki taškų – NLO „Plano peržiūra (plokščiai)“" +
+                Toast.makeText(this, if (err == null) "PGD planas „${PgdOverlay.name}“ įkeltas – nukeliauta prie jo; arti iki taškų – NLO „Plano peržiūra“ (2D – plokščiai)" +
                     (if (::skyDome.isInitialized && skyDome.virtualPos != null) " (tariama vieta 📍; tikra vieta – per 📍 „Tikra vieta“)" else "") else "PGD neįkeltas: $err", Toast.LENGTH_LONG).show()
             }
         }.start()
@@ -12223,7 +12233,7 @@ class MainActivity : AppCompatActivity() {
             val tk = object : Runnable { override fun run() {
                 val ci = skyDome.centreInfo()
                 // laikui bėgant (▶) kryželis ir centro koordinatės užgęsta (Žemė sukasi po kryželiu)
-                val on = skyDome.freeView && !ci[0].isNaN() && skyDome.simOffsetMs == 0L
+                val on = skyDome.freeView && !ci[0].isNaN() && skyDome.simOffsetMs == 0L && !PgdOverlay.gaugeHidden
                 cross.visibility = if (on) View.VISIBLE else View.GONE
                 info.visibility = if (on) View.VISIBLE else View.GONE
                 if (on) {
@@ -12491,6 +12501,20 @@ class MainActivity : AppCompatActivity() {
             panel.onHide = { keyHaptic(panel); hideNlo(true) }
             nloBtn.setOnClickListener { keyHaptic(nloBtn); hideNlo(false) }
             hideNlo(pr.getBoolean("nlo_hidden", false))
+            // kampamatis (kryželis, N kampas, koordinatės): ilgai palaikius – susideda į mygtuką po NLO; bakstelėjus – vėl; mygtuką ilgai – kalibravimų sąrašas
+            val gaugeBtn = TextView(this).apply {
+                text = "⌖"; textSize = 16f; gravity = Gravity.CENTER; setTextColor(0xFFFFD600.toInt()); alpha = 0.9f
+                background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(0x44000000) }
+            }
+            fun hideGauge(h: Boolean) {
+                PgdOverlay.gaugeHidden = h; gaugeBtn.visibility = if (h) View.VISIBLE else View.GONE
+                pr.edit().putBoolean("gauge_hidden", h).apply()
+            }
+            leftColRef?.let { lc -> val i = lc.indexOfChild(nloBtn); lc.addView(gaugeBtn, if (i >= 0) i + 1 else minOf(1, lc.childCount), LinearLayout.LayoutParams(bs, bs).apply { topMargin = (6 * d).toInt() }) }
+            gaugeBtn.setOnClickListener { keyHaptic(gaugeBtn); hideGauge(false) }
+            gaugeBtn.setOnLongClickListener { keyHaptic(gaugeBtn); showCalUndo(); true }
+            if (::skyDome.isInitialized) skyDome.onGaugeHide = { runOnUiThread { hideGauge(true) } }
+            hideGauge(pr.getBoolean("gauge_hidden", false))
         }
         panel.onPin = { pinBubble() }
         panel.onSendPk = { q, _, _ -> openPkChat(q) }
@@ -12500,6 +12524,8 @@ class MainActivity : AppCompatActivity() {
         panel.onPickSp3 = { launchSp3Picker() }
         panel.onOpenPgd = { try { pgdPickLauncher.launch(arrayOf("*/*")) } catch (e: Exception) { Toast.makeText(this, "Failo pasirinkimas nepasiekiamas", Toast.LENGTH_SHORT).show() } }
         panel.onViewPgd = { openPlanView() }
+        panel.onViewPgd3d = { if (PgdOverlay.corners == null) Toast.makeText(this, "PGD planas neįkeltas", Toast.LENGTH_SHORT).show() else travelToPlan() }
+        panel.onCranes = { showCrane3D() }
         panel.onHeadingCard = { showHeadingCard() }
         // žemėlapyje kalibruota – įrašas žurnale (su kompaso kryptimi): paleidus iš naujo šiaurė atkuriama pagal kompasą
         if (::skyDome.isInitialized) skyDome.onCalList = { showCalUndo() }

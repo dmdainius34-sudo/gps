@@ -80,7 +80,7 @@ class PlanOverlayView(ctx: Context) : View(ctx) {
         }
         // kampo matuoklis ekrano centre: artimiausia tinklelio linija (N, E, S, W), planšetės kryptis ir kampas tarp jų
         val ns = PgdOverlay.northScr; val hd = PgdOverlay.devHead
-        if (!ns.isNaN() && !hd.isNaN()) {
+        if (!ns.isNaN() && !hd.isNaN() && !PgdOverlay.gaugeHidden) {
             val cx = width / 2f; val cy = height / 2f
             val cd = Math.round(hd / 90.0) * 90.0
             var dev = (hd - cd) % 360.0; if (dev > 180) dev -= 360.0; if (dev < -180) dev += 360.0

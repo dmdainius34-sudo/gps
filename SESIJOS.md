@@ -3,6 +3,13 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-12 – planšetė (kryžiukai kaip krano pultas, NLO „Plano peržiūra“ + 🛠, kampamačio slėpimas)
+
+- Modeliai: „Stacionarus“ ir „Bėginis“ (abu bokštiniai). Varnelė „Ant bėgių“ pašalinta – bėginis visada ant bėgių (`rail` iš modelio), stacionarus važiuoti negali (`moveRail` nieko nedaro). Bėgių kryptis – tik bėginiui.
+- Abu kryžiukai visada: kairysis „Karutis / posūkis“ – ▲ karutis tolyn nuo kabinos, ▼ atgal, ◀ ▶ posūkis; dešinysis „Krovinys / važiavimas“ – ▲ kelti, ▼ nuleisti, ◀ ▶ važiuoti bėgiais.
+- NLO: „Plano peržiūra (plokščiai)“ → eilutė „Plano peržiūra“ (3D – `travelToPlan`), „2D“ (plokščia peržiūra) ir 🛠 (kranų meniu: pridėti, sąrašas); po ja „Kranų 3D modeliai“ varnelė. Senas „Kranai 3D: sąrašas, pridėti“ mygtukas pašalintas iš panelės.
+- Kampamatis (kryželis, N kampas, centro koordinatės): ilgai palaikius – susideda į mygtuką ⌖ po 🛸 (kairėje); bakstelėjus – vėl rodomas; ⌖ ilgai – kalibravimų sąrašas (anksčiau – ilgai palaikius kampamatį). Išsaugoma (`gauge_hidden`).
+
 ## 2026-12-12 – planšetė (krano modelio pasirinkimas: bokštinis / bėginis)
 
 - Vartotojo bėginis kranas (3D Warehouse, 72 844 trik.) → assets/crane_rail.bin (scratchpad crane3d/simp_rail.py 0,14 m / LOD 0,4 m, vežimėliai ×3 grubiau; mkbin_rail.py): 11 924 / 6 511 trik. Ašis x 10,5 y 3,14, sukimosi lygis 14,5 m; strėlė 31,14, uodega 18,28, kabinos grindys +1,4, atsvarai iki −16,24, kablys −3,35…−2,3, lyno viršus +0,8, karutis 9,1 m. Važiuoklė iki 3,92 m neištempiama, stiebas virš – iki sukimosi aukščio. Žmogus ir bėgiai išmesti.

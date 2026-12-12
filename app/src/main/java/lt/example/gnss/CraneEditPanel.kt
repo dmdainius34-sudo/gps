@@ -168,18 +168,17 @@ class CraneEditPanel(
             return g
         }
         val pads = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_HORIZONTAL }
-        pads.addView(dpad("Krovinys / karutis", "kab.") { dx, dy, dt ->
+        // kairysis: ▲ karutis tolyn nuo kabinos, ▼ atgal; ◀ ▶ – posūkis į kairę / dešinę
+        pads.addView(dpad("Karutis / posūkis", "") { dx, dy, dt ->
+            if (dy != 0) Crane3D.moveTrolley(c, dy * 2.0 * dt)
+            if (dx != 0) Crane3D.slew(c, dx * Crane3D.SPIN_DPS * dt, head) })
+        // dešinysis: ▲ kelti, ▼ nuleisti; ◀ ▶ – važiuoti bėgiais (tik bėginis)
+        val rightPad = dpad("Krovinys / važiavimas", "") { dx, dy, dt ->
             if (dy != 0) Crane3D.moveHook(c, dy * Crane3D.HOOK_MPS * dt)
-            if (dx != 0) Crane3D.moveTrolley(c, dx * 2.0 * dt) })
-        val railPad = dpad("Bėgiai / sukimas", "bėg.") { dx, dy, dt ->
-            if (dy != 0) Crane3D.moveRail(c, dy * 1.5 * dt)
-            if (dx != 0) Crane3D.slew(c, dx * Crane3D.SPIN_DPS * dt, head) }
-        pads.addView(railPad, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginStart = (14 * dp).toInt() })
-        railPad.visibility = if (c.rail) VISIBLE else GONE
+            if (dx != 0) Crane3D.moveRail(c, dx * 1.5 * dt) }
+        pads.addView(rightPad, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginStart = (14 * dp).toInt() })
         page.addView(pads)
         page.addView(info)
-        val railCb = CheckBox(context).apply { text = "Ant bėgių"; textSize = 12f; setTextColor(0xFFDDE3EA.toInt())
-            buttonTintList = android.content.res.ColorStateList.valueOf(accent); isChecked = c.rail }
         val railAzE = EditText(context).apply {
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
             setText("%.0f".format(Locale.US, c.railAz)); setSelectAllOnFocus(true); textSize = 13f; setTextColor(Color.WHITE); isSingleLine = true
@@ -192,17 +191,15 @@ class CraneEditPanel(
             })
         }
         val railRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        railRow.addView(railCb, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        val railLbl = lbl("bėgių kryptis ", 11f, 0xFFB8C0CC.toInt())
-        railRow.addView(railLbl); railRow.addView(railAzE, LinearLayout.LayoutParams((52 * dp).toInt(), (30 * dp).toInt())); railRow.addView(lbl(" °", 12f))
-        fun railVis() { val v = if (c.rail) VISIBLE else GONE; railPad.visibility = v; railAzE.visibility = v; railLbl.visibility = v }
+        railRow.addView(lbl("Bėgių kryptis", 13f, 0xFFDDE3EA.toInt()), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        railRow.addView(railAzE, LinearLayout.LayoutParams((76 * dp).toInt(), (30 * dp).toInt())); railRow.addView(lbl(" °", 13f, 0xFFDDE3EA.toInt()), LinearLayout.LayoutParams((22 * dp).toInt(), LinearLayout.LayoutParams.WRAP_CONTENT))
+        fun railVis() { railRow.visibility = if (c.rail) VISIBLE else GONE }
         railVis()
-        railCb.setOnCheckedChangeListener { _, on -> c.rail = on; if (!on) c.railPos = 0.0; railVis(); infoText(); Crane3D.save(context) }
         page.addView(railRow)
         for (v in chipViews) v.setOnClickListener {
             Crane3D.setModel(c, v.tag as Int); chipStyle()
             listOf(eH to c.h, eJ to c.jib, eT to c.tail).forEach { (e, x) -> e.setText("%.1f".format(Locale.US, x)) }
-            railCb.isChecked = c.rail; railVis(); infoText(); Crane3D.save(context)
+            railVis(); infoText(); Crane3D.save(context)
         }
 
         // permatomumas

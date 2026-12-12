@@ -3,6 +3,11 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-12 – planšetė (mėlynos strėlės sekcijos; susidūrimai tik susilietus)
+
+- Vartotojas: strėlės „savaime raudonos“ (oranžinės modelio sekcijos) – painiojasi su avarija; kranai nesusitrenkė, o strėlės paraudo. Flat Top generatoriuje ORANGE → mėlyna (0,16; 0,40; 0,85), crane_ft.bin perkurtas.
+- Susidūrimų spinduliai pagal tikrus matmenis (buvo 1,7 m strėlei / uodegai): strėlė 0,85, uodega 0,95, viršūnė 0,9, lynas 0,05, kablys 0,5 m; nauja 7-oji atkarpa – atsvarai (kabo 2,7 m žemyn uodegos gale, r 1,1, žymima kaip uodega). `PART` – atkarpos → dalies bitas.
+
 ## 2026-12-12 – planšetė (▣ pločio tolerancija pagal plano raišką)
 
 - Vartotojas: „Bokšto kampai“ rašo 37 cm neatitinka. Nuotraukoje 1 taškas ~ 10 cm, bokšto kvadratas ~20 taškų – ±2 taškai kampui = ±0,3 m. Riba dabar max(10 cm, 3 × m/px); pranešime aiškiau: vieta ir pasukimas jau pritaikyti, plotį palikti įrašytą, jei brėžinyje sužymėtas.

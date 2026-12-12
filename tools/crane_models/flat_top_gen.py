@@ -6,7 +6,7 @@ JH=1.6           # strėlės aukštis (trikampis pjūvis)
 JW=0.9           # pusė strėlės pločio
 JIB=50.0; TAIL=17.0; TR=25.0
 ROPE_TOP=JZ-0.45; HOOK_TOP=-6.0; HOOK_BOT=HOOK_TOP-1.5
-BLACK=(0.13,0.13,0.14); ORANGE=(0.88,0.33,0.16); WHITE=(0.93,0.92,0.88); GREY=(0.62,0.63,0.64)
+BLACK=(0.13,0.13,0.14); ORANGE=(0.16,0.40,0.85); WHITE=(0.93,0.92,0.88); GREY=(0.62,0.63,0.64)
 CONC=(0.80,0.79,0.75); GLASS=(0.25,0.33,0.42); TEAL=(0.10,0.55,0.55); YEL=(0.95,0.75,0.10); DARK=(0.30,0.30,0.32)
 def sub(a,b): return (a[0]-b[0],a[1]-b[1],a[2]-b[2])
 def cross(a,b): return (a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0])

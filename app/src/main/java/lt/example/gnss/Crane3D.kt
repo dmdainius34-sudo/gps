@@ -282,7 +282,10 @@ object Crane3D {
     // ---- susidūrimai tarp kranų: dalys – kapsulės (atkarpa + spindulys), m ----
     /** Dalys: 0 bokštas, 1 strėlė, 2 uodega (su atsvarais), 3 viršūnė / kabina, 4 lynas, 5 krovinys. */
     const val P_TOWER = 0; const val P_JIB = 1; const val P_TAIL = 2; const val P_TOP = 3; const val P_ROPE = 4; const val P_LOAD = 5
-    private val PR = doubleArrayOf(1.1, 1.7, 1.7, 1.1, 0.15, 1.6)
+    // spinduliai pagal tikrus matmenis (susiliečia – raudona): bokštas (plotis / 2), strėlė ±0,85, uodega ±0,95, viršūnė / kabina ±0,9,
+    // lynas ±5 cm, kablys ±0,5, atsvarai ±1,1 (7-oji atkarpa, žymima kaip uodega)
+    private val PR = doubleArrayOf(1.1, 0.85, 0.95, 0.9, 0.05, 0.5, 1.1)
+    private val PART = intArrayOf(P_TOWER, P_JIB, P_TAIL, P_TOP, P_ROPE, P_LOAD, P_TAIL)
     /** Kiekvieno krano susidūrusios dalys (bitai pagal P_*) – piešiamos raudonai. */
     @Volatile var hitParts: Map<Int, Int> = emptyMap()
     /** Ar yra susidūrimų (kortelei / sąrašui). */
@@ -298,7 +301,8 @@ object Crane3D {
             s(-1.2, slew + M.tailZ, -c.tail, slew + M.tailZ),                  // uodega
             s(0.0, slew, 0.0, slew + M.apexH),                                 // viršūnė
             s(ty, slew + M.ropeTop, ty, slew + M.hookTop0 + hd),               // lynas
-            s(ty, minOf(slew + M.loadBot0 + hd + 1.0, slew + M.hookTop0 + hd), ty, slew + M.hookTop0 + hd))   // krovinys
+            s(ty, minOf(slew + M.loadBot0 + hd + 0.5, slew + M.hookTop0 + hd), ty, slew + M.hookTop0 + hd),   // kablys / krovinys
+            s(-c.tail + 1.1, slew + M.tailZ - 2.7, -c.tail + 1.1, slew + M.tailZ))                         // atsvarai (kabo uodegos gale)
     }
     /** Mažiausias atstumas tarp atkarpų p0–p1 ir q0–q1 (3D). */
     private fun segDist(a: DoubleArray, b: DoubleArray): Double {
@@ -322,10 +326,10 @@ object Crane3D {
         val la0 = l[0].lat; val lo0 = l[0].lon; val k = 111_320.0 * cos(Math.toRadians(la0))
         val sg = l.map { val p = posOf(it); segs(it, (p[1] - lo0) * k, (p[0] - la0) * 111_320.0, devHead) }
         val out = HashMap<Int, Int>()
-        for (i in l.indices) for (j in i + 1 until l.size) for (p in 0 until 6) for (q in 0 until 6) {
+        for (i in l.indices) for (j in i + 1 until l.size) for (p in 0 until 7) for (q in 0 until 7) {
             val rp = if (p == P_TOWER) towerW(l[i]) / 2 else PR[p]; val rq = if (q == P_TOWER) towerW(l[j]) / 2 else PR[q]
             if (segDist(sg[i][p], sg[j][q]) < rp + rq) {
-                out[l[i].id] = (out[l[i].id] ?: 0) or (1 shl p); out[l[j].id] = (out[l[j].id] ?: 0) or (1 shl q)
+                out[l[i].id] = (out[l[i].id] ?: 0) or (1 shl PART[p]); out[l[j].id] = (out[l[j].id] ?: 0) or (1 shl PART[q])
             }
         }
         hitParts = out

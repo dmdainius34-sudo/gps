@@ -11261,7 +11261,7 @@ class MainActivity : AppCompatActivity() {
             fun askCoords(title: String, f: (DoubleArray) -> Unit) {
                 val opts = ArrayList<Pair<String, () -> Unit>>()
                 opts.add("Įvesti ranka (platuma, ilguma)" to {
-                    val e = EditText(this).apply { hint = "54.7402218, 25.2538983"; inputType = android.text.InputType.TYPE_CLASS_TEXT }
+                    val e = EditText(this).apply { setHint("54.7402218, 25.2538983"); inputType = android.text.InputType.TYPE_CLASS_TEXT }
                     android.app.AlertDialog.Builder(this).setTitle(title).setView(e).setPositiveButton("Gerai") { _, _ ->
                         val p = e.text.toString().split(Regex("[,;\\s]+")).mapNotNull { it.toDoubleOrNull() }
                         if (p.size >= 2 && p[0] in -90.0..90.0 && p[1] in -180.0..180.0) f(doubleArrayOf(p[0], p[1]))

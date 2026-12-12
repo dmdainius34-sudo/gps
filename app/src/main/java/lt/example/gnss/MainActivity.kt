@@ -10080,8 +10080,7 @@ class DraggablePanel(
         bodyInner.addView(photoPlanBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (48 * density).toInt()))
         // „Kranų 3D modeliai“ – tik 🗺 meniu (NLO dubliavo)
 
-        bodyInner.addView(pgdAlphaLbl)
-        bodyInner.addView(pgdAlphaSeek)
+        // plano permatomumas – 🗺 meniu, po „Statybos planas ant žemėlapio“
 
         bodyInner.addView(pgdBlendCb)
 
@@ -11244,6 +11243,22 @@ class MainActivity : AppCompatActivity() {
         plans.forEachIndexed { i, t -> rp.addView(android.widget.RadioButton(this).apply { text = t; id = 7200 + i; isChecked = i == pc }) }
         box.addView(rp)
         rp.setOnCheckedChangeListener { _, id -> p.onPlanShow?.invoke(id - 7200) }
+        // permatomumas (0 % – planas nepermatomas; daugiau – matosi ortofoto po planu)
+        val aLbl = TextView(this).apply { textSize = 13f; setPadding(0, pad / 2, 0, 0) }
+        fun aText() { aLbl.text = "Permatomumas: %d %%".format(Locale.US, ((1f - PgdOverlay.alpha) * 100).toInt()) }
+        aText(); box.addView(aLbl)
+        box.addView(SeekBar(this).apply {
+            max = 90; progress = ((1f - PgdOverlay.alpha) * 100).toInt().coerceIn(0, 90)
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(sb: SeekBar, v: Int, fromUser: Boolean) {
+                    if (!fromUser) return
+                    PgdOverlay.alpha = 1f - v / 100f; aText()
+                    getSharedPreferences("sky_cal", Context.MODE_PRIVATE).edit().putFloat("pgd_alpha", PgdOverlay.alpha).apply()
+                }
+                override fun onStartTrackingTouch(sb: SeekBar) {}
+                override fun onStopTrackingTouch(sb: SeekBar) {}
+            })
+        })
         android.app.AlertDialog.Builder(this).setTitle("\uD83D\uDDFA Žemėlapiai")
             .setView(ScrollView(this).apply { addView(box) })
             .setPositiveButton("Gerai", null).show()

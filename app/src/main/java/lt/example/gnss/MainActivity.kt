@@ -1637,11 +1637,18 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
         try { pw.showAtLocation(this, Gravity.NO_GRAVITY, loc[0] + e.x.toInt() + (24 * dp).toInt(), loc[1] + e.y.toInt() - (20 * dp).toInt()); hoverPopup = pw } catch (_: Exception) {}
     }
 
+    /** Ilgai palaikytas krano bokštas (Crane3D id). */
+    var onCraneLong: ((Int) -> Unit)? = null
+
     private val gd = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
         override fun onDown(e: MotionEvent): Boolean = true
         override fun onDoubleTap(e: MotionEvent): Boolean { onDoubleTapCb?.invoke(); return true }
         // ilgai palaikius Saulę – ji išsipučia (matomos dėmės), dar kartą – sumažėja iki tikro dydžio
         override fun onLongPress(e: MotionEvent) {
+            // ilgai palaikius krano bokštą – jo aukštis, strėlės ir uodegos ilgiai
+            Crane3D.hit(e.x, e.y, 28f * resources.displayMetrics.density)?.let { id ->
+                performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); onCraneLong?.invoke(id); return
+            }
             // ilgai palaikius kampo matuoklį – kalibravimų sąrašas (klaidingą galima atšaukti)
             if (!PgdOverlay.northScr.isNaN() && kotlin.math.hypot(e.x - width / 2f, e.y - height / 2f) < 70f * resources.displayMetrics.density) {
                 performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); onCalList?.invoke(); return
@@ -6308,23 +6315,20 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         val alt = centreAltKm
         if (!Crane3D.on || !freeView || focus != 0 || flight != null || centreLat.isNaN() || alt.isNaN() || alt >= 2.0) { Crane3D.clear(); return }
         try {
-            val la = Crane3D.lat; val lo = Crane3D.lon
-            val hR = maxOf(0.0, reliefH(la, lo))
-            fun eyeLL(a: Double, b: Double, out: DoubleArray) {
-                val ra = Math.toRadians(a); val rb = Math.toRadians(b)
-                eyeOfDir(cos(ra) * cos(rb), cos(ra) * sin(rb), sin(ra), hR, out)
-            }
             val e0 = DoubleArray(3); val e1 = DoubleArray(3); val e2 = DoubleArray(3)
-            eyeLL(la, lo, e0)
-            val dm = 20.0
-            eyeLL(la, lo + dm / (111_320.0 * cos(Math.toRadians(la))), e1)
-            eyeLL(la + dm / 111_320.0, lo, e2)
-            val eE = DoubleArray(3) { (e1[it] - e0[it]) / dm }; val eN = DoubleArray(3) { (e2[it] - e0[it]) / dm }
-            val cx = eE[1] * eN[2] - eE[2] * eN[1]; val cy = eE[2] * eN[0] - eE[0] * eN[2]; val cz = eE[0] * eN[1] - eE[1] * eN[0]
-            val cl = kotlin.math.sqrt(cx * cx + cy * cy + cz * cz); val sl = kotlin.math.sqrt(eE[0] * eE[0] + eE[1] * eE[1] + eE[2] * eE[2])
-            if (cl < 1e-30) { Crane3D.clear(); return }
-            val eU = doubleArrayOf(cx / cl * sl, cy / cl * sl, cz / cl * sl)
-            Crane3D.project(Crane3D.jibAz(devHeadingNow), e0, eE, eN, eU) { e, o, i -> eyeToScreen(e, o, i) }
+            Crane3D.project(devHeadingNow, lastW, lastH, { la, lo, fr ->
+                val hR = maxOf(0.0, reliefH(la, lo))
+                fun eyeLL(a: Double, b: Double, out: DoubleArray) {
+                    val ra = Math.toRadians(a); val rb = Math.toRadians(b)
+                    eyeOfDir(cos(ra) * cos(rb), cos(ra) * sin(rb), sin(ra), hR, out)
+                }
+                val dm = 20.0
+                eyeLL(la, lo, e0); eyeLL(la, lo + dm / (111_320.0 * cos(Math.toRadians(la))), e1); eyeLL(la + dm / 111_320.0, lo, e2)
+                for (j in 0 until 3) { fr[j] = e0[j]; fr[3 + j] = (e1[j] - e0[j]) / dm; fr[6 + j] = (e2[j] - e0[j]) / dm }
+                val cx = fr[4] * fr[8] - fr[5] * fr[7]; val cy = fr[5] * fr[6] - fr[3] * fr[8]; val cz = fr[3] * fr[7] - fr[4] * fr[6]
+                val cl = kotlin.math.sqrt(cx * cx + cy * cy + cz * cz); val sl = kotlin.math.sqrt(fr[3] * fr[3] + fr[4] * fr[4] + fr[5] * fr[5])
+                if (cl < 1e-30) false else { fr[9] = cx / cl * sl; fr[10] = cy / cl * sl; fr[11] = cz / cl * sl; true }
+            }) { e, o, i -> eyeToScreen(e, o, i) }
         } catch (_: Exception) { Crane3D.clear() }
     }
 
@@ -9856,8 +9860,8 @@ class DraggablePanel(
     val satImgCb = CheckBox(context).apply { text = "Palydovinė nuotrauka (Sentinel-2, 10 m) – priartinus gaublį"; textSize = 13f }
     val orthoCb = CheckBox(context).apply { text = "Vilniaus ortofoto (aerofoto ~5 cm, gis.vplanas.lt) – priartinus gaublį"; textSize = 13f }
     val planningCb = CheckBox(context).apply { text = "Teritorijų planavimas (Vilnius, gis.vplanas.lt) – priartinus gaublį"; textSize = 13f }
-    val craneCb = CheckBox(context).apply { text = "Krano 3D modelis ant plano (eksperimentas; strėlė sukasi pagal planšetės kryptį)"; textSize = 13f }
-    val craneBtn = Button(context).apply { text = "Kranas 3D: vieta ir kryptis"; textSize = 12f; isAllCaps = false }
+    val craneCb = CheckBox(context).apply { text = "Kranų 3D modeliai ant plano (ilgai palaikius bokštą – aukštis, strėlė, uodega)"; textSize = 13f }
+    val craneBtn = Button(context).apply { text = "Kranai 3D: sąrašas, pridėti"; textSize = 12f; isAllCaps = false }
     private val pgdViewBtn = Button(context).apply { text = "Plano peržiūra (plokščiai)"; textSize = 12f; isAllCaps = false }
     private val headingBtn = Button(context).apply { text = "Kryptis (šiaurės tikslumas)"; textSize = 12f; isAllCaps = false }
     private val pgdBtn = Button(context).apply {
@@ -11146,35 +11150,74 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Brėžinio kalibravimo taškai: sąrašas su liekanomis, pridėti (kryželio vieta plane + išmatuotos koordinatės), pritaikyti, grąžinti. */
-    /** Krano 3D modelis: pastatyti ties kryželiu, kalibruoti strėlės kryptį (strėlė dabar rodo į kryželį), sukimosi aukštis. */
-    private fun showCrane3D() {
+    private fun craneCtx(): Pair<DoubleArray?, Double> {
         val ci = if (::skyDome.isInitialized) skyDome.centreInfo() else null
-        val cLat = ci?.get(0) ?: Double.NaN; val cLon = ci?.get(1) ?: Double.NaN
         val head = if (::skyDome.isInitialized) skyDome.headingDeg() ?: Double.NaN else Double.NaN
-        val k = 111_320.0
-        val dE = if (cLat.isNaN()) Double.NaN else (cLon - Crane3D.lon) * k * cos(Math.toRadians(Crane3D.lat)); val dN = if (cLat.isNaN()) Double.NaN else (cLat - Crane3D.lat) * k
-        val msg = "Bokšto ašis: %.7f, %.7f\nKryželis nuo ašies: %s\nPlanšetės kryptis: %s · strėlė: %.0f° %s\nSukimosi lygis (strėlės apačia): %.1f m virš žemės".format(Locale.US,
-            Crane3D.lat, Crane3D.lon,
-            if (dE.isNaN()) "–" else "%.1f m (E %+.1f, N %+.1f)".format(Locale.US, kotlin.math.hypot(dE, dN), dE, dN),
-            if (head.isNaN()) "nežinoma" else "%.0f°".format(Locale.US, head), Crane3D.lastAz,
-            if (Crane3D.calibrated) "(kalibruota)" else "(nekalibruota – „Strėlė į kryželį“)", Crane3D.slewH)
-        val items = arrayOf("Pastatyti kraną ties kryželiu", "Strėlė dabar rodo į kryželį (kalibruoti kryptį)",
-            "Grąžinti į išmatuotą bokšto centrą", "Sukimosi aukštis…")
-        android.app.AlertDialog.Builder(this).setTitle("Kranas 3D").setMessage(msg)
-            .setItems(items) { _, w ->
-                when (w) {
-                    0 -> if (!cLat.isNaN()) { Crane3D.lat = cLat; Crane3D.lon = cLon; Crane3D.save(this); Toast.makeText(this, "Kranas pastatytas ties kryželiu", Toast.LENGTH_SHORT).show() }
-                    1 -> if (Crane3D.calibrateTo(cLat, cLon, head)) { Crane3D.save(this); Toast.makeText(this, "Strėlės kryptis kalibruota", Toast.LENGTH_SHORT).show() }
-                         else Toast.makeText(this, "Nepavyko: kryželis per arti ašies (< 2 m) arba planšetės kryptis nežinoma", Toast.LENGTH_LONG).show()
-                    2 -> { Crane3D.lat = 54.7400170; Crane3D.lon = 25.2545162; Crane3D.save(this) }
-                    3 -> {
-                        val et = EditText(this).apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL; setText("%.1f".format(Locale.US, Crane3D.slewH)) }
-                        android.app.AlertDialog.Builder(this).setTitle("Strėlės apačios aukštis virš žemės, m").setView(et)
-                            .setPositiveButton("Gerai") { _, _ -> et.text.toString().replace(',', '.').toDoubleOrNull()?.takeIf { it in 3.0..120.0 }?.let { Crane3D.slewH = it; Crane3D.save(this) } }
-                            .setNegativeButton("Atšaukti", null).show()
-                    }
-                }
+        return Pair(ci?.takeIf { !it[0].isNaN() }, head)
+    }
+
+    /** Kranų sąrašas: pridėti ties kryželiu, pasirinkti kraną. */
+    private fun showCrane3D() {
+        val (ci, _) = craneCtx()
+        val l = Crane3D.list
+        val names = l.map { c -> "Kranas ${c.id}${if (c.own) " (mano)" else ""} · bokštas %.1f m · strėlė %.0f m · uodega %.0f m".format(Locale.US, c.h, c.jib, c.tail) }
+        android.app.AlertDialog.Builder(this).setTitle("Kranai 3D (${l.size})")
+            .setItems((names + "+ Pridėti kraną ties kryželiu").toTypedArray()) { _, w ->
+                if (w < l.size) showCraneEdit(l[w].id)
+                else if (ci != null) { val c = Crane3D.add(ci[0], ci[1]); Crane3D.save(this); showCraneEdit(c.id) }
+                else Toast.makeText(this, "Kryželio vieta nežinoma – atidarykite žemėlapį", Toast.LENGTH_SHORT).show()
             }.setNegativeButton("Uždaryti", null).show()
+    }
+
+    /** Vieno krano nustatymai (ir ilgai palaikius jo bokštą): aukštis, strėlė, uodega (m), kryptis, vieta. */
+    private fun showCraneEdit(id: Int) {
+        val c = Crane3D.byId(id) ?: return
+        val (ci, head) = craneCtx()
+        val dp = resources.displayMetrics.density
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding((20 * dp).toInt(), (8 * dp).toInt(), (20 * dp).toInt(), 0) }
+        fun num(label: String, v: Double): EditText {
+            box.addView(TextView(this).apply { text = label; textSize = 13f })
+            return EditText(this).apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+                setText("%.1f".format(Locale.US, v)); setSelectAllOnFocus(true); box.addView(this) }
+        }
+        val eH = num("Bokšto aukštis nuo žemės iki kabinos, m", c.h)
+        val eJ = num("Strėlės ilgis nuo bokšto ašies, m", c.jib)
+        val eT = num("Uodegos (priešsvorio konsolės) ilgis nuo ašies, m", c.tail)
+        val eA = num("Strėlės kryptis, ° (0 – šiaurė, 90 – rytai)", Crane3D.azOf(c, head))
+        val own = CheckBox(this).apply { text = "Mano kranas (planšetė jo kabinoje – strėlė sukasi su planšete)"; isChecked = c.own; box.addView(this) }
+        if (c.own) eA.isEnabled = false
+        own.setOnCheckedChangeListener { _, on -> eA.isEnabled = !on }
+        val k = 111_320.0
+        val info = if (ci == null) "" else {
+            val dE = (ci[1] - c.lon) * k * cos(Math.toRadians(c.lat)); val dN = (ci[0] - c.lat) * k
+            "Ašis %.7f, %.7f · kryželis nuo ašies %.1f m".format(Locale.US, c.lat, c.lon, kotlin.math.hypot(dE, dN)) +
+                if (c.own) "\nKryptis ${if (Crane3D.calibrated) "kalibruota" else "NEkalibruota"} (planšetė ${if (head.isNaN()) "–" else "%.0f°".format(Locale.US, head)})" else ""
+        }
+        box.addView(TextView(this).apply { text = info; textSize = 12f; setTextColor(Color.GRAY) })
+        fun d(e: EditText, lo: Double, hi: Double) = e.text.toString().replace(',', '.').toDoubleOrNull()?.takeIf { it in lo..hi }
+        fun apply() {
+            d(eH, 2.0, 120.0)?.let { c.h = it }; d(eJ, 5.0, 90.0)?.let { c.jib = it }; d(eT, 3.0, 40.0)?.let { c.tail = it }
+            if (own.isChecked) Crane3D.setOwn(c.id) else { c.own = false; d(eA, -360.0, 720.0)?.let { c.az = (it % 360 + 360) % 360 } }
+            Crane3D.save(this)
+        }
+        val dlg = android.app.AlertDialog.Builder(this).setTitle("Kranas ${c.id}")
+            .setView(android.widget.ScrollView(this).apply { addView(box) })
+            .setPositiveButton("Gerai") { _, _ -> apply() }
+            .setNeutralButton("Daugiau…") { _, _ ->
+                apply()
+                val acts = arrayOf("Perkelti ties kryželiu", "Strėlė dabar rodo į kryželį", "Į išmatuotą bokšto centrą", "Ištrinti kraną")
+                android.app.AlertDialog.Builder(this).setTitle("Kranas ${c.id}").setItems(acts) { _, w ->
+                    when (w) {
+                        0 -> ci?.let { c.lat = it[0]; c.lon = it[1]; Crane3D.save(this) }
+                        1 -> if (ci != null && Crane3D.pointTo(c, ci[0], ci[1], head)) { Crane3D.save(this); Toast.makeText(this, "Strėlės kryptis nustatyta", Toast.LENGTH_SHORT).show() }
+                             else Toast.makeText(this, "Nepavyko: kryželis per arti ašies (< 2 m) arba planšetės kryptis nežinoma", Toast.LENGTH_LONG).show()
+                        2 -> { c.lat = Crane3D.DEF_LAT; c.lon = Crane3D.DEF_LON; Crane3D.save(this) }
+                        3 -> { Crane3D.remove(c.id); Crane3D.save(this) }
+                    }
+                }.setNegativeButton("Atšaukti", null).show()
+            }
+            .setNegativeButton("Atšaukti", null).create()
+        dlg.show()
     }
 
     private fun showPgdCal(pv: PlanView) {
@@ -11708,6 +11751,7 @@ class MainActivity : AppCompatActivity() {
         val right = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         right.addView(skyView, LinearLayout.LayoutParams(skySide, skySide))
         skyDome = SkyDomeGL(this)
+        skyDome.onCraneLong = { id -> runOnUiThread { showCraneEdit(id) } }
         skyDome.onNorthReset = {
             // „Atstatyti šiaurę“ – iškart grąžinama Saulės kalibravimo kryptis (magnetometras + žurnalas), jei jis yra netoliese
             skyDome.postDelayed({ headingVsLog(allowWarn = true)?.let { h -> skyDome.nudgeNorth(h.first, "atkūrimas iš žurnalo po atstatymo")
@@ -12435,7 +12479,7 @@ class MainActivity : AppCompatActivity() {
         panel.craneCb.isChecked = Crane3D.on
         panel.craneCb.setOnCheckedChangeListener { _, on ->
             Crane3D.on = on; Crane3D.save(this)
-            if (on) Toast.makeText(this, "Krano 3D: laisvame gaublyje priartinkite (< 2 km). Vieta ir kryptis – „Kranas 3D: vieta ir kryptis“", Toast.LENGTH_LONG).show()
+            if (on) Toast.makeText(this, "Kranai 3D: laisvame gaublyje priartinkite (< 2 km); ilgai palaikius bokštą – jo matmenys", Toast.LENGTH_LONG).show()
         }
         panel.craneBtn.setOnClickListener { showCrane3D() }
         panel.onClearPgd = { PgdOverlay.clear(this); Toast.makeText(this, "PGD planas pašalintas", Toast.LENGTH_SHORT).show() }

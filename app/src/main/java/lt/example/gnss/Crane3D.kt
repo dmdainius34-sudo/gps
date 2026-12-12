@@ -1,145 +1,207 @@
 package lt.example.gnss
 
 import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * Eksperimentas: bokštinio krano 3D modelis (vartotojo SketchUp → Collada, supaprastintas iki ~12 tūkst. trikampių, assets/crane.bin)
- * ant plano / žemėlapio. Pastatomas ties kryželiu (numatytai – išmatuotas bokšto centras), strėlė sukasi pagal planšetės kryptį
- * (planšetė kabinoje sukasi kartu su kranu): strėlės azimutas = planšetės kryptis + pastovus kampas (kalibruojamas kryželiu).
- * Piešia PlanOverlayView (Android sluoksnis, dvigubo tikslumo projekcija kaip plano), tolimesni trikampiai pirmiau.
+ * Bokštinių kranų 3D modeliai ant plano (vartotojo SketchUp → Collada, supaprastinta, assets/crane.bin – du detalumo lygiai).
+ * Kranų gali būti keli (objekte būna iki ~11). Kiekvienas: vieta, bokšto aukštis iki kabinos, strėlės ir uodegos ilgiai (m), strėlės kryptis.
+ * „Mano“ kranas (planšetė jo kabinoje) – strėlės azimutas = planšetės kryptis + kalibruotas kampas; kiti – nustatyta kryptis.
+ * Piešia PlanOverlayView (dvigubo tikslumo projekcija kaip PGD plano), visų kranų trikampiai kartu, tolimesni pirmiau.
  *
- * crane.bin: "CRN1", n; kiekvienam trikampiui 9 float (x, y, z) + RGB + požymis (1 – sukasi su strėle).
- * Vietinė sistema: x – skersai strėlės, y – išilgai strėlės (+ į strėlės galą), z – aukštyn, m; ašis (0, 0).
- * Besisukančios dalies z – santykinis su sukimosi lygiu (m); stiebo z – dalis 0..1 (tempiama iki sukimosi aukščio).
+ * crane.bin: "CRN2", tada 2 tinklai (detalus, grubus): n; kiekvienam trikampiui 9 float (x, y, z) + RGB + požymis (1 – sukasi).
+ * Vietinė sistema: x – skersai strėlės, y – išilgai (+ strėlė, − uodega), z – aukštyn, m; ašis (0, 0).
+ * Besisukančios dalies z – nuo sukimosi lygio (m); stiebo z – dalis 0..1. Modelio strėlė 39,8 m, uodega 17,0 m, kabinos grindys +0,3 m.
  */
 object Crane3D {
+    const val JIB0 = 39.8; const val TAIL0 = 17.0; const val CAB0 = 0.3; const val CORE = 1.0
+    const val DEF_LAT = 54.7400170; const val DEF_LON = 25.2545162      // išmatuotas bokšto centras (ETRS89, 2026-12-10)
+
+    class C(var id: Int, var lat: Double, var lon: Double,
+            /** Bokšto aukštis nuo žemės iki kabinos grindų, m. */
+            var h: Double = 19.5, var jib: Double = 40.0, var tail: Double = 17.0,
+            /** Strėlės azimutas (°), kai ne „mano“. */
+            var az: Double = 0.0, var own: Boolean = false)
+
     @Volatile var on = false
-    @Volatile var lat = 54.7400170; @Volatile var lon = 25.2545162      // išmatuotas bokšto centras (ETRS89, 2026-12-10)
-    /** Sukimosi lygio (strėlės apačios) aukštis virš žemės, m (CTT-181: kablio aukštis 21,1 m + ~1 m). */
-    @Volatile var slewH = 22.0
-    /** Strėlės azimutas = planšetės kryptis + offset (°). */
+    @Volatile var list: List<C> = emptyList()
+    /** „Mano“ krano strėlės azimutas = planšetės kryptis + offset (°). */
     @Volatile var offset = 0.0
     @Volatile var calibrated = false
-    /** Paskutinis strėlės azimutas (°), NaN – kryptis nežinoma (tada rodoma pagal paskutinę). */
     @Volatile var lastAz = 0.0
 
-    private var n = 0
-    private var pos = FloatArray(0)      // 9 n
-    private var col = IntArray(0)        // n (ARGB, be šešėliavimo)
-    private var rot = BooleanArray(0)
-    private var nrm = FloatArray(0)      // 3 n (vietinė normalė)
+    private class Mesh(val n: Int, val pos: FloatArray, val col: IntArray, val rot: BooleanArray)
+    private var mesh: Array<Mesh> = emptyArray()
 
-    /** Ekranui paruošta (PlanOverlayView): viršūnės (x, y) ir spalvos, cnt viršūnių. */
     class Scr(val v: FloatArray, val c: IntArray, val cnt: Int)
     @Volatile var scr: Scr? = null
+    /** Bokštų vietos ekrane (id, apačia x y, viršus x y) – ilgam palaikymui. */
+    @Volatile var hits: List<FloatArray> = emptyList()
 
     fun load(ctx: Context) {
         val p = ctx.getSharedPreferences("crane3d", Context.MODE_PRIVATE)
         on = p.getBoolean("on", false)
-        lat = p.getFloat("lat_hi", 0f).toDouble().let { if (it == 0.0) lat else it + p.getFloat("lat_lo", 0f) }
-        lon = p.getFloat("lon_hi", 0f).toDouble().let { if (it == 0.0) lon else it + p.getFloat("lon_lo", 0f) }
-        slewH = p.getFloat("slew_h", 22f).toDouble()
         offset = p.getFloat("offset", 0f).toDouble(); calibrated = p.getBoolean("cal", false)
-        if (n == 0) try { parse(ctx.assets.open("crane.bin").use { it.readBytes() }) } catch (_: Exception) {}
+        val js = p.getString("list", null)
+        list = if (js != null) try {
+            val a = JSONArray(js)
+            (0 until a.length()).map { i -> val o = a.getJSONObject(i)
+                C(o.getInt("id"), o.getDouble("lat"), o.getDouble("lon"), o.optDouble("h", 19.5), o.optDouble("jib", 40.0),
+                    o.optDouble("tail", 17.0), o.optDouble("az", 0.0), o.optBoolean("own", false)) }
+        } catch (_: Exception) { emptyList() } else {
+            // ankstesnė versija – vienas kranas (vieta dviem float dalimis)
+            val la = p.getFloat("lat_hi", 0f).toDouble().let { if (it == 0.0) DEF_LAT else it + p.getFloat("lat_lo", 0f) }
+            val lo = p.getFloat("lon_hi", 0f).toDouble().let { if (it == 0.0) DEF_LON else it + p.getFloat("lon_lo", 0f) }
+            listOf(C(1, la, lo, own = true))
+        }
+        if (mesh.isEmpty()) try { parse(ctx.assets.open("crane.bin").use { it.readBytes() }) } catch (_: Exception) {}
     }
 
     fun save(ctx: Context) {
-        // float neturi pakankamo tikslumo laipsniams (~1 m) – saugoma dviem dalimis
-        val lh = lat.toFloat(); val oh = lon.toFloat()
-        ctx.getSharedPreferences("crane3d", Context.MODE_PRIVATE).edit()
-            .putBoolean("on", on).putFloat("lat_hi", lh).putFloat("lat_lo", (lat - lh).toFloat())
-            .putFloat("lon_hi", oh).putFloat("lon_lo", (lon - oh).toFloat())
-            .putFloat("slew_h", slewH.toFloat()).putFloat("offset", offset.toFloat()).putBoolean("cal", calibrated).apply()
+        val a = JSONArray()
+        for (c in list) a.put(JSONObject().put("id", c.id).put("lat", c.lat).put("lon", c.lon).put("h", c.h).put("jib", c.jib)
+            .put("tail", c.tail).put("az", c.az).put("own", c.own))
+        ctx.getSharedPreferences("crane3d", Context.MODE_PRIVATE).edit().putBoolean("on", on).putString("list", a.toString())
+            .putFloat("offset", offset.toFloat()).putBoolean("cal", calibrated).apply()
     }
+
+    fun byId(id: Int) = list.firstOrNull { it.id == id }
+    fun add(lat: Double, lon: Double): C {
+        val last = list.lastOrNull()
+        val c = C((list.maxOfOrNull { it.id } ?: 0) + 1, lat, lon, last?.h ?: 19.5, last?.jib ?: 40.0, last?.tail ?: 17.0, 0.0, list.isEmpty())
+        list = list + c; return c
+    }
+    fun remove(id: Int) { list = list.filter { it.id != id } }
+    /** Tik vienas „mano“. */
+    fun setOwn(id: Int) { for (c in list) c.own = c.id == id }
 
     private fun parse(b: ByteArray) {
         val bb = ByteBuffer.wrap(b).order(ByteOrder.LITTLE_ENDIAN)
-        val mg = ByteArray(4); bb.get(mg); if (String(mg) != "CRN1") return
-        val k = bb.int
-        val ps = FloatArray(9 * k); val cs = IntArray(k); val rs = BooleanArray(k); val ns = FloatArray(3 * k)
-        for (i in 0 until k) {
-            for (j in 0 until 9) ps[9 * i + j] = bb.float
-            val r = bb.get().toInt() and 255; val g = bb.get().toInt() and 255; val bl = bb.get().toInt() and 255
-            cs[i] = (0xFF shl 24) or (r shl 16) or (g shl 8) or bl
-            rs[i] = bb.get().toInt() != 0
+        val mg = ByteArray(4); bb.get(mg); if (String(mg) != "CRN2") return
+        mesh = Array(2) {
+            val k = bb.int
+            val ps = FloatArray(9 * k); val cs = IntArray(k); val rs = BooleanArray(k)
+            for (i in 0 until k) {
+                for (j in 0 until 9) ps[9 * i + j] = bb.float
+                val r = bb.get().toInt() and 255; val g = bb.get().toInt() and 255; val bl = bb.get().toInt() and 255
+                cs[i] = (0xFF shl 24) or (r shl 16) or (g shl 8) or bl
+                rs[i] = bb.get().toInt() != 0
+            }
+            Mesh(k, ps, cs, rs)
         }
-        pos = ps; col = cs; rot = rs; nrm = ns; n = k
     }
 
-    /** Strėlės azimutas pagal planšetės kryptį (°), arba paskutinis žinomas. */
-    fun jibAz(devHead: Double): Double {
-        if (!devHead.isNaN()) lastAz = ((devHead + offset) % 360 + 360) % 360
-        return lastAz
-    }
+    fun azOf(c: C, devHead: Double): Double =
+        if (c.own) { if (!devHead.isNaN()) lastAz = ((devHead + offset) % 360 + 360) % 360; lastAz } else c.az
 
-    /** Kalibruoti: strėlė dabar rodo į tašką (la, lo). */
-    fun calibrateTo(la: Double, lo: Double, devHead: Double): Boolean {
-        if (devHead.isNaN()) return false
+    /** Strėlė dabar rodo į tašką (la, lo): „mano“ – kalibruojamas kampas, kitam – nustatoma kryptis. */
+    fun pointTo(c: C, la: Double, lo: Double, devHead: Double): Boolean {
         val k = 111_320.0
-        val e = (lo - lon) * k * cos(Math.toRadians(lat)); val nn = (la - lat) * k
-        if (sqrt(e * e + nn * nn) < 2.0) return false
-        val az = Math.toDegrees(kotlin.math.atan2(e, nn))
-        offset = ((az - devHead) % 360 + 360) % 360; calibrated = true; lastAz = az
+        val e = (lo - c.lon) * k * cos(Math.toRadians(c.lat)); val nn = (la - c.lat) * k
+        if (hypot(e, nn) < 2.0) return false
+        val az = (Math.toDegrees(kotlin.math.atan2(e, nn)) + 360) % 360
+        if (c.own) { if (devHead.isNaN()) return false; offset = ((az - devHead) % 360 + 360) % 360; calibrated = true; lastAz = az }
+        else c.az = az
         return true
     }
 
-    /**
-     * Projekcija į ekraną (GL gija, kas kadrą). eye(e, n, u, out) – vietinis taškas (m nuo pagrindo rytų, šiaurės, aukštyn) → akies sistema;
-     * toScr(eye, out) – akies taškas → ekranas. Akis žiūri į −z: tolimesnis – didesnis −z.
-     */
-    fun project(az: Double, e0: DoubleArray, eE: DoubleArray, eN: DoubleArray, eU: DoubleArray,
-                toScr: (DoubleArray, FloatArray, Int) -> Boolean) {
-        val k = n
-        if (!on || k == 0) { scr = null; return }
-        val a = Math.toRadians(az); val ca = cos(a); val sa = sin(a)
-        val sv = FloatArray(6 * k); val depth = FloatArray(k); val shade = FloatArray(k); val ok = BooleanArray(k)
-        val ey = DoubleArray(3); val tmp = FloatArray(2)
-        // šviesa iš viršaus ir pietvakarių (vietinė ENU)
-        val lx = -0.45; val ly = -0.55; val lz = 0.70
-        val p = pos
-        val wE = DoubleArray(3); val wN = DoubleArray(3); val wU = DoubleArray(3)
-        for (i in 0 until k) {
-            val r = rot[i]; var good = true; var dz = 0.0
-            for (v in 0 until 3) {
-                val x = p[9 * i + 3 * v].toDouble(); val y = p[9 * i + 3 * v + 1].toDouble(); val z0 = p[9 * i + 3 * v + 2].toDouble()
-                val z = if (r) slewH + z0 else z0 * slewH
-                // stiebas nesisuka (modelio y – šiaurė), besisukanti dalis – pagal strėlės azimutą
-                val ee: Double; val nn: Double
-                if (r) { ee = x * ca + y * sa; nn = -x * sa + y * ca } else { ee = x; nn = y }
-                wE[v] = ee; wN[v] = nn; wU[v] = z
-                for (j in 0 until 3) ey[j] = e0[j] + ee * eE[j] + nn * eN[j] + z * eU[j]
-                dz += ey[2]
-                if (!toScr(ey, tmp, 0)) { good = false; break }
-                sv[6 * i + 2 * v] = tmp[0]; sv[6 * i + 2 * v + 1] = tmp[1]
-            }
-            if (!good) continue
-            ok[i] = true; depth[i] = dz.toFloat()
-            // normalė pasaulio ENU
-            val ux = wE[1] - wE[0]; val uy = wN[1] - wN[0]; val uz = wU[1] - wU[0]
-            val vx = wE[2] - wE[0]; val vy = wN[2] - wN[0]; val vz = wU[2] - wU[0]
-            val nx = uy * vz - uz * vy; val ny = uz * vx - ux * vz; val nz = ux * vy - uy * vx
-            val nl = sqrt(nx * nx + ny * ny + nz * nz)
-            shade[i] = if (nl < 1e-12) 0.8f else (0.55 + 0.45 * kotlin.math.abs((nx * lx + ny * ly + nz * lz) / nl)).toFloat()
+    /** Ekrano taškas → artimiausio bokšto id (≤ tol px) arba null. */
+    fun hit(x: Float, y: Float, tol: Float): Int? {
+        var best: Int? = null; var bd = tol
+        for (h in hits) {
+            val ax = h[1]; val ay = h[2]; val bx = h[3]; val by = h[4]
+            val dx = bx - ax; val dy = by - ay; val l2 = dx * dx + dy * dy
+            val t = if (l2 < 1e-6f) 0f else (((x - ax) * dx + (y - ay) * dy) / l2).coerceIn(0f, 1f)
+            val d = hypot((x - ax - t * dx).toDouble(), (y - ay - t * dy).toDouble()).toFloat()
+            if (d < bd) { bd = d; best = h[0].toInt() }
         }
-        // tolimesni (labiau neigiamas z) – pirmiau
-        val idx = (0 until k).filter { ok[it] }.sortedBy { depth[it] }
-        val outV = FloatArray(idx.size * 6); val outC = IntArray(idx.size * 3)
-        var o = 0
-        for (i in idx) {
-            System.arraycopy(sv, 6 * i, outV, 6 * o, 6)
-            val c = col[i]; val s = shade[i]
-            val rr = ((c shr 16 and 255) * s).toInt().coerceIn(0, 255); val gg = ((c shr 8 and 255) * s).toInt().coerceIn(0, 255); val bb = ((c and 255) * s).toInt().coerceIn(0, 255)
-            val cc = (0xFF shl 24) or (rr shl 16) or (gg shl 8) or bb
-            outC[3 * o] = cc; outC[3 * o + 1] = cc; outC[3 * o + 2] = cc
-            o++
+        return best
+    }
+
+    /** Vietinis išilginis atstumas: strėlė / uodega ištempiamos už bokšto šerdies (±1 m). */
+    private fun stretch(y: Double, kj: Double, kt: Double): Double =
+        if (y > CORE) CORE + (y - CORE) * kj else if (y < -CORE) -CORE + (y + CORE) * kt else y
+
+    /**
+     * Projekcija į ekraną (GL gija, kas kadrą). frame(lat, lon, out) – pagrindo akies taškas ir ENU ašys akies sistemoje (12 double:
+     * e0, eE, eN, eU, ašys – vienam metrui); toScr – akies taškas → ekranas. Akis žiūri į −z.
+     */
+    fun project(devHead: Double, w: Int, h: Int, frame: (Double, Double, DoubleArray) -> Boolean,
+                toScr: (DoubleArray, FloatArray, Int) -> Boolean) {
+        if (!on || mesh.isEmpty() || list.isEmpty()) { scr = null; hits = emptyList(); return }
+        val fr = DoubleArray(12); val ey = DoubleArray(3); val tmp = FloatArray(2); val tmp2 = FloatArray(2)
+        val wE = DoubleArray(3); val wN = DoubleArray(3); val wU = DoubleArray(3)
+        val lx = -0.45; val ly = -0.55; val lz = 0.70
+        var total = 0
+        val parts = ArrayList<Triple<FloatArray, FloatArray, IntArray>>()   // (ekrano viršūnės 6/trik., gylis, spalva)
+        val hl = ArrayList<FloatArray>()
+        for (c in list) {
+            if (!frame(c.lat, c.lon, fr)) continue
+            val slew = c.h - CAB0
+            // bokšto apačia ir viršus ekrane (paspaudimui) ir mastelis (px / m) – detalumo lygiui ir matomumui
+            for (j in 0 until 3) ey[j] = fr[j]
+            if (!toScr(ey, tmp, 0)) continue
+            for (j in 0 until 3) ey[j] = fr[j] + slew * fr[9 + j]
+            if (!toScr(ey, tmp2, 0)) continue
+            hl.add(floatArrayOf(c.id.toFloat(), tmp[0], tmp[1], tmp2[0], tmp2[1]))
+            for (j in 0 until 3) ey[j] = fr[j] + 10.0 * fr[3 + j]
+            val t3 = FloatArray(2); if (!toScr(ey, t3, 0)) continue
+            val pxm = hypot((t3[0] - tmp[0]).toDouble(), (t3[1] - tmp[1]).toDouble()) / 10.0
+            val reach = (maxOf(c.jib, c.tail, c.h) + 5) * pxm
+            if (tmp[0] < -reach || tmp[0] > w + reach || tmp[1] < -reach || tmp[1] > h + reach) continue
+            val m = mesh[if (c.jib * pxm > 900 || mesh.size < 2) 0 else 1]
+            val az = Math.toRadians(azOf(c, devHead)); val ca = cos(az); val sa = sin(az)
+            val kj = (c.jib - CORE) / (JIB0 - CORE); val kt = (c.tail - CORE) / (TAIL0 - CORE)
+            val k = m.n; val p = m.pos
+            val sv = FloatArray(6 * k); val dep = FloatArray(k); val cl = IntArray(k); var o = 0
+            for (i in 0 until k) {
+                val r = m.rot[i]; var good = true; var dz = 0.0
+                for (v in 0 until 3) {
+                    val x = p[9 * i + 3 * v].toDouble(); val y0 = p[9 * i + 3 * v + 1].toDouble(); val z0 = p[9 * i + 3 * v + 2].toDouble()
+                    val ee: Double; val nn: Double; val z: Double
+                    if (r) { val y = stretch(y0, kj, kt); ee = x * ca + y * sa; nn = -x * sa + y * ca; z = slew + z0 }
+                    else { ee = x; nn = y0; z = z0 * slew }
+                    wE[v] = ee; wN[v] = nn; wU[v] = z
+                    for (j in 0 until 3) ey[j] = fr[j] + ee * fr[3 + j] + nn * fr[6 + j] + z * fr[9 + j]
+                    dz += ey[2]
+                    if (!toScr(ey, tmp, 0)) { good = false; break }
+                    sv[6 * o + 2 * v] = tmp[0]; sv[6 * o + 2 * v + 1] = tmp[1]
+                }
+                if (!good) continue
+                val ux = wE[1] - wE[0]; val uy = wN[1] - wN[0]; val uz = wU[1] - wU[0]
+                val vx = wE[2] - wE[0]; val vy = wN[2] - wN[0]; val vz = wU[2] - wU[0]
+                val nx = uy * vz - uz * vy; val ny = uz * vx - ux * vz; val nz = ux * vy - uy * vx
+                val nl = sqrt(nx * nx + ny * ny + nz * nz)
+                val s = if (nl < 1e-12) 0.8 else 0.55 + 0.45 * abs((nx * lx + ny * ly + nz * lz) / nl)
+                val cc = m.col[i]
+                val rr = ((cc shr 16 and 255) * s).toInt().coerceIn(0, 255); val gg = ((cc shr 8 and 255) * s).toInt().coerceIn(0, 255); val bb = ((cc and 255) * s).toInt().coerceIn(0, 255)
+                cl[o] = (0xFF shl 24) or (rr shl 16) or (gg shl 8) or bb
+                dep[o] = dz.toFloat(); o++
+            }
+            parts.add(Triple(sv, dep, cl.copyOf(o).also { total += o }))
+        }
+        hits = hl
+        if (total == 0) { scr = null; return }
+        // visų kranų trikampiai kartu: tolimesni (labiau neigiamas z) – pirmiau
+        val src = IntArray(total); val loc = IntArray(total); val dAll = FloatArray(total); var q = 0
+        for ((pi, pt) in parts.withIndex()) for (i in pt.third.indices) { src[q] = pi; loc[q] = i; dAll[q] = pt.second[i]; q++ }
+        val idx = (0 until total).sortedBy { dAll[it] }
+        val outV = FloatArray(total * 6); val outC = IntArray(total * 3); var o = 0
+        for (g in idx) {
+            val pt = parts[src[g]]; val i = loc[g]
+            System.arraycopy(pt.first, 6 * i, outV, 6 * o, 6)
+            val cc = pt.third[i]; outC[3 * o] = cc; outC[3 * o + 1] = cc; outC[3 * o + 2] = cc; o++
         }
         scr = Scr(outV, outC, o * 3)
     }
 
-    fun clear() { scr = null }
+    fun clear() { scr = null; hits = emptyList() }
 }

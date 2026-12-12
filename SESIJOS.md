@@ -10,6 +10,7 @@ Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai
 - Mastelis: strėlė 40 m nuo ašies (CTT-181 Lstr); stiebas tempiamas iki sukimosi lygio (numatytai 22 m: Ho 21,1 m + 1); besisukanti dalis – virš stiebo ir už jo pėdsako (kabina, kablys, krovinys).
 - Crane3D.kt: vieta (numatytai išmatuotas bokšto centras 54.7400170, 25.2545162), strėlės azimutas = planšetės kryptis + kalibruotas kampas („Strėlė dabar rodo į kryželį“). Projekcija – dvigubu tikslumu kaip PGD planas / OSM (eyeOfDir → eyeToScreen), piešia PlanOverlayView (drawVertices, tolimesni pirmiau, plokščias šešėliavimas).
 - UI: NLO skydelyje „Krano 3D modelis ant plano“ ir „Kranas 3D: vieta ir kryptis“ (pastatyti ties kryželiu, kalibruoti kryptį, grąžinti į centrą, sukimosi aukštis).
+- Papildyta (vartotojas: objekte būna iki 11 bokštinių kranų): kranų sąrašas (prefs crane3d `list` JSON), kiekvienam – bokšto aukštis iki kabinos grindų, strėlės ir uodegos ilgiai (m; modelis ištempiamas už ±1 m šerdies, modelio strėlė 39,8, uodega 17,0 m), kryptis; vienas „mano“ – sukasi su planšete. Ilgai palaikius bokštą žemėlapyje – nustatymų langelis. Du detalumo lygiai (11 744 / 4 303 trikampiai), už ekrano esantys nepiešiami.
 
 ## 2026-12-12 – planšetė (NLO skydelio nustatymai išlieka)
 

@@ -122,6 +122,6 @@ object Sp3Aiub {
         val f = dir(ctx).listFiles()?.filter { Sp3Locator.matches(it.name) }?.maxByOrNull { it.lastModified() }
             ?: return "SP3: nėra"
         val r = try { f.inputStream().use { Sp3Reader.headerRange(it) } } catch (e: Exception) { null } ?: return "SP3: nėra"
-        return "SP3: nuo ${Sp3Reader.utc(r.first)} iki ${Sp3Reader.utc(r.second)} UTC"
+        return "SP3 orbitos galioja iki ${Sp3Reader.local(r.second)}"
     }
 }

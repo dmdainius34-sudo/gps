@@ -181,6 +181,19 @@ class Sp3Reader private constructor(
         }
 
         /** GPS laikas (s nuo 1980-01-06) -> UTC tekstas „yyyy-MM-dd HH:mm“ (šuoliai 18 s). */
+        /** GPS laikas → vietos laikas pagal prietaiso laiko juostą („MM-dd HH:mm“; ta pati diena – „HH:mm“ su „šiandien“). */
+        fun local(gps: Double): String {
+            val ms = 315_964_800_000L + ((gps - 18.0) * 1000).toLong()
+            val d = java.util.Date(ms); val now = java.util.Date()
+            val day = java.text.SimpleDateFormat("yyyyMMdd", Locale.US)
+            val tomorrow = java.util.Date(now.time + 86_400_000L)
+            val hm = java.text.SimpleDateFormat("HH:mm", Locale.US).format(d)
+            return when (day.format(d)) {
+                day.format(now) -> "šiandien $hm"
+                day.format(tomorrow) -> "rytoj $hm"
+                else -> java.text.SimpleDateFormat("MM-dd HH:mm", Locale.US).format(d)
+            }
+        }
         fun utc(gps: Double): String =
             java.time.LocalDateTime.of(1980, 1, 6, 0, 0).plusSeconds((gps - 18.0).toLong())
                 .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", Locale.US))

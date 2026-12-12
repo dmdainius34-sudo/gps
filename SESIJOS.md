@@ -8,6 +8,7 @@ Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai
 - Vartotojas: kai taškas jau tinka vertinti, žymeklio spalva – geltona.
 - PosFilter.settled: stovima, lange ≥ 120 s, o stovėjimo vidurkis per paskutines ~60 s pasislinko ≤ 0,3 m. Pajudėjus / perstačius (lusto šuolis, > 30 s tarpas) – vėl raudonas.
 - Žemėlapio (PlanOverlayView) taškas ir tikslumo ratas bei plano peržiūros (PlanView) taškas – geltoni (#FFD600); be palydovų (žingsniai) lieka oranžinis.
+- Papildyta: geltonas tik kai sprendinio PDOP ≤ 4 (panaudoti palydovai virš 10°, LiveRtk.pdopOf → PosFilter.pdop) – kaip geodezininkų riba „PDOP ≤ 3–4“.
 - Pastaba: „nusistovėjo“ reiškia, kad vidurkis nebejuda, ne kad be atspindžių poslinkio.
 
 ## 2026-12-11 – planšetė (PGD brėžinio kalibravimas taškais)

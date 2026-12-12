@@ -538,6 +538,18 @@ object LiveRtk {
         return CnoMask.vdop(s).let { if (it.isInfinite() || it > 1e6) 30.0 else it }
     }
 
+    /** Sprendinio PDOP pagal panaudotų palydovų kryptis (virš 10°) – geltono žymeklio sąlyga (PosFilter.settled). */
+    private fun pdopOf(f: Sp3V5.Fit): Double {
+        val x = f.x
+        val s = f.sats.filter { f.res.isEmpty() || "%c%02d".format(Locale.US, it.sys, it.svid) in f.res }.mapNotNull { st ->
+            val dx = x[0] - st.rp[0]; val dy = x[1] - st.rp[1]; val dz = x[2] - st.rp[2]
+            val rho = kotlin.math.sqrt(dx * dx + dy * dy + dz * dz)
+            val l = Sp3Solver.look(x, st.rp, rho)
+            if (l[4] < Math.toRadians(10.0)) null else CnoMask.S("", 40.0, Math.toDegrees(l[4]), Math.toDegrees(l[3]))
+        }
+        return CnoMask.pdop(s).let { if (it.isInfinite() || it > 1e6) 30.0 else it }
+    }
+
     private const val MIN_DOF = 2
     private fun spp(ep: Sp3V5.Ep) {
         val now = System.currentTimeMillis()
@@ -833,6 +845,7 @@ object LiveRtk {
         val pIn = kfPos ?: fs
         // lustas pašoko (užšalęs „atsibudo“) – stovėjimo vidurkis perstatomas, kitaip žymeklis vėluoja minutėmis (12-09 17:45: 14,5 m → teisingai 4,9 m)
         if (ChipFix.jumpPending(System.currentTimeMillis())) PosFilter.reset()
+        PosFilter.pdop = try { pdopOf(f) } catch (_: Exception) { 30.0 }
         val q0 = PosFilter.step(now, pIn.lat, pIn.lon, pIn.h, real, mv, vNE, if (now < turnUntil) TurnDir.dir(yawGyro, omegaNow) else null)
         // TDCP: poslinkis tarp sekundžių iš fazės (ADR) – skaičiuojamas ataskaitai ir RTK, bet išlygintai padėčiai nebenaudojamas:
         // perleidimas per 9 versijas (GSDC 4 važiavimai su tiesa + kabina su žinoma vieta, 2026-12-02) – su TDCP vidurkinimu

@@ -23,8 +23,11 @@ object PosFilter {
     /** Saulės audra (SpaceWeather): jonosfera neramiai – judant naujas sprendinys pastumia perpus mažiau. */
     @Volatile var storm = false
     private const val M = 111_320.0
-    /** Vieta nusistovėjusi: stovima ≥ 2 min., o vidurkis per paskutinę minutę pasislinko ≤ 0,3 m – jau galima vertinti (žymeklis geltonas). */
+    /** Vieta nusistovėjusi: stovima ≥ 2 min., PDOP ≤ 4, o vidurkis per paskutinę minutę pasislinko ≤ 0,3 m – jau galima vertinti (žymeklis geltonas). */
     @Volatile var settled = false
+    /** Dabartinio sprendinio PDOP (LiveRtk); > PDOP_MAX – palydovų išdėstymas prastas, žymeklis negeltonuoja. */
+    @Volatile var pdop = 0.0
+    const val PDOP_MAX = 4.0
     private val hist = ArrayDeque<DoubleArray>()   // (ms, n, e) stovėjimo vidurkio istorija
 
     @Synchronized fun reset() { win.clear(); sn = Double.NaN; lat0 = Double.NaN; far.clear(); farN = 0; wasMoving = false; hist.clear(); settled = false }
@@ -84,7 +87,7 @@ object PosFilter {
             sn = an; se = ae; sh = ah
             hist.addLast(doubleArrayOf(ms.toDouble(), an, ae)); while (hist.isNotEmpty() && ms - hist.first()[0] > 61_000) hist.removeFirst()
             val old = hist.first()
-            settled = win.size >= 120 && ms - old[0] >= 55_000 && sqrt((an - old[1]).let { it * it } + (ae - old[2]).let { it * it }) <= 0.3
+            settled = pdop <= PDOP_MAX && win.size >= 120 && ms - old[0] >= 55_000 && sqrt((an - old[1]).let { it * it } + (ae - old[2]).let { it * it }) <= 0.3
             out = doubleArrayOf(an, ae, ah, acc)
         }
         wasMoving = moving

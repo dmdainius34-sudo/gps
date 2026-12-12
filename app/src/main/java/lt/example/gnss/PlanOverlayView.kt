@@ -44,6 +44,7 @@ class PlanOverlayView(ctx: Context) : View(ctx) {
     private val pGaugeT = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFD4FF1A.toInt(); textSize = 18f * dp; isFakeBoldText = true; setShadowLayer(4f * dp, 0f, 0f, 0xFF000000.toInt()) }
     private val pArrow = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFD4FF1A.toInt() }
     private val pArrowB = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xCC000000.toInt(); style = Paint.Style.STROKE; strokeWidth = 3f * dp }
+    private val pCrane = Paint(Paint.ANTI_ALIAS_FLAG)
     private val pDotOk = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFD600.toInt() }   // nusistovėjusi vieta (PosFilter.settled)
     private val pRingOk = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x44FFD600 }
     private val pRingEOk = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xCCFFD600.toInt(); style = Paint.Style.STROKE; strokeWidth = 1.5f * dp }
@@ -61,6 +62,8 @@ class PlanOverlayView(ctx: Context) : View(ctx) {
         postInvalidateOnAnimation()
         drawPlans(c)
         afterPlans?.invoke(c, width, height)              // OSM pastatų kontūrai – virš ortofoto / plano, po tinkleliu ir žymekliu
+        // krano 3D modelis (Crane3D): trikampiai jau surūšiuoti (tolimesni pirmiau)
+        Crane3D.scr?.let { k -> if (k.cnt >= 3) c.drawVertices(Canvas.VertexMode.TRIANGLES, k.cnt * 2, k.v, 0, null, 0, k.c, 0, null, 0, 0, pCrane) }
         OverlayGrid.seg?.let { s ->
             c.drawLines(s, pGridB); c.drawLines(s, pGrid)
             for ((txt, x, y) in OverlayGrid.labels) {

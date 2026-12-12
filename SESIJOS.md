@@ -3,6 +3,14 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-12 – planšetė (eksperimentas: krano 3D modelis ant plano)
+
+- Vartotojas atsiuntė SketchUp modelį (Tower_Crane .skp – SU 2026 formatas, geometrija neišskaitoma; .zip – Collada .dae, ~710 tūkst. trikampių).
+- Supaprastinta (scratchpad crane3d/: flat.py → simp.py 0,6 vnt. ≈ 9 cm tinklelio sutraukimas, smulkios detalės → dėžutės, kopėčios / žemė / fizikos sferos išmestos → mkbin.py): 11 744 trikampiai, assets/crane.bin (470 KB).
+- Mastelis: strėlė 40 m nuo ašies (CTT-181 Lstr); stiebas tempiamas iki sukimosi lygio (numatytai 22 m: Ho 21,1 m + 1); besisukanti dalis – virš stiebo ir už jo pėdsako (kabina, kablys, krovinys).
+- Crane3D.kt: vieta (numatytai išmatuotas bokšto centras 54.7400170, 25.2545162), strėlės azimutas = planšetės kryptis + kalibruotas kampas („Strėlė dabar rodo į kryželį“). Projekcija – dvigubu tikslumu kaip PGD planas / OSM (eyeOfDir → eyeToScreen), piešia PlanOverlayView (drawVertices, tolimesni pirmiau, plokščias šešėliavimas).
+- UI: NLO skydelyje „Krano 3D modelis ant plano“ ir „Kranas 3D: vieta ir kryptis“ (pastatyti ties kryželiu, kalibruoti kryptį, grąžinti į centrą, sukimosi aukštis).
+
 ## 2026-12-12 – planšetė (NLO skydelio nustatymai išlieka)
 
 - Vartotojas: NLO skydelyje neišlieka varnelės; apvalūs pasirinkimai nepatogūs.

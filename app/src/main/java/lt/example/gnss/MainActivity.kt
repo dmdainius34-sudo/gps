@@ -10078,7 +10078,7 @@ class DraggablePanel(
             addView(pgdViewBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (48 * density).toInt()))
         })
         bodyInner.addView(photoPlanBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (48 * density).toInt()))
-        bodyInner.addView(craneCb)
+        // „Kranų 3D modeliai“ – tik 🗺 meniu (NLO dubliavo)
 
         bodyInner.addView(pgdAlphaLbl)
         bodyInner.addView(pgdAlphaSeek)

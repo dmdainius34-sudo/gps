@@ -11202,7 +11202,9 @@ class MainActivity : AppCompatActivity() {
         fun status() {
             info.text = when (mode) {
                 1 -> "⛶ Ištiesinimas: nuveskite kryželį ant plano rėmelio kampo ir spauskite ＋ (${pts.size}/4)"
-                2 -> "◯ Apskritimas: kryželį ant linijos ir ＋ – 3 taškai toli vienas nuo kito; mastelį geriausia pagal vidinį (strėlės siekio) apskritimą (${pts.size}/3)"
+                2 -> PhotoPlan.circleLs(pts).let { cc -> if (cc == null) "◯ Apskritimas: kryželį ant linijos ir ＋ – taškai kuo toliau vienas nuo kito, bent 3 (${pts.size})"
+                    else "◯ ${pts.size} taškai · lankas %.0f°%s · geltonas apskritimas turi sutapti su brėžinio – tada ✓ (dar taškų – tikslau)".format(Locale.US, cc[3],
+                        if (cc[3] < 90) " – PER MAŽAS, žymėkite toliau vienas nuo kito" else "") }
                 3 -> "⟷ Du taškai: pvz. krano ašis ir strėlės galas, mastelio liniuotės ar matmens galai (${pts.size}/2)"
                 else -> "${PhotoPlan.name} · " + (if (PhotoPlan.mpp.isNaN()) "mastelis nenustatytas (◯)" else "1 px = %.1f cm".format(Locale.US, PhotoPlan.mpp * 100)) +
                     " · dviem pirštais aukštyn – iš šono"
@@ -11215,7 +11217,8 @@ class MainActivity : AppCompatActivity() {
             root.addView(this, android.widget.FrameLayout.LayoutParams((52 * dp).toInt(), (52 * dp).toInt(), g).apply { val mg = (14 * dp).toInt(); setMargins(mg + (dx * dp).toInt(), mg, mg, mg) })
         }
         lateinit var plus: TextView
-        fun setMode(m: Int) { mode = m; pts.clear(); pv.marks = emptyList(); plus.visibility = if (m == 0) View.GONE else View.VISIBLE; status() }
+        lateinit var okBtn: TextView
+        fun setMode(m: Int) { mode = m; pts.clear(); pv.marks = emptyList(); pv.circle = null; plus.visibility = if (m == 0) View.GONE else View.VISIBLE; okBtn.visibility = View.GONE; status() }
         btn("\u2715", Gravity.TOP or Gravity.END) { dlg.dismiss() }
         btn("\u26F6", Gravity.BOTTOM or Gravity.START) { if (pv.tilt > 0.5f) Toast.makeText(this, "Pirma grąžinkite vaizdą iš viršaus (dviem pirštais žemyn)", Toast.LENGTH_SHORT).show() else setMode(if (mode == 1) 0 else 1) }
         btn("\u25EF", Gravity.BOTTOM or Gravity.START, 66) { if (pv.tilt > 0.5f) Toast.makeText(this, "Pirma grąžinkite vaizdą iš viršaus (dviem pirštais žemyn)", Toast.LENGTH_SHORT).show() else setMode(if (mode == 2) 0 else 2) }
@@ -11235,7 +11238,9 @@ class MainActivity : AppCompatActivity() {
         }.apply { textSize = 13f }
         plus = btn("\uFF0B", Gravity.BOTTOM or Gravity.END) {
             val p = pv.centrePx() ?: return@btn
-            pts.add(p); pv.marks = pts.toList(); status()
+            pts.add(p); pv.marks = pts.toList()
+            if (mode == 2) { pv.circle = PhotoPlan.circleLs(pts); okBtn.visibility = if (pts.size >= 3) View.VISIBLE else View.GONE }
+            status()
             if (mode == 1 && pts.size == 4) {
                 val q = pts.toList(); setMode(0); info.text = "Ištiesinama…"
                 Thread { val r = PhotoPlan.rectify(this, q)
@@ -11254,8 +11259,11 @@ class MainActivity : AppCompatActivity() {
                         input.text.toString().replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 }?.let { d -> PhotoPlan.setScale(this, d / dpx) }
                         setMode(0); pv.invalidate() }
                     .setNegativeButton("Atšaukti") { _, _ -> setMode(0) }.show()
-            } else if (mode == 2 && pts.size == 3) {
-                val cc = PhotoPlan.circle(pts)
+            }
+        }
+        okBtn = btn("\u2713", Gravity.BOTTOM or Gravity.END, 0) {
+            if (mode == 2 && pts.size >= 3) {
+                val cc = PhotoPlan.circleLs(pts)
                 if (cc == null) { Toast.makeText(this, "Taškai vienoje linijoje – žymėkite toliau vienas nuo kito", Toast.LENGTH_LONG).show(); setMode(2); return@btn }
                 val input = EditText(this).apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL; setText("45") ; setSelectAllOnFocus(true) }
                 val known = if (PhotoPlan.mpp.isNaN()) "" else "Pagal dabartinį mastelį šio apskritimo spindulys %.2f m (mažesnis apie tą patį centrą – strėlės siekis, didesnis – pavojinga krovinio kritimo zona).\n\nJei tai strėlės siekis ir norite mastelį nustatyti pagal jį – įveskite spindulį metrais; tik patikrai – Atšaukti.\n\n".format(Locale.US, cc[2] * PhotoPlan.mpp)
@@ -11279,6 +11287,8 @@ class MainActivity : AppCompatActivity() {
                     }.setNegativeButton("Atšaukti") { _, _ -> setMode(0) }.show()
             }
         }
+        (okBtn.layoutParams as android.widget.FrameLayout.LayoutParams).bottomMargin = (80 * dp).toInt()
+        okBtn.setTextColor(0xFFFFD600.toInt())
         setMode(0)
         pv.headProvider = { if (::skyDome.isInitialized) skyDome.headingDeg() ?: Double.NaN else Double.NaN }
         pv.onCraneLong = { id -> showCraneEdit(id) }

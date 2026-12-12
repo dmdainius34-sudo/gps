@@ -52,6 +52,11 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
     /** Pažymėti taškai (vaizdo px) – ištiesinimui / masteliui; rodomi žydrais ratais su numeriais. */
     var marks: List<FloatArray> = emptyList()
         set(v) { field = v; invalidate() }
+    /** Pritaikytas apskritimas (vaizdo px: x, y, r) – rodomas žymint mastelį. */
+    var circle: DoubleArray? = null
+        set(v) { field = v; invalidate() }
+    private val pCirc = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFD600.toInt(); style = Paint.Style.STROKE; strokeWidth = 3f * ctx.resources.displayMetrics.density
+        pathEffect = android.graphics.DashPathEffect(floatArrayOf(18f, 10f), 0f) }
     /** Ekrano centro (kryželio) taškas vaizdo px. */
     fun centrePx(): FloatArray? { if (!m.invert(inv)) return null; val pt = floatArrayOf(width / 2f, height / 2f); inv.mapPoints(pt); return pt }
 
@@ -223,6 +228,14 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
                 c.drawLine(a[0], a[1], b[0], b[1], pCalM)
             }
             c.drawText("${i + 1}" + (if (p.res.isNaN()) "" else " (%.2f m)".format(java.util.Locale.US, p.res)), a[0] + 11 * dp, a[1] - 11 * dp, pCalT)
+        }
+        circle?.let { cc ->
+            val pa = android.graphics.Path(); var first = true; val q = FloatArray(2)
+            for (k in 0..128) { val a = 2 * Math.PI * k / 128
+                q[0] = (cc[0] + cc[2] * kotlin.math.cos(a)).toFloat(); q[1] = (cc[1] + cc[2] * kotlin.math.sin(a)).toFloat()
+                if (!mapP(q)) { first = true; continue }
+                if (first) pa.moveTo(q[0], q[1]) else pa.lineTo(q[0], q[1]); first = false }
+            c.drawPath(pa, pCirc)
         }
         // pažymėti taškai (ištiesinimas / mastelis)
         for ((i, p) in marks.withIndex()) {

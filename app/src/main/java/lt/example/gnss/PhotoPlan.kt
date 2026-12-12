@@ -11,6 +11,7 @@ import android.net.Uri
 import java.io.File
 import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.sqrt
 
 /**
  * Plano nuotrauka (telefonu nufotografuotas planas arba PDF puslapis) – vietinė erdvė metrais be koordinačių.
@@ -117,6 +118,23 @@ object PhotoPlan : PlanGeo {
         val ux = (a2 * (by - cy) + b2 * (cy - ay) + c2 * (ay - by)) / d
         val uy = (a2 * (cx - bx) + b2 * (ax - cx) + c2 * (bx - ax)) / d
         return doubleArrayOf(ux, uy, hypot(ax - ux, ay - uy))
+    }
+
+    /** Apskritimas per ≥ 3 taškus mažiausių kvadratų būdu (Kasa): x, y, r ir lanko aprėptis laipsniais; null – netinka. */
+    fun circleLs(p: List<FloatArray>): DoubleArray? {
+        if (p.size < 3) return null
+        val n = p.size.toDouble(); val mx = p.sumOf { it[0].toDouble() } / n; val my = p.sumOf { it[1].toDouble() } / n
+        var suu = 0.0; var svv = 0.0; var suv = 0.0; var suuu = 0.0; var svvv = 0.0; var suvv = 0.0; var svuu = 0.0
+        for (q in p) { val u = q[0] - mx; val v = q[1] - my
+            suu += u * u; svv += v * v; suv += u * v; suuu += u * u * u; svvv += v * v * v; suvv += u * v * v; svuu += v * u * u }
+        val det = suu * svv - suv * suv; if (kotlin.math.abs(det) < 1e-9) return null
+        val b1 = 0.5 * (suuu + suvv); val b2 = 0.5 * (svvv + svuu)
+        val uc = (b1 * svv - b2 * suv) / det; val vc = (suu * b2 - suv * b1) / det
+        val r = sqrt(uc * uc + vc * vc + (suu + svv) / n)
+        val cx = uc + mx; val cy = vc + my
+        val ang = p.map { Math.toDegrees(kotlin.math.atan2(it[1] - cy, it[0] - cx)).let { a -> (a + 360) % 360 } }.sorted()
+        var gap = 360 - ang.last() + ang.first(); for (i in 1 until ang.size) gap = maxOf(gap, ang[i] - ang[i - 1])
+        return doubleArrayOf(cx, cy, r, 360 - gap)
     }
 
     /** Nustatyti mastelį; ant plano esantys kranai lieka toje pačioje plano vietoje. */

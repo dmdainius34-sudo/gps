@@ -3,6 +3,11 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-12 – planšetė (apskritimo mastelis: mažiausi kvadratai, peržiūra, ✓)
+
+- Vartotojo kopija: po ◯ mastelis 9,9 → 1,8 cm/px, kranas „apskritimo centre“ atsidūrė toli už plano – 3 taškai buvo arti (mažas lankas), apskritimas per juos labai jautrus.
+- Dabar ◯: taškų galima žymėti kiek nori, apskritimas – mažiausių kvadratų (Kasa, `PhotoPlan.circleLs`), su lanko aprėptimi; geltonas punktyrinis apskritimas piešiamas ant plano (`PlanView.circle`) po kiekvieno taško; < 90° – įspėjimas; patvirtinama ✓ (virš ＋).
+
 ## 2026-12-12 – planšetė (strėlė = kablio siekis Lstr)
 
 - Vartotojo kopija: strėlė 60 m, karutis sustojo ties 58,5 m (riba buvo strėlė − 1,5 m) – nepasiekė brėžinio R60000. Dabar „Strėlės siekis (Lstr)“ = didžiausias kablio siekis: karutis važiuoja iki c.jib, strėlės konstrukcija ištempiama iki c.jib + 1,0 m (`JIB_TIP`, `kjOf`), susidūrimų strėlė – iki c.jib + 1 m.

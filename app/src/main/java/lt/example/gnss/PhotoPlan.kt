@@ -58,6 +58,8 @@ object PhotoPlan : PlanGeo {
             .putLong("lat0", java.lang.Double.doubleToRawLongBits(lat0)).putLong("lon0", java.lang.Double.doubleToRawLongBits(lon0))
             .putString("name", name).putFloat("paper_mm_px", paperMmPx.toFloat())
             .putFloat("rot", rot.toFloat()).putInt("anchored", anchored).apply()
+        // žemėlapyje rodoma ši nuotrauka – kampai kartu (mastelis, pririšimas)
+        if (PgdOverlay.isPhoto && w > 0) try { PgdOverlay.setCorners(cornersLL()) } catch (_: Exception) {}
     }
     fun bitmap(ctx: Context): Bitmap? = try { BitmapFactory.decodeFile(file(ctx).path) } catch (_: Throwable) { null }
 
@@ -100,6 +102,7 @@ object PhotoPlan : PlanGeo {
     private fun store(ctx: Context, b: Bitmap) {
         file(ctx).outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
         w = b.width; h = b.height
+        if (PgdOverlay.isPhoto) try { PgdOverlay.loadPhoto(ctx, b, cornersLL(), name) } catch (_: Exception) {}
     }
 
     /**
@@ -194,6 +197,8 @@ object PhotoPlan : PlanGeo {
         anchorOne(ctx, a, la[0], la[1]); anchored = 2; save(ctx)
         return ratio
     }
+    /** Plano kampai (lat, lon): kairė viršus, dešinė viršus, dešinė apačia, kairė apačia. */
+    fun cornersLL(): Array<DoubleArray> = arrayOf(latLonOf(0.0, 0.0)!!, latLonOf(1.0, 0.0)!!, latLonOf(1.0, 1.0)!!, latLonOf(0.0, 1.0)!!)
     fun cranesOnPlan() = Crane3D.list.mapNotNull { c -> uvOf(c.lat, c.lon)?.takeIf { it[0] in -0.3..1.3 && it[1] in -0.3..1.3 }?.let { c to it } }
     private fun restore(ctx: Context, keep: List<Pair<Crane3D.C, DoubleArray>>) {
         for ((c, uv) in keep) latLonOf(uv[0], uv[1])?.let { c.lat = it[0]; c.lon = it[1] }

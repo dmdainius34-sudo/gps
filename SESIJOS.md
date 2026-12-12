@@ -3,6 +3,11 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-12 – planšetė (pririšta plano nuotrauka – žemėlapyje)
+
+- Vartotojas: po 📍 persikėlė tik kranai, be brėžinio. Dabar pririšus nuotrauka įkeliama į PGD sluoksnį (`PgdOverlay.loadPhoto`: kampai – `PhotoPlan.cornersLL()`, GL tekstūrai ≤ 2048 px, 2D peržiūrai – pilnas vaizdas); `isPhoto`, prefs pgd `src` = photo / pgd (paleidus atkuriama). Keičiant mastelį / pririšimą kampai atnaujinami, ištiesinus – vaizdas. PGD failas diske lieka: NLO „Plano nuotrauka“ ilgai – perjungti PGD ↔ nuotrauka.
+- Pastaba: vienu metu žemėlapyje – vienas planas (PGD arba nuotrauka).
+
 ## 2026-12-12 – planšetė (📍 plano nuotraukos pririšimas prie 1–2 kranų koordinačių)
 
 - `PhotoPlan.rot` (plano viršaus azimutas) – uv ↔ lat/lon su pasukimu; `anchorOne` (kranas plane ↔ tikros koordinatės – tik poslinkis), `anchorTwo` (du kranai – pasukimas + poslinkis, grąžina tikro / plano atstumų santykį); ant plano esantys kranai lieka plano vietose, jų strėlių ir bokštų kryptys sukamos kartu su planu.

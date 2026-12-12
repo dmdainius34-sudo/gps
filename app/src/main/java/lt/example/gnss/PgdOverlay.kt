@@ -239,10 +239,28 @@ object PgdOverlay {
         val bmp = compose(bytes, p) ?: return "nepavyko sudėti plytelių (${p.tiles.size} plytelių, laukta ${layout(p.w, p.h).size})"
         if (save) try { File(ctx.filesDir, FILE).writeBytes(bytes); ctx.getSharedPreferences("pgd", Context.MODE_PRIVATE).edit().putString("name", srcName).apply() } catch (_: Exception) {}
         full = null; rawBytes = bytes; rawParsed = p        // be recycle(): senąjį vaizdą dar gali piešti ekrano gija
-        bitmap = bmp; corners = p.corners; name = srcName; visible = true; version++
+        bitmap = bmp; corners = p.corners; name = srcName; visible = true; isPhoto = false; version++
+        if (save) try { ctx.getSharedPreferences("pgd", Context.MODE_PRIVATE).edit().putString("src", "pgd").apply() } catch (_: Exception) {}
         // kalibravimas taškais: naujai importuotas failas – nauji pradiniai kampai (taškai lieka); paleidus – išsaugotas kalibravimas
         try { if (save) PgdCal.onImport(ctx) else PgdCal.load(ctx) } catch (_: Exception) {}
         return null
+    }
+
+    /** Žemėlapyje rodoma plano nuotrauka (PhotoPlan), ne PGD failas. */
+    @Volatile var isPhoto = false; private set
+    /** Rodyti plano nuotrauką žemėlapyje (kampai – iš jos pririšimo); PGD failas lieka diske. */
+    @Synchronized fun loadPhoto(ctx: Context, img: Bitmap, c: Array<DoubleArray>, nm: String) {
+        val k = minOf(1.0, 2048.0 / maxOf(img.width, img.height))
+        val small = if (k < 1) Bitmap.createScaledBitmap(img, (img.width * k).toInt(), (img.height * k).toInt(), true) else img
+        full = img; rawBytes = null; rawParsed = null
+        bitmap = small; corners = c; name = nm; visible = true; isPhoto = true; version++
+        ctx.getSharedPreferences("pgd", Context.MODE_PRIVATE).edit().putString("src", "photo").apply()
+    }
+    /** Grįžti prie PGD failo (jei jis yra). */
+    @Synchronized fun backToPgd(ctx: Context): Boolean {
+        val f = File(ctx.filesDir, FILE); if (!f.exists()) return false
+        ctx.getSharedPreferences("pgd", Context.MODE_PRIVATE).edit().putString("src", "pgd").apply()
+        return load(ctx, f.readBytes(), ctx.getSharedPreferences("pgd", Context.MODE_PRIVATE).getString("name", "") ?: "", save = false) == null
     }
 
     /** Plano kampai pakeičiami (PgdCal kalibravimas taškais). */
@@ -251,6 +269,11 @@ object PgdOverlay {
     /** Paleidus – anksčiau atidarytas planas. */
     @Synchronized fun restore(ctx: Context) {
         if (bitmap != null) return                              // jau įkeltas (paleidimo metu kviečiama kelis kartus)
+        if (ctx.getSharedPreferences("pgd", Context.MODE_PRIVATE).getString("src", "pgd") == "photo") try {
+            PhotoPlan.load(ctx)
+            val img = PhotoPlan.bitmap(ctx)
+            if (img != null && PhotoPlan.anchored > 0) { loadPhoto(ctx, img, PhotoPlan.cornersLL(), PhotoPlan.name); return }
+        } catch (_: Exception) {}
         val f = File(ctx.filesDir, FILE); if (!f.exists()) return
         try { load(ctx, f.readBytes(), ctx.getSharedPreferences("pgd", Context.MODE_PRIVATE).getString("name", "") ?: "", save = false) } catch (_: Exception) {}
     }

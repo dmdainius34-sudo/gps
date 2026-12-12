@@ -9931,6 +9931,7 @@ class DraggablePanel(
     /** Plano nuotrauka / PDF – vietinė erdvė kranams be koordinačių. */
     private val photoPlanBtn = Button(context).apply { text = "Plano nuotrauka"; textSize = 12f; isAllCaps = false }
     var onPhotoPlan: (() -> Unit)? = null
+    var onPhotoPlanLong: (() -> Unit)? = null
     var onCranes: (() -> Unit)? = null
     private val headingBtn = Button(context).apply { text = "Kryptis (šiaurės tikslumas)"; textSize = 12f; isAllCaps = false }
     private val pgdBtn = Button(context).apply {
@@ -10064,6 +10065,7 @@ class DraggablePanel(
         pgdView2dBtn.setOnClickListener { onViewPgd?.invoke() }
         craneToolBtn.setOnClickListener { onCranes?.invoke() }
         photoPlanBtn.setOnClickListener { onPhotoPlan?.invoke() }
+        photoPlanBtn.setOnLongClickListener { onPhotoPlanLong?.invoke(); true }
         headingBtn.setOnClickListener { onHeadingCard?.invoke() }
         sp3UpdateBtn.setOnClickListener { onUpdateSp3?.invoke() }
 
@@ -11180,6 +11182,12 @@ class MainActivity : AppCompatActivity() {
             runOnUiThread { if (err == null) openPhotoPlan(hint = 1) else Toast.makeText(this, "Planas neįkeltas: $err", Toast.LENGTH_LONG).show() }
         }.start()
     }
+    /** Pririšta plano nuotrauka – žemėlapyje (vietoj PGD brėžinio; PGD grąžinamas ilgai palaikius „Plano nuotrauka“). */
+    private fun showPhotoOnMap() {
+        val img = PhotoPlan.bitmap(this) ?: return
+        PgdOverlay.loadPhoto(this, img, PhotoPlan.cornersLL(), PhotoPlan.name)
+        Toast.makeText(this, "Plano nuotrauka rodoma žemėlapyje savo vietoje (PGD grąžinti – NLO „Plano nuotrauka“ ilgai)", Toast.LENGTH_LONG).show()
+    }
     private fun pickPhotoPlan() {
         try { photoPickLauncher.launch(arrayOf("image/*", "application/pdf")) } catch (e: Exception) { Toast.makeText(this, "Failo pasirinkimas nepasiekiamas", Toast.LENGTH_SHORT).show() }
     }
@@ -11279,7 +11287,7 @@ class MainActivity : AppCompatActivity() {
                         .setPositiveButton("Pridėti antrą") { _, _ ->
                             pickCrane("Antras kranas", c1.id) { c2, uv2 ->
                                 askCoords("Krano ${c2.id} bokšto centro koordinatės") { ll2 ->
-                                    val ratio = PhotoPlan.anchorTwo(this, uv1, ll1, uv2, ll2); pv.invalidate(); status()
+                                    val ratio = PhotoPlan.anchorTwo(this, uv1, ll1, uv2, ll2); pv.invalidate(); status(); showPhotoOnMap()
                                     val dPlan = kotlin.math.hypot((uv2[0] - uv1[0]) * PhotoPlan.w, (uv2[1] - uv1[1]) * PhotoPlan.h) * PhotoPlan.mpp
                                     android.app.AlertDialog.Builder(this).setTitle("Planas pririštas prie 2 kranų")
                                         .setMessage("Plano pasukimas %.1f°.\nAtstumas tarp kranų: plane %.2f m, tikras %.2f m – mastelio skirtumas %+.2f %%.".format(Locale.US,
@@ -11293,7 +11301,7 @@ class MainActivity : AppCompatActivity() {
                             }
                         }
                         .setNegativeButton("Užtenka vieno") { _, _ ->
-                            PhotoPlan.anchorOne(this, uv1, ll1[0], ll1[1]); pv.invalidate(); status()
+                            PhotoPlan.anchorOne(this, uv1, ll1[0], ll1[1]); pv.invalidate(); status(); showPhotoOnMap()
                             Toast.makeText(this, "Planas pastumtas į vietą pagal kraną ${c1.id}", Toast.LENGTH_LONG).show() }
                         .show()
                 }
@@ -12784,6 +12792,11 @@ class MainActivity : AppCompatActivity() {
         panel.onViewPgd = { openPlanView() }
         panel.onViewPgd3d = { if (PgdOverlay.corners == null) Toast.makeText(this, "PGD planas neįkeltas", Toast.LENGTH_SHORT).show() else travelToPlan() }
         panel.onCranes = { showCrane3D() }
+        panel.onPhotoPlanLong = {
+            if (PgdOverlay.isPhoto) { if (PgdOverlay.backToPgd(this)) Toast.makeText(this, "Žemėlapyje – PGD brėžinys", Toast.LENGTH_SHORT).show()
+                else Toast.makeText(this, "PGD brėžinio nėra", Toast.LENGTH_SHORT).show() }
+            else { PhotoPlan.load(this); if (PhotoPlan.anchored > 0) showPhotoOnMap() else Toast.makeText(this, "Plano nuotrauka dar nepririšta (📍)", Toast.LENGTH_LONG).show() }
+        }
         panel.onPhotoPlan = { PhotoPlan.load(this); if (PhotoPlan.exists(this)) openPhotoPlan() else pickPhotoPlan() }
         panel.onHeadingCard = { showHeadingCard() }
         // žemėlapyje kalibruota – įrašas žurnale (su kompaso kryptimi): paleidus iš naujo šiaurė atkuriama pagal kompasą

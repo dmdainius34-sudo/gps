@@ -6247,20 +6247,17 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         val z = L.zoomFor(mpp, centreLat)
         val keys = (if (z - 2 >= 12) GlobeTiles.around(centreLat, centreLon, z - 2, 1) else emptyList()) + GlobeTiles.around(centreLat, centreLon, z, 2)
         val out = ArrayList<Pair<GlobeTiles.Key, FloatArray>>(keys.size)
-        val e = DoubleArray(3)
+        val e = DoubleArray(3); val ec = DoubleArray(12); val qs = ArrayList<FloatArray>()
         for (k in keys) {
-            val sc = FloatArray(8); var ok = true
             for ((i, c) in L.corners(k).withIndex()) {
                 val la = Math.toRadians(c[0]); val lo = Math.toRadians(c[1])
                 eyeOfDir(cos(la) * cos(lo), cos(la) * sin(lo), sin(la), maxOf(0.0, reliefH(c[0], c[1])), e)
-                if (!eyeToScreen(e, sc, i * 2)) { ok = false; break }
+                ec[i * 3] = e[0]; ec[i * 3 + 1] = e[1]; ec[i * 3 + 2] = e[2]
             }
-            if (!ok) continue
-            // ekrane nematoma – praleidžiama
-            val minX = minOf(sc[0], sc[2], sc[4], sc[6]); val maxX = maxOf(sc[0], sc[2], sc[4], sc[6])
-            val minY = minOf(sc[1], sc[3], sc[5], sc[7]); val maxY = maxOf(sc[1], sc[3], sc[5], sc[7])
-            if (maxX < 0 || maxY < 0 || minX > lastW || minY > lastH) continue
-            out.add(k to sc)
+            // ekrane nematomos ir už kameros esančios dalys praleidžiamos (plytelė dalijama, ne išmetama visa)
+            qs.clear(); quadSplit(ec, 0.0, 0.0, 1.0, 1.0, 0, qs)
+            if (qs.isEmpty()) continue
+            for (q in qs) out.add(k to q)
             L.request(k)
         }
         L.shown = out
@@ -6419,18 +6416,36 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         PgdOverlay.meScreen = floatArrayOf(o[0], o[1], kotlin.math.hypot(o[2] - o[0], o[3] - o[1]))
     }
 
-    private fun pgdScreenCorners(): FloatArray? {
+    private fun pgdScreenCorners(): List<FloatArray>? {
         if (altNow() > 0.00008) return null
-        val p = camProj; val out = FloatArray(8)
-        for (k in 0..3) {
-            val x = pgdCornerEye[k * 3]; val y = pgdCornerEye[k * 3 + 1]; val z = pgdCornerEye[k * 3 + 2]
-            val cx = p[0] * x + p[4] * y + p[8] * z + p[12]
-            val cy = p[1] * x + p[5] * y + p[9] * z + p[13]
-            val cw = p[3] * x + p[7] * y + p[11] * z + p[15]
-            if (cw <= maxOf(1e-12, camNear)) return null
-            out[k * 2] = ((cx / cw + 1) / 2 * lastW).toFloat(); out[k * 2 + 1] = ((1 - cy / cw) / 2 * lastH).toFloat()
-        }
+        val out = ArrayList<FloatArray>()
+        quadSplit(pgdCornerEye, 0.0, 0.0, 1.0, 1.0, 0, out)
         return out
+    }
+
+    /**
+     * Keturkampis žemėje (kampų akies taškai ec: 0 – (0,0), 1 – (1,0), 2 – (1,1), 3 – (0,1)) → ekrano keturkampiai
+     * [8 ekrano koordinatės, u0, v0, u1, v1]. Kai dalis už kameros (pasvirus) – dalijama į 4 (iki 6 kartų) ir už kameros
+     * esančios dalys atmetamos; anksčiau dingdavo visa plytelė / planas ir vaizdas mirgėdavo.
+     */
+    private fun quadSplit(ec: DoubleArray, u0: Double, v0: Double, u1: Double, v1: Double, depth: Int, out: MutableList<FloatArray>) {
+        val sc = FloatArray(12); val e = DoubleArray(3); var ok = 0
+        for (k in 0..3) {
+            val u = if (k == 1 || k == 2) u1 else u0; val v = if (k >= 2) v1 else v0
+            val a = (1 - u) * (1 - v); val b = u * (1 - v); val c = u * v; val d = (1 - u) * v
+            for (j in 0..2) e[j] = a * ec[j] + b * ec[3 + j] + c * ec[6 + j] + d * ec[9 + j]
+            if (eyeToScreen(e, sc, k * 2)) ok++
+        }
+        if (ok == 4) {
+            val minX = minOf(sc[0], sc[2], sc[4], sc[6]); val maxX = maxOf(sc[0], sc[2], sc[4], sc[6])
+            val minY = minOf(sc[1], sc[3], sc[5], sc[7]); val maxY = maxOf(sc[1], sc[3], sc[5], sc[7])
+            if (maxX < 0 || maxY < 0 || minX > lastW || minY > lastH) return
+            sc[8] = u0.toFloat(); sc[9] = v0.toFloat(); sc[10] = u1.toFloat(); sc[11] = v1.toFloat(); out.add(sc); return
+        }
+        if (depth >= 6 || (ok == 0 && depth >= 3)) return
+        val um = (u0 + u1) / 2; val vm = (v0 + v1) / 2
+        quadSplit(ec, u0, v0, um, vm, depth + 1, out); quadSplit(ec, um, v0, u1, vm, depth + 1, out)
+        quadSplit(ec, um, vm, u1, v1, depth + 1, out); quadSplit(ec, u0, vm, um, v1, depth + 1, out)
     }
 
     /**
@@ -6464,7 +6479,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         return b
     }
     private fun drawPgd() {
-        if (tileProg == 0 || focus != 0 || flight != null) { PgdOverlay.screenCorners = null; return }
+        if (tileProg == 0 || focus != 0 || flight != null) { PgdOverlay.screenCorners = null; PgdOverlay.screenQuads = null; return }
         if (pgdVer != PgdOverlay.version) {
             pgdVer = PgdOverlay.version
             if (pgdTex != 0) { GLES20.glDeleteTextures(1, intArrayOf(pgdTex), 0); pgdTex = 0 }
@@ -6499,7 +6514,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
                 pgdVbo = floatBuf(data)
             }
         }
-        if (pgdVbo == null || !PgdOverlay.visible || pgdTex == 0) { PgdOverlay.screenCorners = null; return }
+        if (pgdVbo == null || !PgdOverlay.visible || pgdTex == 0) { PgdOverlay.screenCorners = null; PgdOverlay.screenQuads = null; return }
         val eyeVbo = pgdEyeVerts()
         // diagnostika: plano viršutinio krašto ilgis ekrane (px) – tikslus (double) ir paprastas (float) keliai
         try {
@@ -6514,9 +6529,10 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
             val lF = len(scr(earthMvp, m0[0], m0[1], m0[2]), scr(earthMvp, m1[0], m1[1], m1[2]))
             pgdDiag = "planas ekrane %.0f px (tiksl.) / %.0f px; aukštis %.1f m".format(java.util.Locale.US, lD, lF, altNow() / EARTH_R * 6_371_000.0)
         } catch (_: Exception) {}
-        val sc = if (eyeVbo != null) pgdScreenCorners() else null
-        PgdOverlay.screenCorners = sc
-        if (sc != null) return                       // arti – piešia PlanOverlayView
+        val sq = if (eyeVbo != null) pgdScreenCorners() else null
+        PgdOverlay.screenQuads = sq
+        PgdOverlay.screenCorners = sq?.let { l -> if (l.size == 1) l[0].copyOf(8) else FloatArray(8) }
+        if (sq != null) return                       // arti – piešia PlanOverlayView (ir kai plano dalis už kameros)
         val vbo = eyeVbo ?: pgdVbo ?: return
         val m = earthMat; val cw = camPos
         val cm = DoubleArray(3) { i -> m[i * 4] * cw[0].toDouble() + m[i * 4 + 1] * cw[1].toDouble() + m[i * 4 + 2] * cw[2].toDouble() }

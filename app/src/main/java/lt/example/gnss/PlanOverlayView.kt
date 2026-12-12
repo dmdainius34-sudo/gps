@@ -115,13 +115,9 @@ class PlanOverlayView(ctx: Context) : View(ctx) {
     private fun drawLayer(c: Canvas, L: ArcLayer) {
         val tiles = L.shown
         if (tiles.isNotEmpty()) {
-            val src = floatArrayOf(0f, 0f, 256f, 0f, 256f, 256f, 0f, 256f)
             for ((k, q) in tiles) {
                 val b = L.get(k) ?: continue
-                if (b.width != 256) { src[2] = b.width.toFloat(); src[4] = b.width.toFloat(); src[5] = b.height.toFloat(); src[7] = b.height.toFloat() }
-                if (!m.setPolyToPoly(src, 0, q, 0, 4)) continue
-                val sc0 = kotlin.math.hypot(q[2] - q[0], q[3] - q[1]) / b.width
-                c.drawBitmap(b, m, if (sc0 > 2f) sharp else smooth)
+                drawQuad(c, b, q, null)
             }
         }
     }
@@ -135,15 +131,28 @@ class PlanOverlayView(ctx: Context) : View(ctx) {
             if (!loading) { loading = true; Thread { try { img = PgdOverlay.fullImage() } catch (_: Throwable) {} ; loading = false }.start() }
             return
         }
-        val w = b.width.toFloat(); val h = b.height.toFloat()
-        if (!m.setPolyToPoly(floatArrayOf(0f, 0f, w, 0f, w, h, 0f, h), 0, sc, 0, 4)) return
-        // ekrane vienas plano taškas didesnis nei ~2 px – ryškūs kvadratėliai (kaip AlpineQuest)
-        val scale = kotlin.math.hypot(sc[2] - sc[0], sc[3] - sc[1]) / w
-        val pnt = if (PgdOverlay.dark) (if (scale > 2f) darkSharp else darkSmooth)
-            else if (PgdOverlay.blend) (if (scale > 2f) blendSharp else blendSmooth) else if (scale > 2f) sharp else smooth
         val al = (PgdOverlay.alpha * 255).toInt().coerceIn(25, 255)
-        pnt.alpha = al
+        for (q in PgdOverlay.screenQuads ?: listOf(sc + floatArrayOf(0f, 0f, 1f, 1f))) {
+            // ekrane vienas plano taškas didesnis nei ~2 px – ryškūs kvadratėliai (kaip AlpineQuest)
+            drawQuad(c, b, q, al)
+        }
+    }
+
+    private val clipP = android.graphics.Path()
+    /** Paveikslo dalis (u0, v0, u1, v1 – q[8..11]) į ekrano keturkampį q[0..7]; dalis – apkerpama keturkampiu. al != null – PGD planas. */
+    private fun drawQuad(c: Canvas, b: android.graphics.Bitmap, q: FloatArray, al: Int?) {
+        val w = b.width.toFloat(); val h = b.height.toFloat()
+        val u0 = q[8] * w; val v0 = q[9] * h; val u1 = q[10] * w; val v1 = q[11] * h
+        if (!m.setPolyToPoly(floatArrayOf(u0, v0, u1, v0, u1, v1, u0, v1), 0, q, 0, 4)) return
+        val scale = kotlin.math.hypot(q[2] - q[0], q[3] - q[1]) / maxOf(1f, u1 - u0)
+        val pnt = if (al == null) (if (scale > 2f) sharp else smooth)
+            else if (PgdOverlay.dark) (if (scale > 2f) darkSharp else darkSmooth)
+            else if (PgdOverlay.blend) (if (scale > 2f) blendSharp else blendSmooth) else if (scale > 2f) sharp else smooth
+        val part = q[8] > 0f || q[9] > 0f || q[10] < 1f || q[11] < 1f
+        if (part) { clipP.reset(); clipP.moveTo(q[0], q[1]); clipP.lineTo(q[2], q[3]); clipP.lineTo(q[4], q[5]); clipP.lineTo(q[6], q[7]); clipP.close(); c.save(); c.clipPath(clipP) }
+        if (al != null) pnt.alpha = al
         c.drawBitmap(b, m, pnt)
-        pnt.alpha = 255
+        if (al != null) pnt.alpha = 255
+        if (part) c.restore()
     }
 }

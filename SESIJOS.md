@@ -3,6 +3,12 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-12 – planšetė (pasvirus mirgėjo ortofoto / planas – dalinimas vietoj išmetimo)
+
+- Vartotojas judino vaizdą, įrašyta 30 s (adb screenrecord, 118 kadr./s); mirgėjimo kadrai rasti automatiškai (pikselis skiriasi nuo abiejų kaimynų, o kaimynai tarpusavyje panašūs). Kadrai 1199, 297 (60 kadr./s): ekrano apačioje ortofoto plytelės dingsta ir vėl atsiranda, PGD planas persijungia iš Canvas (šviesus, „blend“) į GL kelią (tamsus).
+- Priežastis: plytelė / planas, kurių bent vienas kampas arčiau artimosios plokštumos ar už kameros, buvo išmetami visi (planas – į GL kelią); pasvirus apatinės plytelės nuolat ties ta riba.
+- Pataisa: `quadSplit` – keturkampis dalijamas į 4 (iki 6 lygių, bilinijinė interpoliacija akies sistemoje), atmetamos tik už kameros esančios dalys; PlanOverlayView piešia paveikslo dalį (u0, v0, u1, v1) su apkirpimu (`drawQuad`). PGD – `PgdOverlay.screenQuads`; GL kelias lieka tik toli (> ~500 m).
+
 ## 2026-12-12 – planšetė (kranų susidūrimai raudonai; uodega baigiasi atsvarais)
 
 - Vartotojo kopija: mažesnio krano uodega sukdamasi kliudo aukštesniojo lynus; aukštesnio uodega baigiasi konstrukcija, ne atsvarais.

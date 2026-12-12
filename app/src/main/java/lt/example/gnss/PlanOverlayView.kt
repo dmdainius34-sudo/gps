@@ -44,6 +44,9 @@ class PlanOverlayView(ctx: Context) : View(ctx) {
     private val pGaugeT = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFD4FF1A.toInt(); textSize = 18f * dp; isFakeBoldText = true; setShadowLayer(4f * dp, 0f, 0f, 0xFF000000.toInt()) }
     private val pArrow = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFD4FF1A.toInt() }
     private val pArrowB = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xCC000000.toInt(); style = Paint.Style.STROKE; strokeWidth = 3f * dp }
+    private val pDotOk = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFD600.toInt() }   // nusistovėjusi vieta (PosFilter.settled)
+    private val pRingOk = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x44FFD600 }
+    private val pRingEOk = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xCCFFD600.toInt(); style = Paint.Style.STROKE; strokeWidth = 1.5f * dp }
     private val pDotDr = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFF9800.toInt() }
     private val pRingDr = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x44FF9800 }
     private val pRingEDr = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xCCFF9800.toInt(); style = Paint.Style.STROKE; strokeWidth = 1.5f * dp }
@@ -70,7 +73,7 @@ class PlanOverlayView(ctx: Context) : View(ctx) {
         val ms = PgdOverlay.meScreen
         ms?.let { p ->
             val dr = PgdOverlay.meDr                      // be palydovų – iš žingsnių: oranžinis
-            if (p[2] > 3f) { c.drawCircle(p[0], p[1], p[2], if (dr) pRingDr else pRing); c.drawCircle(p[0], p[1], p[2], if (dr) pRingEDr else pRingE) }
+            if (p[2] > 3f) { val ok = !dr && PosFilter.settled; c.drawCircle(p[0], p[1], p[2], if (dr) pRingDr else if (ok) pRingOk else pRing); c.drawCircle(p[0], p[1], p[2], if (dr) pRingEDr else if (ok) pRingEOk else pRingE) }
         }
         // kampo matuoklis ekrano centre: artimiausia tinklelio linija (N, E, S, W), planšetės kryptis ir kampas tarp jų
         val ns = PgdOverlay.northScr; val hd = PgdOverlay.devHead
@@ -97,7 +100,7 @@ class PlanOverlayView(ctx: Context) : View(ctx) {
             arrow.lineTo(px + sx * 10f * dp + sy * w, py + sy * 10f * dp - sx * w); arrow.close()
             c.drawPath(arrow, pArrowB); c.drawPath(arrow, pArrow)
         }
-        ms?.let { p -> c.drawCircle(p[0], p[1], 6f * dp, if (PgdOverlay.meDr) pDotDr else pDot); c.drawCircle(p[0], p[1], 6f * dp, pDotE) }
+        ms?.let { p -> c.drawCircle(p[0], p[1], 6f * dp, if (PgdOverlay.meDr) pDotDr else if (PosFilter.settled) pDotOk else pDot); c.drawCircle(p[0], p[1], 6f * dp, pDotE) }
     }
 
     private fun drawPlans(c: Canvas) {

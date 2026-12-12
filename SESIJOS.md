@@ -3,6 +3,13 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-12 – planšetė (geltonas žymeklis – vieta nusistovėjo)
+
+- Vartotojas: kai taškas jau tinka vertinti, žymeklio spalva – geltona.
+- PosFilter.settled: stovima, lange ≥ 120 s, o stovėjimo vidurkis per paskutines ~60 s pasislinko ≤ 0,3 m. Pajudėjus / perstačius (lusto šuolis, > 30 s tarpas) – vėl raudonas.
+- Žemėlapio (PlanOverlayView) taškas ir tikslumo ratas bei plano peržiūros (PlanView) taškas – geltoni (#FFD600); be palydovų (žingsniai) lieka oranžinis.
+- Pastaba: „nusistovėjo“ reiškia, kad vidurkis nebejuda, ne kad be atspindžių poslinkio.
+
 ## 2026-12-11 – planšetė (PGD brėžinio kalibravimas taškais)
 
 - Vartotojas: brėžinys AlpineQuest sudėtas ranka (apytiksliai); vieno taško (bokšto centro) neužtenka – AlpineQuest kalibruoja 4 taškais.

@@ -26,6 +26,7 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
     private val pDarkSharp = Paint().apply { isFilterBitmap = false; colorFilter = PgdOverlay.darkFilter }
     private val pDarkSmooth = Paint().apply { isFilterBitmap = true; colorFilter = PgdOverlay.darkFilter }
     private val pDot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.RED }
+    private val pDotOk = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFD600.toInt() }   // nusistovėjusi vieta
     private val pRing = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x55FF0000; style = Paint.Style.FILL }
     private val pRingE = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.RED; style = Paint.Style.STROKE; strokeWidth = 1.5f * dp }
     private val pTxt = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = 13f * dp; setShadowLayer(3f * dp, 0f, 0f, Color.BLACK) }
@@ -140,7 +141,7 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
                     val r = (pos[2] / mPerPx).toFloat() * s
                     c.drawCircle(pt[0], pt[1], r, pRing); c.drawCircle(pt[0], pt[1], r, pRingE)
                 }
-                c.drawCircle(pt[0], pt[1], 5f * dp, pDot)
+                c.drawCircle(pt[0], pt[1], 5f * dp, if (PosFilter.settled) pDotOk else pDot)
             }
         }
         // mastelio liniuotė: 1–2–5 × 10ⁿ m, ~100 dp ilgio

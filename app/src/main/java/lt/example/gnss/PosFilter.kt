@@ -23,21 +23,24 @@ object PosFilter {
     /** Saulės audra (SpaceWeather): jonosfera neramiai – judant naujas sprendinys pastumia perpus mažiau. */
     @Volatile var storm = false
     private const val M = 111_320.0
+    /** Vieta nusistovėjusi: stovima ≥ 2 min., o vidurkis per paskutinę minutę pasislinko ≤ 0,3 m – jau galima vertinti (žymeklis geltonas). */
+    @Volatile var settled = false
+    private val hist = ArrayDeque<DoubleArray>()   // (ms, n, e) stovėjimo vidurkio istorija
 
-    @Synchronized fun reset() { win.clear(); sn = Double.NaN; lat0 = Double.NaN; far.clear(); farN = 0; wasMoving = false }
+    @Synchronized fun reset() { win.clear(); sn = Double.NaN; lat0 = Double.NaN; far.clear(); farN = 0; wasMoving = false; hist.clear(); settled = false }
 
     /** Grąžina (platuma, ilguma, aukštis, tikslumas m). */
     /** vel – (šiaurės, rytų) greitis m/s iš Doplerio: judant ankstesnė vieta pirmiau pastumiama juo, kitaip išlyginta vieta vėluoja (automobilyje – dešimtis m). */
     /** dir – (rytai, šiaurė) laukiama judėjimo kryptis sukantis kranui (TurnDir): judant išlyginta vieta negali eiti prieš ją. */
     @Synchronized fun step(ms: Long, lat: Double, lon: Double, h: Double, real: Double, moving: Boolean, vel: DoubleArray? = null, dir: DoubleArray? = null): DoubleArray {
         val sn0 = sn; val se0 = se
-        if (lat0.isNaN() || ms - lastMs > 30_000L) { lat0 = lat; lon0 = lon; win.clear(); sn = Double.NaN }
+        if (lat0.isNaN() || ms - lastMs > 30_000L) { lat0 = lat; lon0 = lon; win.clear(); sn = Double.NaN; hist.clear(); settled = false }
         val k = M * cos(Math.toRadians(lat0))
         val p = P((lat - lat0) * M, (lon - lon0) * k, h)
         val dt = ((ms - lastMs) / 1000.0).coerceIn(0.2, 30.0); lastMs = ms
         val out: DoubleArray
         if (moving) {
-            win.clear()
+            win.clear(); hist.clear(); settled = false
             if (vel != null && !sn.isNaN()) { sn += vel[0] * dt; se += vel[1] * dt }
             val dist = if (sn.isNaN()) 0.0 else sqrt((p.n - sn).let { it * it } + (p.e - se).let { it * it })
             if (sn.isNaN()) { sn = p.n; se = p.e; sh = p.h; farN = 0; far.clear() }
@@ -79,6 +82,9 @@ object PosFilter {
             // gretimų sekundžių klaidos koreliuotos (~30 s), todėl nepriklausomų mėginių ~ n/30
             val acc = maxOf(0.5 * real, rms / sqrt(maxOf(1.0, ins.size / 30.0)), 1.0)
             sn = an; se = ae; sh = ah
+            hist.addLast(doubleArrayOf(ms.toDouble(), an, ae)); while (hist.isNotEmpty() && ms - hist.first()[0] > 61_000) hist.removeFirst()
+            val old = hist.first()
+            settled = win.size >= 120 && ms - old[0] >= 55_000 && sqrt((an - old[1]).let { it * it } + (ae - old[2]).let { it * it }) <= 0.3
             out = doubleArrayOf(an, ae, ah, acc)
         }
         wasMoving = moving

@@ -11536,6 +11536,21 @@ class MainActivity : AppCompatActivity() {
     /** Atidaryta plano peržiūra (2D): kryželis – jos centras, krano kortelė – jos lange. */
     private var planCentre: (() -> DoubleArray?)? = null
     private var craneParent: android.view.ViewGroup? = null
+    /** Mygtukai pagal vaizdą: žemėlapio lygyje (laisvas gaublys priartintas < 10 km) – vieni slepiami (gaublio), kiti rodomi (žemėlapio). */
+    private val hideOnMap = ArrayList<View>()
+    private val showOnMap = ArrayList<Pair<View, () -> Boolean>>()
+    private var mapLevelTick: Runnable? = null
+    private fun mapLevel(): Boolean = ::skyDome.isInitialized && skyDome.freeView && skyDome.centreInfo().let { !it[0].isNaN() && !it[2].isNaN() && it[2] < 10.0 }
+    private fun startMapLevelTick(v: View) {
+        if (mapLevelTick != null) return
+        val t = object : Runnable { override fun run() {
+            val m = try { mapLevel() } catch (_: Exception) { false }
+            for (x in hideOnMap) { val vis = if (m) View.GONE else View.VISIBLE; if (x.visibility != vis) x.visibility = vis }
+            for ((x, cond) in showOnMap) { val vis = if (m && cond()) View.VISIBLE else View.GONE; if (x.visibility != vis) x.visibility = vis }
+            v.postDelayed(this, 400L)
+        } }
+        mapLevelTick = t; v.post(t)
+    }
     private fun craneCtx(): Pair<DoubleArray?, Double> {
         val head = if (::skyDome.isInitialized) skyDome.headingDeg() ?: Double.NaN else Double.NaN
         planCentre?.let { return Pair(it(), head) }
@@ -12617,6 +12632,8 @@ class MainActivity : AppCompatActivity() {
             box.post(tick)
             // ▶ laiko eiga – kairėje po 🚀 (ne apačioje – ten lusto duomenys)
             leftColRef?.addView(box, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, bSize).apply { topMargin = (6 * dp).toInt() })
+            // žemėlapio lygyje gaublio mygtukai nereikalingi: 🚀, ▶ su greičiu, 📍 (tariama vieta), ⊖ (horizonto pririšimas)
+            hideOnMap.addAll(listOf(flightBtn, box, placeBtn, levelBtn)); startMapLevelTick(box)
             homeSimReset = { skyDome.simRun = false; skyDome.simOffsetMs = 0L }
         }
         toolCol = tools
@@ -12824,7 +12841,7 @@ class MainActivity : AppCompatActivity() {
                 background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(0x44000000) }
             }
             fun hideGauge(h: Boolean) {
-                PgdOverlay.gaugeHidden = h; gaugeBtn.visibility = if (h) View.VISIBLE else View.GONE
+                PgdOverlay.gaugeHidden = h; gaugeBtn.visibility = if (h && mapLevel()) View.VISIBLE else View.GONE
                 pr.edit().putBoolean("gauge_hidden", h).apply()
             }
             leftColRef?.let { lc -> val i = lc.indexOfChild(nloBtn); lc.addView(gaugeBtn, if (i >= 0) i + 1 else minOf(1, lc.childCount), LinearLayout.LayoutParams(bs, bs).apply { topMargin = (6 * d).toInt() }) }
@@ -12840,6 +12857,10 @@ class MainActivity : AppCompatActivity() {
                 setOnClickListener { keyHaptic(this); showMaps() }
             }
             leftColRef?.let { lc -> val i = lc.indexOfChild(gaugeBtn); lc.addView(mapsBtn, if (i >= 0) i + 1 else minOf(1, lc.childCount), LinearLayout.LayoutParams(bs, bs).apply { topMargin = (6 * d).toInt() }) }
+            // 🗺 ir ⌖ – tik žemėlapio lygyje (⌖ – kai kampamatis paslėptas)
+            mapsBtn.visibility = View.GONE
+            showOnMap.add(mapsBtn to { true }); showOnMap.add(gaugeBtn to { PgdOverlay.gaugeHidden })
+            startMapLevelTick(mapsBtn)
         }
         panel.onPin = { pinBubble() }
         panel.onSendPk = { q, _, _ -> openPkChat(q) }

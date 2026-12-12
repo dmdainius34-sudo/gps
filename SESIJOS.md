@@ -3,6 +3,10 @@
 Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
+## 2026-12-12 – planšetė (mygtukai pagal vaizdą: gaublys / žemėlapis)
+
+- Žemėlapio lygis = laisvas gaublys ir centro aukštis < 10 km (`mapLevel()`, tikrinama kas 0,4 s). Jame paslepiami gaublio mygtukai: 🚀, ▶ su greičiu (×1), 📍 (tariama vieta / „teleportas“), ⊖ (horizonto pririšimas); rodomi žemėlapio: 🗺 ir ⌖ (kai kampamatis paslėptas). V (palydovų informacija) ir 🛸 NLO – visada.
+
 ## 2026-12-12 – planšetė (🗺 „Žemėlapiai“ – visi žemėlapiai ir sluoksniai vienoje vietoje)
 
 - Kairėje kolonoje (po 🛸 / ⌖) ženkliukas 🗺: pagrindas (vienas) – Sentinel-2 / Vilniaus ortofoto + Sentinel-2 / be palydovinio vaizdo; sluoksniai – teritorijų planavimas, pastatų kontūrai (OSM, naujas jungiklis `OsmBuildings.outlines`, prefs sky_cal `osm_outline`), kranų 3D modeliai, koordinačių tinklelis; statybos planas – AlpineQuest PGD / plano nuotrauka / nerodyti. Perjungiami tie patys NLO jungikliai (nustatymai vieni).

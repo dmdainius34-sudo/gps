@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-13 – planšetė (👁 slepiamas žemėlapyje)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-13 – planšetė (◎ įjungia palydovus)
+- ◎: jei 🛰 išjungti – įjungiami; jei Vault vietos dar nėra – „Laukiama vietos…“, kas 1 s tikrinama (iki 3 min) ir nuskrendama, kai vieta atsiranda (buvo pilkas tuščias vaizdas).
+
+## 2026-12-13 – planšetė (👁 slepiamas žemėlapyje)
 - Žemėlapio lygyje (< 10 km) slepiamas ir 🌍/👁 (laisvos gaublio apžvalgos) mygtukas.
 
 ## 2026-12-13 – planšetė (Esri be „Map data not yet available“)

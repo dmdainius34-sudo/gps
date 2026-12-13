@@ -1477,6 +1477,7 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
     val freeView get() = renderer.freeView
     fun centreOnMe() { renderer.centreOnMe() }
     fun flyToMarker() { renderer.flyToMarker() }
+    fun hasMarker(): Boolean = renderer.hasMarker()
     fun zoomNear() { renderer.zoomNear() }
     fun setVirtual(lat: Double?, lon: Double?) = renderer.setVirtual(lat, lon)
     var simOffsetMs: Long
@@ -5297,6 +5298,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
     /** 0 – centruojama aukštai, 1 – nusileista, centras dar patikslinamas. */
     private var flyPhase = 0
     private val FLY_ALT = (412.0 / 6_371_000.0 * 0.25).toFloat()       // ~412 m: ekrano aukštyje ~300 m
+    fun hasMarker(): Boolean = (if (NetLoc.on) NetLoc.pos() else if (ChipMode.on) ChipMode.pos() else LiveRtk.ownPos()) != null
     fun flyToMarker() {
         val me = (if (NetLoc.on) NetLoc.pos() else if (ChipMode.on) ChipMode.pos() else LiveRtk.ownPos())
         resetUser(); spinAngle = 0.0
@@ -12302,6 +12304,7 @@ class MainActivity : AppCompatActivity() {
                 setStroke((1.5f * dp).toInt().coerceAtLeast(1), if (on) 0xFF7FD8FF.toInt() else 0xB3FFFFFF.toInt()) } }
         satMark()
         satBtnMark = { satMark() }
+        satsOnIfOff = { if (!spSky.getBoolean("show_sats", false)) satBtn.performClick() }
         satBtn.setOnClickListener {
             keyHaptic(satBtn)
             val on = !spSky.getBoolean("show_sats", false)
@@ -12517,7 +12520,19 @@ class MainActivity : AppCompatActivity() {
             val me = rb("\u25CE").apply { setOnClickListener {
                 keyHaptic(this)
                 if (!skyDome.freeView) { getSharedPreferences("sky_cal", Context.MODE_PRIVATE).edit().putBoolean("free_view", true).apply(); skyDome.setFreeView(true); mode.text = "\uD83D\uDC41" }
-                skyDome.flyToMarker()
+                // ◎: palydovai įjungiami (be jų nėra Vault vietos); vietos dar nėra – laukiama ir nuskrendama, kai atsiras
+                satsOnIfOff?.invoke()
+                meWait?.let { removeCallbacks(it) }; meWait = null
+                if (skyDome.hasMarker()) skyDome.flyToMarker()
+                else {
+                    Toast.makeText(this@MainActivity, "Laukiama vietos – nukelsiu, kai bus nustatyta", Toast.LENGTH_SHORT).show()
+                    val t0 = System.currentTimeMillis()
+                    val w = object : Runnable { override fun run() {
+                        if (skyDome.hasMarker()) { meWait = null; skyDome.flyToMarker() }
+                        else if (System.currentTimeMillis() - t0 < 180_000L) postDelayed(this, 1000L) else meWait = null
+                    } }
+                    meWait = w; postDelayed(w, 1000L)
+                }
             } }
             col.addView(me, LinearLayout.LayoutParams(bs, bs).apply { setMargins(0, gp, 0, gp) })
             for ((t, f) in listOf("+" to 1.06f, "\u2212" to 1f / 1.06f)) {
@@ -13423,6 +13438,9 @@ class MainActivity : AppCompatActivity() {
     private var northBar: View? = null
     /** 🌍/👁 mygtukas (laisvas gaublys / stebėtojo vaizdas). */
     private var modeBtn: TextView? = null
+    /** ◎ – įjungti palydovus (🛰), jei išjungti; laukimas, kol atsiras vieta. */
+    private var satsOnIfOff: (() -> Unit)? = null
+    private var meWait: Runnable? = null
 
     /**
      * Šiaurės juosta ant 3D vaizdo (be lango ir paaiškinimų): permatomi apvalūs mygtukai ◀5 ◀1 1▶ 5▶ (gaublys sukasi iš karto),

@@ -11299,6 +11299,37 @@ class MainActivity : AppCompatActivity() {
             PgdOverlay.alpha = 1f - v / 100f; aText()
             getSharedPreferences("sky_cal", Context.MODE_PRIVATE).edit().putFloat("pgd_alpha", PgdOverlay.alpha).apply()
         }
+        // 📁 išsaugotos plytelės (rodomos ir be interneto): dydis kiekvienam šaltiniui, bakstelėjus – išvalyti
+        k.section("📁 Išsaugoti žemėlapiai (veikia be interneto)")
+        val fd = filesDir
+        val stores = listOf(
+            "Esri palydovinis (gaublys)" to java.io.File(fd, "tiles/esri"), "Esri hibridas (gaublys)" to java.io.File(fd, "tiles/esri_hyb"),
+            "Esri palydovinis (arti)" to java.io.File(fd, "esri_img2"), "Esri keliai ir pavadinimai" to java.io.File(fd, "esri_roads"),
+            "Esri sienos ir vietovės" to java.io.File(fd, "esri_places"), "Sentinel-2" to java.io.File(fd, "tiles/s2_2016"),
+            "OpenStreetMap" to java.io.File(fd, "osm_tiles"), "ORT10LT" to java.io.File(fd, "ort10lt"),
+            "Vilniaus ortofoto" to java.io.File(fd, "vplanas_orto"), "Teritorijų planavimas" to java.io.File(fd, "vplanas"))
+        val totLbl = k.label("Skaičiuojama…")
+        val rows = stores.map { (name, dir) ->
+            val tv = TextView(this).apply { textSize = 13f; setTextColor(k.dimCol); setPadding(0, (6 * resources.displayMetrics.density).toInt(), 0, 0); text = "$name – …" }
+            k.body.addView(tv); Triple(name, dir, tv)
+        }
+        fun measure() = Thread {
+            var tot = 0L
+            val res = rows.map { (name, dir, tv) ->
+                var n = 0; var b = 0L
+                try { dir.walkTopDown().filter { it.isFile }.forEach { n++; b += it.length() } } catch (_: Exception) {}
+                tot += b; Triple(tv, name, "%s – %.1f MB (%d plytelių)".format(Locale.US, name, b / 1e6, n))
+            }
+            runOnUiThread { for ((tv, _, t) in res) tv.text = t
+                totLbl.text = "Iš viso %.0f MB · planšetės atmintyje (Vault failai). Bakstelėkite eilutę – išvalyti".format(Locale.US, tot / 1e6) }
+        }.start()
+        for ((name, dir, tv) in rows) tv.setOnClickListener {
+            android.app.AlertDialog.Builder(this).setTitle("Išvalyti „$name“?")
+                .setMessage("Išsaugotos plytelės bus ištrintos; prireikus jos vėl bus atsisiųstos iš interneto.")
+                .setPositiveButton("Išvalyti") { _, _ -> Thread { try { dir.deleteRecursively() } catch (_: Exception) {}; runOnUiThread { measure() } }.start() }
+                .setNegativeButton("Atšaukti", null).show()
+        }
+        measure()
         val root = findViewById<android.view.ViewGroup>(android.R.id.content)
         k.elevation = 30 * resources.displayMetrics.density
         root.addView(k, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))

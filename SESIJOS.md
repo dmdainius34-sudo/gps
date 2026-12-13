@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-13 – planšetė (gaublio plytelės be mirgėjimo)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-13 – planšetė (📁 išsaugoti žemėlapiai)
+- 🗺 apačioje „📁 Išsaugoti žemėlapiai (veikia be interneto)“: kiekvieno šaltinio talpyklos dydis ir plytelių skaičius (skaičiuojama fone), bakstelėjus – išvalyti (su patvirtinimu).
+
+## 2026-12-13 – planšetė (gaublio plytelės be mirgėjimo)
 - Hibride stambesni lygiai (fonas z−3 ir naujas tarpinis z−1) – nuotrauka be užrašų (GlobeTiles.Key.plain), užrašai tik tiksliame lygyje; lygis su histereze (nešokinėja ties riba); GL plytelių iki 300.
 
 ## 2026-12-13 – planšetė (Esri iki viso pasaulio vaizdo)

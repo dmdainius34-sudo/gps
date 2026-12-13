@@ -17,7 +17,9 @@ import kotlin.math.ln
  * permatomos PNG plytelės Web Mercator tinkleliu (z/x/y), užklausa „export“ su plytelės ribomis (EPSG:3857, 256×256).
  * Kaupiamos prietaiso atmintyje (filesDir/vplanas/…); piešiamos sluoksniu virš gaublio (PlanOverlayView), todėl priartinti galima iki pat smulkmenų.
  */
-class ArcLayer(val ATTRIBUTION: String, private val BASE: String, private val LAYERS: String?, private val format: String, private val transparent: Boolean) {
+class ArcLayer(val ATTRIBUTION: String, private val BASE: String, private val LAYERS: String?, private val format: String, private val transparent: Boolean,
+               /** XYZ plytelių šablonas ({z}/{x}/{y}) vietoj ArcGIS „export“; maxZ – smulkiausias serverio lygis (giliau – tempiama). */
+               private val template: String? = null, private val maxZ: Int = 21) {
     companion object {
         const val MAX_Z = 21
         private const val HALF = 20037508.342789244
@@ -40,10 +42,11 @@ class ArcLayer(val ATTRIBUTION: String, private val BASE: String, private val LA
     /** Lygis pagal metrus ekrano pikseliui (256 px plytelė). */
     fun zoomFor(mpp: Double, latDeg: Double): Int {
         if (!(mpp > 0)) return 12
-        return floor(ln(156_543.03 * cos(Math.toRadians(latDeg)) / mpp) / ln(2.0) + 0.3).toInt().coerceIn(12, MAX_Z)
+        return floor(ln(156_543.03 * cos(Math.toRadians(latDeg)) / mpp) / ln(2.0) + 0.3).toInt().coerceIn(12, minOf(MAX_Z, maxZ))
     }
 
     fun url(k: GlobeTiles.Key): String {
+        if (template != null) return template.replace("{z}", "${k.z}").replace("{x}", "${k.x}").replace("{y}", "${k.y}")
         val n = (1 shl k.z).toDouble(); val s = 2 * HALF / n
         val x0 = -HALF + k.x * s; val x1 = x0 + s; val y1 = HALF - k.y * s; val y0 = y1 - s
         return "$BASE/export?f=image&bbox=%.3f,%.3f,%.3f,%.3f&imageSR=102100&bboxSR=102100".format(Locale.US, x0, y0, x1, y1) +
@@ -62,7 +65,7 @@ class ArcLayer(val ATTRIBUTION: String, private val BASE: String, private val LA
                 if (bytes == null) {
                     val c = URL(url(k)).openConnection() as HttpURLConnection
                     c.connectTimeout = 15_000; c.readTimeout = 30_000
-                    c.setRequestProperty("User-Agent", "GnssApp/1.0 (Android)"); c.setRequestProperty("Referer", BASE)
+                    c.setRequestProperty("User-Agent", "GnssApp/1.0 (Android)"); if (template == null) c.setRequestProperty("Referer", BASE)
                     try {
                         if (c.responseCode == 200 && (c.contentType ?: "").startsWith("image")) bytes = c.inputStream.use { it.readBytes() }
                         else status = "serveris: HTTP ${c.responseCode}"
@@ -94,3 +97,7 @@ val PlanningTiles = ArcLayer("Teritorijų planavimas – © gis.vplanas.lt (Viln
 val OrthoTiles = ArcLayer("Ortofoto – © gis.vplanas.lt (Vilniaus m. savivaldybė)",
     "https://gis.vplanas.lt/arcgis/rest/services/Baziniai_zemelapiai/ORTOFOTO_2019_LKS_FULL/MapServer",
     null, "jpg", false)
+
+/** OpenStreetMap standartinis žemėlapis – visas pasaulis: keliai, gatvės, pastatai, namų numeriai (iki z19). Kaupiamas prietaise. */
+val OsmTiles = ArcLayer("Žemėlapis – © OpenStreetMap bendraautoriai (ODbL)", "https://tile.openstreetmap.org", null, "png", false,
+    template = "https://tile.openstreetmap.org/{z}/{x}/{y}.png", maxZ = 19)

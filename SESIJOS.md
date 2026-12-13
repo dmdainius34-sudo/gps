@@ -1,6 +1,10 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
+Naujausi įrašai viršuje. Formatas: `## 2026-12-13 – planšetė (OpenStreetMap žemėlapis)
+- 🗺 „Žemėlapiai“: naujas „OpenStreetMap – keliai, gatvės, namai (visas pasaulis)“ (tile.openstreetmap.org, z12–19, giliau tempiama; kaupiama files/osm_tiles; © OSM bendraautoriai).
+- Piešiama po Vilniaus ortofoto ir teritorijų planavimu; rodoma žemėlapio lygyje (< 10 km).
+
+## DATA – įrenginys` ir trumpi punktai (kas pakeista, kas sužinota, kas liko).
 
 
 ## 2026-12-12 – planšetė (NLO: „Efemeridės (gr. ἐφημερίς)“ viršuje)

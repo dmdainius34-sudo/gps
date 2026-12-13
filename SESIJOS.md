@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-13 – planšetė (◎ įjungia palydovus)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-13 – planšetė (Esri visam gaubliui)
+- Įjungus 🗺 „Esri palydovinis“, gaublio plytelės (iki ~400 km aukščio, z3–14) imamos iš Esri World Imagery vietoj Sentinel-2 (files/tiles/esri); žemiau 10 km – kaip anksčiau plokščias Esri sluoksnis iki z19.
+
+## 2026-12-13 – planšetė (◎ įjungia palydovus)
 - ◎: jei 🛰 išjungti – įjungiami; jei Vault vietos dar nėra – „Laukiama vietos…“, kas 1 s tikrinama (iki 3 min) ir nuskrendama, kai vieta atsiranda (buvo pilkas tuščias vaizdas).
 
 ## 2026-12-13 – planšetė (👁 slepiamas žemėlapyje)

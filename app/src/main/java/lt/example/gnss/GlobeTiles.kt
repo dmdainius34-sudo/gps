@@ -29,7 +29,10 @@ object GlobeTiles {
     /** NLO varnelė: rodyti palydovinę nuotrauką (išjungus – tik gaublio tekstūra, ortofoto ir planai). */
     @Volatile var enabled = true
     const val MIN_Z = 3
-    const val ATTRIBUTION = "Sentinel-2 cloudless – s2maps.eu, EOX IT Services GmbH (modifikuoti Copernicus Sentinel 2016–2017 m. duomenys), CC BY 4.0"
+    /** Šaltinis Esri World Imagery (🗺 „Esri palydovinis“) vietoj Sentinel-2 – visam gaubliui, iki ~400 km aukščio. */
+    @Volatile var esri = false
+    private const val S2_ATTR = "Sentinel-2 cloudless – s2maps.eu, EOX IT Services GmbH (modifikuoti Copernicus Sentinel 2016–2017 m. duomenys), CC BY 4.0"
+    val ATTRIBUTION: String get() = if (esri) "Vaizdas – © Esri, Maxar, Earthstar Geographics" else S2_ATTR
     private val LAYERS = listOf("s2cloudless_3857")
 
     /** Plytelė: lygis z, stulpelis x (nuo −180°), eilutė y (nuo šiaurės). */
@@ -90,10 +93,14 @@ object GlobeTiles {
         if (dir != null) return
         // ankstesnės (nekomercinės licencijos) plytelės ištrinamos – kaupiamos tik CC BY 2016 m. sluoksnio
         try { File(filesDir, "tiles/s2").takeIf { it.exists() }?.deleteRecursively() } catch (_: Exception) {}
-        dir = File(filesDir, "tiles/s2_2016")
+        dir = File(filesDir, "tiles/s2_2016"); esriDir = File(filesDir, "tiles/esri")
     }
+    @Volatile private var esriDir: File? = null
 
-    private fun file(k: Key): File? = dir?.let { File(it, "${k.z}/${k.x}/${k.y}.jpg") }
+    private fun file(k: Key): File? = (if (esri) esriDir else dir)?.let { File(it, "${k.z}/${k.x}/${k.y}.jpg") }
+
+    /** Šaltinis pakeistas – laukiantys ir nepavykę užklausimai pamirštami. */
+    fun sourceChanged() { ready.clear(); failed.clear() }
 
     /** Užklausti plytelę (jei dar nėra GL atmintyje). Grąžina iš karto; rezultatas – eilėje [ready]. */
     fun request(k: Key) {
@@ -114,6 +121,13 @@ object GlobeTiles {
     }
 
     private fun fetch(k: Key): ByteArray? {
+        if (esri) {
+            val c = URL("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${k.z}/${k.y}/${k.x}?blankTile=false").openConnection() as HttpURLConnection
+            c.connectTimeout = 10_000; c.readTimeout = 20_000
+            c.setRequestProperty("User-Agent", "GnssApp/1.0 (Android)")
+            try { return if (c.responseCode == 200) c.inputStream.use { it.readBytes() } else { lastError = "Esri HTTP ${c.responseCode}"; null } }
+            finally { c.disconnect() }
+        }
         for (i in layer until LAYERS.size) {
             val url = "https://tiles.maps.eox.at/wmts/1.0.0/${LAYERS[i]}/default/g/${k.z}/${k.y}/${k.x}.jpg"
             val c = URL(url).openConnection() as HttpURLConnection

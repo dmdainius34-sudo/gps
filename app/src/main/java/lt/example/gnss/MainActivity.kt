@@ -6133,7 +6133,13 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
      * ir tikslusis lygis pagal ekrano raišką aplink tašką, į kurį žiūrima. Plytelės kaupiamos atmintyje (GlobeTiles).
      */
     private fun drawTiles() {
-        if (tileProg == 0 || focus != 0 || flight != null || earthTex == 0 || !GlobeTiles.enabled) { GlobeTiles.wanted = emptySet(); return }
+        // Esri įjungtas 🗺 – gaublio plytelės iš Esri (ir kai Sentinel-2 išjungtas); šaltinį pakeitus – GL plytelės iš naujo
+        val esriSrc = EsriTiles.enabled
+        if (esriSrc != GlobeTiles.esri) {
+            GlobeTiles.esri = esriSrc; GlobeTiles.sourceChanged()
+            for (t in tileGl.values) GLES20.glDeleteTextures(1, intArrayOf(t.tex), 0); tileGl.clear()
+        }
+        if (tileProg == 0 || focus != 0 || flight != null || earthTex == 0 || !(GlobeTiles.enabled || esriSrc)) { GlobeTiles.wanted = emptySet(); return }
         val m = earthMat; val r0 = EARTH_R.toDouble()
         val cw = camPos
         val cm = DoubleArray(3) { i -> m[i * 4] * cw[0].toDouble() + m[i * 4 + 1] * cw[1].toDouble() + m[i * 4 + 2] * cw[2].toDouble() }
@@ -12607,7 +12613,7 @@ class MainActivity : AppCompatActivity() {
                 text = GlobeTiles.ATTRIBUTION; visibility = View.GONE }
             val tk = object : Runnable { override fun run() {
                 val pl = PlanningTiles.shown.isNotEmpty() || OrthoTiles.shown.isNotEmpty() || OsmTiles.shown.isNotEmpty() || LtOrthoTiles.shown.isNotEmpty() || EsriTiles.shown.isNotEmpty()
-                att.text = GlobeTiles.ATTRIBUTION + (if (EsriTiles.shown.isNotEmpty()) " · " + EsriTiles.ATTRIBUTION else "") + (if (OsmTiles.shown.isNotEmpty()) " · " + OsmTiles.ATTRIBUTION else "") + (if (LtOrthoTiles.shown.isNotEmpty()) " · " + LtOrthoTiles.ATTRIBUTION else "") + (if (OrthoTiles.shown.isNotEmpty()) " · " + OrthoTiles.ATTRIBUTION else "") +
+                att.text = GlobeTiles.ATTRIBUTION + (if (EsriTiles.shown.isNotEmpty() && !GlobeTiles.esri) " · " + EsriTiles.ATTRIBUTION else "") + (if (OsmTiles.shown.isNotEmpty()) " · " + OsmTiles.ATTRIBUTION else "") + (if (LtOrthoTiles.shown.isNotEmpty()) " · " + LtOrthoTiles.ATTRIBUTION else "") + (if (OrthoTiles.shown.isNotEmpty()) " · " + OrthoTiles.ATTRIBUTION else "") +
                     (if (PlanningTiles.shown.isNotEmpty()) " · " + PlanningTiles.ATTRIBUTION else "")
                 att.visibility = if (pl || System.currentTimeMillis() - GlobeTiles.shownMs < 2_000L) View.VISIBLE else View.GONE
                 att.postDelayed(this, 1000L) } }

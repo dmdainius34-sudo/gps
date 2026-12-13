@@ -17,7 +17,7 @@ import kotlin.math.ln
  * permatomos PNG plytelės Web Mercator tinkleliu (z/x/y), užklausa „export“ su plytelės ribomis (EPSG:3857, 256×256).
  * Kaupiamos prietaiso atmintyje (filesDir/vplanas/…); piešiamos sluoksniu virš gaublio (PlanOverlayView), todėl priartinti galima iki pat smulkmenų.
  */
-class ArcLayer(val ATTRIBUTION: String, private val BASE: String, private val LAYERS: String?, private val format: String, private val transparent: Boolean,
+class ArcLayer(val ATTRIBUTION: String, private val BASE: String, private val LAYERS: String?, private val format: String, val transparent: Boolean,
                /** XYZ plytelių šablonas ({z}/{x}/{y}) vietoj ArcGIS „export“; maxZ – smulkiausias serverio lygis (giliau – tempiama). */
                private val template: String? = null, private val maxZ: Int = 21) {
     companion object {

@@ -6254,7 +6254,8 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         val altM = altNow() / EARTH_R * 6_371_000.0
         val mpp = 2.0 * altM * kotlin.math.tan(Math.toRadians(20.0)) / maxOf(lastH, 1)
         val z = L.zoomFor(mpp, centreLat)
-        val keys = (if (z - 2 >= 12) GlobeTiles.around(centreLat, centreLon, z - 2, 1) else emptyList()) + GlobeTiles.around(centreLat, centreLon, z, 2)
+        // permatomiems (užrašų) sluoksniams stambesnis lygis po apačia nepiešiamas – kitaip užrašai dvigubi ir išdidinti
+        val keys = (if (z - 2 >= 12 && !L.transparent) GlobeTiles.around(centreLat, centreLon, z - 2, 1) else emptyList()) + GlobeTiles.around(centreLat, centreLon, z, 2)
         val out = ArrayList<Pair<GlobeTiles.Key, FloatArray>>(keys.size)
         val e = DoubleArray(3); val ec = DoubleArray(12); val qs = ArrayList<FloatArray>()
         for (k in keys) {

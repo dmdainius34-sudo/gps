@@ -62,7 +62,9 @@ class DraggableCard(context: Context, title: String, private val key: String, wi
                 else -> false
             }
         }
-        post { place(prefs.getFloat("${key}_x", (width - card.width) / 2f), prefs.getFloat("${key}_y", 60 * dp)) }
+        // atidarant – visa kortelė ekrane (įsiminta vieta galėjo būti už krašto ar kito lango pločio, pvz. padalytame ekrane)
+        post { card.x = prefs.getFloat("${key}_x", (width - card.width) / 2f).coerceIn(0f, maxOf(0f, (width - card.width).toFloat()))
+            card.y = prefs.getFloat("${key}_y", 60 * dp).coerceIn(0f, maxOf(0f, (height - card.height).toFloat())) }
     }
 
     /** Leidžiama už krašto, bet lieka ≥ 56 dp (antraštė – užgriebti). */

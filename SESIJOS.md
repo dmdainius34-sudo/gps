@@ -1,6 +1,10 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-13 – planšetė (ORT10LT visa Lietuva)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-13 – planšetė (🗺 kortelė visada matoma)
+- DraggableCard atidarant grąžinama visa į ekraną (padalytame ekrane buvo beveik už krašto).
+- Patikrinta planšetėje: OSM rodomas; ORT10LT – geoportal.lt ir iš planšetės grąžina HTTP 522 (serveris nepasiekiamas), sluoksnis paliktas.
+
+## 2026-12-13 – planšetė (ORT10LT visa Lietuva)
 - 🗺: „ORT10LT ortofoto – visa Lietuva (NŽT)“ – geoportal.lt nzt_ort10lt_recent_wm_public MapServer/tile/z/y/x (Web Mercator), kaupiama files/ort10lt; klaida rodoma prie žymimojo langelio.
 - Iš CI/serverio geoportal.lt grąžina 522 (tikėtina – užsienio IP blokuojami); tikrinama planšetėje.
 

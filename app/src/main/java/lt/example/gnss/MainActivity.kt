@@ -6135,6 +6135,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
      * Priartinus (< ~400 km iki paviršiaus) ant Žemės – palydovinės nuotraukos plytelės: stambesnis lygis (fonas, kol kraunasi)
      * ir tikslusis lygis pagal ekrano raišką aplink tašką, į kurį žiūrima. Plytelės kaupiamos atmintyje (GlobeTiles).
      */
+    private var tileZPrev = -1
     private fun drawTiles() {
         // Esri įjungtas 🗺 – gaublio plytelės iš Esri (ir kai Sentinel-2 išjungtas); šaltinį pakeitus – GL plytelės iš naujo
         val esriSrc = EsriTiles.enabled; val hyb = esriSrc && EsriRoads.enabled
@@ -6162,10 +6163,20 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         val lat = Math.toDegrees(kotlin.math.asin((hit[2] / hl).coerceIn(-1.0, 1.0))); val lon = Math.toDegrees(kotlin.math.atan2(hit[1], hit[0]))
         val mpp = 2.0 * (dist / r0 * 6_371_000.0) * kotlin.math.tan(Math.toRadians(20.0)) / lastH
         // Esri – vienu lygiu smulkiau (užrašai neišdidinti, vaizdas ryškesnis)
-        val z = (GlobeTiles.zoomFor(mpp, lat) + (if (esriSrc) 1 else 0)).coerceAtMost(GlobeTiles.MAX_Z); val zb = maxOf(GlobeTiles.MIN_Z, z - 3)
+        // lygis su histereze – ties riba nešokinėja tarp dviejų lygių (mirgėjimas)
+        val zf = kotlin.math.ln(156_543.03 * cos(Math.toRadians(lat)) / maxOf(mpp, 1e-6)) / kotlin.math.ln(2.0) + 0.3 + (if (esriSrc) 1 else 0)
+        val zPrev = tileZPrev
+        val z = (if (zPrev >= 0 && zf > zPrev - 0.25 && zf < zPrev + 1.25) zPrev else kotlin.math.floor(zf).toInt())
+            .coerceIn(GlobeTiles.MIN_Z, GlobeTiles.MAX_Z)
+        tileZPrev = z
+        val zb = maxOf(GlobeTiles.MIN_Z, z - 3)
         // stambiausias lygis (tolimas vaizdas) – visas pusrutulis aplink žiūros tašką
-        val keysB = GlobeTiles.around(lat, lon, zb, if (zb == GlobeTiles.MIN_Z) 4 else 2); val keys = if (z > zb) GlobeTiles.around(lat, lon, z, if (esriSrc) 4 else 3) else emptyList()
-        val all = (keysB + keys).distinct()
+        // hibride fonas (stambesni lygiai) – be užrašų; tarpinis lygis z−1 – kad kraštai nebūtų labai neryškūs
+        val hybBg = GlobeTiles.hybrid
+        val keysB = GlobeTiles.around(lat, lon, zb, if (zb == GlobeTiles.MIN_Z) 4 else 2, hybBg)
+        val keysM = if (esriSrc && z - 1 > zb) GlobeTiles.around(lat, lon, z - 1, 3, hybBg) else emptyList()
+        val keys = if (z > zb) GlobeTiles.around(lat, lon, z, if (esriSrc) 4 else 3) else emptyList()
+        val all = (keysB + keysM + keys).distinct()
         val farView = zb <= 5
         GlobeTiles.wanted = all.toHashSet()
         var up = 0
@@ -6175,9 +6186,9 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
             tileUpload(k, jpg)?.let { tileGl[k] = it }; up++
         }
         for (k in all) if (!tileGl.containsKey(k)) GlobeTiles.request(k)
-        if (tileGl.size > 240) {
+        if (tileGl.size > 300) {
             val it = tileGl.entries.iterator()
-            while (tileGl.size > 240 && it.hasNext()) { val e = it.next(); if (e.key !in GlobeTiles.wanted) { GLES20.glDeleteTextures(1, intArrayOf(e.value.tex), 0); it.remove() } }
+            while (tileGl.size > 300 && it.hasNext()) { val e = it.next(); if (e.key !in GlobeTiles.wanted) { GLES20.glDeleteTextures(1, intArrayOf(e.value.tex), 0); it.remove() } }
         }
         val prog = tileProg
         GLES20.glUseProgram(prog)

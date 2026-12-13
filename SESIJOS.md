@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-13 – planšetė (Esri iki viso pasaulio vaizdo)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-13 – planšetė (gaublio plytelės be mirgėjimo)
+- Hibride stambesni lygiai (fonas z−3 ir naujas tarpinis z−1) – nuotrauka be užrašų (GlobeTiles.Key.plain), užrašai tik tiksliame lygyje; lygis su histereze (nešokinėja ties riba); GL plytelių iki 300.
+
+## 2026-12-13 – planšetė (Esri iki viso pasaulio vaizdo)
 - Esri (ir hibridas) gaublyje rodomas visais aukščiais: tolimame vaizde (z ≤ 5) – stambiausias lygis r=4 aplink žiūros tašką, plytelės pakeltos virš rutulio (1,5 × stygos įlinkis) ir užpakalinės pusės trikampiai atmetami (GL_CULL_FACE; gylio testas netiko – prakišdavo kalnų reljefas). Esri lygis +1 (ryškiau, užrašai neišdidinti), smulkus lygis r=4, GL plytelių iki 240. Sentinel-2 – kaip anksčiau, iki ~400 km.
 
 ## 2026-12-13 – planšetė (Esri hibridas)

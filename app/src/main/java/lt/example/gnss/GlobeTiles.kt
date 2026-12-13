@@ -38,7 +38,8 @@ object GlobeTiles {
     private val LAYERS = listOf("s2cloudless_3857")
 
     /** Plytelė: lygis z, stulpelis x (nuo −180°), eilutė y (nuo šiaurės). */
-    data class Key(val z: Int, val x: Int, val y: Int) {
+    /** plain – hibride fonui: nuotrauka be užrašų (stambesnio lygio užrašai būtų išdidinti). */
+    data class Key(val z: Int, val x: Int, val y: Int, val plain: Boolean = false) {
         override fun toString() = "$z/$x/$y"
     }
 
@@ -63,13 +64,13 @@ object GlobeTiles {
     }
 
     /** Plytelės aplink tašką: (2r+1)² tinklelis, artimiausios centrui – pirmos. */
-    fun around(latDeg: Double, lonDeg: Double, z: Int, r: Int): List<Key> {
+    fun around(latDeg: Double, lonDeg: Double, z: Int, r: Int, plain: Boolean = false): List<Key> {
         val xy = xyOf(latDeg, lonDeg, z); val n = 1 shl z
         val cx = floor(xy[0]).toInt(); val cy = floor(xy[1]).toInt()
         val out = ArrayList<Key>()
         for (dy in -r..r) for (dx in -r..r) {
             val y = cy + dy; if (y < 0 || y >= n) continue
-            out.add(Key(z, ((cx + dx) % n + n) % n, y))
+            out.add(Key(z, ((cx + dx) % n + n) % n, y, plain))
         }
         out.sortBy { (it.x + 0.5 - xy[0]).let { a -> a * a } + (it.y + 0.5 - xy[1]).let { b -> b * b } }
         return out
@@ -99,7 +100,7 @@ object GlobeTiles {
     }
     @Volatile private var esriDir: File? = null
 
-    private fun file(k: Key): File? = (if (esri) (if (hybrid) esriDir?.let { File(it.parentFile, "esri_hyb") } else esriDir) else dir)?.let { File(it, "${k.z}/${k.x}/${k.y}.jpg") }
+    private fun file(k: Key): File? = (if (esri) (if (hybrid && !k.plain) esriDir?.let { File(it.parentFile, "esri_hyb") } else esriDir) else dir)?.let { File(it, "${k.z}/${k.x}/${k.y}.jpg") }
 
     /** Šaltinis pakeistas – laukiantys ir nepavykę užklausimai pamirštami. */
     fun sourceChanged() { ready.clear(); failed.clear() }
@@ -129,7 +130,7 @@ object GlobeTiles {
             c.setRequestProperty("User-Agent", "GnssApp/1.0 (Android)")
             val img = try { if (c.responseCode == 200) c.inputStream.use { it.readBytes() } else { lastError = "Esri HTTP ${c.responseCode}"; null } }
             finally { c.disconnect() }
-            if (img == null || !hybrid) return img
+            if (img == null || !hybrid || k.plain) return img
             return try {
                 val base = android.graphics.BitmapFactory.decodeByteArray(img, 0, img.size)?.copy(android.graphics.Bitmap.Config.ARGB_8888, true) ?: return img
                 val cv = android.graphics.Canvas(base)

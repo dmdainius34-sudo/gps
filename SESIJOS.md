@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-13 – planšetė (📁 išsaugoti žemėlapiai)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-13 – planšetė (Sentinel-2 pašalintas)
+- Sentinel-2 pasirinkimas pašalintas iš 🗺 (GlobeTiles.enabled = false, talpykla tiles/s2_2016 ištrinama paleidžiant); gaublio plytelės – tik Esri. Autorystės eilutė – tik iš tikrai rodomų šaltinių.
+
+## 2026-12-13 – planšetė (📁 išsaugoti žemėlapiai)
 - 🗺 apačioje „📁 Išsaugoti žemėlapiai (veikia be interneto)“: kiekvieno šaltinio talpyklos dydis ir plytelių skaičius (skaičiuojama fone), bakstelėjus – išvalyti (su patvirtinimu).
 
 ## 2026-12-13 – planšetė (gaublio plytelės be mirgėjimo)

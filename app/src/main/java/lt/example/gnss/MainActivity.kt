@@ -6967,7 +6967,9 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         OsmTiles.enabled = appCtx.getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getBoolean("osm_map", false)
         LocalDem.init(appCtx)
         Elev.source = appCtx.getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getInt("dem_src", 0)
-        GlobeTiles.enabled = appCtx.getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getBoolean("sat_img", true)
+        // Sentinel-2 pašalintas (vartotojo prašymu) – gaublio plytelės tik iš Esri; sena talpykla ištrinama
+        GlobeTiles.enabled = false
+        Thread { try { java.io.File(appCtx.filesDir, "tiles/s2_2016").deleteRecursively() } catch (_: Exception) {} }.start()
         OrthoTiles.enabled = appCtx.getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getBoolean("ortho", false)
         PgdOverlay.blend = appCtx.getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getBoolean("pgd_blend", true)
         PgdOverlay.alpha = appCtx.getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getFloat("pgd_alpha", 1f)
@@ -11268,7 +11270,6 @@ class MainActivity : AppCompatActivity() {
         val k = DraggableCard(this, "Žemėlapiai", "maps", onClose = { mapsCard = null })
         // žemėlapiai – keli vienu metu (vienas ant kito: Sentinel-2 apačioje, ortofoto, teritorijų planavimas viršuje)
         k.section("Žemėlapiai (galima keli)")
-        k.check("Sentinel-2 palydovinis (10 m, visas pasaulis)", p.satImgCb.isChecked) { p.satImgCb.isChecked = it }
         k.check("Esri palydovinis / aerofoto (visas pasaulis)", EsriTiles.enabled) { EsriTiles.enabled = it
             getSharedPreferences("sky_cal", Context.MODE_PRIVATE).edit().putBoolean("esri_img", it).apply() }
         k.check("Esri hibridas – sienos, vietovių ir gatvių pavadinimai", EsriRoads.enabled) { EsriRoads.enabled = it; EsriPlaces.enabled = it
@@ -11305,7 +11306,7 @@ class MainActivity : AppCompatActivity() {
         val stores = listOf(
             "Esri palydovinis (gaublys)" to java.io.File(fd, "tiles/esri"), "Esri hibridas (gaublys)" to java.io.File(fd, "tiles/esri_hyb"),
             "Esri palydovinis (arti)" to java.io.File(fd, "esri_img2"), "Esri keliai ir pavadinimai" to java.io.File(fd, "esri_roads"),
-            "Esri sienos ir vietovės" to java.io.File(fd, "esri_places"), "Sentinel-2" to java.io.File(fd, "tiles/s2_2016"),
+            "Esri sienos ir vietovės" to java.io.File(fd, "esri_places"),
             "OpenStreetMap" to java.io.File(fd, "osm_tiles"), "ORT10LT" to java.io.File(fd, "ort10lt"),
             "Vilniaus ortofoto" to java.io.File(fd, "vplanas_orto"), "Teritorijų planavimas" to java.io.File(fd, "vplanas"))
         val totLbl = k.label("Skaičiuojama…")
@@ -12671,8 +12672,12 @@ class MainActivity : AppCompatActivity() {
                 text = GlobeTiles.ATTRIBUTION; visibility = View.GONE }
             val tk = object : Runnable { override fun run() {
                 val pl = PlanningTiles.shown.isNotEmpty() || OrthoTiles.shown.isNotEmpty() || OsmTiles.shown.isNotEmpty() || LtOrthoTiles.shown.isNotEmpty() || EsriTiles.shown.isNotEmpty() || EsriRoads.shown.isNotEmpty()
-                att.text = GlobeTiles.ATTRIBUTION + (if (EsriTiles.shown.isNotEmpty() && !GlobeTiles.esri) " · " + EsriTiles.ATTRIBUTION else "") + (if (OsmTiles.shown.isNotEmpty()) " · " + OsmTiles.ATTRIBUTION else "") + (if (LtOrthoTiles.shown.isNotEmpty()) " · " + LtOrthoTiles.ATTRIBUTION else "") + (if (OrthoTiles.shown.isNotEmpty()) " · " + OrthoTiles.ATTRIBUTION else "") +
-                    (if (PlanningTiles.shown.isNotEmpty()) " · " + PlanningTiles.ATTRIBUTION else "")
+                att.text = listOfNotNull(
+                    GlobeTiles.ATTRIBUTION.takeIf { GlobeTiles.esri && System.currentTimeMillis() - GlobeTiles.shownMs < 2_000L },
+                    EsriTiles.ATTRIBUTION.takeIf { EsriTiles.shown.isNotEmpty() && !GlobeTiles.esri },
+                    OsmTiles.ATTRIBUTION.takeIf { OsmTiles.shown.isNotEmpty() }, LtOrthoTiles.ATTRIBUTION.takeIf { LtOrthoTiles.shown.isNotEmpty() },
+                    OrthoTiles.ATTRIBUTION.takeIf { OrthoTiles.shown.isNotEmpty() }, PlanningTiles.ATTRIBUTION.takeIf { PlanningTiles.shown.isNotEmpty() }
+                ).joinToString(" · ")
                 att.visibility = if (pl || System.currentTimeMillis() - GlobeTiles.shownMs < 2_000L) View.VISIBLE else View.GONE
                 att.postDelayed(this, 1000L) } }
             att.post(tk)
@@ -13001,9 +13006,7 @@ class MainActivity : AppCompatActivity() {
             }
             override fun onNothingSelected(p: android.widget.AdapterView<*>?) {}
         }
-        panel.satImgCb.isChecked = GlobeTiles.enabled
-        panel.satImgCb.setOnCheckedChangeListener { _, on -> GlobeTiles.enabled = on
-            getSharedPreferences("sky_cal", Context.MODE_PRIVATE).edit().putBoolean("sat_img", on).apply() }
+        panel.satImgCb.visibility = View.GONE
         panel.orthoCb.isChecked = getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getBoolean("ortho", false)
         panel.orthoCb.setOnCheckedChangeListener { _, on ->
             OrthoTiles.enabled = on

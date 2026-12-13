@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-13 – planšetė (NTRIP banga su 🛰)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-13 – planšetė (paieška: gatvė → g.)
+- 🔍 užklausoje „gatvė/prospektas/alėja/plentas/skersgatvis“ keičiami į OSM santrumpas (g./pr./al./pl./skg.) – „čiobiškio gatvė 36“ nieko nerasdavo; neradus su namo numeriu – ieškoma be jo (pranešama). Namo Nr. 36 nei OSM, nei Esri neturi – rodoma gatvė.
+
+## 2026-12-13 – planšetė (NTRIP banga su 🛰)
 - NTRIP pataisų banga ir užrašas nerodomi, kai palydovai (🛰) išjungti; po paskutinės pataisų žinutės rodoma 4 s (buvo 10 s).
 
 ## 2026-12-13 – planšetė (🔍 vietos paieška)

@@ -11367,8 +11367,8 @@ class MainActivity : AppCompatActivity() {
         Toast.makeText(this, "Ieškoma: $q", Toast.LENGTH_SHORT).show()
         Thread {
             val res = ArrayList<Triple<String, Double, Double>>(); var err: String? = null
-            try {
-                val url = java.net.URL("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=10&accept-language=lt,en&q=" + java.net.URLEncoder.encode(q, "UTF-8"))
+            fun nominatim(qq: String) {
+                val url = java.net.URL("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=10&accept-language=lt,en&q=" + java.net.URLEncoder.encode(qq, "UTF-8"))
                 val c = url.openConnection() as java.net.HttpURLConnection
                 c.connectTimeout = 10_000; c.readTimeout = 15_000; c.setRequestProperty("User-Agent", "GnssApp/1.0 (Android)")
                 try {
@@ -11378,8 +11378,25 @@ class MainActivity : AppCompatActivity() {
                             res.add(Triple(o.optString("display_name"), o.optString("lat").toDouble(), o.optString("lon").toDouble())) }
                     } else err = "HTTP ${c.responseCode}"
                 } finally { c.disconnect() }
+            }
+            // OSM gatvių pavadinimai trumpinami („Čiobiškio g.“) – pilni žodžiai pakeičiami santrumpomis
+            val norm = Regex("\\b(gatvė|gatve|gatvės)\\b", RegexOption.IGNORE_CASE).replace(q, "g.")
+                .let { Regex("\\b(prospektas|prospekto)\\b", RegexOption.IGNORE_CASE).replace(it, "pr.") }
+                .let { Regex("\\b(alėja|aleja)\\b", RegexOption.IGNORE_CASE).replace(it, "al.") }
+                .let { Regex("\\b(plentas)\\b", RegexOption.IGNORE_CASE).replace(it, "pl.") }
+                .let { Regex("\\b(skersgatvis)\\b", RegexOption.IGNORE_CASE).replace(it, "skg.") }
+            var note = ""
+            try {
+                nominatim(norm)
+                // namo numerio duomenų bazėje nėra – ieškoma be jo (rodoma gatvė)
+                val noNum = norm.replace(Regex("\\s*\\b\\d+[a-zA-Z]?\\b"), "").trim()
+                if (res.isEmpty() && err == null && noNum != norm && noNum.isNotEmpty()) {
+                    Thread.sleep(1100)                                  // Nominatim: ne dažniau kaip 1 užklausa/s
+                    nominatim(noNum); if (res.isNotEmpty()) note = "Namo numerio žemėlapio duomenyse nėra – rodoma gatvė\n"
+                }
             } catch (ex: Exception) { err = ex.message ?: ex.javaClass.simpleName }
             runOnUiThread {
+                if (note.isNotEmpty()) Toast.makeText(this, note.trim(), Toast.LENGTH_LONG).show()
                 when {
                     err != null -> Toast.makeText(this, "Paieška nepavyko: $err", Toast.LENGTH_LONG).show()
                     res.isEmpty() -> Toast.makeText(this, "Nerasta: $q", Toast.LENGTH_LONG).show()

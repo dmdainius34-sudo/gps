@@ -6161,9 +6161,10 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         val hl = kotlin.math.sqrt(hit[0] * hit[0] + hit[1] * hit[1] + hit[2] * hit[2])
         val lat = Math.toDegrees(kotlin.math.asin((hit[2] / hl).coerceIn(-1.0, 1.0))); val lon = Math.toDegrees(kotlin.math.atan2(hit[1], hit[0]))
         val mpp = 2.0 * (dist / r0 * 6_371_000.0) * kotlin.math.tan(Math.toRadians(20.0)) / lastH
-        val z = GlobeTiles.zoomFor(mpp, lat); val zb = maxOf(GlobeTiles.MIN_Z, z - 3)
+        // Esri – vienu lygiu smulkiau (užrašai neišdidinti, vaizdas ryškesnis)
+        val z = (GlobeTiles.zoomFor(mpp, lat) + (if (esriSrc) 1 else 0)).coerceAtMost(GlobeTiles.MAX_Z); val zb = maxOf(GlobeTiles.MIN_Z, z - 3)
         // stambiausias lygis (tolimas vaizdas) – visas pusrutulis aplink žiūros tašką
-        val keysB = GlobeTiles.around(lat, lon, zb, if (zb == GlobeTiles.MIN_Z) 4 else 2); val keys = if (z > zb) GlobeTiles.around(lat, lon, z, 3) else emptyList()
+        val keysB = GlobeTiles.around(lat, lon, zb, if (zb == GlobeTiles.MIN_Z) 4 else 2); val keys = if (z > zb) GlobeTiles.around(lat, lon, z, if (esriSrc) 4 else 3) else emptyList()
         val all = (keysB + keys).distinct()
         val farView = zb <= 5
         GlobeTiles.wanted = all.toHashSet()
@@ -6174,9 +6175,9 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
             tileUpload(k, jpg)?.let { tileGl[k] = it }; up++
         }
         for (k in all) if (!tileGl.containsKey(k)) GlobeTiles.request(k)
-        if (tileGl.size > 160) {
+        if (tileGl.size > 240) {
             val it = tileGl.entries.iterator()
-            while (tileGl.size > 160 && it.hasNext()) { val e = it.next(); if (e.key !in GlobeTiles.wanted) { GLES20.glDeleteTextures(1, intArrayOf(e.value.tex), 0); it.remove() } }
+            while (tileGl.size > 240 && it.hasNext()) { val e = it.next(); if (e.key !in GlobeTiles.wanted) { GLES20.glDeleteTextures(1, intArrayOf(e.value.tex), 0); it.remove() } }
         }
         val prog = tileProg
         GLES20.glUseProgram(prog)
@@ -6193,7 +6194,9 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         GLES20.glEnableVertexAttribArray(lp); GLES20.glEnableVertexAttribArray(lu)
         val depthWas = GLES20.glIsEnabled(GLES20.GL_DEPTH_TEST); val blendWas = GLES20.glIsEnabled(GLES20.GL_BLEND)
         // tolimame vaizde didelės plytelės persidengia per horizontą – gylio testas (jos pakeltos virš rutulio); arti – kaip anksčiau
-        if (farView) { GLES20.glEnable(GLES20.GL_DEPTH_TEST); GLES20.glDepthFunc(GLES20.GL_LEQUAL) } else GLES20.glDisable(GLES20.GL_DEPTH_TEST)
+        // tolimame vaizde didelės plytelės persidengia per horizontą – užpakalinės pusės trikampiai atmetami (be gylio testo – kalnų reljefas neprakiša)
+        GLES20.glDisable(GLES20.GL_DEPTH_TEST)
+        if (farView) { GLES20.glEnable(GLES20.GL_CULL_FACE); GLES20.glFrontFace(GLES20.GL_CCW); GLES20.glCullFace(GLES20.GL_BACK) }
         GLES20.glEnable(GLES20.GL_BLEND); GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
         var drawn = 0
         for (k in all) {
@@ -6207,6 +6210,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
             GLES20.glDrawElements(GLES20.GL_TRIANGLES, TILE_N * TILE_N * 6, GLES20.GL_UNSIGNED_SHORT, tileIdx)
             drawn++
         }
+        if (farView) GLES20.glDisable(GLES20.GL_CULL_FACE)
         if (depthWas) GLES20.glEnable(GLES20.GL_DEPTH_TEST) else GLES20.glDisable(GLES20.GL_DEPTH_TEST)
         if (!blendWas) GLES20.glDisable(GLES20.GL_BLEND)
         if (drawn > 0) GlobeTiles.shownMs = System.currentTimeMillis()

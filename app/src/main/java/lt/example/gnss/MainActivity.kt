@@ -6112,7 +6112,10 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, bmp, 0)
         GLES20.glGenerateMipmap(GLES20.GL_TEXTURE_2D)
         bmp.recycle()
-        val n = TILE_N; val r0 = EARTH_R.toDouble()
+        val n = TILE_N
+        // didelės (tolimo vaizdo) plytelės pakeliamos virš rutulio, kad stygos nenugrimztų po Žeme (piešiama su gylio testu)
+        val sag = 1.0 - cos(Math.PI / (1 shl k.z) / n)
+        val r0 = EARTH_R.toDouble() * (1.0 + 1.5 * sag)
         val data = FloatArray((n + 1) * (n + 1) * 5)
         val dirs = ArrayList<DoubleArray>()
         for (j in 0..n) for (i in 0..n) {
@@ -6147,7 +6150,8 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         val lm = DoubleArray(3) { i -> m[i * 4] * lw[0].toDouble() + m[i * 4 + 1] * lw[1].toDouble() + m[i * 4 + 2] * lw[2].toDouble() }
         val cl = kotlin.math.sqrt(cm[0] * cm[0] + cm[1] * cm[1] + cm[2] * cm[2])
         val alt = cl - r0
-        val alpha = 1.0 - ((alt - 0.008) / 0.008).coerceIn(0.0, 1.0).let { it * it * (3 - 2 * it) }
+        // Esri – visais aukščiais (iki viso pasaulio vaizdo); Sentinel-2 – tik iki ~400 km
+        val alpha = if (esriSrc) 1.0 else 1.0 - ((alt - 0.008) / 0.008).coerceIn(0.0, 1.0).let { it * it * (3 - 2 * it) }
         if (alpha <= 0.01 || cl < 1e-6) { GlobeTiles.wanted = emptySet(); return }
         // taškas, į kurį žiūrima: žvilgsnio ir rutulio sankirta (kitaip – po kamera)
         val b = cm[0] * lm[0] + cm[1] * lm[1] + cm[2] * lm[2]
@@ -6158,8 +6162,10 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         val lat = Math.toDegrees(kotlin.math.asin((hit[2] / hl).coerceIn(-1.0, 1.0))); val lon = Math.toDegrees(kotlin.math.atan2(hit[1], hit[0]))
         val mpp = 2.0 * (dist / r0 * 6_371_000.0) * kotlin.math.tan(Math.toRadians(20.0)) / lastH
         val z = GlobeTiles.zoomFor(mpp, lat); val zb = maxOf(GlobeTiles.MIN_Z, z - 3)
-        val keysB = GlobeTiles.around(lat, lon, zb, 2); val keys = if (z > zb) GlobeTiles.around(lat, lon, z, 3) else emptyList()
-        val all = keysB + keys
+        // stambiausias lygis (tolimas vaizdas) – visas pusrutulis aplink žiūros tašką
+        val keysB = GlobeTiles.around(lat, lon, zb, if (zb == GlobeTiles.MIN_Z) 4 else 2); val keys = if (z > zb) GlobeTiles.around(lat, lon, z, 3) else emptyList()
+        val all = (keysB + keys).distinct()
+        val farView = zb <= 5
         GlobeTiles.wanted = all.toHashSet()
         var up = 0
         while (up < 6) {
@@ -6186,13 +6192,14 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         val lp = GLES20.glGetAttribLocation(prog, "aPos"); val lu = GLES20.glGetAttribLocation(prog, "aUV")
         GLES20.glEnableVertexAttribArray(lp); GLES20.glEnableVertexAttribArray(lu)
         val depthWas = GLES20.glIsEnabled(GLES20.GL_DEPTH_TEST); val blendWas = GLES20.glIsEnabled(GLES20.GL_BLEND)
-        GLES20.glDisable(GLES20.GL_DEPTH_TEST)
+        // tolimame vaizde didelės plytelės persidengia per horizontą – gylio testas (jos pakeltos virš rutulio); arti – kaip anksčiau
+        if (farView) { GLES20.glEnable(GLES20.GL_DEPTH_TEST); GLES20.glDepthFunc(GLES20.GL_LEQUAL) } else GLES20.glDisable(GLES20.GL_DEPTH_TEST)
         GLES20.glEnable(GLES20.GL_BLEND); GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
         var drawn = 0
         for (k in all) {
             val t = tileGl[k] ?: continue
             // už horizonto – nepiešiama (piešiama be gylio testo)
-            if (t.dirs.none { d -> d[0] * cm[0] + d[1] * cm[1] + d[2] * cm[2] > r0 * 0.999 }) continue
+            if (!farView && t.dirs.none { d -> d[0] * cm[0] + d[1] * cm[1] + d[2] * cm[2] > r0 * 0.999 }) continue
             GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, t.tex)
             t.vbo.position(0); GLES20.glVertexAttribPointer(lp, 3, GLES20.GL_FLOAT, false, 20, t.vbo)
             t.vbo.position(3); GLES20.glVertexAttribPointer(lu, 2, GLES20.GL_FLOAT, false, 20, t.vbo)
@@ -6200,7 +6207,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
             GLES20.glDrawElements(GLES20.GL_TRIANGLES, TILE_N * TILE_N * 6, GLES20.GL_UNSIGNED_SHORT, tileIdx)
             drawn++
         }
-        if (depthWas) GLES20.glEnable(GLES20.GL_DEPTH_TEST)
+        if (depthWas) GLES20.glEnable(GLES20.GL_DEPTH_TEST) else GLES20.glDisable(GLES20.GL_DEPTH_TEST)
         if (!blendWas) GLES20.glDisable(GLES20.GL_BLEND)
         if (drawn > 0) GlobeTiles.shownMs = System.currentTimeMillis()
     }

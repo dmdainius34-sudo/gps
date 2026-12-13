@@ -1478,6 +1478,7 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
     fun centreOnMe() { renderer.centreOnMe() }
     fun flyToMarker() { renderer.flyToMarker() }
     fun hasMarker(): Boolean = renderer.hasMarker()
+    fun flyToLL(lat: Double, lon: Double) = renderer.flyToLL(lat, lon)
     fun zoomNear() { renderer.zoomNear() }
     fun setVirtual(lat: Double?, lon: Double?) = renderer.setVirtual(lat, lon)
     var simOffsetMs: Long
@@ -5298,6 +5299,17 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
     /** 0 – centruojama aukštai, 1 – nusileista, centras dar patikslinamas. */
     private var flyPhase = 0
     private val FLY_ALT = (412.0 / 6_371_000.0 * 0.25).toFloat()       // ~412 m: ekrano aukštyje ~300 m
+    /** Nuskristi į bet kurią vietą (paieška): kaip ◎, tik į nurodytą tašką. */
+    fun flyToLL(lat: Double, lon: Double) {
+        resetUser(); spinAngle = 0.0
+        // pakylama tiek, kad tikslas matytųsi nuo dabartinio vaizdo centro (kitapus Žemės – iki ~2 spindulių)
+        val cLa = if (centreLat.isNaN()) obsLat else centreLat; val cLo = if (centreLon.isNaN()) obsLon else centreLon
+        val ang = kotlin.math.acos((sin(Math.toRadians(lat)) * sin(Math.toRadians(cLa)) +
+            cos(Math.toRadians(lat)) * cos(Math.toRadians(cLa)) * cos(Math.toRadians(lon - cLo))).coerceIn(-1.0, 1.0))
+        val dM = ang * 6_371_000.0
+        zoom = EARTH_R + maxOf(FLY_ALT, minOf((dM * 2.5 / 6_371_000.0 * EARTH_R).toFloat(), 2f * EARTH_R))
+        flyTo = doubleArrayOf(lat, lon); flyN = 0; flyPhase = 0
+    }
     fun hasMarker(): Boolean = (if (NetLoc.on) NetLoc.pos() else if (ChipMode.on) ChipMode.pos() else LiveRtk.ownPos()) != null
     fun flyToMarker() {
         val me = (if (NetLoc.on) NetLoc.pos() else if (ChipMode.on) ChipMode.pos() else LiveRtk.ownPos())
@@ -11337,6 +11349,54 @@ class MainActivity : AppCompatActivity() {
         mapsCard = k
     }
 
+    /** 🔍 Vietos paieška: pavadinimas ar adresas → OpenStreetMap Nominatim (siunčiama tik įvesta užklausa) → nuskrendama. */
+    private fun askPlaceSearch() {
+        val e = EditText(this).apply { setHint("pvz. Vilnius, Gedimino pr. 9 arba Eiffel Tower"); inputType = android.text.InputType.TYPE_CLASS_TEXT
+            setText(getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getString("last_search", "")); selectAll() }
+        val dlg = android.app.AlertDialog.Builder(this).setTitle("🔍 Vietos paieška").setView(e)
+            .setPositiveButton("Ieškoti") { _, _ -> placeSearch(e.text.toString().trim()) }
+            .setNegativeButton("Atšaukti", null).create()
+        e.setOnEditorActionListener { _, _, _ -> dlg.dismiss(); placeSearch(e.text.toString().trim()); true }
+        dlg.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+        dlg.show(); e.requestFocus()
+    }
+    private fun placeSearch(q: String) {
+        if (q.isEmpty()) return
+        getSharedPreferences("sky_cal", Context.MODE_PRIVATE).edit().putString("last_search", q).apply()
+        Toast.makeText(this, "Ieškoma: $q", Toast.LENGTH_SHORT).show()
+        Thread {
+            val res = ArrayList<Triple<String, Double, Double>>(); var err: String? = null
+            try {
+                val url = java.net.URL("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=10&accept-language=lt,en&q=" + java.net.URLEncoder.encode(q, "UTF-8"))
+                val c = url.openConnection() as java.net.HttpURLConnection
+                c.connectTimeout = 10_000; c.readTimeout = 15_000; c.setRequestProperty("User-Agent", "GnssApp/1.0 (Android)")
+                try {
+                    if (c.responseCode == 200) {
+                        val a = org.json.JSONArray(c.inputStream.bufferedReader().use { it.readText() })
+                        for (i in 0 until a.length()) { val o = a.getJSONObject(i)
+                            res.add(Triple(o.optString("display_name"), o.optString("lat").toDouble(), o.optString("lon").toDouble())) }
+                    } else err = "HTTP ${c.responseCode}"
+                } finally { c.disconnect() }
+            } catch (ex: Exception) { err = ex.message ?: ex.javaClass.simpleName }
+            runOnUiThread {
+                when {
+                    err != null -> Toast.makeText(this, "Paieška nepavyko: $err", Toast.LENGTH_LONG).show()
+                    res.isEmpty() -> Toast.makeText(this, "Nerasta: $q", Toast.LENGTH_LONG).show()
+                    res.size == 1 -> placeGo(res[0])
+                    else -> android.app.AlertDialog.Builder(this).setTitle("Rasta (${res.size})")
+                        .setItems(res.map { it.first }.toTypedArray()) { _, w -> placeGo(res[w]) }
+                        .setNegativeButton("Atšaukti", null).show()
+                }
+            }
+        }.start()
+    }
+    private fun placeGo(p: Triple<String, Double, Double>) {
+        if (!::skyDome.isInitialized) return
+        if (!skyDome.freeView) { getSharedPreferences("sky_cal", Context.MODE_PRIVATE).edit().putBoolean("free_view", true).apply(); skyDome.setFreeView(true); modeBtn?.text = "\uD83D\uDC41" }
+        skyDome.flyToLL(p.second, p.third)
+        Toast.makeText(this, p.first + "\nŽemėlapis – © OpenStreetMap (Nominatim)", Toast.LENGTH_LONG).show()
+    }
+
     /** Pririšta plano nuotrauka – žemėlapyje (vietoj PGD brėžinio; PGD grąžinamas ilgai palaikius „Plano nuotrauka“). */
     private fun showPhotoOnMap() {
         val img = PhotoPlan.bitmap(this) ?: return
@@ -12940,6 +13000,13 @@ class MainActivity : AppCompatActivity() {
                 setOnClickListener { keyHaptic(this); showMaps() }
             }
             leftColRef?.let { lc -> val i = lc.indexOfChild(gaugeBtn); lc.addView(mapsBtn, if (i >= 0) i + 1 else minOf(1, lc.childCount), LinearLayout.LayoutParams(bs, bs).apply { topMargin = (6 * d).toInt() }) }
+            // 🔍 vietos paieška pagal pavadinimą / adresą (internetu, OpenStreetMap Nominatim)
+            val searchBtn = TextView(this).apply {
+                text = "\uD83D\uDD0D"; textSize = 15f; gravity = Gravity.CENTER; alpha = 0.9f
+                background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(0x44000000) }
+                setOnClickListener { keyHaptic(this); askPlaceSearch() }
+            }
+            leftColRef?.let { lc -> val i = lc.indexOfChild(mapsBtn); lc.addView(searchBtn, if (i >= 0) i + 1 else lc.childCount, LinearLayout.LayoutParams(bs, bs).apply { topMargin = (6 * d).toInt() }) }
             // 🗺 ir ⌖ – tik žemėlapio lygyje (⌖ – kai kampamatis paslėptas)
             mapsBtn.visibility = View.GONE
             showOnMap.add(mapsBtn to { true }); showOnMap.add(gaugeBtn to { PgdOverlay.gaugeHidden })

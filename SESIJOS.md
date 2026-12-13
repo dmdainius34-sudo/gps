@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-13 – planšetė (Sentinel-2 pašalintas)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-13 – planšetė (🔍 vietos paieška)
+- Kairėje 🔍: pavadinimas / adresas → OpenStreetMap Nominatim (format=jsonv2, limit 10, lt/en), keli rezultatai – sąrašas, vienas – iškart; nuskrendama (renderer.flyToLL, pakilimas pagal kampinį atstumą nuo vaizdo centro). Paskutinė užklausa įsimenama.
+
+## 2026-12-13 – planšetė (Sentinel-2 pašalintas)
 - Sentinel-2 pasirinkimas pašalintas iš 🗺 (GlobeTiles.enabled = false, talpykla tiles/s2_2016 ištrinama paleidžiant); gaublio plytelės – tik Esri. Autorystės eilutė – tik iš tikrai rodomų šaltinių.
 
 ## 2026-12-13 – planšetė (📁 išsaugoti žemėlapiai)

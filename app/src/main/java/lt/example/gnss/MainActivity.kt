@@ -6132,7 +6132,9 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         val data = FloatArray((n + 1) * (n + 1) * 5)
         val dirs = ArrayList<DoubleArray>()
         for (j in 0..n) for (i in 0..n) {
-            val lat = GlobeTiles.latOf(k.y + j.toDouble() / n, k.z); val lon = GlobeTiles.lonOf(k.x + i.toDouble() / n, k.z)
+            // Web Mercator baigiasi ties ±85,05° – kraštinių eilių plytelės ištempiamos iki ašigalio (be skylės)
+            val lat = if (j == 0 && k.y == 0) 90.0 else if (j == n && k.y == (1 shl k.z) - 1) -90.0 else GlobeTiles.latOf(k.y + j.toDouble() / n, k.z)
+            val lon = GlobeTiles.lonOf(k.x + i.toDouble() / n, k.z)
             val la = Math.toRadians(lat); val lo = Math.toRadians(lon)
             val r = r0 * (1.0 + EARTH_RELIEF_X * maxOf(0.0, reliefH(lat, lon)) / 6_371_000.0)
             val d = doubleArrayOf(cos(la) * cos(lo), cos(la) * sin(lo), sin(la))

@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-13 – planšetė (🔍 smeigtukas)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-13 – planšetė (ašigaliai be skylių)
+- Gaublio plytelių kraštinės eilės (y = 0 ir y = 2^z−1) ištempiamos iki ±90° – ašigaliuose nebėra skylės (Web Mercator baigiasi ±85,05°).
+
+## 2026-12-13 – planšetė (🔍 smeigtukas)
 - Pasirinkus paieškos rezultatą – raudonas smeigtukas su pavadinimu toje vietoje (SearchPin, piešia PlanOverlayView, matomas iki ~100 km); 🔍 lange „Pašalinti 📍“.
 
 ## 2026-12-13 – planšetė (paieška: gatvė → g.)

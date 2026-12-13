@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-13 – planšetė (Esri be „Map data not yet available“)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-13 – planšetė (👁 slepiamas žemėlapyje)
+- Žemėlapio lygyje (< 10 km) slepiamas ir 🌍/👁 (laisvos gaublio apžvalgos) mygtukas.
+
+## 2026-12-13 – planšetė (Esri be „Map data not yet available“)
 - Esri plytelės su ?blankTile=false – kur smulkaus lygio nėra, serveris grąžina 404, o rodomas stambesnis lygis (buvo pilkos „Map data not yet available“). Talpykla files/esri_img2.
 
 ## 2026-12-13 – planšetė (Esri World Imagery)

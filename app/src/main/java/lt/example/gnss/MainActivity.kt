@@ -12631,8 +12631,8 @@ class MainActivity : AppCompatActivity() {
             box.post(tick)
             // ▶ laiko eiga – kairėje po 🚀 (ne apačioje – ten lusto duomenys)
             leftColRef?.addView(box, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, bSize).apply { topMargin = (6 * dp).toInt() })
-            // žemėlapio lygyje gaublio mygtukai nereikalingi: 🚀, ▶ su greičiu, 📍 (tariama vieta), ⊖ (horizonto pririšimas)
-            hideOnMap.addAll(listOf(flightBtn, box, placeBtn, levelBtn)); startMapLevelTick(box)
+            // žemėlapio lygyje gaublio mygtukai nereikalingi: 🚀, ▶ su greičiu, 📍 (tariama vieta), ⊖ (horizonto pririšimas), 🌍/👁 (laisva apžvalga)
+            hideOnMap.addAll(listOf(flightBtn, box, placeBtn, levelBtn)); modeBtn?.let { hideOnMap.add(it) }; startMapLevelTick(box)
             homeSimReset = { skyDome.simRun = false; skyDome.simOffsetMs = 0L }
         }
         toolCol = tools

@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-13 – planšetė (Esri World Imagery)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-13 – planšetė (Esri be „Map data not yet available“)
+- Esri plytelės su ?blankTile=false – kur smulkaus lygio nėra, serveris grąžina 404, o rodomas stambesnis lygis (buvo pilkos „Map data not yet available“). Talpykla files/esri_img2.
+
+## 2026-12-13 – planšetė (Esri World Imagery)
 - 🗺: „Esri palydovinis / aerofoto (visas pasaulis)“ – World_Imagery MapServer/tile/z/y/x iki z19, kaupiama files/esri_img; piešiama apačioje (po OSM, ORT10LT, Vilniaus ortofoto). Atsarginis, kol geoportal.lt grąžina 522.
 
 ## 2026-12-13 – planšetė (🗺 kortelė visada matoma)

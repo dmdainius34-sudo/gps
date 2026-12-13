@@ -6928,7 +6928,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         OrthoTiles.dir = java.io.File(appCtx.filesDir, "vplanas_orto")
         OsmTiles.dir = java.io.File(appCtx.filesDir, "osm_tiles")
         LtOrthoTiles.dir = java.io.File(appCtx.filesDir, "ort10lt")
-        EsriTiles.dir = java.io.File(appCtx.filesDir, "esri_img")
+        EsriTiles.dir = java.io.File(appCtx.filesDir, "esri_img2")   // esri_img – su „Map data not yet available“ plytelėmis
         EsriTiles.enabled = appCtx.getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getBoolean("esri_img", false)
         LtOrthoTiles.enabled = appCtx.getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getBoolean("ort10lt", false)
         OsmTiles.enabled = appCtx.getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getBoolean("osm_map", false)

@@ -1,6 +1,10 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-13 – planšetė (OpenStreetMap žemėlapis)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-13 – planšetė (ORT10LT visa Lietuva)
+- 🗺: „ORT10LT ortofoto – visa Lietuva (NŽT)“ – geoportal.lt nzt_ort10lt_recent_wm_public MapServer/tile/z/y/x (Web Mercator), kaupiama files/ort10lt; klaida rodoma prie žymimojo langelio.
+- Iš CI/serverio geoportal.lt grąžina 522 (tikėtina – užsienio IP blokuojami); tikrinama planšetėje.
+
+## 2026-12-13 – planšetė (OpenStreetMap žemėlapis)
 - 🗺 „Žemėlapiai“: naujas „OpenStreetMap – keliai, gatvės, namai (visas pasaulis)“ (tile.openstreetmap.org, z12–19, giliau tempiama; kaupiama files/osm_tiles; © OSM bendraautoriai).
 - Piešiama po Vilniaus ortofoto ir teritorijų planavimu; rodoma žemėlapio lygyje (< 10 km).
 

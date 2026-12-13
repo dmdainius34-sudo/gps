@@ -101,3 +101,7 @@ val OrthoTiles = ArcLayer("Ortofoto – © gis.vplanas.lt (Vilniaus m. savivaldy
 /** OpenStreetMap standartinis žemėlapis – visas pasaulis: keliai, gatvės, pastatai, namų numeriai (iki z19). Kaupiamas prietaise. */
 val OsmTiles = ArcLayer("Žemėlapis – © OpenStreetMap bendraautoriai (ODbL)", "https://tile.openstreetmap.org", null, "png", false,
     template = "https://tile.openstreetmap.org/{z}/{x}/{y}.png", maxZ = 19)
+
+/** ORT10LT – visos Lietuvos ortofoto (NŽT, geoportal.lt, Web Mercator talpykla „tile/z/y/x“). */
+val LtOrthoTiles = ArcLayer("ORT10LT – © Nacionalinė žemės tarnyba (geoportal.lt)", "https://www.geoportal.lt/mapproxy/nzt_ort10lt_recent_wm_public/MapServer", null, "jpg", false,
+    template = "https://www.geoportal.lt/mapproxy/nzt_ort10lt_recent_wm_public/MapServer/tile/{z}/{y}/{x}", maxZ = 19)

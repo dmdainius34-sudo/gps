@@ -5252,7 +5252,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         // šalia įkelto PGD plano – iki ~30 m virš žemės (matyti plano pikseliai); kitaip ~300 m (palydovinė nuotrauka stambesnė nebūna)
         // įkeltas PGD planas – leidžiama iki ~1,5 m (anksčiau tik kai ekrano centras ≤ 3 km nuo plano – tikrinimas kartais nesuveikdavo)
         // arti (iki ~1,5 m) – kai įkeltas PGD planas arba įjungtas ortofoto / teritorijų planavimas (piešiami sluoksniu, dvigubu tikslumu)
-        val nearPlan = (PgdOverlay.visible && PgdOverlay.corners != null) || OrthoTiles.enabled || PlanningTiles.enabled || OsmTiles.enabled
+        val nearPlan = (PgdOverlay.visible && PgdOverlay.corners != null) || OrthoTiles.enabled || PlanningTiles.enabled || OsmTiles.enabled || LtOrthoTiles.enabled
         val minAlt = if (nearPlan) 1.5 / 6_371_000.0 * EARTH_R else 0.000012
         // aukštis laikomas dvigubu tikslumu (float ties Žemės spinduliu – ~0,75 m žingsnis; arti plano mastelis „laiptuotųsi“)
         val a0 = if (kotlin.math.abs((EARTH_R + altD).toFloat() - zoom) < 1e-7f) altD else (zoom - EARTH_R).toDouble()
@@ -6238,7 +6238,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
      * Teritorijų planavimo plytelės (PlanningTiles) arti žemės (< ~10 km): kampų vietos ekrane dvigubu tikslumu,
      * piešia PlanOverlayView. Pirma – stambesnis lygis (kol kraunasi tikslusis).
      */
-    private fun updatePlanning() { updateLayer(OsmTiles); updateLayer(OrthoTiles); updateLayer(PlanningTiles) }
+    private fun updatePlanning() { updateLayer(OsmTiles); updateLayer(LtOrthoTiles); updateLayer(OrthoTiles); updateLayer(PlanningTiles) }
     private fun updateLayer(L: ArcLayer) {
         if (!L.enabled || !freeView || focus != 0 || flight != null || helioMode() || southUp || altNow() > 0.0004 || centreLat.isNaN()) {
             L.shown = emptyList(); return
@@ -6309,7 +6309,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
      */
     private fun updateOverlayGrid() {
         val on = showEarthGrid && !centreLat.isNaN() && freeView && focus == 0 && flight == null && !helioMode() && !southUp &&
-            (PgdOverlay.screenCorners != null || PlanningTiles.shown.isNotEmpty() || OrthoTiles.shown.isNotEmpty() || OsmTiles.shown.isNotEmpty())
+            (PgdOverlay.screenCorners != null || PlanningTiles.shown.isNotEmpty() || OrthoTiles.shown.isNotEmpty() || OsmTiles.shown.isNotEmpty() || LtOrthoTiles.shown.isNotEmpty())
         if (!on) { OverlayGrid.seg = null; OverlayGrid.labels = emptyList(); return }
         val altM = altNow() / EARTH_R * 6_371_000.0
         val viewDeg = 2.0 * kotlin.math.tan(Math.toRadians(20.0)) * altM / 111_320.0
@@ -6400,7 +6400,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         val me = gn
         PgdOverlay.meDr = false
         val mapOn = freeView && focus == 0 && flight == null && !helioMode() && !southUp && altNow() <= 0.0004 &&
-            (PgdOverlay.screenCorners != null || PlanningTiles.shown.isNotEmpty() || OrthoTiles.shown.isNotEmpty() || OsmTiles.shown.isNotEmpty())
+            (PgdOverlay.screenCorners != null || PlanningTiles.shown.isNotEmpty() || OrthoTiles.shown.isNotEmpty() || OsmTiles.shown.isNotEmpty() || LtOrthoTiles.shown.isNotEmpty())
         // planšetės krypties rodyklė (patikrai): šiaurės kampas ekrane + prietaiso kryptis; be vietos – ekrano centre
         val nScr = if (!mapOn || devHeadingNow.isNaN()) null else mapNorthScreenDeg()
         PgdOverlay.meDirDeg = nScr?.let { it + devHeadingNow } ?: Double.NaN
@@ -6927,6 +6927,8 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         NetLoc.on = appCtx.getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getBoolean("net_mode", false)
         OrthoTiles.dir = java.io.File(appCtx.filesDir, "vplanas_orto")
         OsmTiles.dir = java.io.File(appCtx.filesDir, "osm_tiles")
+        LtOrthoTiles.dir = java.io.File(appCtx.filesDir, "ort10lt")
+        LtOrthoTiles.enabled = appCtx.getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getBoolean("ort10lt", false)
         OsmTiles.enabled = appCtx.getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getBoolean("osm_map", false)
         LocalDem.init(appCtx)
         Elev.source = appCtx.getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getInt("dem_src", 0)
@@ -11234,6 +11236,8 @@ class MainActivity : AppCompatActivity() {
         k.check("Sentinel-2 palydovinis (10 m, visas pasaulis)", p.satImgCb.isChecked) { p.satImgCb.isChecked = it }
         k.check("OpenStreetMap – keliai, gatvės, namai (visas pasaulis)", OsmTiles.enabled) { OsmTiles.enabled = it
             getSharedPreferences("sky_cal", Context.MODE_PRIVATE).edit().putBoolean("osm_map", it).apply() }
+        k.check("ORT10LT ortofoto – visa Lietuva (NŽT)" + (if (LtOrthoTiles.enabled && (LtOrthoTiles.status.startsWith("serveris") || LtOrthoTiles.status.startsWith("klaida"))) " – ${LtOrthoTiles.status}" else ""), LtOrthoTiles.enabled) { LtOrthoTiles.enabled = it
+            getSharedPreferences("sky_cal", Context.MODE_PRIVATE).edit().putBoolean("ort10lt", it).apply() }
         k.check("Vilniaus ortofoto (~5 cm)", p.orthoCb.isChecked) { p.orthoCb.isChecked = it }
         k.check("Teritorijų planavimas (Vilnius)", p.planningCb.isChecked) { p.planningCb.isChecked = it }
         k.section("Sluoksniai")
@@ -12583,8 +12587,8 @@ class MainActivity : AppCompatActivity() {
             val att = TextView(this).apply { textSize = 9f; setTextColor(0xDDFFFFFF.toInt()); setShadowLayer(3f, 0f, 0f, 0xFF000000.toInt())
                 text = GlobeTiles.ATTRIBUTION; visibility = View.GONE }
             val tk = object : Runnable { override fun run() {
-                val pl = PlanningTiles.shown.isNotEmpty() || OrthoTiles.shown.isNotEmpty() || OsmTiles.shown.isNotEmpty()
-                att.text = GlobeTiles.ATTRIBUTION + (if (OsmTiles.shown.isNotEmpty()) " · " + OsmTiles.ATTRIBUTION else "") + (if (OrthoTiles.shown.isNotEmpty()) " · " + OrthoTiles.ATTRIBUTION else "") +
+                val pl = PlanningTiles.shown.isNotEmpty() || OrthoTiles.shown.isNotEmpty() || OsmTiles.shown.isNotEmpty() || LtOrthoTiles.shown.isNotEmpty()
+                att.text = GlobeTiles.ATTRIBUTION + (if (OsmTiles.shown.isNotEmpty()) " · " + OsmTiles.ATTRIBUTION else "") + (if (LtOrthoTiles.shown.isNotEmpty()) " · " + LtOrthoTiles.ATTRIBUTION else "") + (if (OrthoTiles.shown.isNotEmpty()) " · " + OrthoTiles.ATTRIBUTION else "") +
                     (if (PlanningTiles.shown.isNotEmpty()) " · " + PlanningTiles.ATTRIBUTION else "")
                 att.visibility = if (pl || System.currentTimeMillis() - GlobeTiles.shownMs < 2_000L) View.VISIBLE else View.GONE
                 att.postDelayed(this, 1000L) } }

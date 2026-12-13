@@ -4953,7 +4953,8 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
     private fun drawCorrectionWaves(pin: FloatArray, t: Float) {
         val now = System.currentTimeMillis()
         val last = NtripClient.lastMsmMs
-        if (last == 0L || now - last > 10_000L || earthMatLast[10] == 0f) return
+        // palydovai išjungti (🛰) – pataisų banga nerodoma; po paskutinės žinutės – tik 4 s
+        if (!showSats || last == 0L || now - last > 4_000L || earthMatLast[10] == 0f) return
         val m = earthMat
         val c = floatArrayOf(m[12], m[13], m[14])
         val o = FloatArray(3) { c[it] + (pin[it] - c[it]) / 1.35f }                  // stebėtojo vieta paviršiuje

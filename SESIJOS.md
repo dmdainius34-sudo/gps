@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-13 – planšetė (🔍 vietos paieška)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-13 – planšetė (NTRIP banga su 🛰)
+- NTRIP pataisų banga ir užrašas nerodomi, kai palydovai (🛰) išjungti; po paskutinės pataisų žinutės rodoma 4 s (buvo 10 s).
+
+## 2026-12-13 – planšetė (🔍 vietos paieška)
 - Kairėje 🔍: pavadinimas / adresas → OpenStreetMap Nominatim (format=jsonv2, limit 10, lt/en), keli rezultatai – sąrašas, vienas – iškart; nuskrendama (renderer.flyToLL, pakilimas pagal kampinį atstumą nuo vaizdo centro). Paskutinė užklausa įsimenama.
 
 ## 2026-12-13 – planšetė (Sentinel-2 pašalintas)

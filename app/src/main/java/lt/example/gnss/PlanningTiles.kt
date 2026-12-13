@@ -105,3 +105,7 @@ val OsmTiles = ArcLayer("Žemėlapis – © OpenStreetMap bendraautoriai (ODbL)"
 /** ORT10LT – visos Lietuvos ortofoto (NŽT, geoportal.lt, Web Mercator talpykla „tile/z/y/x“). */
 val LtOrthoTiles = ArcLayer("ORT10LT – © Nacionalinė žemės tarnyba (geoportal.lt)", "https://www.geoportal.lt/mapproxy/nzt_ort10lt_recent_wm_public/MapServer", null, "jpg", false,
     template = "https://www.geoportal.lt/mapproxy/nzt_ort10lt_recent_wm_public/MapServer/tile/{z}/{y}/{x}", maxZ = 19)
+
+/** Esri World Imagery – palydovinis / aerofoto vaizdas visam pasauliui (iki z19). */
+val EsriTiles = ArcLayer("Vaizdas – © Esri, Maxar, Earthstar Geographics", "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer", null, "jpg", false,
+    template = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", maxZ = 19)

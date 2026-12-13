@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-13 – planšetė (🗺 kortelė visada matoma)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-13 – planšetė (Esri World Imagery)
+- 🗺: „Esri palydovinis / aerofoto (visas pasaulis)“ – World_Imagery MapServer/tile/z/y/x iki z19, kaupiama files/esri_img; piešiama apačioje (po OSM, ORT10LT, Vilniaus ortofoto). Atsarginis, kol geoportal.lt grąžina 522.
+
+## 2026-12-13 – planšetė (🗺 kortelė visada matoma)
 - DraggableCard atidarant grąžinama visa į ekraną (padalytame ekrane buvo beveik už krašto).
 - Patikrinta planšetėje: OSM rodomas; ORT10LT – geoportal.lt ir iš planšetės grąžina HTTP 522 (serveris nepasiekiamas), sluoksnis paliktas.
 

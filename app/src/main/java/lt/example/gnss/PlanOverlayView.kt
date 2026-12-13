@@ -106,7 +106,7 @@ class PlanOverlayView(ctx: Context) : View(ctx) {
 
     private fun drawPlans(c: Canvas) {
         // teritorijų planavimo plytelės (po PGD planu)
-        for (L in arrayOf(EsriTiles, OsmTiles, LtOrthoTiles, OrthoTiles, PlanningTiles)) drawLayer(c, L)
+        for (L in arrayOf(EsriTiles, EsriRoads, EsriPlaces, OsmTiles, LtOrthoTiles, OrthoTiles, PlanningTiles)) drawLayer(c, L)
         drawPgd(c)
     }
 

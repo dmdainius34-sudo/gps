@@ -31,6 +31,8 @@ object GlobeTiles {
     const val MIN_Z = 3
     /** Šaltinis Esri World Imagery (🗺 „Esri palydovinis“) vietoj Sentinel-2 – visam gaubliui, iki ~400 km aukščio. */
     @Volatile var esri = false
+    /** Esri hibridas: ant nuotraukos – valstybių sienos, vietovių ir gatvių pavadinimai (sujungiama atsisiunčiant). */
+    @Volatile var hybrid = false
     private const val S2_ATTR = "Sentinel-2 cloudless – s2maps.eu, EOX IT Services GmbH (modifikuoti Copernicus Sentinel 2016–2017 m. duomenys), CC BY 4.0"
     val ATTRIBUTION: String get() = if (esri) "Vaizdas – © Esri, Maxar, Earthstar Geographics" else S2_ATTR
     private val LAYERS = listOf("s2cloudless_3857")
@@ -97,7 +99,7 @@ object GlobeTiles {
     }
     @Volatile private var esriDir: File? = null
 
-    private fun file(k: Key): File? = (if (esri) esriDir else dir)?.let { File(it, "${k.z}/${k.x}/${k.y}.jpg") }
+    private fun file(k: Key): File? = (if (esri) (if (hybrid) esriDir?.let { File(it.parentFile, "esri_hyb") } else esriDir) else dir)?.let { File(it, "${k.z}/${k.x}/${k.y}.jpg") }
 
     /** Šaltinis pakeistas – laukiantys ir nepavykę užklausimai pamirštami. */
     fun sourceChanged() { ready.clear(); failed.clear() }
@@ -125,8 +127,20 @@ object GlobeTiles {
             val c = URL("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${k.z}/${k.y}/${k.x}?blankTile=false").openConnection() as HttpURLConnection
             c.connectTimeout = 10_000; c.readTimeout = 20_000
             c.setRequestProperty("User-Agent", "GnssApp/1.0 (Android)")
-            try { return if (c.responseCode == 200) c.inputStream.use { it.readBytes() } else { lastError = "Esri HTTP ${c.responseCode}"; null } }
+            val img = try { if (c.responseCode == 200) c.inputStream.use { it.readBytes() } else { lastError = "Esri HTTP ${c.responseCode}"; null } }
             finally { c.disconnect() }
+            if (img == null || !hybrid) return img
+            return try {
+                val base = android.graphics.BitmapFactory.decodeByteArray(img, 0, img.size)?.copy(android.graphics.Bitmap.Config.ARGB_8888, true) ?: return img
+                val cv = android.graphics.Canvas(base)
+                for (ref in listOf("World_Transportation", "World_Boundaries_and_Places")) {
+                    val r = URL("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/$ref/MapServer/tile/${k.z}/${k.y}/${k.x}").openConnection() as HttpURLConnection
+                    r.connectTimeout = 10_000; r.readTimeout = 20_000; r.setRequestProperty("User-Agent", "GnssApp/1.0 (Android)")
+                    try { if (r.responseCode == 200) r.inputStream.use { it.readBytes() }.let { b -> android.graphics.BitmapFactory.decodeByteArray(b, 0, b.size) }
+                        ?.let { o -> cv.drawBitmap(o, null, android.graphics.Rect(0, 0, base.width, base.height), null) } } finally { r.disconnect() }
+                }
+                java.io.ByteArrayOutputStream().also { base.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, it) }.toByteArray()
+            } catch (_: Exception) { img }
         }
         for (i in layer until LAYERS.size) {
             val url = "https://tiles.maps.eox.at/wmts/1.0.0/${LAYERS[i]}/default/g/${k.z}/${k.y}/${k.x}.jpg"

@@ -109,3 +109,9 @@ val LtOrthoTiles = ArcLayer("ORT10LT – © Nacionalinė žemės tarnyba (geopor
 /** Esri World Imagery – palydovinis / aerofoto vaizdas visam pasauliui (iki z19). */
 val EsriTiles = ArcLayer("Vaizdas – © Esri, Maxar, Earthstar Geographics", "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer", null, "jpg", false,
     template = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?blankTile=false", maxZ = 19)
+
+/** Esri hibridas (permatomi, virš nuotraukos): keliai ir gatvių pavadinimai; valstybių sienos ir vietovių pavadinimai. */
+val EsriRoads = ArcLayer("Keliai – © Esri", "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer", null, "png", true,
+    template = "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}?blankTile=false", maxZ = 19)
+val EsriPlaces = ArcLayer("Sienos ir vietovės – © Esri", "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer", null, "png", true,
+    template = "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}?blankTile=false", maxZ = 19)

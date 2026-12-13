@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-13 – planšetė (Esri visam gaubliui)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-13 – planšetė (Esri hibridas)
+- 🗺 „Esri hibridas – sienos, vietovių ir gatvių pavadinimai“: arti (< 10 km) – permatomi Reference/World_Transportation ir World_Boundaries_and_Places sluoksniai virš Esri; gaublyje (iki ~400 km) jie sujungiami su nuotrauka atsisiunčiant (files/tiles/esri_hyb).
+
+## 2026-12-13 – planšetė (Esri visam gaubliui)
 - Įjungus 🗺 „Esri palydovinis“, gaublio plytelės (iki ~400 km aukščio, z3–14) imamos iš Esri World Imagery vietoj Sentinel-2 (files/tiles/esri); žemiau 10 km – kaip anksčiau plokščias Esri sluoksnis iki z19.
 
 ## 2026-12-13 – planšetė (◎ įjungia palydovus)

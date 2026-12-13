@@ -6449,6 +6449,13 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         val nScr = if (!mapOn || devHeadingNow.isNaN()) null else mapNorthScreenDeg()
         PgdOverlay.meDirDeg = nScr?.let { it + devHeadingNow } ?: Double.NaN
         PgdOverlay.northScr = nScr ?: Double.NaN; PgdOverlay.devHead = devHeadingNow
+        // 🔍 paieškos smeigtukas – iki ~100 km aukščio
+        if (SearchPin.active && freeView && focus == 0 && flight == null && !helioMode() && !southUp && altNow() <= 0.004) {
+            val se = DoubleArray(3); val so = FloatArray(2)
+            val la = Math.toRadians(SearchPin.lat); val lo = Math.toRadians(SearchPin.lon)
+            eyeOfDir(cos(la) * cos(lo), cos(la) * sin(lo), sin(la), maxOf(0.0, reliefH(SearchPin.lat, SearchPin.lon)), se)
+            SearchPin.screen = if (eyeToScreen(se, so, 0)) floatArrayOf(so[0], so[1]) else null
+        } else SearchPin.screen = null
         if (me == null || !mapOn) { PgdOverlay.meScreen = null; return }
         val e = DoubleArray(3); val o = FloatArray(4)
         fun at(lat: Double, lon: Double, i: Int): Boolean {
@@ -11354,9 +11361,11 @@ class MainActivity : AppCompatActivity() {
     private fun askPlaceSearch() {
         val e = EditText(this).apply { setHint("pvz. Vilnius, Gedimino pr. 9 arba Eiffel Tower"); inputType = android.text.InputType.TYPE_CLASS_TEXT
             setText(getSharedPreferences("sky_cal", Context.MODE_PRIVATE).getString("last_search", "")); selectAll() }
-        val dlg = android.app.AlertDialog.Builder(this).setTitle("🔍 Vietos paieška").setView(e)
+        val b = android.app.AlertDialog.Builder(this).setTitle("🔍 Vietos paieška").setView(e)
             .setPositiveButton("Ieškoti") { _, _ -> placeSearch(e.text.toString().trim()) }
-            .setNegativeButton("Atšaukti", null).create()
+            .setNegativeButton("Atšaukti", null)
+        if (SearchPin.active) b.setNeutralButton("Pašalinti 📍") { _, _ -> SearchPin.clear() }
+        val dlg = b.create()
         e.setOnEditorActionListener { _, _, _ -> dlg.dismiss(); placeSearch(e.text.toString().trim()); true }
         dlg.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
         dlg.show(); e.requestFocus()
@@ -11412,6 +11421,7 @@ class MainActivity : AppCompatActivity() {
         if (!::skyDome.isInitialized) return
         if (!skyDome.freeView) { getSharedPreferences("sky_cal", Context.MODE_PRIVATE).edit().putBoolean("free_view", true).apply(); skyDome.setFreeView(true); modeBtn?.text = "\uD83D\uDC41" }
         skyDome.flyToLL(p.second, p.third)
+        SearchPin.set(p.second, p.third, p.first.substringBefore(", ").let { a -> p.first.split(", ").getOrNull(1)?.takeIf { a.length < 6 }?.let { "$a $it" } ?: a })
         Toast.makeText(this, p.first + "\nŽemėlapis – © OpenStreetMap (Nominatim)", Toast.LENGTH_LONG).show()
     }
 

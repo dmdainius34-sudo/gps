@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-13 – planšetė (paieška: gatvė → g.)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-13 – planšetė (🔍 smeigtukas)
+- Pasirinkus paieškos rezultatą – raudonas smeigtukas su pavadinimu toje vietoje (SearchPin, piešia PlanOverlayView, matomas iki ~100 km); 🔍 lange „Pašalinti 📍“.
+
+## 2026-12-13 – planšetė (paieška: gatvė → g.)
 - 🔍 užklausoje „gatvė/prospektas/alėja/plentas/skersgatvis“ keičiami į OSM santrumpas (g./pr./al./pl./skg.) – „čiobiškio gatvė 36“ nieko nerasdavo; neradus su namo numeriu – ieškoma be jo (pranešama). Namo Nr. 36 nei OSM, nei Esri neturi – rodoma gatvė.
 
 ## 2026-12-13 – planšetė (NTRIP banga su 🛰)

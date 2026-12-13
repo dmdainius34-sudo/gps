@@ -49,6 +49,11 @@ class PlanOverlayView(ctx: Context) : View(ctx) {
     private val pDotDr = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFF9800.toInt() }
     private val pRingDr = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x44FF9800 }
     private val pRingEDr = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xCCFF9800.toInt(); style = Paint.Style.STROKE; strokeWidth = 1.5f * dp }
+    private val pPinHead = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFE53935.toInt() }
+    private val pPinHole = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt() }
+    private val pPinStick = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFEEEEEE.toInt(); strokeWidth = 2.5f * dp }
+    private val pPinStickB = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xCC000000.toInt(); strokeWidth = 5f * dp }
+    private val pPinText = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt(); textSize = 15f * dp; isFakeBoldText = true; setShadowLayer(4f * dp, 0f, 0f, 0xFF000000.toInt()) }
     private val pRingE = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xCCFF2D2D.toInt(); style = Paint.Style.STROKE; strokeWidth = 1.5f * dp }
 
     companion object {
@@ -102,6 +107,14 @@ class PlanOverlayView(ctx: Context) : View(ctx) {
             c.drawPath(arrow, pArrowB); c.drawPath(arrow, pArrow)
         }
         ms?.let { p -> c.drawCircle(p[0], p[1], 6f * dp, if (PgdOverlay.meDr) pDotDr else if (PosFilter.settled) pDotOk else pDot); c.drawCircle(p[0], p[1], 6f * dp, pDotE) }
+        // 🔍 paieškos smeigtukas: smaigalys – rastoje vietoje, virš jo galvutė ir pavadinimas
+        SearchPin.screen?.let { p ->
+            val x = p[0]; val y = p[1]; val hy = y - 34f * dp
+            c.drawLine(x, y, x, hy, pPinStickB); c.drawLine(x, y, x, hy, pPinStick)
+            c.drawCircle(x, hy, 11f * dp, pPinHead); c.drawCircle(x, hy, 11f * dp, pDotE); c.drawCircle(x, hy, 3.5f * dp, pPinHole)
+            c.drawCircle(x, y, 3f * dp, pPinHead)
+            val t = SearchPin.name; if (t.isNotEmpty()) c.drawText(t, x + 15f * dp, hy + 6f * dp, pPinText)
+        }
     }
 
     private fun drawPlans(c: Canvas) {

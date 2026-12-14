@@ -1,6 +1,10 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-13 – planšetė (ašigaliai be skylių)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (etalono paklaidos tik nuo dabartinio etalono)
+- Žurnalas prie pastato (06:55): ataskaita rodė „Horizontali paklaida 2500 m“ – sukaupta nuo senos žinomos vietos (namai), nors dabar neįvesta. Pakeitus / išvalius žinomą vietą ar aukštį suvestinė nunulinama; eilutės rodomos tik kai etalonas įvestas.
+- Pats matavimas: lustas šokinėjo tarp dviejų vietų ~10 m (R–V), Vault sekė; RTK float 16 m į šalį (atspindžiai 12 m > 10 m – FIX neleidžiamas); rytinė pusė (30–120°) užstota pastato.
+
+## 2026-12-13 – planšetė (ašigaliai be skylių)
 - Gaublio plytelių kraštinės eilės (y = 0 ir y = 2^z−1) ištempiamos iki ±90° – ašigaliuose nebėra skylės (Web Mercator baigiasi ±85,05°).
 
 ## 2026-12-13 – planšetė (🔍 smeigtukas)

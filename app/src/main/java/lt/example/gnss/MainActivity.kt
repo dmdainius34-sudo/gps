@@ -14326,14 +14326,18 @@ class MainActivity : AppCompatActivity() {
             .append(eN?.let { fx(it, 2) } ?: "").append('\n')
         if (NavRecordService.running) SessionFiles.writeFix(this, fixLog.toString())
         // savo perduota padėtis (bandomoji vieta) – ne lusto fiksas: į paklaidų nuo etalono suvestinę nededama
-        if (ownFix) ownFixN++ else refStats(hNow, kMsl, eE, eN)
+        if (ownFix) ownFixN++ else refStats(hNow, kMsl, eE, eN, kLL)
     }
 
     // Suvestinė ataskaitai: vidutinės paklaidos nuo etalono
     private var refN = 0; private var refHSum = 0.0; private var refHAbs = 0.0
     private var ownFixN = 0
     private var refPN = 0; private var refDSum = 0.0; private var refDMax = 0.0
-    private fun refStats(h: Double?, kMsl: Double?, eE: Double?, eN: Double?) {
+    private var refKey: Pair<Double?, Pair<Double, Double>?>? = null
+    private fun refStats(h: Double?, kMsl: Double?, eE: Double?, eN: Double?, kLL: Pair<Double, Double>?) {
+        // pakeitus ar išvalius etaloną – senos paklaidos (nuo kitos vietos) neskaičiuojamos
+        val key = kMsl to kLL
+        if (key != refKey) { refKey = key; resetRefStats() }
         if (h != null && kMsl != null) { refN++; refHSum += h - kMsl; refHAbs += kotlin.math.abs(h - kMsl) }
         if (eE != null && eN != null) {
             val d = kotlin.math.sqrt(eE * eE + eN * eN)
@@ -15185,8 +15189,8 @@ class MainActivity : AppCompatActivity() {
                 kAgl?.let { appendLine("Žinomas aukštis virš žemės: ${fx(it, 2)} m") }
                 kMsl?.let { appendLine("Žinomas aukštis virš jūros: ${fx(it, 2)} m") }
                 kLL?.let { appendLine("Žinomos koordinatės: ${fx(it.first, 8)}, ${fx(it.second, 8)}") }
-                if (refN > 0) appendLine("GNSS aukščio paklaida: vidutinė ${fx(refHSum / refN, 2)} m, vid. absoliuti ${fx(refHAbs / refN, 2)} m (${refN} fiksų)")
-                if (refPN > 0) appendLine("Horizontali paklaida: vidutinė ${fx(refDSum / refPN, 2)} m, didžiausia ${fx(refDMax, 2)} m (${refPN} fiksų)")
+                if (refN > 0 && kMsl != null) appendLine("GNSS aukščio paklaida: vidutinė ${fx(refHSum / refN, 2)} m, vid. absoliuti ${fx(refHAbs / refN, 2)} m (${refN} fiksų)")
+                if (refPN > 0 && kLL != null) appendLine("Horizontali paklaida: vidutinė ${fx(refDSum / refPN, 2)} m, didžiausia ${fx(refDMax, 2)} m (${refPN} fiksų)")
                 if (ownFixN > 0) appendLine("Programos pačios perduotų padėčių (ne lusto) į paklaidas neįskaityta: $ownFixN" + (if (refN + refPN == 0) " – lusto fiksų nebuvo (perduodama vieta kitoms programoms)" else ""))
                 if (kAgl != null && kMsl != null) appendLine("Žemės aukštis virš jūros (iš etalonų): ${fx(kMsl - kAgl, 2)} m")
                 appendLine(KnownHeight.text())

@@ -493,8 +493,7 @@ object Crane3D {
                 }
             }
             parts.add(Triple(sv, dep, cl.copyOf(o).also { total += o }))
-            // lynai po strėle, kintantys su karučiu ir su įlinkiu (vartotojas): karučio lynas plonesnis ir įtemptas (abi pusės iki galvos
-            // ir iki strėlės galo skridinio), kėlimo lynas – storesnis, kabo labiau
+            // lynai po strėle (vartotojas): per visą strėlę, su įlinkiu; karučio – plonesni ir įtempti, kėlimo – storesnis, kabo labiau
             if (M.jibOpt.isNotEmpty()) {
                 val rv = ArrayList<Float>(); val rdp = ArrayList<Float>(); val rcl = ArrayList<Int>()
                 val pe = DoubleArray(9); val pdv = DoubleArray(3); val pwv = DoubleArray(3)
@@ -523,12 +522,14 @@ object Crane3D {
                         tri(doubleArrayOf(xo, xo, xo), doubleArrayOf(ya, yb, yb), doubleArrayOf(za - w, zb + w, zb - w), col)
                     }
                 }
-                val ty = trolleyY(c); val zr = M.ropeTop + 0.2
+                val zr = M.ropeTop + 0.2
                 val yH = stretch(1.4, kj, kt); val yT = stretch(M.jib0 + optShift(c) + 0.3, kj, kt)
                 val dark = 0xFF3A3A3E.toInt()
-                rope(0.25, yH, zr + 0.2, ty - 0.4, M.ropeTop, 0.02 * (ty - yH), 0.022, dark)          // kėlimo lynas – kabo
-                rope(-0.25, ty + 0.8, zr, yT, zr, 0.004 * (yT - ty), 0.012, dark)                      // karučio lynas į galą
-                rope(-0.25, yH, zr, ty - 0.8, zr, 0.004 * (ty - yH), 0.012, dark)                      // karučio lynas į galvą
+                // lynai per visą strėlę nuo galvos iki galo skridinio (karutis važinėja kiaurai, lynai nejuda su juo), persisveria ir pakimba
+                val L = yT - yH
+                rope(0.25, yH, zr + 0.2, yT, zr, 0.025 * L, 0.022, dark)                                // kėlimo lynas – kabo labiau
+                rope(-0.3, yH, zr, yT, zr, 0.012 * L, 0.012, dark)                                       // karučio lynai – plonesni, įtempti
+                rope(-0.15, yH, zr, yT, zr, 0.014 * L, 0.012, dark)
                 val nr = rcl.size
                 if (nr > 0) { parts.add(Triple(FloatArray(6 * nr) { rv[it] }, FloatArray(nr) { rdp[it] }, IntArray(nr) { rcl[it] })); total += nr }
             }

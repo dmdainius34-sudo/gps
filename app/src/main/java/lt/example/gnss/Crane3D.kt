@@ -529,13 +529,15 @@ object Crane3D {
                 // ties karučiu – jo skridinių aukštyje; kėlimo lynas kabo labiau, karučio – plonesni, įtempti
                 val ty = trolleyY(c); val zt = M.ropeTop - 0.15
                 // kėlimo lynas: galva → pro karutį → strėlės galas, kabo labiau
-                rope(0.0, yH, zr + 0.2, ty, zt, 0.025 * (ty - yH), 0.022, dark)
+                val jz = M.ropeTop + 0.45   // strėlės apačia
+                val yB = stretch(1.6, kj, kt); val yS = stretch(2.4, kj, kt)   // dideli (kėlimo) ir maži (karučio) skridiniai po strėle prie bokšto
+                rope(0.0, yB, jz - 0.95, ty, zt, 0.025 * (ty - yB), 0.022, dark)
                 rope(0.0, ty, zt, yT, zr, 0.025 * (yT - ty), 0.022, dark)
                 // karučio lynas (vartotojas): nuo karučio gervės strėlėje virš kabinos žemyn, po strėle pro karutį iki galo skridinio,
                 // apsuka skridinį ir grįžta strėlės viduje atgal į gervę
                 val yD = stretch(2.2, kj, kt); val zD = M.ropeTop + 0.45 + 0.55; val zIn = M.ropeTop + 0.45 + 0.35
-                rope(-0.2, yD, zD - 0.28, yD + 0.3, zr, 0.0, 0.012, dark)
-                rope(-0.2, yD + 0.3, zr, ty, zt, 0.012 * (ty - yD), 0.012, dark)
+                rope(-0.2, yD, zD - 0.28, yS - 0.22, jz - 0.3, 0.0, 0.012, dark)                          // nuo gervės žemyn į mažą skridinį
+                rope(-0.2, yS, jz - 0.52, ty, zt, 0.012 * (ty - yS), 0.012, dark)
                 rope(-0.2, ty, zt, yT, zr, 0.012 * (yT - ty), 0.012, dark)
                 rope(-0.2, yT, zr, yT, zIn, 0.0, 0.012, dark)
                 rope(0.2, yT, zIn, yD, zD + 0.28, 0.006 * (yT - yD), 0.012, dark)

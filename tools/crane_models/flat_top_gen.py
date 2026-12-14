@@ -340,7 +340,12 @@ def build(lod):
     R0=(0.0,DRY,DRZ+DR+0.01); R2=(0.0,TR,JZ-0.05)
     beam(rot,R0,(0.0,S1[1],S1[2]+0.2),0.035,DARK,8)   # tiesiai, be lūžio (vartotojas)
     beam(rot,(0.0,S1[1],S1[2]+0.2),(0.0,S2[1],S2[2]+0.2),0.035,DARK,1)
-    beam(rot,(0.0,S2[1],S2[2]+0.2),(0.25,1.4,JZ-0.05),0.035,DARK,1)   # žemyn prie strėlės apačios; toliau iki karučio – programa (su įlinkiu)
+    # po strėle prie bokšto – du skridiniai (vartotojo nuotrauka): didelis kėlimo (r 0,45) ir mažas karučio (r 0,22), su laikikliais
+    beam(rot,(0.0,S2[1],S2[2]+0.2),(0.0,1.15,JZ-0.5),0.035,DARK,1)   # kėlimo lynas žemyn palei galvą į didelį skridinį; toliau – programa
+    cyl(rot,(-0.06,1.6,JZ-0.5),(0.06,1.6,JZ-0.5),0.45,14 if not lod else 8,DARK,1)
+    for x in (-0.1,0.1): boxaa(rot,(x-0.02,1.45,JZ-0.6),(x+0.02,1.75,JZ),BLUE,1)
+    cyl(rot,(-0.24,2.4,JZ-0.3),(-0.16,2.4,JZ-0.3),0.22,10 if not lod else 6,DARK,1)
+    for x in (-0.28,-0.12): boxaa(rot,(x-0.02,2.3,JZ-0.38),(x+0.02,2.5,JZ),BLUE,1)
     for (sy,sz) in ((S1[1],S1[2]),(S2[1],S2[2])):   # skridiniai su laikikliais nuo viršutinių juostų
         cyl(rot,(-0.05,sy,sz),(0.05,sy,sz),0.22,10 if not lod else 6,DARK,1)
         for sx in (-1,1): beam(rot,(sx*0.07,sy,sz),(sx*JW,sy,APX),0.05,BLUE,1)

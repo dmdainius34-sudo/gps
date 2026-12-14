@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (karučio aptarnavimo aikštelė)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (du skridiniai po strėle prie bokšto)
+- Vartotojo nuotrauka: po strėle prie bokšto – didelis kėlimo skridinys (r 0,45; y 1,6, JZ − 0,5) ir mažas karučio (r 0,22; y 2,4, JZ − 0,3), su laikikliais. Kėlimo lynas – nuo galvos viršaus žemyn palei galvą į didelį skridinį, iš jo apačios – iki karučio; karučio lynas – nuo gervės žemyn į mažą skridinį, iš jo – iki karučio.
+
+## 2026-12-14 – planšetė (karučio aptarnavimo aikštelė)
 - Vartotojo nuotrauka: karutis turi aukštą aikštelę darbuotojui kabinos pusėje (strėlė į rytus – pietuose): tinklinės grindys 0,8 × 1,6 m karučio rėmo lygyje už šoninės sijos, narvas su stovais iki ~2,1 m ir 4 skersinių lygiais, kojos; rūšis 5 (juda su karučiu, atspindima kartu su kabina).
 
 ## 2026-12-14 – planšetė (karučio lynas per gervę virš kabinos ir galo skridinį)

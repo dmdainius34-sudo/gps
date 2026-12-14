@@ -530,12 +530,12 @@ object Crane3D {
                 val ty = trolleyY(c); val zt = M.ropeTop - 0.15
                 // kėlimo lynas: galva → pro karutį → strėlės galas, kabo labiau
                 val jz = M.ropeTop + 0.45   // strėlės apačia
-                val yB = stretch(1.6, kj, kt); val yS = stretch(2.4, kj, kt)   // dideli (kėlimo) ir maži (karučio) skridiniai po strėle prie bokšto
+                val yB = stretch(2.6, kj, kt); val yS = stretch(1.6, kj, kt)   // prie bokšto pirmiau mažas karučio, už jo kėlimo   // dideli (kėlimo) ir maži (karučio) skridiniai po strėle prie bokšto
                 rope(0.2, yB, jz - 0.95, ty, zt, 0.025 * (ty - yB), 0.022, dark)
                 // kėlimo lyno galas pritvirtintas strėlės gale iš vidaus (vartotojas)
                 // kėlimo lynas – x +0,2, karučio – x −0,2 (nesikerta); galo atkarpoje įlinkis kaip karučio, kad kėlimo lynas liktų virš jo
                 val yA = stretch(M.jib0 + optShift(c) - 0.29, kj, kt)
-                rope(0.2, ty, zt, yA, jz - 0.02, 0.012 * (yA - ty), 0.022, dark)
+                rope(-0.2, ty, zt, yA, jz - 0.02, 0.012 * (yA - ty), 0.022, dark)   // už karučio lynai persikryžiuoja (karučio skridiniai)
                 // karučio lynas (vartotojas): nuo karučio gervės strėlėje virš kabinos žemyn, po strėle pro karutį iki galo skridinio,
                 // apsuka skridinį ir grįžta strėlės viduje atgal į gervę
                 val yD = stretch(2.2, kj, kt); val zD = M.ropeTop + 0.45 + 0.55
@@ -543,12 +543,12 @@ object Crane3D {
                 rope(-0.2, yS, jz - 0.52, ty, zt, 0.012 * (ty - yS), 0.012, dark)
                 // ties galu lynas gula į skridinį: ateina iš apačios, apsuka jo priekį, grįžta iš viršaus į strėlės vidų
                 val zc = jz - 0.25; val sr = 0.19
-                rope(-0.2, ty, zt, yT, zc - sr, 0.012 * (yT - ty), 0.012, dark)
+                rope(0.2, ty, zt, yT, zc - sr, 0.012 * (yT - ty), 0.012, dark)
                 for (k in 0 until 6) {
                     val a0 = -Math.PI / 2 + Math.PI * k / 6; val a1 = -Math.PI / 2 + Math.PI * (k + 1) / 6
-                    rope(-0.2, yT + sr * cos(a0), zc + sr * sin(a0), yT + sr * cos(a1), zc + sr * sin(a1), 0.0, 0.012, dark)
+                    rope(0.2, yT + sr * cos(a0), zc + sr * sin(a0), yT + sr * cos(a1), zc + sr * sin(a1), 0.0, 0.012, dark)
                 }
-                rope(-0.2, yT, zc + sr, yD, zD + 0.28, 0.006 * (yT - yD), 0.012, dark)
+                rope(0.2, yT, zc + sr, yD, zD + 0.28, 0.006 * (yT - yD), 0.012, dark)
                 val nr = rcl.size
                 if (nr > 0) { parts.add(Triple(FloatArray(6 * nr) { rv[it] }, FloatArray(nr) { rdp[it] }, IntArray(nr) { rcl[it] })); total += nr }
             }

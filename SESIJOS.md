@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (karučio gervė pagal nuotraukas)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (skridinių tvarka; lynai persikryžiuoja karutyje)
+- Vartotojas: prie bokšto pirmiau mažas karučio skridinys (y 1,6), už jo kėlimo (y 2,6). Lynai persikryžiuoja per karučio skridinius: iki karučio kėlimo x +0,2, karučio −0,2; už karučio – karučio lynas x +0,2 į galo skridinį (perkeltas į +0,2), kėlimo −0,2 į tvirtinimą (perkeltas į −0,2).
+
+## 2026-12-14 – planšetė (karučio gervė pagal nuotraukas)
 - Vartotojo nuotraukos: karučio gervė – ilgas būgnas skersai su lyno vijomis (10 segmentų, r 0,2), vienoje pusėje ašies tęsinyje cilindrinis variklis (tamsiai žalsvas), kitoje – mažas ribotuvas (smėlio spalvos) su kabeliu; po jais balta plokštė ir stovai.
 
 ## 2026-12-14 – planšetė (lynai nesikerta; mažas juodas tvirtinimas)

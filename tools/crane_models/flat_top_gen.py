@@ -34,7 +34,7 @@ CWL=2.2          # atsvarų paketo ilgis išilgai uodegos
 ROPE_TOP=JZ-0.45; HOOK_TOP=-6.0; HOOK_BOT=HOOK_TOP-1.5
 # „Terex raudona“ modelyje – mėlyna: raudona rodo susidūrimus (vartotojas 2026-12-12)
 BLUE=(0.16,0.40,0.85); WHITE=(0.93,0.92,0.88); CABW=(0.96,0.95,0.92); MAST=(0.17,0.17,0.18); GREY=(0.62,0.63,0.64)
-GALV=(0.72,0.73,0.74); GRATE=(0.50,0.51,0.52); CONC=(0.80,0.79,0.75); CONC2=(0.70,0.69,0.65); GLASS=(0.22,0.30,0.40)
+GALV=(0.72,0.73,0.74); GRATE=(0.62,0.63,0.64); MESHD=(0.20,0.21,0.22); CONC=(0.80,0.79,0.75); CONC2=(0.70,0.69,0.65); GLASS=(0.22,0.30,0.40)
 TEAL=(0.10,0.55,0.55); RUST=(0.55,0.30,0.18); YEL=(0.95,0.75,0.10); DARK=(0.28,0.28,0.30)
 def sub(a,b): return (a[0]-b[0],a[1]-b[1],a[2]-b[2])
 def cross(a,b): return (a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0])
@@ -91,6 +91,17 @@ def railing(out,pts,zf,col,kind,lod,step=1.0,t=0.05):
         if not lod: beam(out,(a[0],a[1],zf+0.55),(b[0],b[1],zf+0.55),t*0.8,col,kind)
 def nodes(y0,y1,step):
     n=max(1,int(round(abs(y1-y0)/step))); return [y0+(y1-y0)*k/n for k in range(n+1)]
+def grate(out,x0,x1,y0,y1,z,kind,lod):
+    """Tinklinės (prapjautos-ištemptos skardos) grotelės: tamsus pagrindas (pro akutes) ir tankus šviesus tinklelis ant jo; tolimame – plokštė."""
+    if lod: boxaa(out,(x0,y0,z),(x1,y1,z+0.04),GRATE,kind); return
+    ns=max(1,int(round(abs(y1-y0)/1.0)))   # 1 m dalimis – dailininko algoritmui (ilgas pagrindas uždengtų strypelius)
+    m=max(1,int(abs(x1-x0)/0.14))
+    for q in range(ns):
+        ya=y0+(y1-y0)*q/ns; yb=y0+(y1-y0)*(q+1)/ns
+        boxaa(out,(x0,ya,z),(x1,yb,z+0.02),MESHD,kind)
+        for k in range(m+1): x=x0+(x1-x0)*k/m; boxaa(out,(x-0.012,ya,z+0.022),(x+0.012,yb,z+0.042),GRATE,kind)
+    n=max(1,int(abs(y1-y0)/0.11))
+    for k in range(n+1): y=y0+(y1-y0)*k/n; boxaa(out,(x0,y-0.015,z+0.02),(x1,y+0.015,z+0.04),GRATE,kind)
 def sec14(out,ys,col,lod,kind=1):
     """Jib Section No. 14 (11,96 × 1,88 × 2,49 m; vartotojo brėžinys): prie galvos – stačiakampis pjūvis (4 juostos), per vidurį
     viršutinės juostos susieina į vieną (trikampis viršaus plokštumoje), toliau – trikampis pjūvis iki sekcijos Nr. 4."""
@@ -116,7 +127,7 @@ def sec14(out,ys,col,lod,kind=1):
         if not lod: b(out,(-W,y0,Z) if i%2==0 else (W,y0,Z),(W,y1,Z) if i%2==0 else (-W,y1,Z),0.07,col,kind)
         if a0[0]!=a0[1] and a1[0]!=a1[1] and not lod: b(out,(a0[1],y0,Z+H),(a1[0],y1,Z+H),0.07,col,kind)
     # galai: prie galvos – stačiakampis rėmas su įstrižaine, prie sekcijos 4 – trikampis
-    b(out,(-W,ys,Z),(W,ys,Z+H),0.1,col,kind)
+    # (galinio rėmo įstrižainės nėra – pro jį eina takas; vartotojas)
     for sx in (-1,1): b(out,(sx*W,ys+L,Z),(0,ys+L,Z+H),0.16,col,kind)
     b(out,(-W,ys+L,Z),(W,ys+L,Z),0.16,col,kind)
     return ys+L
@@ -146,7 +157,7 @@ def build(lod):
     # montažinės aikštelės: dvi, priešingose bokšto pusėse (x−, x+), pakabintos (be atramų iš apačios), turėklai iš trijų pusių
     for sx in (-1,1):
         x0,x1=(a,PO) if sx>0 else (-PO,-a)
-        boxaa(top,(x0,-a,PF-0.06),(x1,a,PF),GRATE,6)
+        grate(top,x0,x1,-a,a,PF-0.05,6,lod)
         xo=sx*PO
         railing(top,[(sx*a,-a),(xo,-a),(xo,a),(sx*a,a)],PF,GALV,6,lod)
         for y in (-a+0.1,a-0.1): beam(top,(xo,y,PF+1.1),(sx*MC,y,-SUP+0.06),0.05,GALV,6)   # pakabos prie stiebo viršaus
@@ -216,7 +227,7 @@ def build(lod):
         beam(rot,(-2.95,y,cz-0.15),(-1.3,y,0.35),0.12,BLUE,1)
     beam(rot,(-3.0,-0.3,cz-0.1),(-3.0,1.0,cz-0.1),0.12,BLUE,1)
     # takas prie kabinos durų su turėklais ir kondicionieriumi
-    boxaa(rot,(-3.2,-1.55,cz-0.06),(-1.3,YB-0.04,cz),GRATE,1)
+    grate(rot,-3.2,-1.3,-1.55,YB-0.04,cz-0.05,1,lod)
     railing(rot,[(-3.2,YB-0.08),(-3.2,-1.55),(-1.3,-1.55)],cz,WHITE,1,lod)
     boxaa(rot,(-1.78,-1.42,cz),(-1.36,-0.92,cz+0.55),GREY,1)
     # ---------- strėlė pagal Arcomet / Terex CTT 331-16 dalių sąrašą: 45 m = sekcijos 14 + 4 + 5 + 6 + 7 + galas ----------
@@ -258,10 +269,10 @@ def build(lod):
         boxaa(rot,(sx*TW-0.09,-TAIL,TZ),(sx*TW+0.09,S14Y0,td),WHITE,1)
     DK=JZ   # takas – sekcijos 14 apatinių juostų lygyje: per jos vidurį ir toliau uodegos viduryje tarp šoninių sijų (vartotojo nuotraukos)
     for y in yt:
-        beam(rot,(-TW,y,DK-0.03),(TW,y,DK-0.03),0.08,WHITE,1)                                  # tako sijos tarp šoninių santvarų
+        beam(rot,(-TW,y,DK-0.1),(TW,y,DK-0.1),0.08,WHITE,1)                                    # tako sijos – po grotelėmis
         if not lod: beam(rot,(-TW,y,TZ),(TW,y,TZ),0.07,WHITE,1)
-    boxaa(rot,(-TW+0.06,-TAIL-0.15,DK),(TW-0.06,S14Y0,DK+0.05),GRATE,1)                     # uodegos takas
-    boxaa(rot,(-0.6,S14Y0,DK),(0.6,ty,DK+0.05),GRATE,1)                                     # takas sekcijos 14 viduje
+    grate(rot,-TW+0.08,TW-0.08,-TAIL-0.15,S14Y0,DK,1,lod)                                  # uodegos takas (tinklinės grotelės)
+    grate(rot,-0.6,0.6,S14Y0,ty,DK,1,lod)                                                  # takas sekcijos 14 viduje
     railing(rot,[(-0.65,ty),(-0.65,S14Y0)],DK+0.05,GALV,1,lod,step=1.5,t=0.045)
     railing(rot,[(0.65,ty),(0.65,S14Y0)],DK+0.05,GALV,1,lod,step=1.5,t=0.045)
     for sx in (-1,1): railing(rot,[(sx*TW,S14Y0),(sx*TW,-TAIL+5.0)],DK+0.05,GALV,1,lod,step=1.5,t=0.045)

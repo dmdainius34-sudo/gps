@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (uodegos sijos – sekcijos 14 apatinių juostų tęsinys)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (tinklinės grotelės; be galinio rėmo įstrižainės)
+- Vartotojas: sekcijos 14 galinio (uodegos pusės) rėmo įstrižainė nereikalinga – pro jį eina takas; tako sijos kyšojo per grindis (dabar 0,1 m žemiau); takai – tinklinės (prapjautos-ištemptos skardos) grotelės: `grate()` – tamsus pagrindas 1 m dalimis + tankus šviesus tinklelis (0,11 × 0,14 m); tolimame modelyje – plokštė. Taip pat montažinėse aikštelėse ir tako prie kabinos. Trikampių 12 186 / 3 822.
+
+## 2026-12-14 – planšetė (uodegos sijos – sekcijos 14 apatinių juostų tęsinys)
 - Vartotojo nuotrauka iš apačios: balta uodegos sija tęsia raudoną sekcijos 14 apatinę juostą (ta pati linija ir aukštis), atsvarų blokas kabo po jos galu. TW = JW, TZ = JZ − 0,45, TGH 0,55. `Model.tailZ` 2,78.
 
 ## 2026-12-14 – planšetė (uodegos šoninės sijos – vientisos)

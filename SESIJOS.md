@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (atsvarai kaip tikrovėje)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (elektros skydinė)
+- Galvos apačioje elektros skydinė – plati, siaura, stačia (0,9 × 0,25 × 1,35 m), prie rėmo šono; vartotojas patvirtino pavadinimą CTT-331.
+
+## 2026-12-14 – planšetė (atsvarai kaip tikrovėje)
 - Arčiausiai bokšto C1 plokštės nėra (tarpas), viena E1 – ruda (vartotojo žymės ekrano kopijoje).
 
 ## 2026-12-14 – planšetė (be TSK 212)

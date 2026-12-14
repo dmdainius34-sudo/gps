@@ -177,8 +177,9 @@ def build(lod):
         an=math.radians(45+90*k); x=0.72*math.cos(an); y=0.72*math.sin(an)
         cyl(rot,(x,y,RU),(x,y,RU+0.15),0.2,10,GREY,1); cyl(rot,(x,y,RU+0.15),(x,y,RU+0.5),0.16,10,MOTOR,1)
         cyl(rot,(x,y,RU+0.5),(x,y,RU+0.9),0.12,10,GREY,1); cyl(rot,(x,y,RU+0.9),(x,y,RU+1.0),0.08,8,DARK,1)
-    boxaa(rot,(-0.42,-0.2,RU+0.5),(0.42,0.6,RU+0.8),CABW,1)                             # elektros dėžė
-    for (x,y) in ((-0.35,-0.1),(0.35,-0.1),(-0.35,0.5),(0.35,0.5)): boxaa(rot,(x-0.03,y-0.03,RU),(x+0.03,y+0.03,RU+0.5),GREY,1)
+    # elektros skydinė – plati, siaura ir stačia (vartotojas): stovi ant flanšo prie galvos rėmo šono (priešingai kopėčioms)
+    boxaa(rot,(-0.45,-1.1,RU),(0.45,-0.85,RU+1.35),CABW,1)
+    boxaa(rot,(-0.02,-0.855,RU+0.1),(0.02,-0.845,RU+1.25),GREY,1)                        # durelių siūlė
     # krepšys priešingoje pusėje nei kabina (x+), šiek tiek aukščiau viršutinio žiedo
     zk=RU+0.15; xa=1.5; xb=2.45
     grate(rot,xa,xb,-0.9,0.9,zk,1,lod); railing(rot,[(xa,-0.9),(xb,-0.9),(xb,0.9),(xa,0.9)],zk,GALV,1,lod)

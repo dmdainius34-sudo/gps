@@ -274,8 +274,9 @@ def build(lod):
         beam(rot,Le,Re,0.1,WHITE,kk); beam(rot,Le,Te,0.09,WHITE,kk); beam(rot,Re,Te,0.09,WHITE,kk)
         for sx in (-1,1): beam(rot,(sx*JW,y,JZ),(0,ye,ze),0.065,WHITE,kk)
         boxaa(rot,(-0.35,ye-0.1,JZ-0.35),(0.35,ye+0.1,JZ+0.1),WHITE,kk)                      # galo atrama
-        for sx in (-1,1): boxaa(rot,(sx*0.12-0.02,ye+0.05,JZ-0.45),(sx*0.12+0.02,ye+0.45,JZ),WHITE,kk)   # skridinio laikikliai
-        cyl(rot,(-0.07,ye+0.3,JZ-0.25),(0.07,ye+0.3,JZ-0.25),0.18,10 if not lod else 6,DARK,kk)            # karučio lyno skridinys
+        for x in (-0.32,-0.08): boxaa(rot,(x-0.02,ye+0.05,JZ-0.45),(x+0.02,ye+0.45,JZ),WHITE,kk)   # skridinio laikikliai
+        cyl(rot,(-0.27,ye+0.3,JZ-0.25),(-0.13,ye+0.3,JZ-0.25),0.18,10 if not lod else 6,DARK,kk)          # karučio lyno skridinys (x −0,2)
+        boxaa(rot,(-0.12,ye-0.45,JZ+0.0),(0.12,ye-0.15,JZ+0.25),BLUE,kk)                                  # kėlimo lyno galo tvirtinimas (viduje)
     # ---------- uodega (atsvarų strėlė) ----------
     # dvi šoninės santvaros (apačia TZ, viršus TZ+TGH) su stovais ir įstrižainėmis, skersiniai, takas su grotelėmis,
     # turėklai abiejose pusėse, lenta; viršuje nuo galvos – santvara (iki −YT), nuo jos – du tempikliai iki uodegos galo.

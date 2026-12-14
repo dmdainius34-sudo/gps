@@ -1,6 +1,10 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (du skridiniai po strėle prie bokšto)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (plano kryželis į šoną; lynai strėlės gale)
+- Plano peržiūroje (PlanView) kryželis su koordinatėmis – ilgai palaikius prie jo supakuojamas į šoną (mažas ženklas kairėje, paspaudus – grąžinamas; `plan_view.cross_hidden`); kai yra kalibravimo žymių – rodomas visada.
+- Karučio lynas strėlės gale gula į skridinį (skridinys x −0,2): ateina iš apačios, apsuka priekį, grįžta iš viršaus strėlės viduje į gervę. Kėlimo lyno galas – pritvirtintas strėlės gale iš vidaus (mėlynas tvirtinimas), nuo karučio – iki jo.
+
+## 2026-12-14 – planšetė (du skridiniai po strėle prie bokšto)
 - Vartotojo nuotrauka: po strėle prie bokšto – didelis kėlimo skridinys (r 0,45; y 1,6, JZ − 0,5) ir mažas karučio (r 0,22; y 2,4, JZ − 0,3), su laikikliais. Kėlimo lynas – nuo galvos viršaus žemyn palei galvą į didelį skridinį, iš jo apačios – iki karučio; karučio lynas – nuo gervės žemyn į mažą skridinį, iš jo – iki karučio.
 
 ## 2026-12-14 – planšetė (karučio aptarnavimo aikštelė)

@@ -114,10 +114,24 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
     private var lastAng = Float.NaN
     /** Ekrano centro koordinatės (ETRS89, kaip plano kampai) – ilgai palaikius nukopijuojamos. */
     @Volatile var centreText = ""
+    /** Kryželis su koordinatėmis supakuotas į šoną (ilgai palaikius); kalibruojant (yra žymių) – rodomas visada. */
+    private var crossHidden = ctx.getSharedPreferences("plan_view", Context.MODE_PRIVATE).getBoolean("cross_hidden", false)
     private val gd = android.view.GestureDetector(ctx, object : android.view.GestureDetector.SimpleOnGestureListener() {
+        override fun onSingleTapUp(e: MotionEvent): Boolean {
+            if (crossHidden && kotlin.math.hypot(e.x - 26f * dp, e.y - height / 2f) < 26f * dp) {
+                crossHidden = false; context.getSharedPreferences("plan_view", Context.MODE_PRIVATE).edit().putBoolean("cross_hidden", false).apply()
+                invalidate(); return true
+            }
+            return false
+        }
         override fun onLongPress(e: MotionEvent) {
             craneScr?.let { k -> Crane3D.hit(e.x, e.y, 28f * dp, k.hl)?.let { id -> performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); onCraneLong?.invoke(id); return } }
-            if (centreText.isEmpty()) return
+            // ilgai palaikius prie kryželio – jis supakuojamas į šoną (mažas ženklas kairėje; paspaudus – grąžinamas)
+            if (!crossHidden && kotlin.math.hypot(e.x - width / 2f, e.y - height / 2f) < 40f * dp) {
+                crossHidden = true; context.getSharedPreferences("plan_view", Context.MODE_PRIVATE).edit().putBoolean("cross_hidden", true).apply()
+                performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); invalidate(); return
+            }
+            if (centreText.isEmpty() || crossHidden) return
             (context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager)
                 .setPrimaryClip(android.content.ClipData.newPlainText("koordinatės", centreText))
             performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
@@ -125,6 +139,7 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
         }
     })
     private val pCraneP = Paint().apply { isAntiAlias = false }
+    private val pPack = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x66000000 }
     private val pCross = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; strokeWidth = 2f * dp; setShadowLayer(3f * dp, 0f, 0f, Color.BLACK) }
     private val pNorth = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFF5A4E.toInt(); textSize = 16f * dp; isFakeBoldText = true; setShadowLayer(3f * dp, 0f, 0f, Color.BLACK) }
     private fun ang(e: MotionEvent) = Math.toDegrees(kotlin.math.atan2((e.getY(1) - e.getY(0)).toDouble(), (e.getX(1) - e.getX(0)).toDouble())).toFloat()
@@ -296,7 +311,12 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
         if (m.invert(inv)) {
             val pt = floatArrayOf(cx, cy); inv.mapPoints(pt)
             val ll = geo.latLonOf(pt[0].toDouble() / bmp.width, pt[1].toDouble() / bmp.height)
-            if (ll != null) {
+            if (ll != null && crossHidden && marks.isEmpty()) {
+                // supakuotas: mažas kryželis kairėje (paspaudus – grąžinamas)
+                val r = 9f * dp; val qx = 26f * dp; val qy = height / 2f
+                c.drawCircle(qx, qy, 16f * dp, pPack)
+                c.drawLine(qx - r, qy, qx + r, qy, pCross); c.drawLine(qx, qy - r, qx, qy + r, pCross)
+            } else if (ll != null) {
                 centreText = "%.7f, %.7f".format(java.util.Locale.US, ll[0], ll[1])
                 val r = 14f * dp
                 c.drawLine(cx - r, cy, cx - 4 * dp, cy, pCross); c.drawLine(cx + 4 * dp, cy, cx + r, cy, pCross)

@@ -11772,7 +11772,8 @@ class MainActivity : AppCompatActivity() {
     }
     /** „Atidaryti su Vault“ / „Bendrinti su Vault“: .pgd planas arba Vault objektų ZIP (atpažįstamas pagal turinį – importuojamas). */
     private fun handleViewIntent(i: Intent?) {
-        val u: Uri = when (i?.action) {
+        if (i == null) return
+        val u: Uri = when (i.action) {
             Intent.ACTION_VIEW -> i.data
             Intent.ACTION_SEND -> @Suppress("DEPRECATION") (i.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri)
             else -> null

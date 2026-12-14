@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (plano kryželis į šoną; lynai strėlės gale)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (lynai nesikerta; mažas juodas tvirtinimas)
+- Vartotojas: kėlimo lyno tvirtinimas – mažas, juodas, žemiau (strėlės viduje prie apatinių juostų, iš išorės nesimato); lynai strėlės viduryje kryžiavosi. Dabar kėlimo lynas visur x +0,2 (didelis skridinys taip pat), karučio – x −0,2; galo atkarpoje kėlimo lyno įlinkis = karučio (1,2 %), tvirtinimas aukščiau už galo skridinio apačią – lynai nesikerta.
+
+## 2026-12-14 – planšetė (plano kryželis į šoną; lynai strėlės gale)
 - Plano peržiūroje (PlanView) kryželis su koordinatėmis – ilgai palaikius prie jo supakuojamas į šoną (mažas ženklas kairėje, paspaudus – grąžinamas; `plan_view.cross_hidden`); kai yra kalibravimo žymių – rodomas visada.
 - Karučio lynas strėlės gale gula į skridinį (skridinys x −0,2): ateina iš apačios, apsuka priekį, grįžta iš viršaus strėlės viduje į gervę. Kėlimo lyno galas – pritvirtintas strėlės gale iš vidaus (mėlynas tvirtinimas), nuo karučio – iki jo.
 

@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (karučio gervė – vėl didesnė, dailesnis variklis)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (montažiniai krepšiai 1 m žemiau)
+- Vartotojas: montažo krepšiai kabo ~1 m žemiau, prikabinti prie bokšto viršaus. PF = −SUP − 1,1 (turėklų viršus – stiebo viršaus lygyje, pakabos – prie stiebo viršaus).
+
+## 2026-12-14 – planšetė (karučio gervė – vėl didesnė, dailesnis variklis)
 - Vartotojas: buvo geriau – tikrovėje variklis išlenda iš konstrukcijų. Grąžintas didesnis būgnas (0,93 m, r 0,2, ašis JZ + 0,55) ir variklis (x 0,5); variklis dailesnis: flanšas, aušinimo briaunos (6 juostos), ventiliatoriaus gaubtas, gnybtų dėžutė su kabeliu.
 
 ## 2026-12-14 – planšetė (karučio gervė mažesnė – telpa strėlėje)

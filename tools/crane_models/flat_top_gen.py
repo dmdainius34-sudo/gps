@@ -32,7 +32,7 @@ JTIP=2.26
 S14Y0=1.2-0.5*11.96   # sekcija 14: kvadratinė pusė – virš uodegos ir galvos (iki galvos priekio y = +1,2), tada susieina į trikampį
 JIB=S14Y0+sum(x[1] for x in JSECS if x[4]==1)+JTIP; TAIL=17.0; TR=25.0   # JIB – 40 m konfigūracijos galas
 CAB0=0.7         # kabinos grindys virš sukimosi lygio
-PF=-SUP-0.1      # montažinių aikštelių grindys (m nuo sukimosi lygio) – stiebo viršuje
+PF=-SUP-1.1      # montažinių krepšių grindys (m nuo sukimosi lygio) – kabo ~1 m žemiau stiebo viršaus (vartotojas)
 PO=MW/2+0.85     # aikštelių išorinis kraštas nuo ašies
 CWL=2.2          # atsvarų paketo ilgis išilgai uodegos
 ROPE_TOP=JZ-0.45; HOOK_TOP=-6.0; HOOK_BOT=HOOK_TOP-2.01   # kėlimo blokas 0,61 × 1,19 × 2,01 m (Combination Load Block)

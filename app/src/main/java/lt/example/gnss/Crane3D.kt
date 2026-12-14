@@ -65,6 +65,8 @@ object Crane3D {
         @Volatile var tw = Double.NaN
         /** Bokšto (stiebo kvadrato) pasukimas, ° nuo šiaurės (pagal laikrodžio rodyklę); 0..90. */
         @Volatile var trot = 0.0
+        /** Kabina kitoje strėlės pusėje (dešinėje, žiūrint išilgai strėlės) – besisukanti dalis atspindima veidrodžiu. */
+        @Volatile var cabR = false
         /** 360° sukimas (▶): pradžios laikas (0 – nesisuka) ir kryptis tada; neišsaugoma. */
         @Volatile var spinT0 = 0L
         var spinAz0 = 0.0
@@ -197,7 +199,7 @@ object Crane3D {
             val a = JSONArray(js)
             (0 until a.length()).map { i -> val o = a.getJSONObject(i)
                 C(o.getInt("id"), o.getDouble("lat"), o.getDouble("lon"), o.optDouble("h", 19.5), o.optDouble("jib", 40.0),
-                    o.optDouble("tail", 17.0), o.optDouble("az", 0.0), o.optBoolean("own", false), o.optDouble("off", Double.NaN)).apply { model = o.optInt("model", 0).let { mo -> if (mv2) mo else if (mo == 1) 1 else 0 }; tw = o.optDouble("tw", Double.NaN); trot = o.optDouble("trot", 0.0); hook = o.optDouble("hook", 0.0); tr = o.optDouble("tr", Double.NaN)
+                    o.optDouble("tail", 17.0), o.optDouble("az", 0.0), o.optBoolean("own", false), o.optDouble("off", Double.NaN)).apply { model = o.optInt("model", 0).let { mo -> if (mv2) mo else if (mo == 1) 1 else 0 }; tw = o.optDouble("tw", Double.NaN); trot = o.optDouble("trot", 0.0); cabR = o.optBoolean("cab_r", false); hook = o.optDouble("hook", 0.0); tr = o.optDouble("tr", Double.NaN)
                         rail = MODELS[model.coerceIn(0, MODELS.size - 1)].rail; railAz = o.optDouble("rail_az", 0.0); railPos = o.optDouble("rail_pos", 0.0) } }
         } catch (_: Exception) { emptyList() } else {
             // ankstesnė versija – vienas kranas (vieta dviem float dalimis)
@@ -218,7 +220,7 @@ object Crane3D {
     fun save(ctx: Context) {
         val a = JSONArray()
         for (c in list) a.put(JSONObject().put("id", c.id).put("lat", c.lat).put("lon", c.lon).put("h", c.h).put("jib", c.jib)
-            .put("tail", c.tail).put("az", c.az).put("own", c.own).put("model", c.model).apply { if (!c.tw.isNaN()) put("tw", c.tw); if (c.trot != 0.0) put("trot", c.trot) }.put("hook", hookDz(c)).put("rail", c.rail).put("rail_az", c.railAz).put("rail_pos", c.railPos)
+            .put("tail", c.tail).put("az", c.az).put("own", c.own).put("model", c.model).apply { if (!c.tw.isNaN()) put("tw", c.tw); if (c.trot != 0.0) put("trot", c.trot); if (c.cabR) put("cab_r", true) }.put("hook", hookDz(c)).put("rail", c.rail).put("rail_az", c.railAz).put("rail_pos", c.railPos)
             .apply { if (!c.off.isNaN()) put("off", c.off); if (!c.tr.isNaN()) put("tr", c.tr) })
         ctx.getSharedPreferences("crane3d", Context.MODE_PRIVATE).edit().putBoolean("on", on).putString("list", a.toString())
             .putBoolean("models_v2", true).putFloat("offset", offset.toFloat()).putBoolean("cal", calibrated)
@@ -394,13 +396,14 @@ object Crane3D {
             val twk = towerW(c) / M.mastW   // stiebo plotis pagal projektą
             val hitMask = hitParts[c.id] ?: 0
             val k = m.n; val p = m.pos
+            val mx = if (c.cabR) -1.0 else 1.0   // kabina kitoje pusėje
             val sv = FloatArray(6 * k); val dep = FloatArray(k); val cl = IntArray(k); var o = 0
             for (i in 0 until k) {
                 val kd = m.kind[i].toInt(); val r = kd != 0; var good = true; var dz = 0.0
                 for (v in 0 until 3) {
                     val x = p[9 * i + 3 * v].toDouble(); val y0 = p[9 * i + 3 * v + 1].toDouble(); val z0 = p[9 * i + 3 * v + 2].toDouble()
                     val ee: Double; val nn: Double; val z: Double
-                    if (r) { val y = if (kd == 4) y0 - M.cwOut - c.tail else if (kd == 2 || kd == 3 || kd == 5) stretch(y0, kj, kt) + trD else stretch(y0, kj, kt); ee = x * ca + y * sa; nn = -x * sa + y * ca
+                    if (r) { val x = x * mx; val y = if (kd == 4) y0 - M.cwOut - c.tail else if (kd == 2 || kd == 3 || kd == 5) stretch(y0, kj, kt) + trD else stretch(y0, kj, kt); ee = x * ca + y * sa; nn = -x * sa + y * ca
                         z = slew + z0 + when (kd) { 2 -> hd; 3 -> hd * ((M.ropeTop - z0) / (M.ropeTop - M.hookTop0)).coerceIn(0.0, 1.0); else -> 0.0 } }
                     else { val sx = if (M.norm || z0 > M.base) twk else 1.0; val xx = x * sx; val yy = y0 * sx
                         ee = xx * rc + yy * rsn; nn = -xx * rsn + yy * rc

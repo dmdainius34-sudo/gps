@@ -134,6 +134,9 @@ class CraneEditPanel(
         own = CheckBox(context).apply { text = "Sukasi su planšete, kai ji prie šio bokšto (≤ ${Crane3D.NEAR.toInt()} m)"; textSize = 12f; setTextColor(0xFFDDE3EA.toInt())
             buttonTintList = android.content.res.ColorStateList.valueOf(accent); isChecked = c.own }
         page.addView(own)
+        page.addView(CheckBox(context).apply { text = "Kabina dešinėje (žiūrint išilgai strėlės)"; textSize = 12f; setTextColor(0xFFDDE3EA.toInt())
+            buttonTintList = android.content.res.ColorStateList.valueOf(accent); isChecked = c.cabR
+            setOnCheckedChangeListener { _, v -> c.cabR = v; Crane3D.save(context) } })
         val act = c.id == Crane3D.activeId
         page.addView(lbl(if (act) "● Dabar sukasi su planšete (planšetė ${"%.0f".format(Locale.US, Crane3D.activeDist)} m nuo bokšto)"
             else "Dabar nesisuka – planšetė ne prie šio bokšto", 11f, if (act) accent else 0xFF8A93A0.toInt()))

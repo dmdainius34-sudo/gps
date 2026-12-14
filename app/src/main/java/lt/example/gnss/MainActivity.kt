@@ -6292,7 +6292,9 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         val mpp = 2.0 * altM * kotlin.math.tan(Math.toRadians(20.0)) / maxOf(lastH, 1)
         val z = L.zoomFor(mpp, centreLat)
         // permatomiems (užrašų) sluoksniams stambesnis lygis po apačia nepiešiamas – kitaip užrašai dvigubi ir išdidinti
-        val keys = (if (z - 2 >= 12 && !L.transparent) GlobeTiles.around(centreLat, centreLon, z - 2, 1) else emptyList()) + GlobeTiles.around(centreLat, centreLon, z, 2)
+        // pavertus į 3D tolumoje matosi daug ploto: po smulkiu lygiu – z−2 ir z−4 (×4 ir ×16 platesni), kad nebūtų juodų lopų
+        val keys = (if (!L.transparent && z - 4 >= 8) GlobeTiles.around(centreLat, centreLon, z - 4, 2) else emptyList()) +
+            (if (!L.transparent && z - 2 >= 10) GlobeTiles.around(centreLat, centreLon, z - 2, 2) else emptyList()) + GlobeTiles.around(centreLat, centreLon, z, 2)
         val out = ArrayList<Pair<GlobeTiles.Key, FloatArray>>(keys.size)
         val e = DoubleArray(3); val ec = DoubleArray(12); val qs = ArrayList<FloatArray>()
         for (k in keys) {
@@ -6461,7 +6463,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         if (me == null || !mapOn) { PgdOverlay.meScreen = null; return }
         val e = DoubleArray(3); val o = FloatArray(6)
         // žinomas aukštis virš žemės (pvz. kabina 41 m) – žymeklis ir tikslumo ratas tame aukštyje, linija iki žemės
-        val agl = (sharePanel?.knownAgl ?: 0.0).coerceIn(0.0, 500.0)
+        val agl = PgdOverlay.meAgl.coerceIn(0.0, 500.0)
         fun at(lat: Double, lon: Double, up: Double, i: Int): Boolean {
             val la = Math.toRadians(lat); val lo = Math.toRadians(lon)
             eyeOfDir(cos(la) * cos(lo), cos(la) * sin(lo), sin(la), maxOf(0.0, reliefH(lat, lon)) + up, e)
@@ -14316,6 +14318,7 @@ class MainActivity : AppCompatActivity() {
             .append(envTag()).append(',')
         val kAgl = sharePanel?.knownAgl
         val kMsl = sharePanel?.knownMsl
+        PgdOverlay.meAgl = sharePanel?.knownAgl ?: 0.0
         val kLL = sharePanel?.knownLatLon
         val hNow = if (loc.hasAltitude() && n != null) loc.altitude - n else null
         val eE = kLL?.let { (loc.longitude - it.second) * 111320.0 * cos(Math.toRadians(it.first)) }

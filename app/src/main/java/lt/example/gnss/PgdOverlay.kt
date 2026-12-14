@@ -43,6 +43,8 @@ object PgdOverlay {
     @Volatile var gaugeHidden = false
     /** Mano (Vault sprendinio) vieta ekrane: x, y, tikslumo spindulys px – sluoksnyje arti žemės. */
     @Volatile var meScreen: FloatArray? = null
+    /** Žinomas aukštis virš žemės (m) – žymeklis piešiamas tame aukštyje (kabinoje). */
+    @Volatile var meAgl = 0.0
     /** Žymeklis – vieta iš žingsnių (be palydovų): piešiamas oranžinis. */
     @Volatile var meDr = false
     /** Planšetės krypties rodyklės kampas ekrane (° pagal laikrodžio rodyklę nuo viršaus) arba NaN. */

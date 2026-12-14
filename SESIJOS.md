@@ -1,6 +1,8 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (žymeklis kabinoje)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (žymeklis kabinoje, platesni žemėlapiai 3D)
+- Žinomas aukštis žymekliui perduodamas per PgdOverlay.meAgl (atnaujinamas kas fiksą; renderis sharePanel nemato).
+- Žemėlapio plytelės plačiau: po smulkiu lygiu z−2 (r 2) ir z−4 (r 2) nepermatomiems sluoksniams – pavertus į 3D tolumoje nebėra juodų lopų; atminties talpa 90 → 150 plytelių.
 - Žymeklis ir tikslumo ratas piešiami įvesto „žinomo aukščio virš žemės“ lygyje (kabina ~41 m); nuo jo balta linija iki žemės ir taškelis žemėje (kai aukštis ≥ 2 m).
 
 ## 2026-12-14 – planšetė (etalono paklaidos tik nuo dabartinio etalono)

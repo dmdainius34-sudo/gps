@@ -32,7 +32,7 @@ class ArcLayer(val ATTRIBUTION: String, private val BASE: String, private val LA
     @Volatile var shown: List<Pair<GlobeTiles.Key, FloatArray>> = emptyList()
 
     private val mem = object : LinkedHashMap<GlobeTiles.Key, Bitmap>(64, 0.75f, true) {
-        override fun removeEldestEntry(e: MutableMap.MutableEntry<GlobeTiles.Key, Bitmap>?) = size > 90
+        override fun removeEldestEntry(e: MutableMap.MutableEntry<GlobeTiles.Key, Bitmap>?) = size > 150
     }
     private val pending = ConcurrentHashMap.newKeySet<GlobeTiles.Key>()
     /** Plytelės be duomenų (tuščios / klaida) – nebeprašoma iki paleidimo iš naujo. */

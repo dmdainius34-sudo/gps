@@ -35,7 +35,7 @@ ROPE_TOP=JZ-0.45; HOOK_TOP=-6.0; HOOK_BOT=HOOK_TOP-1.5
 # „Terex raudona“ modelyje – mėlyna: raudona rodo susidūrimus (vartotojas 2026-12-12)
 BLUE=(0.16,0.40,0.85); WHITE=(0.93,0.92,0.88); CABW=(0.96,0.95,0.92); MAST=(0.17,0.17,0.18); GREY=(0.62,0.63,0.64)
 GALV=(0.72,0.73,0.74); GRATE=(0.50,0.51,0.52); CONC=(0.80,0.79,0.75); CONC2=(0.70,0.69,0.65); GLASS=(0.22,0.30,0.40)
-TEAL=(0.10,0.55,0.55); YEL=(0.95,0.75,0.10); DARK=(0.28,0.28,0.30)
+TEAL=(0.10,0.55,0.55); RUST=(0.55,0.30,0.18); YEL=(0.95,0.75,0.10); DARK=(0.28,0.28,0.30)
 def sub(a,b): return (a[0]-b[0],a[1]-b[1],a[2]-b[2])
 def cross(a,b): return (a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0])
 def nrm(a):
@@ -267,7 +267,6 @@ def build(lod):
     railing(rot,[(-0.65,ty),(-0.65,S14Y0)],DK+0.05,GALV,1,lod,step=1.5,t=0.045)
     railing(rot,[(0.65,ty),(0.65,S14Y0)],DK+0.05,GALV,1,lod,step=1.5,t=0.045)
     for sx in (-1,1): railing(rot,[(sx*TW,S14Y0),(sx*TW,-TAIL+5.0)],DK+0.05,GALV,1,lod,step=1.5,t=0.045)
-    boxaa(rot,(-TW-0.07,-11.0,DK+0.4),(-TW-0.03,-6.5,DK+1.05),WHITE,1)                     # lenta ant turėklų
     for sx in (-1,1): beam(rot,(sx*JW,S14Y0,APX),(sx*(TW+0.25),-TAIL+4.6,td),0.07,BLUE,1)   # tempikliai (Terex – raudoni, modelyje mėlyni)
     # ---------- uodegos galas (rūšis 4 – pastumiama į uodegos galą): atsvarai, gervė, spintos ----------
     # iš tako pusės: atsvarų blokas viduryje (viršus ~1,1 m virš tako), už jo galinė aikštelė su gerve ir spintomis
@@ -276,7 +275,7 @@ def build(lod):
     nsl=5 if not lod else 1; th=2.0/nsl
     for k in range(nsl):
         y0=-TAIL+2.1+k*th
-        boxaa(rot,(-0.7,y0+0.015,TZ-2.6),(0.7,y0+th-0.015,DK+1.1),BLUE if (k==2 and not lod) else (CONC if k%2==0 else CONC2),4)
+        boxaa(rot,(-0.7,y0+0.015,TZ-2.6),(0.7,y0+th-0.015,DK+1.1),RUST if (k==2 and not lod) else (CONC if k%2==0 else CONC2),4)
     # kėlimo gervė: būgnas skersai, reduktorius ir variklis į šoną
     boxaa(rot,(-0.85,-TAIL+0.45,DK+0.05),(0.85,-TAIL+1.6,DK+0.2),BLUE,4)
     cyl(rot,(-0.65,-TAIL+1.02,DK+0.7),(0.6,-TAIL+1.02,DK+0.7),0.45,12 if not lod else 8,GREY,4)
@@ -285,7 +284,6 @@ def build(lod):
     # spintos galiniame kampe (Terex – raudonos, modelyje mėlynos): rezistorių (su žaliuzėmis) ir valdymo
     boxaa(rot,(-1.0,-TAIL-0.1,DK+0.05),(-0.35,-TAIL+0.45,DK+2.0),BLUE,4)
     boxaa(rot,(-0.3,-TAIL-0.1,DK+0.05),(0.3,-TAIL+0.4,DK+1.6),BLUE,4)
-    boxaa(rot,(-TW-0.07,-TAIL+0.2,DK+1.15),(-TW-0.03,-TAIL+2.0,DK+1.9),TEAL,4)            # lenta galo turėkluose
     # ---------- karutis, lynai, kablys ----------
     boxaa(rot,(-0.8,TR-0.8,JZ-0.45),(0.8,TR+0.8,JZ-0.05),BLUE,5)
     for x in (-0.25,0.25): beam(rot,(x,TR,ROPE_TOP),(x,TR,HOOK_TOP),0.04,DARK,3)

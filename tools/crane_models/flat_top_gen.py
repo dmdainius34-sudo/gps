@@ -288,10 +288,11 @@ def build(lod):
     # atsvarai – takų viduje: prie atsvarų takas praplatėja, šoniniai tilteliai apeina bloką iš abiejų pusių (vartotojo nuotrauka)
     WO=1.35
     for sx in (-1,1):
-        railing(rot,[(sx*TW,-TAIL+5.0),(sx*WO,-TAIL+4.5),(sx*WO,-TAIL-0.15)],DK+0.05,GALV,4,lod,step=1.2,t=0.045)
+        railing(rot,[(sx*TW,-TAIL+5.0),(sx*WO,-TAIL+4.5),(sx*WO,-TAIL-1.0)],DK+0.05,GALV,4,lod,step=1.2,t=0.045)
         grate(rot,min(sx*0.76,sx*WO),max(sx*0.76,sx*WO),-TAIL+1.95,-TAIL+4.5,DK,4,lod)       # šoniniai tilteliai pro atsvarus
-    grate(rot,-WO,WO,-TAIL-0.15,-TAIL+1.95,DK,4,lod)                                          # galinė aikštelė (gervė, spintos)
-    railing(rot,[(-WO,-TAIL-0.15),(WO,-TAIL-0.15)],DK+0.05,GALV,4,lod,step=1.2,t=0.045)
+    grate(rot,-WO,WO,-TAIL-1.0,-TAIL+1.95,DK,4,lod)                                          # galinė aikštelė (gervė, spintos)
+    railing(rot,[(-WO,-TAIL-1.0),(WO,-TAIL-1.0)],DK+0.05,GALV,4,lod,step=1.2,t=0.045)
+    for y in (-TAIL-0.95,-TAIL-0.4): beam(rot,(-WO,y,DK-0.1),(WO,y,DK-0.1),0.08,WHITE,4)   # praplatinto galo konsolės
     for y in (-TAIL+0.3,-TAIL+1.9,-TAIL+3.2,-TAIL+4.4): beam(rot,(-WO,y,DK-0.1),(WO,y,DK-0.1),0.08,WHITE,4)   # konsolės
     # atsvarų blokas – vienas kūnas, plokštės – jo paviršiaus langeliai (nepersidengia; dailininko algoritmas nebemaišo sluoksnių)
     cols=[CONC,CONC2,RUST,CONC2,CONC] if not lod else [CONC]
@@ -337,10 +338,10 @@ def build(lod):
     boxaa(rot,(-0.55,DRY-0.12,DRZ-0.12),(-0.46,DRY+0.12,DRZ+0.12),DARK,4)                     # jungtis su būgnu
     # kėlimo ribotuvas – maža geltona dėžutė būgno gale (+x) su kabeliu į spintą
     boxaa(rot,(1.06,DRY-0.08,DRZ-0.08),(1.2,DRY+0.08,DRZ+0.08),YEL,4)
-    chord(rot,[(1.13,DRY,DRZ-0.08),(1.13,DRY,DK+0.25),(0.3,-TAIL+0.3,DK+0.25)],0.025,DARK,4)
+    chord(rot,[(1.13,DRY,DRZ-0.08),(1.13,DRY,DK+0.25),(0.3,-TAIL-0.3,DK+0.25)],0.025,DARK,4)
     # spintos galiniame kampe (Terex – raudonos, modelyje mėlynos): rezistorių (su žaliuzėmis) ir valdymo
-    boxaa(rot,(-1.0,-TAIL-0.1,DK+0.05),(-0.35,-TAIL+0.45,DK+2.0),BLUE,4)
-    boxaa(rot,(-0.3,-TAIL-0.1,DK+0.05),(0.3,-TAIL+0.4,DK+1.6),BLUE,4)
+    boxaa(rot,(-1.0,-TAIL-0.9,DK+0.05),(-0.35,-TAIL-0.3,DK+2.0),BLUE,4)
+    boxaa(rot,(-0.3,-TAIL-0.9,DK+0.05),(0.3,-TAIL-0.35,DK+1.6),BLUE,4)
     # ---------- karutis, lynai, kablys ----------
     boxaa(rot,(-0.8,TR-0.8,JZ-0.45),(0.8,TR+0.8,JZ-0.05),BLUE,5)
     # kėlimo blokas 16 t (4 šakos) pagal Terex krovumo brėžinį: viršutinis blokas su vienu skridiniu, po juo apatinis – du skridiniai

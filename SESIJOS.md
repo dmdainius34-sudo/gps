@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (didesnis pakeltas būgnas, lynas be lūžio)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (uodegos galas praplatintas spintoms)
+- Vartotojas: gale trūko vietos mėlynoms elektros spintoms. Galinė aikštelė pailginta 0,85 m už uodegos galo (−TAIL − 1,0), su konsolėmis ir turėklais; spintos – už būgno (−TAIL − 0,9 … −0,3).
+
+## 2026-12-14 – planšetė (didesnis pakeltas būgnas, lynas be lūžio)
 - Vartotojas: lyno stačias lūžis negalimas. Būgnas didesnis (r 0,6 m, flanšai 0,72) ir pakeltas ant stovų (ašis DK + 1,2): lynas tiesiai nuo būgno viršaus iki skridinio, virš atsvarų. Variklis – gulintis stačiakampis išilgai (1,2 × 0,4 × 0,4 m) su jungtimi. `Model.drumZ` 4,05, sukimas hd / 0,6.
 
 ## 2026-12-14 – planšetė (lynas iki būgno; atsvarai be sluoksnių; variklis – pilkas stačiakampis)

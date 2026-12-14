@@ -14,7 +14,7 @@ MC=MW/2-CHT/2    # juostų ašys
 JZ=2.95          # strėlės apatinės juostos (karučio bėgiai) virš sukimosi lygio – kabinos stogo aukštyje
 JH=1.70          # strėlės aukštis (trikampis pjūvis; sekcija 1,87 × 1,86 m pagal Terex duomenų lapą)
 JW=0.85          # pusė strėlės pločio (apatinių juostų ašys)
-APX=JZ+JH+0.9    # galvos viršūnė (strėlės šaknies ir uodegos santvaros viršutinės juostos susitinka)
+APX=JZ+JH        # galvos viršus = strėlės viršutinė juosta: be kupros – horizontali santvara per galvą (vartotojas, BC cranes / Terex nuotraukos)
 YR=7.2           # strėlės šaknies sekcija (viršutinė juosta kyla į viršūnę) iki y
 TZ=JZ            # uodegos šoninių santvarų apačia
 TGH=0.8          # uodegos šoninių santvarų aukštis (viršuje – takas)
@@ -226,7 +226,7 @@ def build(lod):
     boxaa(rot,(-TWO-0.07,-8.6,td+0.4),(-TWO-0.03,-4.0,td+1.05),WHITE,1)                    # lenta ant turėklų
     # viršutinė santvara nuo galvos viršūnės (trikampis pjūvis ant šoninių santvarų)
     ya=nodes(ty,-YT,tstep if not lod else 3.15)
-    def zat(y): return APX+(y-ty)*((td+0.8)-APX)/(-YT-ty)   # krenta nuo galvos viršūnės iki tempiklio (Terex nuotrauka)
+    def zat(y): return APX   # horizontali (kaip strėlė), nuo jos galo – tempikliai iki uodegos galo
     Tt=[(0,y,zat(y)) for y in ya]
     chord(rot,Tt,0.15,BLUE,1)
     for sx in (-1,1):

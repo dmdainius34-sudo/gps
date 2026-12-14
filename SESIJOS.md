@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (CTT 331 strėlė pagal Terex duomenų lapą; kabinos vidurinis rėmas)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (be kupros: horizontali santvara per galvą)
+- Vartotojas (BC cranes nuotrauka, ekrano kopija): modelis darė „kuprą“ – realiai viršutinė juosta horizontali per visą galvą, virš kabinos – horizontalus rėmas. APX = JZ + JH (strėlės šaknis ir uodegos santvara – tame pačiame aukštyje, uodegos santvara horizontali, toliau tempikliai). `Model.apexH` 4,65.
+
+## 2026-12-14 – planšetė (CTT 331 strėlė pagal Terex duomenų lapą; kabinos vidurinis rėmas)
 - Vartotojas: „susipainiojom“ su strėle – ištirti CTT 331 strėlės formą. Terex CTT 331-16 HD23 duomenų lapas (Lewis Tower Cranes PDF; tekstas – savas šriftas, tad ištrauktos įdėtos nuotraukos be įrankių): oficiali krano nuotrauka – trikampis pjūvis (2 apatinės juostos, 1 viršutinė), **stovai kiekviename mazge, šonų įstrižainės visos viena kryptimi (N)**, ne V; sekcija ~1,87 × 1,86 m (paieškos santrauka), mazgai ~2,5 m. Raudona šaknis kyla į galvos viršūnę; uodegos raudona santvara nuo viršūnės krenta žemyn, toliau raudonas tempiklis iki uodegos galo.
 - Modelis: JW 0,85, JH 1,70, mazgai 2,5 / 5 m, šonų įstrižainės T(k) → apačia(k+1); uodegos santvara krenta iki tako + 0,8 m; tempikliai mėlyni (Terex raudona). `Model`: jibZ 3,8, apexH 5,55.
 - Kabina (vartotojo nuotrauka iš vidaus – planšetė ant skersinio): horizontalus rėmas per stiklų vidurį (~1,0 m nuo grindų, 16 cm) – priekyje ir abiejuose šonuose.

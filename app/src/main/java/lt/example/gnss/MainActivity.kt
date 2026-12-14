@@ -2633,7 +2633,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         GLES20.glEnable(GLES20.GL_DEPTH_TEST)
         GLES20.glDepthFunc(GLES20.GL_LEQUAL)
 
-        craneProg = 0; craneBuf = null
+        craneDraw.reset()
         domeProg = program(DOME_VS, DOME_FS)
         lowProg = program(DOME_VS, LOW_FS)
         colorProg = program(COLOR_VS, COLOR_FS)
@@ -8465,74 +8465,13 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         return prog
     }
 
-    // ---------- kranai: OpenGL su gylio buferiu, Saulės apšvietimu ir šešėliu ant žemės ----------
+    // ---------- kranai: OpenGL su gylio buferiu, Saulės apšvietimu ir šešėliu ant žemės (CraneGlDraw) ----------
     private var craneSunMs = 0L
-    private var craneProg = 0
-    private var craneBuf: java.nio.FloatBuffer? = null
-    private val CRANE_VS = """
-        uniform mat4 uP;
-        attribute vec3 aPos; attribute vec3 aNrm; attribute vec4 aCol;
-        varying vec3 vN; varying vec3 vP; varying vec4 vC;
-        void main() { vN = aNrm; vP = aPos; vC = aCol; gl_Position = uP * vec4(aPos, 1.0); }
-    """
-    private val CRANE_FS = """
-        precision highp float;
-        uniform vec3 uL; uniform vec3 uUp; uniform float uMode; uniform float uSun;
-        varying vec3 vN; varying vec3 vP; varying vec4 vC;
-        void main() {
-            if (uMode > 0.5) { gl_FragColor = vec4(0.0, 0.0, 0.0, 0.32); return; }
-            vec3 n = normalize(vN); vec3 v = normalize(-vP);
-            if (dot(n, v) < 0.0) n = -n;                              // paviršius visada atsuktas į žiūrintįjį
-            float d = max(dot(n, uL), 0.0);
-            float sky = 0.5 + 0.5 * dot(n, uUp);                      // dangaus šviesa iš viršaus, iš apačios – tamsiau
-            float amb = 0.30 + 0.22 * sky;
-            vec3 h = normalize(uL + v);
-            float sp = pow(max(dot(n, h), 0.0), 36.0) * vC.a * (d > 0.0 ? 1.0 : 0.0);
-            vec3 c = vC.rgb * (amb + (0.45 + 0.25 * uSun) * d) + vec3(1.0, 0.97, 0.9) * sp * (0.5 + 0.5 * uSun);
-            gl_FragColor = vec4(min(c, vec3(1.0)), 1.0);
-        }
-    """
+    private val craneDraw = CraneGlDraw()
     private fun drawCraneGL() {
         val g = Crane3D.gl ?: return
-        if (craneProg == 0) craneProg = program(CRANE_VS, CRANE_FS)
-        val prog = craneProg
-        val need = maxOf(g.nv * 10, g.ns * 3)
-        var buf = craneBuf
-        if (buf == null || buf.capacity() < need) { buf = java.nio.ByteBuffer.allocateDirect(need * 4 * 3 / 2).order(java.nio.ByteOrder.nativeOrder()).asFloatBuffer(); craneBuf = buf }
-        // projekcija – kaip kameros, tik savos gylio ribos (arti kranų – tikslus gylis 16 bitų buferyje)
-        val pm = camProj.copyOf(); val n = g.near; val f = g.far
-        pm[10] = (f + n) / (n - f); pm[14] = 2f * f * n / (n - f)
-        GLES20.glUseProgram(prog)
-        resetAttribs()
         GLES20.glClear(GLES20.GL_DEPTH_BUFFER_BIT)
-        GLES20.glEnable(GLES20.GL_DEPTH_TEST); GLES20.glDepthMask(true)
-        GLES20.glUniformMatrix4fv(GLES20.glGetUniformLocation(prog, "uP"), 1, false, pm, 0)
-        GLES20.glUniform3f(GLES20.glGetUniformLocation(prog, "uL"), g.L[0], g.L[1], g.L[2])
-        GLES20.glUniform3f(GLES20.glGetUniformLocation(prog, "uUp"), g.up[0], g.up[1], g.up[2])
-        GLES20.glUniform1f(GLES20.glGetUniformLocation(prog, "uSun"), if (g.sun) 1f else 0f)
-        val uMode = GLES20.glGetUniformLocation(prog, "uMode")
-        val lp = GLES20.glGetAttribLocation(prog, "aPos"); val ln = GLES20.glGetAttribLocation(prog, "aNrm"); val lc = GLES20.glGetAttribLocation(prog, "aCol")
-        // 1) šešėlis ant žemės: permatomas, persidengę šešėliai netamsėja (gylio testas LESS toje pačioje plokštumoje)
-        if (g.ns > 0) {
-            buf.clear(); buf.put(g.s, 0, g.ns * 3); buf.position(0)
-            GLES20.glUniform1f(uMode, 1f)
-            GLES20.glEnable(GLES20.GL_BLEND); GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
-            GLES20.glDepthFunc(GLES20.GL_LESS)
-            GLES20.glEnableVertexAttribArray(lp); GLES20.glVertexAttribPointer(lp, 3, GLES20.GL_FLOAT, false, 12, buf)
-            if (ln >= 0) { GLES20.glDisableVertexAttribArray(ln); GLES20.glVertexAttrib3f(ln, 0f, 0f, 1f) }
-            if (lc >= 0) { GLES20.glDisableVertexAttribArray(lc); GLES20.glVertexAttrib4f(lc, 0f, 0f, 0f, 1f) }
-            GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, g.ns)
-        }
-        // 2) kranas: gylio buferis – dalys niekada nepersidengia neteisinga tvarka
-        buf.clear(); buf.put(g.v, 0, g.nv * 10)
-        GLES20.glUniform1f(uMode, 0f)
-        GLES20.glDepthFunc(GLES20.GL_LEQUAL)
-        GLES20.glEnableVertexAttribArray(lp); buf.position(0); GLES20.glVertexAttribPointer(lp, 3, GLES20.GL_FLOAT, false, 40, buf)
-        if (ln >= 0) { GLES20.glEnableVertexAttribArray(ln); buf.position(3); GLES20.glVertexAttribPointer(ln, 3, GLES20.GL_FLOAT, false, 40, buf) }
-        if (lc >= 0) { GLES20.glEnableVertexAttribArray(lc); buf.position(6); GLES20.glVertexAttribPointer(lc, 4, GLES20.GL_FLOAT, false, 40, buf) }
-        buf.position(0)
-        GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, g.nv)
-        resetAttribs()
+        craneDraw.draw(g, craneDraw.withDepth(camProj, g))
         GLES20.glClear(GLES20.GL_DEPTH_BUFFER_BIT)
         GLES20.glEnable(GLES20.GL_BLEND); GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
     }
@@ -11639,6 +11578,8 @@ class MainActivity : AppCompatActivity() {
         val dlg = android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
         val root = android.widget.FrameLayout(this)
         root.addView(pv, android.widget.FrameLayout.LayoutParams(-1, -1))
+        // kranai plano peržiūroje – OpenGL sluoksnis virš plano (gylio buferis, Saulės šviesa, šešėlis)
+        CraneTexView(this).also { tv -> root.addView(tv, android.widget.FrameLayout.LayoutParams(-1, -1)); pv.craneTex = tv }
         val info = TextView(this).apply { textSize = 14f; setTextColor(0xFFFFFFFF.toInt()); setShadowLayer(4f, 0f, 0f, 0xFF000000.toInt())
             setPadding((14 * dp).toInt(), (10 * dp).toInt(), (80 * dp).toInt(), 0) }
         root.addView(info, android.widget.FrameLayout.LayoutParams(-1, -2, Gravity.TOP))

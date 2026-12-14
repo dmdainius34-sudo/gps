@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (kranai per OpenGL: gylio buferis, Saulės šviesa, šešėlis)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (OpenGL kranai ir plano peržiūroje)
+- Vartotojo ekrano kopija buvo plano peržiūra (dar drobėje). `CraneGl.kt`: CraneGlDraw (bendras šešėliuoklis, šešėlis, apšvietimas) ir CraneTexView – permatomas TextureView virš PlanView (mygtukai virš jo, lietimai pereina į planą); PlanView projekcija pikseliais → GL kirpimo erdvė.
+
+## 2026-12-14 – planšetė (kranai per OpenGL: gylio buferis, Saulės šviesa, šešėlis)
 - Gaublyje kranai nebepiešiami drobėje (dailininko rikiavimas): Crane3D.project(glOut = true) grąžina trikampius akies koordinatėmis su normalėmis (`Crane3D.gl`), GlobeRenderer.drawCraneGL piešia juos su gylio buferiu (savos near/far ribos – tikslus 16 bitų gylis).
 - Apšvietimas: tikra Saulės kryptis (SunCal.sunAzEl, kas 5 s), dangaus šviesa iš viršaus, blizgesys (stiklas stiprus, betonas silpnas); Saulei virš horizonto – permatomas krano šešėlis ant žemės (persidengę šešėliai netamsėja).
 - Plano peržiūra (PlanView) – kaip anksčiau drobėje.

@@ -66,6 +66,8 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
         private set
     private var tS = 0.0; private var tC = 1.0
     private fun focal() = 1.4 * maxOf(width, height).toDouble()
+    /** OpenGL sluoksnis kranams (virš plano); null – piešiama drobėje kaip anksčiau. */
+    var craneTex: CraneTexView? = null
     /** Planšetės kryptis (kranui, kuris sukasi su planšete). */
     var headProvider: () -> Double = { Double.NaN }
     /** Ilgai palaikytas krano bokštas. */
@@ -271,6 +273,7 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
         }
         // kranai (3D modeliai): ta pati Crane3D projekcija – vaizdas iš viršaus, pasvirus – iš šono
         craneScr = null
+        val tex = craneTex?.takeIf { !it.failed }
         if (Crane3D.on && !mPerPx.isNaN()) try {
             val pxm = s / mPerPx   // ekrano px viename metre (iš viršaus)
             val tmp = floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f)
@@ -293,10 +296,18 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
             }, { e, out, o ->
                 val F = focal(); val d = -e[2]
                 if (d < 0.05 * F) false else { out[o] = (width / 2.0 + e[0] * F / d).toFloat(); out[o + 1] = (height / 2.0 + e[1] * F / d).toFloat(); true }
-            }, publish = false, tiltDepth = false, clipW = { e -> -e[2] - 0.05 * focal() })
+            }, publish = false, tiltDepth = false, clipW = { e -> -e[2] - 0.05 * focal() }, glOut = tex != null, glSink = if (tex == null) null else { g ->
+                // akies sistema – pikseliais (y žemyn), ekranas = centras + x·F/d: projekcija į GL kirpimo erdvę
+                if (g == null) tex.render(null, null) else {
+                    val F = focal().toFloat(); val n = g.near; val f = g.far
+                    val pm = FloatArray(16); pm[0] = 2f * F / width; pm[5] = -2f * F / height; pm[10] = (f + n) / (n - f); pm[11] = -1f; pm[14] = 2f * f * n / (n - f)
+                    tex.render(g, pm)
+                }
+            })
             craneScr = k
             if (k != null && k.cnt >= 3) c.drawVertices(Canvas.VertexMode.TRIANGLES, k.cnt * 2, k.v, 0, null, 0, k.c, 0, null, 0, 0, pCraneP)
         } catch (_: Exception) {}
+        if (!(Crane3D.on && !mPerPx.isNaN())) craneTex?.render(null, null)
         // mastelio liniuotė: 1–2–5 × 10ⁿ m, ~100 dp ilgio
         if (!mPerPx.isNaN()) {
             val mPerScr = mPerPx / s

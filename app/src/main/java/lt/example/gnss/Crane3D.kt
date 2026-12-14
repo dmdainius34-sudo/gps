@@ -392,8 +392,8 @@ object Crane3D {
      */
     fun project(devHead: Double, w: Int, h: Int, frame: (Double, Double, DoubleArray) -> Boolean,
                 toScr: (DoubleArray, FloatArray, Int) -> Boolean, publish: Boolean = true, tiltDepth: Boolean = true,
-                clipW: ((DoubleArray) -> Double)? = null, glOut: Boolean = false): Scr? {
-        if (!on || MODELS[0].mesh.isEmpty() || list.isEmpty()) { if (publish) { scr = null; gl = null; hits = emptyList() }; return null }
+                clipW: ((DoubleArray) -> Double)? = null, glOut: Boolean = false, glSink: ((Gl?) -> Unit)? = null): Scr? {
+        if (!on || MODELS[0].mesh.isEmpty() || list.isEmpty()) { if (publish) { scr = null; gl = null; hits = emptyList() }; glSink?.invoke(null); return null }
         // OpenGL išvestis: trikampiai akies koordinatėmis su normale ir spalva + šešėlis ant žemės pagal Saulę
         val gv = if (glOut) FB(1 shl 18) else null; val gs = if (glOut) FB(1 shl 16) else null
         var gMin = Double.MAX_VALUE; var gMax = 0.0; var gScale = 0.0
@@ -619,13 +619,12 @@ object Crane3D {
         }
         if (publish) hits = hl
         if (glOut) {
-            if (publish) {
-                val g = gv!!; val sh = gs!!
-                val near = maxOf(0.3 * gScale, gMin * 0.5); val far = maxOf(near * 2, gMax * 1.05 + gScale)
-                gl = if (g.n == 0) null else Gl(g.a, g.n / 10, sh.a, sh.n / 3, gL, gUp, near.toFloat(), far.toFloat(), sunOk)
-                scr = null
-            }
-            return null
+            val g = gv!!; val sh = gs!!
+            val near = maxOf(0.3 * gScale, gMin * 0.5); val far = maxOf(near * 2, gMax * 1.05 + gScale)
+            val res = if (g.n == 0) null else Gl(g.a, g.n / 10, sh.a, sh.n / 3, gL, gUp, near.toFloat(), far.toFloat(), sunOk)
+            if (publish) { gl = res; scr = null }
+            glSink?.invoke(res)
+            return Scr(FloatArray(0), IntArray(0), 0, hl)
         }
         if (total == 0) { if (publish) scr = null; return Scr(FloatArray(0), IntArray(0), 0, hl) }
         // visų kranų trikampiai kartu: tolimesni (labiau neigiamas z) – pirmiau

@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (uodegos sija žemesnio profilio)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (kėlimo lynas nuo būgno iki kablio; būgnas sukasi)
+- Vartotojas: nuo būgno turi eiti lynas iki kablio; keliant / leidžiant krovinį būgnas sukasi. Nauji tinklo rūšys: 9 – būgnas (su tamsiomis vijų juostomis ir varžtais) sukasi apie ašį (`Model.drumY/drumZ` = −15,98 / 3,55) kampu kablio poslinkis / 0,45 m, juda su uodegos galu; 8 – lynas nuo būgno viršaus iki galvos (būgno galas – su atsvarais); 7 – lynas nuo galvos iki karučio (karučio galas juda su karučiu); toliau – esami lynai iki kablio (rūšis 3).
+
+## 2026-12-14 – planšetė (uodegos sija žemesnio profilio)
 - Vartotojas: „pasiaurinti“ – sijos aukštį (profilį), ne plotį. TGH 0,55 → 0,3 m (viršus lieka JZ − 0,1). `Model.tailZ` 2,7.
 
 ## 2026-12-14 – planšetė (uodega siauresnė ir truputį žemiau sekcijos 14)

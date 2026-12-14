@@ -286,8 +286,19 @@ def build(lod):
         boxaa(rot,(-0.7,y0+0.015,TZ-2.6),(0.7,y0+th-0.015,DK+1.1),RUST if (k==2 and not lod) else (CONC if k%2==0 else CONC2),4)
     # kėlimo gervė: būgnas skersai, reduktorius ir variklis į šoną
     boxaa(rot,(-0.85,-TAIL+0.45,DK+0.05),(0.85,-TAIL+1.6,DK+0.2),BLUE,4)
-    cyl(rot,(-0.65,-TAIL+1.02,DK+0.7),(0.6,-TAIL+1.02,DK+0.7),0.45,12 if not lod else 8,GREY,4)
-    for x in (-0.72,0.66): cyl(rot,(x-0.04,-TAIL+1.02,DK+0.7),(x+0.04,-TAIL+1.02,DK+0.7),0.55,12 if not lod else 8,GREY,4)
+    # būgnas – rūšis 9: sukasi apie savo ašį (DRY, DRZ) kartu su kabliu (programa); ant jo tamsios lyno vijų juostos – kad matytųsi sukimasis
+    DRY=-TAIL+1.02; DRZ=DK+0.7
+    cyl(rot,(-0.65,DRY,DRZ),(0.6,DRY,DRZ),0.45,12 if not lod else 8,GREY,9)
+    for x in (-0.72,0.66): cyl(rot,(x-0.04,DRY,DRZ),(x+0.04,DRY,DRZ),0.55,12 if not lod else 8,GREY,9)
+    for k in range(4 if not lod else 2):
+        a=2*math.pi*k/(4 if not lod else 2); cy_=DRY+0.46*math.cos(a); cz_=DRZ+0.46*math.sin(a)
+        boxaa(rot,(-0.62,cy_-0.04,cz_-0.04),(0.57,cy_+0.04,cz_+0.04),DARK,9)
+    for x in (-0.72,0.66):   # varžtai ant flanšų
+        boxaa(rot,(x-0.06,DRY+0.3,DRZ-0.05),(x+0.06,DRY+0.4,DRZ+0.05),DARK,9)
+    # kėlimo lynas: nuo būgno viršaus (rūšis 8 – galas su atsvarais) per galvą iki karučio (rūšis 7 – galas juda su karučiu)
+    R0=(0.0,DRY,DRZ+0.46); R1=(0.0,0.0,JZ+0.25); R2=(0.0,TR,JZ-0.3)
+    beam(rot,R0,R1,0.035,DARK,8)
+    beam(rot,R1,R2,0.035,DARK,7)
     boxaa(rot,(0.7,-TAIL+0.72,DK+0.45),(1.45,-TAIL+1.32,DK+1.0),DARK,4)                    # reduktorius + variklis
     # spintos galiniame kampe (Terex – raudonos, modelyje mėlynos): rezistorių (su žaliuzėmis) ir valdymo
     boxaa(rot,(-1.0,-TAIL-0.1,DK+0.05),(-0.35,-TAIL+0.45,DK+2.0),BLUE,4)
@@ -317,4 +328,4 @@ if __name__=='__main__':
         pk+=[('t',c+(1.0,),[(p[0],p[1],p[2]+Ho) for p in t]) for (c,k,t) in tp]
         pk+=[('r',c+(1.0,),[(p[0],p[1],p[2]+Ho) for p in t]) for (c,k,t) in rt]
         pickle.dump(pk,open(sys.argv[2],'wb'))
-    print('Model: cab0',CAB0,'jibZ',JZ+JH/2,'tailZ',TZ+TGH/2,'apexH',APX,'ropeTop',ROPE_TOP,'hookTop',HOOK_TOP,'loadBot',HOOK_BOT,'cwOut',-TAIL,'mastTop',SUP)
+    print('drumY',-TAIL+1.02,'drumZ',JZ-0.1+0.7); print('Model: cab0',CAB0,'jibZ',JZ+JH/2,'tailZ',TZ+TGH/2,'apexH',APX,'ropeTop',ROPE_TOP,'hookTop',HOOK_TOP,'loadBot',HOOK_BOT,'cwOut',-TAIL,'mastTop',SUP)

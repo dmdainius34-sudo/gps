@@ -38,7 +38,9 @@ object Crane3D {
                 /** Numatytas bokšto plotis, m (iš projekto). */
                 val defTw: Double = mastW,
                 /** Stiebo grotelių viršus žemiau sukimosi lygio, m (tarp jų – nesisukantis atraminio žiedo pagrindas, rūšis 6). */
-                val mastTop: Double = 0.0) {
+                val mastTop: Double = 0.0,
+                /** Kėlimo būgno ašis modelyje (y, z nuo sukimosi lygio); NaN – būgno nėra (rūšis 9 nesisuka). */
+                val drumY: Double = Double.NaN, val drumZ: Double = Double.NaN) {
         var mesh: Array<Mesh> = emptyArray()
     }
     val MODELS = arrayOf(
@@ -46,9 +48,9 @@ object Crane3D {
         // aukštis (defH) – projekto Ho: nuo pagrindo iki sukimosi pradžios (vartotojas 2026-12-14); kabinos grindys Ho + 0,7 m
         // DVP „Visorių g. 27“ (M ~1:500): CTT-331 (brėžinyje klaidingai „CTT-332“, vartotojas 2026-12-14) – Lstr 45 m, Ho 39,45 m, bokštas 1,76 m, uodega ~19,9 m;
         // CTT-181 – Lstr 45 / 40 m, Ho 32,9 / 21,1 m, bokštas 1,90 m, uodega ~15,4 m. Abu – „Flat Top“ modelis.
-        Model("CTT-331", "crane_ft.bin", 50.89, 17.0, 0.7, -17.0, -7.5, -6.0, 2.5, 25.0, true, 0.0, 1.0, 4.05, 2.7, 5.27, 39.45, 45.0, 19.9, false, 2.28, 1.76, 0.9),
+        Model("CTT-331", "crane_ft.bin", 50.89, 17.0, 0.7, -17.0, -7.5, -6.0, 2.5, 25.0, true, 0.0, 1.0, 4.05, 2.7, 5.27, 39.45, 45.0, 19.9, false, 2.28, 1.76, 0.9, -15.98, 3.55),
         Model("Bėginis", "crane_rail.bin", 31.14, 18.28, 1.4, -16.24, -3.35, -2.3, 0.8, 9.1, false, 3.92, 14.5, 2.2, 1.4, 7.9, 14.5, 31.1, 18.3, true, 2.99),
-        Model("CTT-181", "crane_ft.bin", 50.89, 17.0, 0.7, -17.0, -7.5, -6.0, 2.5, 25.0, true, 0.0, 1.0, 4.05, 2.7, 5.27, 32.9, 45.0, 15.4, false, 2.28, 1.90, 0.9))
+        Model("CTT-181", "crane_ft.bin", 50.89, 17.0, 0.7, -17.0, -7.5, -6.0, 2.5, 25.0, true, 0.0, 1.0, 4.05, 2.7, 5.27, 32.9, 45.0, 15.4, false, 2.28, 1.90, 0.9, -15.98, 3.55))
     /** Mygtukų tvarka kortelėje. */
     val MODEL_ORDER = intArrayOf(0, 2, 1)
     fun md(c: C) = MODELS[c.model.coerceIn(0, MODELS.size - 1)]
@@ -351,7 +353,7 @@ object Crane3D {
     }
     /** Trikampio dalis pagal rūšį ir padėtį modelyje. */
     private fun partOf(kd: Int, y0: Double, z0: Double) = when (kd) {
-        0, 6 -> P_TOWER; 2 -> P_LOAD; 3 -> P_ROPE; 4 -> P_TAIL
+        0, 6 -> P_TOWER; 2 -> P_LOAD; 3, 7, 8 -> P_ROPE; 4, 9 -> P_TAIL
         else -> if (y0 > 1.2) P_JIB else if (y0 < -1.2) P_TAIL else P_TOP
     }
 
@@ -429,8 +431,19 @@ object Crane3D {
                 for (v in 0 until 3) {
                     val x = p[9 * i + 3 * v].toDouble(); val y0 = p[9 * i + 3 * v + 1].toDouble(); val z0 = p[9 * i + 3 * v + 2].toDouble()
                     val ee: Double; val nn: Double; val z: Double
-                    if (r) { val x = x * mx; val y = if (kd == 4) y0 - M.cwOut - c.tail else if (kd == 2 || kd == 3 || kd == 5) stretch(y0, kj, kt) + trD else stretch(y0, kj, kt); ee = x * ca + y * sa; nn = -x * sa + y * ca
-                        z = slew + z0 + when (kd) { 2 -> hd; 3 -> hd * ((M.ropeTop - z0) / (M.ropeTop - M.hookTop0)).coerceIn(0.0, 1.0); else -> 0.0 } }
+                    if (r) { val x = x * mx
+                        // 9 – kėlimo būgnas: sukasi apie savo ašį pagal kablio padėtį (lynas vyniojamas, r ≈ 0,45 m), juda su uodegos galu
+                        var yb = y0; var zb = z0
+                        if (kd == 9 && !M.drumY.isNaN()) { val a = hd / 0.45; val cs = cos(a); val sn = sin(a); val dy = y0 - M.drumY; val dzz = z0 - M.drumZ
+                            yb = M.drumY + dy * cs - dzz * sn; zb = M.drumZ + dy * sn + dzz * cs }
+                        val y = when (kd) {
+                            4, 9 -> yb - M.cwOut - c.tail
+                            8 -> if (y0 <= M.cwOut + 3.5) y0 - M.cwOut - c.tail else stretch(y0, kj, kt)       // lynas: būgno galas – su atsvarais
+                            7 -> stretch(y0, kj, kt) + (if (y0 >= M.trolley0 - 0.01) trD else 0.0)               // lynas: karučio galas juda
+                            2, 3, 5 -> stretch(y0, kj, kt) + trD
+                            else -> stretch(y0, kj, kt) }
+                        ee = x * ca + y * sa; nn = -x * sa + y * ca
+                        z = slew + zb + when (kd) { 2 -> hd; 3 -> hd * ((M.ropeTop - z0) / (M.ropeTop - M.hookTop0)).coerceIn(0.0, 1.0); else -> 0.0 } }
                     else { val sx = if (M.norm || z0 > M.base) twk else 1.0; val xx = x * sx; val yy = y0 * sx
                         ee = xx * rc + yy * rsn; nn = -xx * rsn + yy * rc
                         z = if (kd == 6) slew + z0 else if (M.norm) z0 * (slew - M.mastTop) else if (z0 <= M.base) z0 else M.base + (z0 - M.base) * (slew - M.base) / (M.slew0 - M.base) }

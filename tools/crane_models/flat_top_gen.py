@@ -253,13 +253,13 @@ def build(lod):
     # turėklai abiejose pusėse, lenta; viršuje nuo galvos – santvara (iki −YT), nuo jos – du tempikliai iki uodegos galo.
     ty=-1.2; td=TZ+TGH
     tstep=2.0 if not lod else 4.0
-    yt=nodes(ty,-TAIL,tstep)
+    yt=nodes(S14Y0,-TAIL,tstep)   # uodega tvirtinama sekcijos 14 gale (vartotojo žymė), ne prie galvos
     for sx in (-1,1):
         B=[(sx*TW,y,TZ) for y in yt]; T=[(sx*TW,y,td) for y in yt]
         chord(rot,B,0.2,WHITE,1); chord(rot,T,0.18,WHITE,1)
         truss(rot,B,T,WHITE,1,0.07,0.06)
     for y in yt:
-        if y<S14Y0: beam(rot,(-TW,y,td),(TW,y,td),0.09,WHITE,1)   # po sekcija 14 – be viršutinių skersinių (dėžės viduje)
+        if y<=S14Y0+0.01: beam(rot,(-TW,y,td),(TW,y,td),0.09,WHITE,1)   # po sekcija 14 – be viršutinių skersinių (dėžės viduje)
         if not lod: beam(rot,(-TW,y,TZ),(TW,y,TZ),0.07,WHITE,1)
         for sx in (-1,1): beam(rot,(sx*0.95,y,td-0.02),(sx*TWO,y,td-0.02),0.06,GREY,1)        # tako konsolės
     for sx in (-1,1): boxaa(rot,(min(sx*0.95,sx*TWO),-TAIL,td),(max(sx*0.95,sx*TWO),ty,td+0.05),GRATE,1)   # takai abiejose pusėse (šalia sekcijos 14)

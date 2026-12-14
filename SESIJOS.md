@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (uodega pakelta – šalia sekcijos 14)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (uodega tvirtinama sekcijos 14 gale)
+- Vartotojo žymė: uodegos (atsvarų strėlės) sijos prasideda sekcijos 14 kvadratinės pusės gale (S14Y0 ≈ −4,8 m), ne prie galvos; šoniniai takai su turėklais palei sekciją 14 lieka.
+
+## 2026-12-14 – planšetė (uodega pakelta – šalia sekcijos 14)
 - Vartotojas: uodega per žemai. Nuotraukoje balta uodegos sija – šalia raudonos sekcijos 14 apatinės juostos. TZ = JZ − 0,3, TW 1,12 (už sekcijos 14 juostų); takai abiejose pusėse (nuo ±0,95 m), po sekcija 14 – be viršutinių skersinių ir grindų, už jos – visu pločiu; turėklai ±1,45. `Model.tailZ` 3,0.
 
 ## 2026-12-14 – planšetė (turėklai tempiklių viduje; 2 pakabinamos aikštelės; be kabinos galinio lango)

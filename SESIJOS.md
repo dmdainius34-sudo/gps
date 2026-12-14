@@ -1,6 +1,11 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (kabina dešinėje – numatyta)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (Terex CTT 331-16 modelis pagal nuotraukas; Ho – iki sukimosi pradžios)
+- Vartotojas (nuotraukos, mėlyna linija): krano aukštis projekte (Ho) – nuo pagrindo (0, kur kranas stovi) iki sukimosi pradžios (atraminio žiedo); kas virš – darbinė, besisukanti dalis. Dabar `slew = c.h` (buvo `c.h − cab0`); kortelėje „Krano aukštis Ho“ + „kabinos grindys ≈ Ho + 0,7 m“. Numatyta CTT-332 39,45, CTT-181 32,9 (brėžinio Ho), Bėginis 14,5. Planšetės kranų aukščiai (39,1 / 21,1 / 32,9) jau buvo Ho – nekeista.
+- `flat_top_gen.py` perdarytas: stiebas HD23 2,28 m (juodas, 1,8 m segmentai, pagrindo atramos) iki Ho − 0,9; nesisukanti viršaus dalis (nauja rūšis 6, z metrais nuo Ho): jungė, piramidinis atraminio žiedo pagrindas, guolio apačia; **montažinės aikštelės** aplink stiebo viršų (grotelių grindys, atramos, turėklai 1,1 m) – nesisuka. Sukasi: guolio viršus, žiedas, platforma, žema „Flat Top“ galva, kabina (grindys +0,7, langai, konsolė, takas prie durų su turėklais), strėlė (apatinės juostos +2,95, aukštis 1,75), uodega su santvara, takais abiejose pusėse ir turėklais, gervė, spinta, atsvarai. 6 036 / 3 408 trik. `Model.mastTop` = 0,9.
+- Peržiūra kompiuteryje (scratchpad ft/prev.py – perspektyva, dailininko algoritmas) – atitinka Terex vaizdą.
+
+## 2026-12-14 – planšetė (kabina dešinėje – numatyta)
 - Vartotojas: strėlė į E – kabina dešinėje bokšto pusėje (pietuose). Numatyta `cabR = true` visiems kranams (ir senai išsaugotiems be `cab_r`); varnelę nuėmus – kairėje.
 
 ## 2026-12-14 – planšetė (kabina kitoje strėlės pusėje)

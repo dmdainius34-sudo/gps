@@ -125,7 +125,17 @@ class CraneEditPanel(
         for ((i, v) in chipViews.withIndex()) chips.addView(v, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (28 * dp).toInt()).apply { if (i > 0) marginStart = (5 * dp).toInt() })
         chips.gravity = Gravity.CENTER_VERTICAL
         grid.addView(chips)
-        eH = row("Bokštas iki kabinos", c.h, "m")
+        eH = row("Krano aukštis Ho", c.h, "m")
+        // Ho – nuo pagrindo iki sukimosi pradžios (projekto aukštis); kabina ir strėlė – virš jo
+        val hInfo = lbl("", 11f, 0xFF8A93A0.toInt())
+        fun hInfoText() { val ho = eH.text.toString().replace(',', '.').toDoubleOrNull() ?: c.h
+            hInfo.text = "nuo pagrindo iki sukimosi pradžios · kabinos grindys ≈ %.1f m".format(Locale.US, ho + Crane3D.md(c).cab0) }
+        hInfoText(); grid.addView(hInfo)
+        eH.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, d: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, d: Int) {}
+            override fun afterTextChanged(s: Editable?) { hInfoText() }
+        })
         eJ = row("Strėlės siekis (Lstr)", c.jib, "m")
         eT = row("Uodega nuo ašies", c.tail, "m")
         eW = row("Bokšto plotis", Crane3D.towerW(c), "m").apply { setText("%.2f".format(Locale.US, Crane3D.towerW(c))) }

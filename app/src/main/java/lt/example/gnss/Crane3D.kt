@@ -13,20 +13,21 @@ import kotlin.math.sqrt
 
 /**
  * Bokštinių kranų 3D modeliai ant plano (vartotojo SketchUp → Collada, supaprastinta, assets/crane.bin – du detalumo lygiai).
- * Kranų gali būti keli (objekte būna iki ~11). Kiekvienas: vieta, bokšto aukštis iki kabinos, strėlės ir uodegos ilgiai (m), strėlės kryptis.
+ * Kranų gali būti keli (objekte būna iki ~11). Kiekvienas: vieta, krano aukštis Ho (nuo pagrindo iki sukimosi pradžios), strėlės ir uodegos ilgiai (m), strėlės kryptis.
  * „Mano“ kranas (planšetė jo kabinoje) – strėlės azimutas = planšetės kryptis + kalibruotas kampas; kiti – nustatyta kryptis.
  * Piešia PlanOverlayView (dvigubo tikslumo projekcija kaip PGD plano), visų kranų trikampiai kartu, tolimesni pirmiau.
  *
  * crane.bin: "CRN2", tada 2 tinklai (detalus, grubus): n; kiekvienam trikampiui 9 float (x, y, z) + RGB + požymis (1 – sukasi).
  * Vietinė sistema: x – skersai strėlės, y – išilgai (+ strėlė, − uodega), z – aukštyn, m; ašis (0, 0).
- * Besisukančios dalies z – nuo sukimosi lygio (m); stiebo z – dalis 0..1. Modelio strėlė 39,8 m, uodega 17,0 m, kabinos grindys +0,3 m.
+ * Besisukančios dalies z – nuo sukimosi lygio (m); stiebo z – dalis 0..1; rūšis 6 – nesisukanti bokšto viršaus dalis (atraminio žiedo
+ * pagrindas, montažinės aikštelės), z metrais nuo sukimosi lygio (≤ 0).
  */
 object Crane3D {
     const val CORE = 1.0
 
     /**
      * Krano modelis: failas ir jo matmenys (m; besisukančios dalies aukščiai – nuo sukimosi lygio, y – išilgai strėlės nuo ašies).
-     * Stiebo z: norm – dalis 0..1 (ištempiama iki sukimosi aukščio), kitaip metrai: iki base – nekinta (važiuoklė), virš – ištempiama iki slew0 → slew.
+     * Stiebo z: norm – dalis 0..1 (ištempiama iki sukimosi aukščio − mastTop), kitaip metrai: iki base – nekinta (važiuoklė), virš – ištempiama iki slew0 → slew.
      */
     class Model(val name: String, val file: String, val jib0: Double, val tail0: Double, val cab0: Double,
                 val cwOut: Double, val loadBot0: Double, val hookTop0: Double, val ropeTop: Double, val trolley0: Double,
@@ -35,23 +36,26 @@ object Crane3D {
                 /** Stiebo plotis modelyje, m (keičiamas pagal projektą – bokšto kvadratas brėžinyje). */
                 val mastW: Double,
                 /** Numatytas bokšto plotis, m (iš projekto). */
-                val defTw: Double = mastW) {
+                val defTw: Double = mastW,
+                /** Stiebo grotelių viršus žemiau sukimosi lygio, m (tarp jų – nesisukantis atraminio žiedo pagrindas, rūšis 6). */
+                val mastTop: Double = 0.0) {
         var mesh: Array<Mesh> = emptyArray()
     }
     val MODELS = arrayOf(
-        // stacionarus „Flat Top“ (pagal Terex CTT 331-16 HD23 lankstinuką ir nuotrauką) – sugeneruotas tools/crane_models/flat_top_gen.py
+        // stacionarus „Flat Top“ (pagal Terex CTT 331-16 HD23 lankstinuką ir nuotraukas) – sugeneruotas tools/crane_models/flat_top_gen.py;
+        // aukštis (defH) – projekto Ho: nuo pagrindo iki sukimosi pradžios (vartotojas 2026-12-14); kabinos grindys Ho + 0,7 m
         // DVP „Visorių g. 27“ (M ~1:500): CTT-332 – Lstr 45 m, Ho 39,45 m, bokštas 1,76 m, uodega ~19,9 m;
         // CTT-181 – Lstr 45 / 40 m, Ho 32,9 / 21,1 m, bokštas 1,90 m, uodega ~15,4 m. Abu – „Flat Top“ modelis.
-        Model("CTT-332", "crane_ft.bin", 50.0, 17.0, 0.5, -17.0, -7.5, -6.0, 1.55, 25.0, true, 0.0, 1.0, 2.8, 2.1, 3.6, 39.0, 45.0, 19.9, false, 2.28, 1.76),
-        Model("Bėginis", "crane_rail.bin", 31.14, 18.28, 1.4, -16.24, -3.35, -2.3, 0.8, 9.1, false, 3.92, 14.5, 2.2, 1.4, 7.9, 15.9, 31.1, 18.3, true, 2.99),
-        Model("CTT-181", "crane_ft.bin", 50.0, 17.0, 0.5, -17.0, -7.5, -6.0, 1.55, 25.0, true, 0.0, 1.0, 2.8, 2.1, 3.6, 32.4, 45.0, 15.4, false, 2.28, 1.90))
+        Model("CTT-332", "crane_ft.bin", 50.0, 17.0, 0.7, -17.0, -7.5, -6.0, 2.5, 25.0, true, 0.0, 1.0, 3.825, 3.15, 4.7, 39.45, 45.0, 19.9, false, 2.28, 1.76, 0.9),
+        Model("Bėginis", "crane_rail.bin", 31.14, 18.28, 1.4, -16.24, -3.35, -2.3, 0.8, 9.1, false, 3.92, 14.5, 2.2, 1.4, 7.9, 14.5, 31.1, 18.3, true, 2.99),
+        Model("CTT-181", "crane_ft.bin", 50.0, 17.0, 0.7, -17.0, -7.5, -6.0, 2.5, 25.0, true, 0.0, 1.0, 3.825, 3.15, 4.7, 32.9, 45.0, 15.4, false, 2.28, 1.90, 0.9))
     /** Mygtukų tvarka kortelėje. */
     val MODEL_ORDER = intArrayOf(0, 2, 1)
     fun md(c: C) = MODELS[c.model.coerceIn(0, MODELS.size - 1)]
     const val DEF_LAT = 54.7400170; const val DEF_LON = 25.2545162      // išmatuotas bokšto centras (ETRS89, 2026-12-10)
 
     class C(var id: Int, var lat: Double, var lon: Double,
-            /** Bokšto aukštis nuo žemės iki kabinos grindų, m. */
+            /** Krano aukštis Ho, m: nuo pagrindo (kur kranas stovi) iki sukimosi pradžios (atraminio žiedo); kabina ir strėlė – virš jo. */
             var h: Double = 19.5, var jib: Double = 40.0, var tail: Double = 17.0,
             /** Strėlės azimutas (°), kai ne „mano“. */
             var az: Double = 0.0,
@@ -95,7 +99,7 @@ object Crane3D {
     /** Kiek kablys gali pakilti: viršus ~0,6 m po vežimėlio bloku. */
     fun hookMax(c: C) = md(c).let { it.ropeTop - 0.6 - it.hookTop0 }
     /** Kiek nuleisti, kad krovinio apačia būtų ant žemės (ortofoto). */
-    fun hookMin(c: C) = md(c).let { -(c.h - it.cab0 + it.loadBot0) }
+    fun hookMin(c: C) = md(c).let { -(c.h + it.loadBot0) }
     fun hookDz(c: C): Double {
         if (c.hookT0 == 0L) return c.hook
         val t = (System.currentTimeMillis() - c.hookT0) / 1000.0
@@ -131,7 +135,9 @@ object Crane3D {
         c.hookFrom = cur; c.hookTo = tgt; c.hookT0 = System.currentTimeMillis()
     }
     /** Krovinio apačios aukštis virš žemės, m. */
-    fun loadAgl(c: C) = md(c).let { c.h - it.cab0 + it.loadBot0 + hookDz(c) }
+    fun loadAgl(c: C) = md(c).let { c.h + it.loadBot0 + hookDz(c) }
+    /** Kabinos grindų aukštis virš pagrindo, m. */
+    fun cabFloor(c: C) = c.h + md(c).cab0
     fun spinning(c: C) = c.spinT0 != 0L
     fun toggleSpin(c: C, devHead: Double) {
         if (spinning(c)) { c.az = azOf(c, devHead); c.spinT0 = 0L }
@@ -294,7 +300,7 @@ object Crane3D {
     val anyHit get() = hitParts.isNotEmpty()
     /** Krano dalių atkarpos (E, N, U nuo atskaitos taško; 6 skaičiai vienai daliai). */
     private fun segs(c: C, e0: Double, n0: Double, devHead: Double): Array<DoubleArray> {
-        val M = md(c); val slew = c.h - M.cab0; val az = Math.toRadians(azOf(c, devHead)); val ue = sin(az); val un = cos(az)
+        val M = md(c); val slew = c.h; val az = Math.toRadians(azOf(c, devHead)); val ue = sin(az); val un = cos(az)
         val hd = hookDz(c); val ty = trolleyY(c)
         fun s(y0: Double, z0: Double, y1: Double, z1: Double) = doubleArrayOf(e0 + ue * y0, n0 + un * y0, z0, e0 + ue * y1, n0 + un * y1, z1)
         return arrayOf(
@@ -345,7 +351,7 @@ object Crane3D {
     }
     /** Trikampio dalis pagal rūšį ir padėtį modelyje. */
     private fun partOf(kd: Int, y0: Double, z0: Double) = when (kd) {
-        0 -> P_TOWER; 2 -> P_LOAD; 3 -> P_ROPE; 4 -> P_TAIL
+        0, 6 -> P_TOWER; 2 -> P_LOAD; 3 -> P_ROPE; 4 -> P_TAIL
         else -> if (y0 > 1.2) P_JIB else if (y0 < -1.2) P_TAIL else P_TOP
     }
 
@@ -376,7 +382,7 @@ object Crane3D {
             if (!frame(pp[0], pp[1], fr)) continue
             val trD = trolleyY(c) - stretch(md(c).trolley0, kjOf(c), 1.0)   // karučio poslinkis nuo modelio vietos
             val M = md(c); if (M.mesh.isEmpty()) continue
-            val slew = c.h - M.cab0
+            val slew = c.h   // Ho – sukimosi pradžia
             // bokšto apačia ir viršus ekrane (paspaudimui) ir mastelis (px / m) – detalumo lygiui ir matomumui
             for (j in 0 until 3) ey[j] = fr[j]
             if (!toScr(ey, tmp, 0)) continue
@@ -399,7 +405,7 @@ object Crane3D {
             val mx = if (c.cabR) -1.0 else 1.0   // kabina kitoje pusėje
             val sv = FloatArray(6 * k); val dep = FloatArray(k); val cl = IntArray(k); var o = 0
             for (i in 0 until k) {
-                val kd = m.kind[i].toInt(); val r = kd != 0; var good = true; var dz = 0.0
+                val kd = m.kind[i].toInt(); val r = kd != 0 && kd != 6; var good = true; var dz = 0.0
                 for (v in 0 until 3) {
                     val x = p[9 * i + 3 * v].toDouble(); val y0 = p[9 * i + 3 * v + 1].toDouble(); val z0 = p[9 * i + 3 * v + 2].toDouble()
                     val ee: Double; val nn: Double; val z: Double
@@ -407,7 +413,7 @@ object Crane3D {
                         z = slew + z0 + when (kd) { 2 -> hd; 3 -> hd * ((M.ropeTop - z0) / (M.ropeTop - M.hookTop0)).coerceIn(0.0, 1.0); else -> 0.0 } }
                     else { val sx = if (M.norm || z0 > M.base) twk else 1.0; val xx = x * sx; val yy = y0 * sx
                         ee = xx * rc + yy * rsn; nn = -xx * rsn + yy * rc
-                        z = if (M.norm) z0 * slew else if (z0 <= M.base) z0 else M.base + (z0 - M.base) * (slew - M.base) / (M.slew0 - M.base) }
+                        z = if (kd == 6) slew + z0 else if (M.norm) z0 * (slew - M.mastTop) else if (z0 <= M.base) z0 else M.base + (z0 - M.base) * (slew - M.base) / (M.slew0 - M.base) }
                     wE[v] = ee; wN[v] = nn; wU[v] = z
                     for (j in 0 until 3) ey[j] = fr[j] + ee * fr[3 + j] + nn * fr[6 + j] + z * fr[9 + j]
                     dz += if (tiltDepth) ey[1] * tS + (ey[2] - tPz) * tC + tPz else ey[2]   // gylis po pasvirimo

@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (elektros skydinė)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (skylė išimto atsvaro vietoje)
+- Uodegos tako galas prie atsvarų – rūšis 4 (juda su atsvarais), kad trumpesnei uodegai (CTT-181) grotelės neužeitų ant išimto bloko vietos; ten – atvira skylė su kraštais.
+
+## 2026-12-14 – planšetė (elektros skydinė)
 - Galvos apačioje elektros skydinė – plati, siaura, stačia (0,9 × 0,25 × 1,35 m), prie rėmo šono; vartotojas patvirtino pavadinimą CTT-331.
 
 ## 2026-12-14 – planšetė (atsvarai kaip tikrovėje)

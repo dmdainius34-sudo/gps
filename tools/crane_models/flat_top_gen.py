@@ -301,7 +301,10 @@ def build(lod):
     for y in yt:
         beam(rot,(-TW,y,DK-0.1),(TW,y,DK-0.1),0.08,WHITE,1)                                    # tako sijos – po grotelėmis
         if not lod: beam(rot,(-TW,y,TZ),(TW,y,TZ),0.07,WHITE,1)
-    grate(rot,-TW+0.08,TW-0.08,-TAIL+4.3,S14Y0,DK,1,lod)                                   # uodegos takas (tinklinės grotelės) – iki atsvarų
+    grate(rot,-TW+0.08,TW-0.08,-TAIL+6.0,S14Y0,DK,1,lod)                                   # uodegos takas (tinklinės grotelės)
+    # tako galas prie atsvarų juda kartu su jais (rūšis 4): prie išimto bloko vietos (-TAIL+3,7…4,02) – skylė (vartotojas)
+    grate(rot,-TW+0.08,TW-0.08,-TAIL+4.04,-TAIL+6.0,DK,4,lod)
+    for yy in (-TAIL+3.68,-TAIL+4.04): beam(rot,(-TW,yy,DK-0.04),(TW,yy,DK-0.04),0.06,WHITE,4)   # skylės kraštai                                   # uodegos takas (tinklinės grotelės) – iki atsvarų
     grate(rot,-0.6,0.6,S14Y0,ty,DK,1,lod)                                                  # takas sekcijos 14 viduje
     railing(rot,[(-0.65,ty),(-0.65,S14Y0)],DK+0.05,GALV,1,lod,step=1.5,t=0.045)
     railing(rot,[(0.65,ty),(0.65,S14Y0)],DK+0.05,GALV,1,lod,step=1.5,t=0.045)

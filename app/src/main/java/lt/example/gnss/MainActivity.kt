@@ -6459,15 +6459,19 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
             SearchPin.screen = if (eyeToScreen(se, so, 0)) floatArrayOf(so[0], so[1]) else null
         } else SearchPin.screen = null
         if (me == null || !mapOn) { PgdOverlay.meScreen = null; return }
-        val e = DoubleArray(3); val o = FloatArray(4)
-        fun at(lat: Double, lon: Double, i: Int): Boolean {
+        val e = DoubleArray(3); val o = FloatArray(6)
+        // žinomas aukštis virš žemės (pvz. kabina 41 m) – žymeklis ir tikslumo ratas tame aukštyje, linija iki žemės
+        val agl = (sharePanel?.knownAgl ?: 0.0).coerceIn(0.0, 500.0)
+        fun at(lat: Double, lon: Double, up: Double, i: Int): Boolean {
             val la = Math.toRadians(lat); val lo = Math.toRadians(lon)
-            eyeOfDir(cos(la) * cos(lo), cos(la) * sin(lo), sin(la), maxOf(0.0, reliefH(lat, lon)), e)
+            eyeOfDir(cos(la) * cos(lo), cos(la) * sin(lo), sin(la), maxOf(0.0, reliefH(lat, lon)) + up, e)
             return eyeToScreen(e, o, i)
         }
         val acc = if (me[2].isNaN()) 0.0 else me[2]
-        if (!at(me[0], me[1], 0) || !at(me[0], me[1] + acc / (111_320.0 * cos(Math.toRadians(me[0]))), 2)) { PgdOverlay.meScreen = null; return }
-        PgdOverlay.meScreen = floatArrayOf(o[0], o[1], kotlin.math.hypot(o[2] - o[0], o[3] - o[1]))
+        if (!at(me[0], me[1], agl, 0) || !at(me[0], me[1] + acc / (111_320.0 * cos(Math.toRadians(me[0]))), agl, 2)) { PgdOverlay.meScreen = null; return }
+        val gr = agl >= 2.0 && at(me[0], me[1], 0.0, 4)
+        PgdOverlay.meScreen = if (gr) floatArrayOf(o[0], o[1], kotlin.math.hypot(o[2] - o[0], o[3] - o[1]), o[4], o[5])
+            else floatArrayOf(o[0], o[1], kotlin.math.hypot(o[2] - o[0], o[3] - o[1]))
     }
 
     private fun pgdScreenCorners(): List<FloatArray>? {

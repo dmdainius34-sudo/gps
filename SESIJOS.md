@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (etalono paklaidos tik nuo dabartinio etalono)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (žymeklis kabinoje)
+- Žymeklis ir tikslumo ratas piešiami įvesto „žinomo aukščio virš žemės“ lygyje (kabina ~41 m); nuo jo balta linija iki žemės ir taškelis žemėje (kai aukštis ≥ 2 m).
+
+## 2026-12-14 – planšetė (etalono paklaidos tik nuo dabartinio etalono)
 - Žurnalas prie pastato (06:55): ataskaita rodė „Horizontali paklaida 2500 m“ – sukaupta nuo senos žinomos vietos (namai), nors dabar neįvesta. Pakeitus / išvalius žinomą vietą ar aukštį suvestinė nunulinama; eilutės rodomos tik kai etalonas įvestas.
 - Pats matavimas: lustas šokinėjo tarp dviejų vietų ~10 m (R–V), Vault sekė; RTK float 16 m į šalį (atspindžiai 12 m > 10 m – FIX neleidžiamas); rytinė pusė (30–120°) užstota pastato.
 

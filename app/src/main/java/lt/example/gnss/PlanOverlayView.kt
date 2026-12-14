@@ -78,6 +78,8 @@ class PlanOverlayView(ctx: Context) : View(ctx) {
         // mano padėtis (virš plano): tikslumo apskritimas ir taškas
         val ms = PgdOverlay.meScreen
         ms?.let { p ->
+            // žymeklis žinomame aukštyje (kabinoje): linija iki žemės ir taškelis žemėje
+            if (p.size >= 5) { c.drawLine(p[3], p[4], p[0], p[1], pPinStickB); c.drawLine(p[3], p[4], p[0], p[1], pMeStick); c.drawCircle(p[3], p[4], 3.5f * dp, pMeStick) }
             val dr = PgdOverlay.meDr                      // be palydovų – iš žingsnių: oranžinis
             if (p[2] > 3f) { val ok = !dr && PosFilter.settled; c.drawCircle(p[0], p[1], p[2], if (dr) pRingDr else if (ok) pRingOk else pRing); c.drawCircle(p[0], p[1], p[2], if (dr) pRingEDr else if (ok) pRingEOk else pRingE) }
         }
@@ -116,6 +118,8 @@ class PlanOverlayView(ctx: Context) : View(ctx) {
             val t = SearchPin.name; if (t.isNotEmpty()) c.drawText(t, x + 15f * dp, hy + 6f * dp, pPinText)
         }
     }
+
+    private val pMeStick = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt(); strokeWidth = 2f * resources.displayMetrics.density; style = Paint.Style.FILL_AND_STROKE }
 
     private fun drawPlans(c: Canvas) {
         // teritorijų planavimo plytelės (po PGD planu)

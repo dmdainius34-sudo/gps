@@ -16,8 +16,8 @@ JH=1.70          # strėlės aukštis (trikampis pjūvis; sekcija 1,87 × 1,86 m
 JW=0.855         # pusė strėlės pločio (apatinių juostų ašys; plotis 1,88 m)
 APX=JZ+2.49-0.17 # (sekcijos 14 viršus) galvos viršus = strėlės viršutinė juosta: be kupros – horizontali santvara per galvą (vartotojas, BC cranes / Terex nuotraukos)
 YR=7.2           # strėlės šaknies sekcija (viršutinė juosta kyla į viršūnę) iki y
-TZ=JZ-0.1-0.55   # uodegos šoninių sijų apačia: sijos siauresnės už sekciją 14 ir kabo truputį žemiau jos apačios (vartotojas)
-TGH=0.55         # uodegos šoninių sijų aukštis (viršus 0,1 m virš sekcijos 14 juostų ašies)
+TZ=JZ-0.1-0.3    # uodegos šoninių sijų apačia: viršus 0,1 m žemiau sekcijos 14 apačios, sija žema (0,3 m – vartotojas)
+TGH=0.3          # uodegos šoninių sijų aukštis (siaura sija)
 TW=0.7           # uodegos šoninės sijos – siauriau nei sekcijos 14 apatinės juostos (±0,855)
 TWO=TW+0.6       # uodegos tako išorinis kraštas (turėklai)
 YT=1.2+3*15.8/8  # uodegos viršutinė santvara (nuo galvos) iki y = −YT (šoninių santvarų mazge); toliau – tempikliai iki uodegos galo

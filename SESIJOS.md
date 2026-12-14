@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (uodega siauresnė ir truputį žemiau sekcijos 14)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (uodegos sija žemesnio profilio)
+- Vartotojas: „pasiaurinti“ – sijos aukštį (profilį), ne plotį. TGH 0,55 → 0,3 m (viršus lieka JZ − 0,1). `Model.tailZ` 2,7.
+
+## 2026-12-14 – planšetė (uodega siauresnė ir truputį žemiau sekcijos 14)
 - Vartotojas: uodegos sijos siauresnės už sekciją 14 ir kabo truputį žemiau jos apačios. TW 0,7, sijų viršus JZ − 0,1, aukštis 0,55; takas ant sijų (DK = JZ − 0,1). `Model.tailZ` 2,58.
 
 ## 2026-12-14 – planšetė (grotelės be persidengiančių sluoksnių)

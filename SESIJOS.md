@@ -1,6 +1,10 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (aikštelė su liuku bokšto viršuje)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (apvali skylė žieduose, karučio būgnas sukasi)
+- Abu masyvūs žiedai, guolis ir flanšai – su apvalia skyle per vidurį (r 0,45), pro ją kopėčios nuo aikštelės su liuku į galvą (`holed`, `tube`).
+- Karučio būgnas – nauja rūšis 10: Crane3D suka jį apie ašį (y 2,2, z ropeTop + 1,0) pagal karučio poslinkį (r 0,2); ant būgno tamsios išilginės juostos.
+
+## 2026-12-14 – planšetė (aikštelė su liuku bokšto viršuje)
 - Bokšto viduje, krepšių grindų lygyje – aikštelė su liuko anga; kopėčios iš apačios pro liuką iki apatinio žiedo.
 
 ## 2026-12-14 – planšetė (skylė išimto atsvaro vietoje)

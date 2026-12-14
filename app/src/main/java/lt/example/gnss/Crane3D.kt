@@ -446,12 +446,16 @@ object Crane3D {
                         var yb = y0; var zb = z0
                         if (kd == 9 && !M.drumY.isNaN()) { val a = hd / 0.6; val cs = cos(a); val sn = sin(a); val dy = y0 - M.drumY; val dzz = z0 - M.drumZ
                             yb = M.drumY + dy * cs - dzz * sn; zb = M.drumZ + dy * sn + dzz * cs }
+                        // 10 – karučio būgnas (strėlėje virš kabinos, ašis y 2,2, z ropeTop + 1,0; r 0,2): sukasi pagal karučio poslinkį
+                        if (kd == 10) { val gy = 2.2; val gz = M.ropeTop + 1.0; val a = trD / 0.2; val cs = cos(a); val sn = sin(a)
+                            val dy = y0 - gy; val dzz = z0 - gz; yb = gy + dy * cs - dzz * sn; zb = gz + dy * sn + dzz * cs }
                         val y = when (kd) {
                             4, 9 -> yb - M.cwOut - c.tail
                             8 -> if (y0 <= M.cwOut + 3.5) y0 - M.cwOut - c.tail else stretch(y0, kj, kt)       // lynas: būgno galas – su atsvarais
                             7 -> stretch(y0, kj, kt) + (if (y0 >= M.trolley0 - 0.01) trD else 0.0)               // lynas: karučio galas juda
                             2, 3, 5 -> stretch(y0, kj, kt) + trD
                             30, 31 -> stretch(y0 + oSh, kj, kt)                                                     // strėlės galas – už paskutinės sekcijos
+                            10 -> stretch(yb, kj, kt)
                             else -> stretch(y0, kj, kt) }
                         ee = x * ca + y * sa; nn = -x * sa + y * ca
                         z = slew + zb + when (kd) { 2 -> hd; 3 -> hd * ((M.ropeTop - z0) / (M.ropeTop - M.hookTop0)).coerceIn(0.0, 1.0); else -> 0.0 } }

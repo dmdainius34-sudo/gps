@@ -66,6 +66,27 @@ def cyl(out,p,q,r,n,col,kind):
         A0=tuple(p[j]+a[j] for j in range(3)); B0=tuple(p[j]+b[j] for j in range(3)); A1=tuple(q[j]+a[j] for j in range(3)); B1=tuple(q[j]+b[j] for j in range(3))
         out.append((col,kind,[A0,B0,B1])); out.append((col,kind,[A0,B1,A1]))
         out.append((col,kind,[p,B0,A0])); out.append((col,kind,[q,A1,B1]))
+def holed(out,z0,h0,z1,h1,r,col,kind,n=16):
+    """Kvadratinis kūnas (apačioje pusplotis h0, viršuje h1 – nupjauta piramidė arba dėžė) su apvalia skyle per vidurį (spindulys r)."""
+    def sq(t,h): c=math.cos(t); s_=math.sin(t); m=max(abs(c),abs(s_)); return (h*c/m,h*s_/m)
+    for i in range(n):
+        t0=2*math.pi*i/n; t1=2*math.pi*(i+1)/n
+        c0=(r*math.cos(t0),r*math.sin(t0)); c1=(r*math.cos(t1),r*math.sin(t1))
+        for (z,h) in ((z0,h0),(z1,h1)):
+            a=sq(t0,h); b=sq(t1,h)
+            out.append((col,kind,[(c0[0],c0[1],z),(a[0],a[1],z),(b[0],b[1],z)])); out.append((col,kind,[(c0[0],c0[1],z),(b[0],b[1],z),(c1[0],c1[1],z)]))
+        a0=sq(t0,h0); b0=sq(t1,h0); a1=sq(t0,h1); b1=sq(t1,h1)
+        out.append((col,kind,[(a0[0],a0[1],z0),(b0[0],b0[1],z0),(b1[0],b1[1],z1)])); out.append((col,kind,[(a0[0],a0[1],z0),(b1[0],b1[1],z1),(a1[0],a1[1],z1)]))
+        out.append((col,kind,[(c0[0],c0[1],z0),(c1[0],c1[1],z0),(c1[0],c1[1],z1)])); out.append((col,kind,[(c0[0],c0[1],z0),(c1[0],c1[1],z1),(c0[0],c0[1],z1)]))
+def tube(out,ro,ri,z0,z1,col,kind,n=24):
+    """Vamzdis (žiedas): išorinis ro, vidinis ri spindulys."""
+    for i in range(n):
+        t0=2*math.pi*i/n; t1=2*math.pi*(i+1)/n
+        o0=(ro*math.cos(t0),ro*math.sin(t0)); o1=(ro*math.cos(t1),ro*math.sin(t1)); i0=(ri*math.cos(t0),ri*math.sin(t0)); i1=(ri*math.cos(t1),ri*math.sin(t1))
+        for (a,b) in ((o0,o1),(i0,i1)):
+            out.append((col,kind,[(a[0],a[1],z0),(b[0],b[1],z0),(b[0],b[1],z1)])); out.append((col,kind,[(a[0],a[1],z0),(b[0],b[1],z1),(a[0],a[1],z1)]))
+        for z in (z0,z1):
+            out.append((col,kind,[(i0[0],i0[1],z),(o0[0],o0[1],z),(o1[0],o1[1],z)])); out.append((col,kind,[(i0[0],i0[1],z),(o1[0],o1[1],z),(i1[0],i1[1],z)]))
 def prism(out,r,z0,z1,n,col,kind):
     cyl(out,(0,0,z0),(0,0,z1),r,n,col,kind)
 def beam(out,p,q,t,col,kind):
@@ -172,14 +193,18 @@ def build(lod):
         for x in (0.5,0.85): beam(top,(x,1.12,zf-4.0),(x,1.12,zr),0.05,GALV,6)
         for k in range(1,14): zz=zf-4.0+(zr-zf+4.0)*k/14; beam(top,(0.5,1.12,zz),(0.85,1.12,zz),0.035,GALV,6)
     # apatinis masyvus kvadratinis žiedas (nesisuka): plati juosta ant bokšto sekcijos, siaurėja į viršų, padas guoliui
-    boxaa(top,(-1.485,-1.485,zr),(1.485,1.485,zr+0.25),BLUE,6)
-    hexa(top,[(sx*(1.485 if iz==0 else 1.25),sy*(1.485 if iz==0 else 1.25),zr+0.25+0.45*iz) for sx in (-1,1) for sy in (-1,1) for iz in (0,1)],BLUE,6)
-    boxaa(top,(-1.25,-1.25,-0.15),(1.25,1.25,0.0),BLUE,6)
+    HR=0.45   # apvali skylė per abu žiedus ir guolį – pro ją laipioja kranistas (vartotojas)
+    holed(top,zr,1.485,zr+0.25,1.485,HR,BLUE,6)
+    holed(top,zr+0.25,1.485,zr+0.7,1.25,HR,BLUE,6)
+    holed(top,-0.15,1.25,0.0,1.25,HR,BLUE,6)
     # ---------- sukasi (z nuo sukimosi lygio): guolis, viršutinis masyvus žiedas, pavaros, galvos rėmas ----------
-    prism(rot,1.2,0.0,0.08,16,DARK,1)                                                  # sukimo guolis (Ho – jo apačia)
-    boxaa(rot,(-1.3,-1.3,0.08),(1.3,1.3,0.18),BLUE,1)                                   # apatinis flanšas
-    prism(rot,1.12,0.18,0.68,16,BLUE,1)                                                # būgnas
-    boxaa(rot,(-1.485,-1.485,0.68),(1.485,1.485,RU),BLUE,1)                             # viršutinis flanšas
+    tube(rot,1.2,HR,0.0,0.08,DARK,1)                                                    # sukimo guolis (Ho – jo apačia)
+    holed(rot,0.08,1.3,0.18,1.3,HR,BLUE,1)                                              # apatinis flanšas
+    tube(rot,1.12,HR,0.18,0.68,BLUE,1)                                                  # būgnas
+    holed(rot,0.68,1.485,RU,1.485,HR,BLUE,1)                                            # viršutinis flanšas
+    if not lod:                                                                         # kopėčios pro skylę: nuo aikštelės su liuku į galvą
+        for x in (-0.18,0.18): beam(rot,(x,0.3,zr-1.25),(x,0.3,RU+1.2),0.04,GALV,1)
+        for k in range(1,9): zz=zr-1.25+(RU+1.2-zr+1.25)*k/9; beam(rot,(-0.18,0.3,zz),(0.18,0.3,zz),0.03,GALV,1)
     for k in range(4):                                                                  # 4 sukimo pavaros viduje aplink angą
         an=math.radians(45+90*k); x=0.72*math.cos(an); y=0.72*math.sin(an)
         cyl(rot,(x,y,RU),(x,y,RU+0.15),0.2,10,GREY,1); cyl(rot,(x,y,RU+0.15),(x,y,RU+0.5),0.16,10,MOTOR,1)
@@ -391,7 +416,10 @@ def build(lod):
     nv=12 if not lod else 1
     for k in range(nv):
         xa=-0.58+0.93*k/nv; xb=-0.58+0.93*(k+1)/nv
-        cyl(rot,(xa,gy,gz),(xb,gy,gz),0.2,12 if not lod else 6,ROPE1 if k%2==0 else ROPE2,1)
+        cyl(rot,(xa,gy,gz),(xb,gy,gz),0.2,12 if not lod else 6,ROPE1 if k%2==0 else ROPE2,10)
+    # karučio būgnas – rūšis 10: sukasi apie ašį (gy, gz) pagal karučio poslinkį (r 0,2); tamsios juostos išilgai – matytųsi sukimasis
+    for an in (0.0,math.pi):
+        beam(rot,(-0.58,gy+0.2*math.sin(an),gz+0.2*math.cos(an)),(0.35,gy+0.2*math.sin(an),gz+0.2*math.cos(an)),0.05,DARK,10)
     for x in (-0.6,0.36): cyl(rot,(x-0.02,gy,gz),(x+0.02,gy,gz),0.26,12 if not lod else 6,GREY,1)
     boxaa(rot,(0.38,gy-0.17,gz-0.17),(0.62,gy+0.17,gz+0.17),MOTOR,1)                             # reduktorius būgno gale
     cyl(rot,(0.5,gy,gz+0.17),(0.5,gy,gz+0.22),0.21,12 if not lod else 6,MOTOR2,1)                 # flanšas

@@ -369,6 +369,14 @@ def build(lod):
     for y in (-1.15,0.0,1.15): boxaa(rot,(-1.08,TR+y-0.06,JZ-0.62),(1.08,TR+y+0.06,JZ-0.5),BLUE,5)            # skersiniai
     boxaa(rot,(-0.3,TR-0.3,JZ-0.75),(0.3,TR+0.3,JZ-0.45),BLUE,5)                                              # skridinių blokas
     for x in (-0.15,0.15): cyl(rot,(x-0.03,TR,JZ-0.6),(x+0.03,TR,JZ-0.6),0.2,8,DARK,5)
+    # karučio aptarnavimo aikštelė (vartotojo nuotrauka): kabinos pusėje (strėlė į rytus – pietuose), aukštas narvas su turėklais
+    zf=JZ-0.62; xo=-1.95; xi=-1.15
+    grate(rot,xo,xi,TR-0.8,TR+0.8,zf,5,lod)
+    for y in (-0.8,0.8): boxaa(rot,(xo,TR+y-0.04,zf-0.1),(xi,TR+y+0.04,zf),BLUE,5)
+    for (x,y) in ((xo,-0.8),(xo,0.8),(xi,-0.8),(xi,0.8)): beam(rot,(x,TR+y,zf-0.45),(x,TR+y,zf+2.1),0.06,BLUE,5)   # stovai ir kojos
+    for h in ((0.55,1.1,1.6,2.1) if not lod else (1.1,2.1)):
+        beam(rot,(xo,TR-0.8,zf+h),(xo,TR+0.8,zf+h),0.045,BLUE,5)
+        for y in (-0.8,0.8): beam(rot,(xo,TR+y,zf+h),(xi,TR+y,zf+h),0.045,BLUE,5)
     # kėlimo blokas 16 t (4 šakos) pagal Terex krovumo brėžinį: viršutinis blokas su vienu skridiniu, po juo apatinis – du skridiniai
     # greta išilgai strėlės, nuožulnūs apatiniai kampai, kotas ir kablys (Combination Load Block 0,61 × 1,19 × 2,01 m)
     ht=HOOK_TOP

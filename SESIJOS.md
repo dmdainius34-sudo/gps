@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (karučio lynas per gervę virš kabinos ir galo skridinį)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (karučio aptarnavimo aikštelė)
+- Vartotojo nuotrauka: karutis turi aukštą aikštelę darbuotojui kabinos pusėje (strėlė į rytus – pietuose): tinklinės grindys 0,8 × 1,6 m karučio rėmo lygyje už šoninės sijos, narvas su stovais iki ~2,1 m ir 4 skersinių lygiais, kojos; rūšis 5 (juda su karučiu, atspindima kartu su kabina).
+
+## 2026-12-14 – planšetė (karučio lynas per gervę virš kabinos ir galo skridinį)
 - Vartotojas: karučio lynas – nuo karučio gervės strėlėje virš kabinos, po strėle pro karutį iki galo skridinio, apsuka jį ir grįžta strėlės viduje į gervę. Tinkle – karučio gervė (būgnas, flanšai, stovai, variklis) y 2,2, JZ + 0,55; programa – karučio lyno kilpa, kėlimo lynas pro karutį iki galo.
 
 ## 2026-12-14 – planšetė (lynai pro karutį; karutis pagal nuotrauką)

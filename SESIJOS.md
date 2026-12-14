@@ -1,6 +1,11 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (apvali skylė žieduose, karučio būgnas sukasi)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (kranai per OpenGL: gylio buferis, Saulės šviesa, šešėlis)
+- Gaublyje kranai nebepiešiami drobėje (dailininko rikiavimas): Crane3D.project(glOut = true) grąžina trikampius akies koordinatėmis su normalėmis (`Crane3D.gl`), GlobeRenderer.drawCraneGL piešia juos su gylio buferiu (savos near/far ribos – tikslus 16 bitų gylis).
+- Apšvietimas: tikra Saulės kryptis (SunCal.sunAzEl, kas 5 s), dangaus šviesa iš viršaus, blizgesys (stiklas stiprus, betonas silpnas); Saulei virš horizonto – permatomas krano šešėlis ant žemės (persidengę šešėliai netamsėja).
+- Plano peržiūra (PlanView) – kaip anksčiau drobėje.
+
+## 2026-12-14 – planšetė (apvali skylė žieduose, karučio būgnas sukasi)
 - Abu masyvūs žiedai, guolis ir flanšai – su apvalia skyle per vidurį (r 0,45), pro ją kopėčios nuo aikštelės su liuku į galvą (`holed`, `tube`).
 - Karučio būgnas – nauja rūšis 10: Crane3D suka jį apie ašį (y 2,2, z ropeTop + 1,0) pagal karučio poslinkį (r 0,2); ant būgno tamsios išilginės juostos.
 

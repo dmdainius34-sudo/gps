@@ -198,6 +198,17 @@ object Crane3D {
 
     class Scr(val v: FloatArray, val c: IntArray, val cnt: Int, val hl: List<FloatArray> = emptyList())
     @Volatile var scr: Scr? = null
+
+    /**
+     * OpenGL piešimui (gylio buferis, apšvietimas, šešėlis): v – po 10 float viršūnei (akies x y z, normalė, spalva r g b, blizgesys),
+     * s – šešėlio trikampiai ant žemės (akies x y z), L / up – Saulės ir „aukštyn“ kryptys akies sistemoje, near / far – gylio ribos.
+     */
+    class Gl(val v: FloatArray, val nv: Int, val s: FloatArray, val ns: Int, val L: FloatArray, val up: FloatArray, val near: Float, val far: Float, val sun: Boolean)
+    @Volatile var gl: Gl? = null
+    /** Saulės kryptis ENU (rytai, šiaurė, aukštyn; vienetinė) – nustato MainActivity; null – numatyta šviesa. */
+    @Volatile var sunEnu: DoubleArray? = null
+    private class FB(n: Int) { var a = FloatArray(n); var n = 0
+        fun add(x: Float) { if (n == a.size) a = a.copyOf(n * 2); a[n++] = x } }
     /** Bokštų vietos ekrane (id, apačia x y, viršus x y) – ilgam palaikymui. */
     @Volatile var hits: List<FloatArray> = emptyList()
 
@@ -381,8 +392,28 @@ object Crane3D {
      */
     fun project(devHead: Double, w: Int, h: Int, frame: (Double, Double, DoubleArray) -> Boolean,
                 toScr: (DoubleArray, FloatArray, Int) -> Boolean, publish: Boolean = true, tiltDepth: Boolean = true,
-                clipW: ((DoubleArray) -> Double)? = null): Scr? {
-        if (!on || MODELS[0].mesh.isEmpty() || list.isEmpty()) { if (publish) { scr = null; hits = emptyList() }; return null }
+                clipW: ((DoubleArray) -> Double)? = null, glOut: Boolean = false): Scr? {
+        if (!on || MODELS[0].mesh.isEmpty() || list.isEmpty()) { if (publish) { scr = null; gl = null; hits = emptyList() }; return null }
+        // OpenGL išvestis: trikampiai akies koordinatėmis su normale ir spalva + šešėlis ant žemės pagal Saulę
+        val gv = if (glOut) FB(1 shl 18) else null; val gs = if (glOut) FB(1 shl 16) else null
+        var gMin = Double.MAX_VALUE; var gMax = 0.0; var gScale = 0.0
+        val sunV = sunEnu; val sunOk = sunV != null && sunV[2] > 0.06
+        val gL = FloatArray(3); val gUp = FloatArray(3); var gFrameSet = false
+        fun glTri(ev: DoubleArray, cc: Int) {
+            val g = gv ?: return
+            val ux = ev[3] - ev[0]; val uy = ev[4] - ev[1]; val uz = ev[5] - ev[2]; val vx = ev[6] - ev[0]; val vy = ev[7] - ev[1]; val vz = ev[8] - ev[2]
+            var nx = uy * vz - uz * vy; var ny = uz * vx - ux * vz; var nz = ux * vy - uy * vx
+            val nl = sqrt(nx * nx + ny * ny + nz * nz); if (nl < 1e-300) return; nx /= nl; ny /= nl; nz /= nl
+            val r = (cc shr 16 and 255) / 255f; val gg = (cc shr 8 and 255) / 255f; val b = (cc and 255) / 255f
+            // blizgesys: stiklas (tamsiai mėlynas) – stiprus, betonas / pilki – silpnas, dažytas metalas – vidutinis
+            val glass = r < 0.3f && gg < 0.36f && b > 0.3f && b < 0.47f
+            val spec = if (glass) 0.9f else if (kotlin.math.abs(r - gg) < 0.06f && kotlin.math.abs(gg - b) < 0.06f && r > 0.55f) 0.08f else 0.3f
+            for (v in 0 until 3) {
+                g.add(ev[3 * v].toFloat()); g.add(ev[3 * v + 1].toFloat()); g.add(ev[3 * v + 2].toFloat())
+                g.add(nx.toFloat()); g.add(ny.toFloat()); g.add(nz.toFloat()); g.add(r); g.add(gg); g.add(b); g.add(spec)
+                val d = -ev[3 * v + 2]; if (d < gMin) gMin = d; if (d > gMax) gMax = d
+            }
+        }
         val fr = DoubleArray(12); val ey = DoubleArray(3); val tmp = FloatArray(2); val tmp2 = FloatArray(2)
         val wE = DoubleArray(3); val wN = DoubleArray(3); val wU = DoubleArray(3)
         val ev = DoubleArray(9); val dv = DoubleArray(3); val wv = DoubleArray(3); val poly = DoubleArray(12); val pd = DoubleArray(4); val ps = FloatArray(8)
@@ -400,6 +431,14 @@ object Crane3D {
             val slew = c.h   // Ho – sukimosi pradžia
             // bokšto apačia ir viršus ekrane (paspaudimui) ir mastelis (px / m) – detalumo lygiui; kamera arti (pagrindas už jos) –
             // kranas nebeslepiamas (anksčiau priartinus dingdavo visas)
+            if (glOut && !gFrameSet) {   // Saulės ir „aukštyn“ kryptys akies sistemoje (pagal pirmo krano rėmą)
+                gScale = sqrt(fr[3] * fr[3] + fr[4] * fr[4] + fr[5] * fr[5])
+                val se = sunV?.takeIf { sunOk } ?: doubleArrayOf(-0.45, -0.55, 0.70)
+                val lx = se[0] * fr[3] + se[1] * fr[6] + se[2] * fr[9]; val ly = se[0] * fr[4] + se[1] * fr[7] + se[2] * fr[10]; val lz = se[0] * fr[5] + se[1] * fr[8] + se[2] * fr[11]
+                val ll = sqrt(lx * lx + ly * ly + lz * lz); gL[0] = (lx / ll).toFloat(); gL[1] = (ly / ll).toFloat(); gL[2] = (lz / ll).toFloat()
+                val ul = sqrt(fr[9] * fr[9] + fr[10] * fr[10] + fr[11] * fr[11]); for (j in 0 until 3) gUp[j] = (fr[9 + j] / ul).toFloat()
+                gFrameSet = true
+            }
             for (j in 0 until 3) ey[j] = fr[j]
             val bOk = toScr(ey, tmp, 0)
             for (j in 0 until 3) ey[j] = fr[j] + slew * fr[9 + j]
@@ -469,6 +508,18 @@ object Crane3D {
                     if (wv[v] > 0) front++
                 }
                 if (front == 0) continue
+                if (glOut) {
+                    val cc = if (hitMask != 0 && (hitMask shr partOf(kd, p[9 * i + 1].toDouble(), p[9 * i + 2].toDouble()) and 1) != 0) 0xFFFF2A2A.toInt() else m.col[i]
+                    glTri(ev, cc)
+                    if (sunOk && gs != null) {   // šešėlis: viršūnė nuleidžiama Saulės kryptimi ant žemės (z 0,03 m)
+                        val sv0 = sunV!!
+                        for (v in 0 until 3) {
+                            val e2 = wE[v] - wU[v] * sv0[0] / sv0[2]; val n2 = wN[v] - wU[v] * sv0[1] / sv0[2]
+                            for (j in 0 until 3) gs.add((fr[j] + e2 * fr[3 + j] + n2 * fr[6 + j] + 0.03 * fr[9 + j]).toFloat())
+                        }
+                    }
+                    continue
+                }
                 // artimoji riba: daugiakampis (3–4 viršūnės) po apkirpimo (Sutherland–Hodgman vienai plokštumai)
                 var pn = 0
                 for (v in 0 until 3) {
@@ -511,6 +562,7 @@ object Crane3D {
                         pdv[v] = if (tiltDepth) ey[1] * tS + (ey[2] - tPz) * tC + tPz else ey[2]
                         pwv[v] = clipW?.invoke(ey) ?: 1.0; if (pwv[v] > 0) fr0++
                     }
+                    if (glOut) { glTri(pe, col); return }
                     if (fr0 < 3) return   // lynai ploni – už artimos ribos neapkerpami
                     val sx = FloatArray(6)
                     for (v in 0 until 3) { for (j in 0 until 3) ey[j] = pe[3 * v + j]; if (!toScr(ey, tmp, 0)) return; sx[2 * v] = tmp[0]; sx[2 * v + 1] = tmp[1] }
@@ -566,6 +618,15 @@ object Crane3D {
             }
         }
         if (publish) hits = hl
+        if (glOut) {
+            if (publish) {
+                val g = gv!!; val sh = gs!!
+                val near = maxOf(0.3 * gScale, gMin * 0.5); val far = maxOf(near * 2, gMax * 1.05 + gScale)
+                gl = if (g.n == 0) null else Gl(g.a, g.n / 10, sh.a, sh.n / 3, gL, gUp, near.toFloat(), far.toFloat(), sunOk)
+                scr = null
+            }
+            return null
+        }
         if (total == 0) { if (publish) scr = null; return Scr(FloatArray(0), IntArray(0), 0, hl) }
         // visų kranų trikampiai kartu: tolimesni (labiau neigiamas z) – pirmiau
         val src = IntArray(total); val loc = IntArray(total); val dAll = FloatArray(total); var q = 0
@@ -582,5 +643,5 @@ object Crane3D {
         return res
     }
 
-    fun clear() { scr = null; hits = emptyList() }
+    fun clear() { scr = null; gl = null; hits = emptyList() }
 }

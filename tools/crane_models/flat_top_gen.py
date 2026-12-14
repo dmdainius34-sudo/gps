@@ -35,7 +35,7 @@ ROPE_TOP=JZ-0.45; HOOK_TOP=-6.0; HOOK_BOT=HOOK_TOP-1.5
 # „Terex raudona“ modelyje – mėlyna: raudona rodo susidūrimus (vartotojas 2026-12-12)
 BLUE=(0.16,0.40,0.85); WHITE=(0.93,0.92,0.88); CABW=(0.96,0.95,0.92); MAST=(0.17,0.17,0.18); GREY=(0.62,0.63,0.64)
 GALV=(0.72,0.73,0.74); GRATE=(0.62,0.63,0.64); MESHD=(0.20,0.21,0.22); CONC=(0.80,0.79,0.75); CONC2=(0.70,0.69,0.65); GLASS=(0.22,0.30,0.40)
-TEAL=(0.10,0.55,0.55); RUST=(0.55,0.30,0.18); YEL=(0.95,0.75,0.10); DARK=(0.28,0.28,0.30)
+TEAL=(0.10,0.55,0.55); RUST=(0.55,0.30,0.18); ROPE1=(0.36,0.37,0.38); ROPE2=(0.48,0.49,0.50); YEL=(0.95,0.75,0.10); DARK=(0.28,0.28,0.30)
 def sub(a,b): return (a[0]-b[0],a[1]-b[1],a[2]-b[2])
 def cross(a,b): return (a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0])
 def nrm(a):
@@ -288,11 +288,12 @@ def build(lod):
     boxaa(rot,(-0.85,-TAIL+0.45,DK+0.05),(0.85,-TAIL+1.6,DK+0.2),BLUE,4)
     # būgnas – rūšis 9: sukasi apie savo ašį (DRY, DRZ) kartu su kabliu (programa); ant jo tamsios lyno vijų juostos – kad matytųsi sukimasis
     DRY=-TAIL+1.02; DRZ=DK+0.7
-    cyl(rot,(-0.65,DRY,DRZ),(0.6,DRY,DRZ),0.45,12 if not lod else 8,GREY,9)
     for x in (-0.72,0.66): cyl(rot,(x-0.04,DRY,DRZ),(x+0.04,DRY,DRZ),0.55,12 if not lod else 8,GREY,9)
-    for k in range(4 if not lod else 2):
-        a=2*math.pi*k/(4 if not lod else 2); cy_=DRY+0.46*math.cos(a); cz_=DRZ+0.46*math.sin(a)
-        boxaa(rot,(-0.62,cy_-0.04,cz_-0.04),(0.57,cy_+0.04,cz_+0.04),DARK,9)
+    # ant būgno – suvyniotas lynas: tankios vijos aplink (žiedai), ne išilginiai strypai (vartotojas)
+    nv=24 if not lod else 1   # vijos – gretimi segmentai be persidengimo, pakaitomis tamsesni / šviesesni
+    for k in range(nv):
+        xa=-0.68+1.30*k/nv; xb=-0.68+1.30*(k+1)/nv
+        cyl(rot,(xa,DRY,DRZ),(xb,DRY,DRZ),0.47,12 if not lod else 8,ROPE1 if k%2==0 else ROPE2,9)
     for x in (-0.72,0.66):   # varžtai ant flanšų
         boxaa(rot,(x-0.06,DRY+0.3,DRZ-0.05),(x+0.06,DRY+0.4,DRZ+0.05),DARK,9)
     # kėlimo lynas: nuo būgno viršaus (rūšis 8 – galas su atsvarais) per galvą iki karučio (rūšis 7 – galas juda su karučiu)

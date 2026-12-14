@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (kėlimo lynas per skridinius viršuje)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (lynas suvyniotas ant būgno)
+- Vartotojas: lynas ant būgno vyniojamas negerai (buvo išilginiai strypai). Būgnas dabar – 24 gretimos vijos (pakaitomis tamsesnės / šviesesnės, be persidengimo), sukasi su kabliu; flanšai su varžtais.
+
+## 2026-12-14 – planšetė (kėlimo lynas per skridinius viršuje)
 - Vartotojas: lynas prasmegdavo į būgną ir atsvarus; turi būti pakabintas ant skridinių viršuje, vidinėje konstrukcijoje. Dabar: nuo būgno viršaus įstrižai aukštyn virš atsvarų į skridinį sekcijos 14 gale (APX − 0,35, su laikikliais nuo viršutinių juostų), per sekcijos vidų į skridinį ties galva, toliau strėlės viduje iki karučio viršaus.
 
 ## 2026-12-14 – planšetė (kėlimo lynas nuo būgno iki kablio; būgnas sukasi)

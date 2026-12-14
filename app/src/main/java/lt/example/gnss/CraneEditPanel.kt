@@ -138,6 +138,7 @@ class CraneEditPanel(
         })
         eJ = row("Strėlės siekis (Lstr)", c.jib, "m")
         eT = row("Uodega nuo ašies", c.tail, "m")
+        grid.addView(lbl("nuo bokšto centro iki galinių turėklų (už spintų)", 11f, 0xFF8A93A0.toInt()))
         eW = row("Bokšto plotis", Crane3D.towerW(c), "m").apply { setText("%.2f".format(Locale.US, Crane3D.towerW(c))) }
         eA = row("Strėlės kryptis", Crane3D.azOf(c, head), "°")
         page.addView(grid)

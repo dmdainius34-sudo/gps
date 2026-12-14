@@ -1,6 +1,10 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (be kupros: horizontali santvara per galvą)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (strėlė iš Arcomet CTT 331-16 dalių: 45 m = 14 + 4 + 5 + 6 + 7 + galas)
+- Vartotojo PDF „PJ_Arcomet_CTT331_16-17496“ (dalių sąrašas, coliai → m): Jib Section No. 14 – 11,96 × 1,93 × 2,49 m (7,7 t); 15 – 10,21 × 1,88 × 2,51; 4 – 5,38 × 2,54; 5 – 10,29 × 2,54; 6 – 10,29 × 2,18; 7 – 5,28 × 2,18; 8–13 – ~5,1–5,26 × 1,85; Jib Tip – 2,26 × 2,18 × 1,47. Surinkimai: 40 m = 4 5 6 T, 45 m = + 7, … 75 m = + 8…13 (kiekviena +5 m). Counterjib C5 – 12,0 × 2,11 × 0,71 m; atsvarai E1 1,22 × 2,72 × 4,42 m (4,2 t), C1 – 2,64 m aukščio; kėlimo blokas 0,61 × 1,19 × 2,01; karutis 2,44 × 2,16 × 1,17.
+- Modelis: 45 m strėlė – sekcijos 14 (mėlyna), 4, 5, 6, 7 (baltos) + galas; viršutinė juosta pagal sekcijos aukštį (2,32 → 2,37 → 2,01 m, perėjimas pirmame skyde), apatinės lygios; sandūrų rėmai storesni; skydai ~2,6 m. Galvos viršus = sekcijos 14 viršus (APX 5,27). `Model`: jib0 46,66, jibZ 4,05, apexH 5,27.
+
+## 2026-12-14 – planšetė (be kupros: horizontali santvara per galvą)
 - Vartotojas (BC cranes nuotrauka, ekrano kopija): modelis darė „kuprą“ – realiai viršutinė juosta horizontali per visą galvą, virš kabinos – horizontalus rėmas. APX = JZ + JH (strėlės šaknis ir uodegos santvara – tame pačiame aukštyje, uodegos santvara horizontali, toliau tempikliai). `Model.apexH` 4,65.
 
 ## 2026-12-14 – planšetė (CTT 331 strėlė pagal Terex duomenų lapą; kabinos vidurinis rėmas)

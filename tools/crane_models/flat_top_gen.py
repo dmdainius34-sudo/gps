@@ -13,15 +13,18 @@ CHT=0.2          # stiebo juostų storis
 MC=MW/2-CHT/2    # juostų ašys
 JZ=2.95          # strėlės apatinės juostos (karučio bėgiai) virš sukimosi lygio – kabinos stogo aukštyje
 JH=1.70          # strėlės aukštis (trikampis pjūvis; sekcija 1,87 × 1,86 m pagal Terex duomenų lapą)
-JW=0.85          # pusė strėlės pločio (apatinių juostų ašys)
-APX=JZ+JH        # galvos viršus = strėlės viršutinė juosta: be kupros – horizontali santvara per galvą (vartotojas, BC cranes / Terex nuotraukos)
+JW=0.855         # pusė strėlės pločio (apatinių juostų ašys; plotis 1,88 m)
+APX=JZ+2.49-0.17 # (sekcijos 14 viršus) galvos viršus = strėlės viršutinė juosta: be kupros – horizontali santvara per galvą (vartotojas, BC cranes / Terex nuotraukos)
 YR=7.2           # strėlės šaknies sekcija (viršutinė juosta kyla į viršūnę) iki y
 TZ=JZ            # uodegos šoninių santvarų apačia
 TGH=0.8          # uodegos šoninių santvarų aukštis (viršuje – takas)
 TW=1.0           # uodegos santvarų atstumas nuo ašies
 TWO=TW+0.6       # uodegos tako išorinis kraštas (turėklai)
 YT=1.2+3*15.8/8  # uodegos viršutinė santvara (nuo galvos) iki y = −YT (šoninių santvarų mazge); toliau – tempikliai iki uodegos galo
-JIB=50.0; TAIL=17.0; TR=25.0
+# strėlės sekcijos (Arcomet CTT 331-16 dalių sąrašas: ilgis, aukštis m; plotis 1,88): 45 m – 14, 4, 5, 6, 7 ir galas 2,26 m
+JSECS=[('14',11.96,2.49,'B'),('4',5.38,2.54,'W'),('5',10.29,2.54,'W'),('6',10.29,2.18,'W'),('7',5.28,2.18,'W')]   # B – Terex raudona (modelyje mėlyna)
+JTIP=2.26
+JIB=1.2+sum(x[1] for x in JSECS)+JTIP; TAIL=17.0; TR=25.0
 CAB0=0.7         # kabinos grindys virš sukimosi lygio
 PF=-SUP-0.1      # montažinių aikštelių grindys (m nuo sukimosi lygio) – stiebo viršuje
 PO=MW/2+0.85     # aikštelių išorinis kraštas nuo ašies
@@ -188,24 +191,34 @@ def build(lod):
     boxaa(rot,(-3.2,-1.55,cz-0.06),(-1.3,YB-0.04,cz),GRATE,1)
     railing(rot,[(-3.2,YB-0.08),(-3.2,-1.55),(-1.3,-1.55)],cz,WHITE,1,lod)
     boxaa(rot,(-1.78,-1.42,cz),(-1.36,-0.92,cz+0.55),GREY,1)
-    # ---------- strėlė: trikampis pjūvis; apatinės juostos x=±JW (karučio bėgiai), viršutinė x=0 ----------
-    # šonai ir apačia – stovai kiekviename mazge ir įstrižainės pakaitomis (V); šaknies sekcijos viršutinė juosta kyla į galvos viršūnę
-    zt=JZ+JH
-    def ztop(y): return APX-(APX-zt)*(y-1.2)/(YR-1.2) if y<YR else zt
-    def sect_col(y): return BLUE if (y<12 or 20<=y<26) else WHITE
-    pstep=2.5 if not lod else 5.0
-    if not lod: ys=[1.2,1.2+(YR-1.2)/3,1.2+2*(YR-1.2)/3]+nodes(YR,JIB,pstep)
-    else: ys=[1.2,1.2+(YR-1.2)/2]+nodes(YR,JIB,pstep)
-    for k in range(len(ys)-1):
-        y0=ys[k]; y1=ys[k+1]; col=sect_col(y0)
-        L0=(-JW,y0,JZ); R0=(JW,y0,JZ); T0=(0,y0,ztop(y0)); L1=(-JW,y1,JZ); R1=(JW,y1,JZ); T1=(0,y1,ztop(y1))
-        beam(rot,L0,L1,0.17,col,1); beam(rot,R0,R1,0.17,col,1); beam(rot,T0,T1,0.15,col,1)          # juostos
-        beam(rot,L0,R0,0.08,col,1); beam(rot,L0,T0,0.07,col,1); beam(rot,R0,T0,0.07,col,1)          # mazgo rėmas (stovai)
-        beam(rot,T0,L1,0.065,col,1); beam(rot,T0,R1,0.065,col,1)   # šonų įstrižainės – visos viena kryptimi (N), kaip Terex CTT 331 nuotraukoje
-        if not lod: beam(rot,L0 if k%2==0 else R0,R1 if k%2==0 else L1,0.05,col,1)                 # apačios įstrižainė
-    Le=(-JW,JIB,JZ); Re=(JW,JIB,JZ); Te=(0,JIB,zt)
+    # ---------- strėlė pagal Arcomet / Terex CTT 331-16 dalių sąrašą: 45 m = sekcijos 14 + 4 + 5 + 6 + 7 + galas ----------
+    # trikampis pjūvis, apatinės juostos x=±JW (karučio bėgiai, lygios), viršutinė x=0 – aukštis pagal sekciją (perėjimas – pirmame
+    # žemesnės sekcijos skyde); stovai kiekviename mazge, šonų įstrižainės viena kryptimi (N), sekcijų sandūros – stipresni rėmai
+    zt=JZ+JSECS[-1][2]-0.17
+    y=1.2; prevH=None; k=0
+    for (nm,ln,hh,cc) in JSECS:
+        col=BLUE if cc=='B' else WHITE
+        n=max(2,int(round(ln/2.6))) if not lod else max(1,int(round(ln/5.2)))
+        h0=(prevH if prevH is not None else hh)-0.17; h1=hh-0.17
+        for i in range(n):
+            y0=y+ln*i/n; y1=y+ln*(i+1)/n
+            za=JZ+(h0 if i==0 else h1); zb=JZ+h1
+            L0=(-JW,y0,JZ); R0=(JW,y0,JZ); T0=(0,y0,za); L1=(-JW,y1,JZ); R1=(JW,y1,JZ); T1=(0,y1,zb)
+            beam(rot,L0,L1,0.17,col,1); beam(rot,R0,R1,0.17,col,1); beam(rot,T0,T1,0.15,col,1)
+            tj=0.12 if i==0 else 0.07                                                          # sandūros rėmas storesnis
+            beam(rot,L0,R0,tj+0.01,col,1); beam(rot,L0,T0,tj,col,1); beam(rot,R0,T0,tj,col,1)
+            beam(rot,T0,L1,0.065,col,1); beam(rot,T0,R1,0.065,col,1)
+            if not lod: beam(rot,L0 if k%2==0 else R0,R1 if k%2==0 else L1,0.05,col,1)
+            k+=1
+        y+=ln; prevH=hh
+    # strėlės galas (Jib Tip, 2,26 m, aukštis 1,47 m): viršutinė juosta nusileidžia, galinis rėmas ir atrama
+    ye=y+JTIP; zl=JZ+JSECS[-1][2]-0.17; ze=JZ+1.47-0.17
+    for sx in (-1,1): beam(rot,(sx*JW,y,JZ),(sx*JW,ye,JZ),0.17,WHITE,1); beam(rot,(sx*JW,y,JZ),(0,y,zl),0.12,WHITE,1)
+    beam(rot,(0,y,zl),(0,ye,ze),0.15,WHITE,1); beam(rot,(-JW,y,JZ),(JW,y,JZ),0.13,WHITE,1)
+    Le=(-JW,ye,JZ); Re=(JW,ye,JZ); Te=(0,ye,ze)
     beam(rot,Le,Re,0.1,WHITE,1); beam(rot,Le,Te,0.09,WHITE,1); beam(rot,Re,Te,0.09,WHITE,1)
-    boxaa(rot,(-0.35,JIB-0.1,JZ-0.35),(0.35,JIB+0.25,JZ+0.1),WHITE,1)                       # galo atrama
+    for sx in (-1,1): beam(rot,(sx*JW,y,JZ),(0,ye,ze),0.065,WHITE,1)
+    boxaa(rot,(-0.35,ye-0.1,JZ-0.35),(0.35,ye+0.25,JZ+0.1),WHITE,1)                         # galo atrama
     # ---------- uodega (atsvarų strėlė) ----------
     # dvi šoninės santvaros (apačia TZ, viršus TZ+TGH) su stovais ir įstrižainėmis, skersiniai, takas su grotelėmis,
     # turėklai abiejose pusėse, lenta; viršuje nuo galvos – santvara (iki −YT), nuo jos – du tempikliai iki uodegos galo.

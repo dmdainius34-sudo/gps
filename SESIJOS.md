@@ -1,6 +1,12 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (Terex CTT 331-16 modelis pagal nuotraukas; Ho – iki sukimosi pradžios)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (CTT-331; strėlė su stovais; uodega ir atsvarai kaip tikri)
+- Vartotojas: kranas – CTT 331, ne „CTT-332“ (brėžinio klaida) – modelio pavadinimas pakeistas (indeksas tas pats, išsaugoti kranai nesikeičia).
+- Strėlė: kiekviename mazge rėmas (apatinis skersinis + du stovai iki viršutinės juostos), šonų įstrižainės pakaitomis (V), apačios – zigzagu; šaknies sekcija (iki 7,2 m) – viršutinė juosta kyla į galvos viršūnę (+5,6 m nuo Ho); galo atrama.
+- Uodega pagal nuotraukas (Comedil / Terex CTT): dvi baltos šoninės santvaros (0,8 m, stovai + įstrižainės), skersiniai, grotelių takas 3,2 m su turėklais abiejose pusėse, lenta ant turėklų; nuo galvos viršūnės – mėlyna viršutinė santvara iki −7,1 m ir du tempikliai iki uodegos galo. Galas (rūšis 4 – kartu su atsvarais): aikštelė su turėklais, kėlimo gervė (būgnas, variklis), elektros spinta, žalia lenta; atsvarai – 6 betono plokštės (2,3 × 3,6 m, paketas 2,2 m), kabo nuo tako žemyn, pakabos sijos.
+- `Model`: tailZ 3,35, apexH 5,6. Trikampių 7 992 / 4 316 (tolimas – stiebas 4,5 m segmentais, atsvarai vienu bloku).
+
+## 2026-12-14 – planšetė (Terex CTT 331-16 modelis pagal nuotraukas; Ho – iki sukimosi pradžios)
 - Vartotojas (nuotraukos, mėlyna linija): krano aukštis projekte (Ho) – nuo pagrindo (0, kur kranas stovi) iki sukimosi pradžios (atraminio žiedo); kas virš – darbinė, besisukanti dalis. Dabar `slew = c.h` (buvo `c.h − cab0`); kortelėje „Krano aukštis Ho“ + „kabinos grindys ≈ Ho + 0,7 m“. Numatyta CTT-332 39,45, CTT-181 32,9 (brėžinio Ho), Bėginis 14,5. Planšetės kranų aukščiai (39,1 / 21,1 / 32,9) jau buvo Ho – nekeista.
 - `flat_top_gen.py` perdarytas: stiebas HD23 2,28 m (juodas, 1,8 m segmentai, pagrindo atramos) iki Ho − 0,9; nesisukanti viršaus dalis (nauja rūšis 6, z metrais nuo Ho): jungė, piramidinis atraminio žiedo pagrindas, guolio apačia; **montažinės aikštelės** aplink stiebo viršų (grotelių grindys, atramos, turėklai 1,1 m) – nesisuka. Sukasi: guolio viršus, žiedas, platforma, žema „Flat Top“ galva, kabina (grindys +0,7, langai, konsolė, takas prie durų su turėklais), strėlė (apatinės juostos +2,95, aukštis 1,75), uodega su santvara, takais abiejose pusėse ir turėklais, gervė, spinta, atsvarai. 6 036 / 3 408 trik. `Model.mastTop` = 0,9.
 - Peržiūra kompiuteryje (scratchpad ft/prev.py – perspektyva, dailininko algoritmas) – atitinka Terex vaizdą.

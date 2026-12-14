@@ -1,6 +1,11 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (atsvarai – C1 / E1 plokštės)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (Arcomet matmenų lentelė)
+- Iš PDF (pdftotext -layout) ištraukta „Dimensions and Weights“ lentelė → `tools/crane_models/ARCOMET_CTT331.md`.
+- Atsvarai pagal ją: E1 1,22 × 4,42 m (4,2 t), C1 1,22 × 2,64 m (2,5 t), kabo nuo viršaus; 45 m strėlei 2 × C1 + 4 × E1.
+- Atskira sąranka (scratchpad final.py) su tiksliais matmenimis: TSK 212, sukimo mazgas, Cab Tower Section 3,61 m, LX kabina 1,63 × 1,09 × 2,11.
+
+## 2026-12-14 – planšetė (atsvarai – C1 / E1 plokštės)
 - Uodegos atsvarai – atskiros plokštės pagal Arcomet brėžinius: 2 × C1 (stora) + 4 × E1 (plona), viršuje kėlimo išpjova, šonuose kaiščiai.
 - Atskirai (scratchpad, dar ne programoje) sudėliota nauja apačia: TSK 212 su aikštele ir liuku apačioje (kopėčios), sukimo žiedas su 4 pavaromis, galvos rėmas, kabina, sekcija 14, uodega.
 

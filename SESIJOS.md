@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (kabinos galas: durys, dėžutė su laidais, be kondicionieriaus)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (durų apvadas sienoje; gervės variklis kitame gale, ribotuvas)
+- Vartotojas: durų apvadas prasmegdavo (atskiros dėžutės ant sienos) – dabar apvadas ir rankena – sienos langeliai (`wall()` stačiakampiai su spalva). Prie būgno tamsi dėžė pašalinta; variklis + reduktorius – kitame būgno gale (−x), būgnas pastumtas +0,3 m, iki turėklų ~0,4 m praėjimas aptarnauti; +x gale – geltona kėlimo ribotuvo dėžutė su kabeliu į spintą.
+
+## 2026-12-14 – planšetė (kabinos galas: durys, dėžutė su laidais, be kondicionieriaus)
 - Vartotojo žymės: elektros dėžutė kabinos gale – mažesnė (0,3 × 0,5 m), iš jos du laidai į bokšto galvą; kondicionierius ant tako pašalintas; durys – tamsus apvadas ir rankena.
 
 ## 2026-12-14 – planšetė (atsvarai – tilteliais apkabinti)

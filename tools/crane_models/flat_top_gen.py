@@ -183,14 +183,17 @@ def build(lod):
     cz=CAB0; X0=-3.15; X1=-1.65; YB=-0.35; YF=1.8; FT=cz+1.95; CT=cz+2.35; CH=0.45
     # sienos – nepersidengiantys langeliai (rėmas / stiklas toje pačioje plokštumoje): dailininko algoritmas nemaišo stiklo su siena
     W=X1-X0; L=YF-YB
-    def rect_has(rs,u,v): return any(r[0]<=u<=r[2] and r[1]<=v<=r[3] for r in rs)
+    def rect_has(rs,u,v):
+        for r in rs:
+            if r[0]<=u<=r[2] and r[1]<=v<=r[3]: return r[4] if len(r)>4 else GLASS
+        return None
     def wall(O,U,V,lu,lv,glass,col=CABW):
         """Siena: O kampas, U ir V – vienetiniai kryptys, lu × lv m; glass – stiklo stačiakampiai (u0, v0, u1, v1) m."""
         us=sorted(set([0.0,lu]+[g[0] for g in glass]+[g[2] for g in glass])); vs=sorted(set([0.0,lv]+[g[1] for g in glass]+[g[3] for g in glass]))
         for i in range(len(us)-1):
             for j in range(len(vs)-1):
                 u0,u1,v0,v1=us[i],us[i+1],vs[j],vs[j+1]
-                c=GLASS if rect_has(glass,(u0+u1)/2,(v0+v1)/2) else col
+                c=rect_has(glass,(u0+u1)/2,(v0+v1)/2) or col
                 P=[tuple(O[k]+U[k]*u+V[k]*v for k in range(3)) for (u,v) in ((u0,v0),(u1,v0),(u1,v1),(u0,v1))]
                 rot.append((c,1,[P[0],P[1],P[2]])); rot.append((c,1,[P[0],P[2],P[3]]))
     def quad(P,c):
@@ -207,7 +210,8 @@ def build(lod):
     wall((X1,YB,cz),(0,1,0),(0,0,1),L,fh,[(L-1.1,0.12,L-0.08,0.93),(L-1.1,1.09,L-0.08,fh-0.1)])
     quad([(X1,YB,FT),(X1,YF,FT),(X1,YF-CH,CT),(X1,YB,CT)],CABW)
     # galas (y = YB): durys su langu
-    wall((X0,YB,cz),(1,0,0),(0,0,1),W,CT-cz,[(0.28,1.0,0.85,1.92)])
+    du0,du1,dv0,dv1,fw=0.18,0.95,0.05,2.02,0.04   # durys: tamsus apvadas ir rankena – sienos langeliai (nedingsta)
+    wall((X0,YB,cz),(1,0,0),(0,0,1),W,CT-cz,[(0.28,1.0,0.85,1.92),(du0,dv0,du0+fw,dv1,DARK),(du1-fw,dv0,du1,dv1,DARK),(du0,dv1-fw,du1,dv1,DARK),(du0,dv0,du1,dv0+fw,DARK),(du1-0.17,0.95,du1-0.07,1.01,DARK)])
     # stogas ir nuožulnus stoglangis su apsaugos grotelėmis
     quad([(X0,YB,CT),(X1,YB,CT),(X1,YF-CH,CT),(X0,YF-CH,CT)],WHITE)
     sl=math.hypot(CH,CT-FT); dv=(0,-CH/sl,(CT-FT)/sl)
@@ -224,11 +228,6 @@ def build(lod):
     for dx in (-0.04,0.04):
         P=[(X1-0.27+dx,YB-0.08,cz+0.95),(X1-0.27+dx,YB-0.08,cz+0.25),(-1.25+dx,YB-0.08,cz+0.25),(-1.15+dx,-1.25,0.85)]
         chord(rot,P,0.025,DARK,1)
-    # durys: tamsus apvadas ir rankena
-    dx0=X0+0.18; dx1=X0+0.95; dz0=cz+0.05; dz1=cz+2.02; yy=YB-0.02
-    for (a0,b0,a1,b1) in ((dx0,dz0,dx0+0.035,dz1),(dx1-0.035,dz0,dx1,dz1),(dx0,dz1-0.035,dx1,dz1),(dx0,dz0,dx1,dz0+0.035)):
-        boxaa(rot,(a0,yy,b0),(a1,YB,b1),DARK,1)
-    boxaa(rot,(dx1-0.16,YB-0.07,cz+1.0),(dx1-0.06,YB-0.02,cz+1.06),DARK,1)                 # rankena
     # konsolė po kabina (prie sukimosi platformos)
     for y in (-0.2,0.9):
         beam(rot,(-1.3,y,cz-0.1),(-3.05,y,cz-0.1),0.18,BLUE,1)
@@ -299,16 +298,16 @@ def build(lod):
         y0=-TAIL+2.1+k*th
         boxaa(rot,(-0.6,y0+0.015,TZ-2.6),(0.6,y0+th-0.015,DK+1.1),RUST if (k==2 and not lod) else (CONC if k%2==0 else CONC2),4)
     # kėlimo gervė: būgnas skersai, reduktorius ir variklis į šoną
-    boxaa(rot,(-0.85,-TAIL+0.45,DK+0.05),(0.85,-TAIL+1.6,DK+0.2),BLUE,4)
+    boxaa(rot,(-0.95,-TAIL+0.45,DK+0.05),(1.15,-TAIL+1.6,DK+0.2),BLUE,4)
     # būgnas – rūšis 9: sukasi apie savo ašį (DRY, DRZ) kartu su kabliu (programa); ant jo tamsios lyno vijų juostos – kad matytųsi sukimasis
     DRY=-TAIL+1.02; DRZ=DK+0.7
-    for x in (-0.72,0.66): cyl(rot,(x-0.04,DRY,DRZ),(x+0.04,DRY,DRZ),0.55,12 if not lod else 8,GREY,9)
+    for x in (-0.42,0.96): cyl(rot,(x-0.04,DRY,DRZ),(x+0.04,DRY,DRZ),0.55,12 if not lod else 8,GREY,9)
     # ant būgno – suvyniotas lynas: tankios vijos aplink (žiedai), ne išilginiai strypai (vartotojas)
     nv=24 if not lod else 1   # vijos – gretimi segmentai be persidengimo, pakaitomis tamsesni / šviesesni
     for k in range(nv):
-        xa=-0.68+1.30*k/nv; xb=-0.68+1.30*(k+1)/nv
+        xa=-0.38+1.30*k/nv; xb=-0.38+1.30*(k+1)/nv
         cyl(rot,(xa,DRY,DRZ),(xb,DRY,DRZ),0.47,12 if not lod else 8,ROPE1 if k%2==0 else ROPE2,9)
-    for x in (-0.72,0.66):   # varžtai ant flanšų
+    for x in (-0.42,0.96):   # varžtai ant flanšų
         boxaa(rot,(x-0.06,DRY+0.3,DRZ-0.05),(x+0.06,DRY+0.4,DRZ+0.05),DARK,9)
     # kėlimo lynas: nuo būgno viršaus (rūšis 8 – galas su atsvarais) per galvą iki karučio (rūšis 7 – galas juda su karučiu)
     # lynas eina viršumi: nuo būgno viršaus įstrižai aukštyn virš atsvarų į skridinį sekcijos 14 gale (viršuje, viduje),
@@ -322,7 +321,12 @@ def build(lod):
     for (sy,sz) in ((S1[1],S1[2]),(S2[1],S2[2])):   # skridiniai su laikikliais nuo viršutinių juostų
         cyl(rot,(-0.05,sy,sz),(0.05,sy,sz),0.22,10 if not lod else 6,DARK,1)
         for sx in (-1,1): beam(rot,(sx*0.07,sy,sz),(sx*JW,sy,APX),0.05,BLUE,1)
-    boxaa(rot,(0.7,-TAIL+0.72,DK+0.45),(1.45,-TAIL+1.32,DK+1.0),DARK,4)                    # reduktorius + variklis
+    # variklis ir reduktorius – kitame būgno gale (−x), už turėklų neišlenda, iki turėklų lieka ~0,4 m praėjimas aptarnauti
+    boxaa(rot,(-0.75,DRY-0.3,DRZ-0.32),(-0.47,DRY+0.3,DRZ+0.3),DARK,4)
+    cyl(rot,(-0.95,DRY,DRZ),(-0.75,DRY,DRZ),0.22,10 if not lod else 6,GREY,4)
+    # kėlimo ribotuvas – maža geltona dėžutė būgno gale (+x) su kabeliu į spintą
+    boxaa(rot,(1.0,DRY-0.08,DRZ-0.08),(1.14,DRY+0.08,DRZ+0.08),YEL,4)
+    chord(rot,[(1.07,DRY,DRZ-0.08),(1.07,DRY,DK+0.25),(0.3,-TAIL+0.3,DK+0.25)],0.025,DARK,4)
     # spintos galiniame kampe (Terex – raudonos, modelyje mėlynos): rezistorių (su žaliuzėmis) ir valdymo
     boxaa(rot,(-1.0,-TAIL-0.1,DK+0.05),(-0.35,-TAIL+0.45,DK+2.0),BLUE,4)
     boxaa(rot,(-0.3,-TAIL-0.1,DK+0.05),(0.3,-TAIL+0.4,DK+1.6),BLUE,4)

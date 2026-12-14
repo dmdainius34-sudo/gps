@@ -12,8 +12,8 @@ MW=2.28          # stiebo sekcija HD23 – išorinis plotis, m
 CHT=0.2          # stiebo juostų storis
 MC=MW/2-CHT/2    # juostų ašys
 JZ=2.95          # strėlės apatinės juostos (karučio bėgiai) virš sukimosi lygio – kabinos stogo aukštyje
-JH=1.75          # strėlės aukštis (trikampis pjūvis)
-JW=0.9           # pusė strėlės pločio
+JH=1.70          # strėlės aukštis (trikampis pjūvis; sekcija 1,87 × 1,86 m pagal Terex duomenų lapą)
+JW=0.85          # pusė strėlės pločio (apatinių juostų ašys)
 APX=JZ+JH+0.9    # galvos viršūnė (strėlės šaknies ir uodegos santvaros viršutinės juostos susitinka)
 YR=7.2           # strėlės šaknies sekcija (viršutinė juosta kyla į viršūnę) iki y
 TZ=JZ            # uodegos šoninių santvarų apačia
@@ -155,15 +155,15 @@ def build(lod):
     def quad(P,c):
         rot.append((c,1,[P[0],P[1],P[2]])); rot.append((c,1,[P[0],P[2],P[3]]))
     fh=FT-cz
-    # priekis (y = YF): apatinis ir viršutinis stiklai, tarp jų – rėmo skersinis
-    wall((X0,YF,cz),(1,0,0),(0,0,1),W,fh,[(0.07,0.12,W-0.07,0.8),(0.07,0.92,W-0.07,fh-0.07)])
+    # priekis (y = YF): apatinis ir viršutinis stiklai, per vidurį (~1 m nuo grindų, 16 cm) – horizontalus rėmas; jis tęsiasi ir šonų languose
+    wall((X0,YF,cz),(1,0,0),(0,0,1),W,fh,[(0.07,0.12,W-0.07,0.93),(0.07,1.09,W-0.07,fh-0.07)])
     # grindys: grindų langas priekyje
     wall((X0,YB,cz),(1,0,0),(0,1,0),W,L,[(0.12,L-0.8,W-0.12,L-0.08)])
     # išorinis šonas (x = X0): didelis langas priekyje ir viršutinis gale; viršuje – trapecija iki nuožulnos
-    wall((X0,YB,cz),(0,1,0),(0,0,1),L,fh,[(L-1.15,0.12,L-0.08,fh-0.1),(0.15,1.15,L-1.3,fh-0.1)])
+    wall((X0,YB,cz),(0,1,0),(0,0,1),L,fh,[(L-1.15,0.12,L-0.08,0.93),(L-1.15,1.09,L-0.08,fh-0.1),(0.15,1.09,L-1.3,fh-0.1)])
     quad([(X0,YB,FT),(X0,YF,FT),(X0,YF-CH,CT),(X0,YB,CT)],CABW)
     # vidinis šonas (x = X1, į bokštą): langas priekyje
-    wall((X1,YB,cz),(0,1,0),(0,0,1),L,fh,[(L-1.1,1.0,L-0.08,fh-0.1)])
+    wall((X1,YB,cz),(0,1,0),(0,0,1),L,fh,[(L-1.1,0.12,L-0.08,0.93),(L-1.1,1.09,L-0.08,fh-0.1)])
     quad([(X1,YB,FT),(X1,YF,FT),(X1,YF-CH,CT),(X1,YB,CT)],CABW)
     # galas (y = YB): durys su langu
     wall((X0,YB,cz),(1,0,0),(0,0,1),W,CT-cz,[(0.28,1.0,0.85,1.92)])
@@ -193,7 +193,7 @@ def build(lod):
     zt=JZ+JH
     def ztop(y): return APX-(APX-zt)*(y-1.2)/(YR-1.2) if y<YR else zt
     def sect_col(y): return BLUE if (y<12 or 20<=y<26) else WHITE
-    pstep=2.0 if not lod else 4.0
+    pstep=2.5 if not lod else 5.0
     if not lod: ys=[1.2,1.2+(YR-1.2)/3,1.2+2*(YR-1.2)/3]+nodes(YR,JIB,pstep)
     else: ys=[1.2,1.2+(YR-1.2)/2]+nodes(YR,JIB,pstep)
     for k in range(len(ys)-1):
@@ -201,8 +201,7 @@ def build(lod):
         L0=(-JW,y0,JZ); R0=(JW,y0,JZ); T0=(0,y0,ztop(y0)); L1=(-JW,y1,JZ); R1=(JW,y1,JZ); T1=(0,y1,ztop(y1))
         beam(rot,L0,L1,0.17,col,1); beam(rot,R0,R1,0.17,col,1); beam(rot,T0,T1,0.15,col,1)          # juostos
         beam(rot,L0,R0,0.08,col,1); beam(rot,L0,T0,0.07,col,1); beam(rot,R0,T0,0.07,col,1)          # mazgo rėmas (stovai)
-        if k%2==0: beam(rot,L0,T1,0.065,col,1); beam(rot,R0,T1,0.065,col,1)                         # šonų įstrižainės (V)
-        else: beam(rot,T0,L1,0.065,col,1); beam(rot,T0,R1,0.065,col,1)
+        beam(rot,T0,L1,0.065,col,1); beam(rot,T0,R1,0.065,col,1)   # šonų įstrižainės – visos viena kryptimi (N), kaip Terex CTT 331 nuotraukoje
         if not lod: beam(rot,L0 if k%2==0 else R0,R1 if k%2==0 else L1,0.05,col,1)                 # apačios įstrižainė
     Le=(-JW,JIB,JZ); Re=(JW,JIB,JZ); Te=(0,JIB,zt)
     beam(rot,Le,Re,0.1,WHITE,1); beam(rot,Le,Te,0.09,WHITE,1); beam(rot,Re,Te,0.09,WHITE,1)
@@ -227,13 +226,13 @@ def build(lod):
     boxaa(rot,(-TWO-0.07,-8.6,td+0.4),(-TWO-0.03,-4.0,td+1.05),WHITE,1)                    # lenta ant turėklų
     # viršutinė santvara nuo galvos viršūnės (trikampis pjūvis ant šoninių santvarų)
     ya=nodes(ty,-YT,tstep if not lod else 3.15)
-    def zat(y): return APX+(y-ty)*(-0.5)/(-YT-ty)
+    def zat(y): return APX+(y-ty)*((td+0.8)-APX)/(-YT-ty)   # krenta nuo galvos viršūnės iki tempiklio (Terex nuotrauka)
     Tt=[(0,y,zat(y)) for y in ya]
     chord(rot,Tt,0.15,BLUE,1)
     for sx in (-1,1):
         truss(rot,[(sx*TW,y,td) for y in ya],Tt,BLUE,1,0.07,0.065)
     # tempikliai nuo santvaros galo iki uodegos galo (prie atsvarų)
-    for sx in (-1,1): beam(rot,(sx*0.15,-YT,zat(-YT)),(sx*(TW-0.05),-TAIL+CWL+0.6,td+0.05),0.07,WHITE,1)
+    for sx in (-1,1): beam(rot,(sx*0.15,-YT,zat(-YT)),(sx*(TW-0.05),-TAIL+CWL+0.6,td+0.05),0.07,BLUE,1)   # Terex – raudoni (modelyje mėlyni)
     # ---------- uodegos galas (rūšis 4 – pastumiama į uodegos galą): atsvarai, aikštelė, gervė, spinta ----------
     ye=-TAIL+CWL+0.4
     boxaa(rot,(-TWO,-TAIL-0.15,td+0.05),(TWO,ye,td+0.1),GRATE,4)                            # galinė aikštelė virš atsvarų

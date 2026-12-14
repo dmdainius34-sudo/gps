@@ -1,6 +1,11 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (kranai nebedingsta priartinus; kabina pagal nuotraukas)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (CTT 331 strėlė pagal Terex duomenų lapą; kabinos vidurinis rėmas)
+- Vartotojas: „susipainiojom“ su strėle – ištirti CTT 331 strėlės formą. Terex CTT 331-16 HD23 duomenų lapas (Lewis Tower Cranes PDF; tekstas – savas šriftas, tad ištrauktos įdėtos nuotraukos be įrankių): oficiali krano nuotrauka – trikampis pjūvis (2 apatinės juostos, 1 viršutinė), **stovai kiekviename mazge, šonų įstrižainės visos viena kryptimi (N)**, ne V; sekcija ~1,87 × 1,86 m (paieškos santrauka), mazgai ~2,5 m. Raudona šaknis kyla į galvos viršūnę; uodegos raudona santvara nuo viršūnės krenta žemyn, toliau raudonas tempiklis iki uodegos galo.
+- Modelis: JW 0,85, JH 1,70, mazgai 2,5 / 5 m, šonų įstrižainės T(k) → apačia(k+1); uodegos santvara krenta iki tako + 0,8 m; tempikliai mėlyni (Terex raudona). `Model`: jibZ 3,8, apexH 5,55.
+- Kabina (vartotojo nuotrauka iš vidaus – planšetė ant skersinio): horizontalus rėmas per stiklų vidurį (~1,0 m nuo grindų, 16 cm) – priekyje ir abiejuose šonuose.
+
+## 2026-12-14 – planšetė (kranai nebedingsta priartinus; kabina pagal nuotraukas)
 - Vartotojas: priartinus krano dalys „išnyksta paeiliui“. Priežastis: kranų projekcija naudojo GL artimąją ribą (near = 30 % kameros aukščio virš žemės) – prie 40 m krano viršaus kamera priartėja daug labiau nei prie žemės, tad kabina / strėlė patekdavo už ribos; trikampis su bent viena viršūne už ribos būdavo išmetamas visas; be to, kai bokšto pagrindas atsidurdavo už kameros ar toli už ekrano – slėptas visas kranas.
 - Dabar: kranams atskira riba 0,3 m (`craneNear`, `eyeToScreen(..., near)`), `Crane3D.project(clipW)` – trikampiai apkerpami ties riba (Sutherland–Hodgman, 1→2 trikampiai); kranas slepiamas tik kai visi 6 kraštiniai taškai (pagrindas, viršūnė, strėlės ir uodegos galai ore ir ant žemės) už to paties ekrano krašto; pagrindas nematomas – detalus modelis. PlanView – tas pats apkirpimas.
 - Kabina pagal Terex / Comedil nuotraukas: priekis su dviem stiklais ir rėmo skersiniu, nuožulnus viršutinis priekio kampas – stoglangis su grotelėmis, grindų langas, didelis išorinis šoninis + viršutinis galinis, vidinis šoninis, durys su langu gale, elektros spinta, kondicionierius ant tako. Sienos – nepersidengiantys langeliai (anksčiau stiklai ant ištisinės sienos dailininko algoritme persidengdavo).

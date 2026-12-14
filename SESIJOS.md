@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (kėlimo blokas pagal Combination Load Block)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (kėlimo blokas – vientisas korpusas, grandinė)
+- Vartotojas: brėžinio „rėminis“ variantas ne toks (neįdiegtas); pagal nuotrauką – vientisas siaurėjantis korpusas su apvalėjančiu viršumi, trikampiai lankai, suklys, kablys ir 6 m grandinė su geltonu kabliu gale. `Model.loadBot0` −14,01 (grandinės galas – krovinio apačia).
+
+## 2026-12-14 – planšetė (kėlimo blokas pagal Combination Load Block)
 - Vartotojo nuotrauka + dalių sąrašas (0,61 × 1,19 × 2,01 m): blokas išilgai strėlės – dvi šoninės plokštės (siaurėja žemyn), tarp jų du skridiniai, 4 lyno šakos vienoje eilėje išilgai strėlės, ašys, apačioje trikampiai apsauginiai lankai, suklys ir kablys (rūdžių spalvos). `Model.loadBot0` −8,01.
 
 ## 2026-12-14 – planšetė (lynas suvyniotas ant būgno)

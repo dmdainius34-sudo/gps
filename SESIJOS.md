@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (sekcija 14 per galvą; + sekcija 15)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (uodegos takas – ne sekcijos 14 viduje)
+- Vartotojas: uodegos aptarnavimo aikštelė ir turėklai atsidūrė sekcijos 14 viduje. Uodega (Counterjib C5 12,0 × 2,11 × 0,71 m) nuleista: viršus (takas) – sekcijos 14 apačios lygyje (TZ = JZ − 0,71, TW 0,95); turėklai ±1,55 m – šalia dėžės. `Model.tailZ` 2,6.
+
+## 2026-12-14 – planšetė (sekcija 14 per galvą; + sekcija 15)
 - Vartotojo nuotrauka (mėlyna linija – kaip montuojama): galva – stačiakampis rėmas, stovai tiesiai iki viršutinių juostų; sekcija 14 guli ant galvos: kvadratinė pusė virš uodegos (nuo y = −4,78 iki galvos priekio +1,2), viršutinės juostos susieina tuoj už galvos (strėlės pusėje), toliau trikampis. Senoji uodegos trikampė santvara pašalinta, tempikliai – nuo sekcijos 14 galo.
 - 45 m: 14 + 15 + 4 + 5 + 6 + 7 + galas (išorinė dalis 40 m – 4 5 6 T, 45 m – + 7; vidinė – 14 + 15). `Model.jib0` 50,89. Ištaisyta: sekcija 14 buvo be JZ poslinkio.
 

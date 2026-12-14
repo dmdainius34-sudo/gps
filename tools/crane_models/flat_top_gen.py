@@ -16,9 +16,9 @@ JH=1.70          # strėlės aukštis (trikampis pjūvis; sekcija 1,87 × 1,86 m
 JW=0.855         # pusė strėlės pločio (apatinių juostų ašys; plotis 1,88 m)
 APX=JZ+2.49-0.17 # (sekcijos 14 viršus) galvos viršus = strėlės viršutinė juosta: be kupros – horizontali santvara per galvą (vartotojas, BC cranes / Terex nuotraukos)
 YR=7.2           # strėlės šaknies sekcija (viršutinė juosta kyla į viršūnę) iki y
-TZ=JZ            # uodegos šoninių santvarų apačia
-TGH=0.8          # uodegos šoninių santvarų aukštis (viršuje – takas)
-TW=1.0           # uodegos santvarų atstumas nuo ašies
+TZ=JZ-0.71       # uodegos (Counterjib C5, 12,0 × 2,11 × 0,71 m) apačia: jos viršus (takas) – sekcijos 14 apačios lygyje, ne jos viduje
+TGH=0.71         # uodegos šoninių santvarų aukštis (viršuje – takas)
+TW=0.95          # uodegos santvarų atstumas nuo ašies (plotis 2,11 m)
 TWO=TW+0.6       # uodegos tako išorinis kraštas (turėklai)
 YT=1.2+3*15.8/8  # uodegos viršutinė santvara (nuo galvos) iki y = −YT (šoninių santvarų mazge); toliau – tempikliai iki uodegos galo
 # strėlės sekcijos (Arcomet CTT 331-16 dalių sąrašas: ilgis, aukštis m; plotis 1,88): 45 m – 14, 15, 4, 5, 6, 7 ir galas 2,26 m

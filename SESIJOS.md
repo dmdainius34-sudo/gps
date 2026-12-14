@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (skylė išimto atsvaro vietoje)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (aikštelė su liuku bokšto viršuje)
+- Bokšto viduje, krepšių grindų lygyje – aikštelė su liuko anga; kopėčios iš apačios pro liuką iki apatinio žiedo.
+
+## 2026-12-14 – planšetė (skylė išimto atsvaro vietoje)
 - Uodegos tako galas prie atsvarų – rūšis 4 (juda su atsvarais), kad trumpesnei uodegai (CTT-181) grotelės neužeitų ant išimto bloko vietos; ten – atvira skylė su kraštais.
 
 ## 2026-12-14 – planšetė (elektros skydinė)

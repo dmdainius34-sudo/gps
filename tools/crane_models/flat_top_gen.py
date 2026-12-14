@@ -164,6 +164,13 @@ def build(lod):
         xo=sx*PO
         railing(top,[(sx*a,-a),(xo,-a),(xo,a),(sx*a,a)],zf,GALV,6,lod)
         for y in (-a+0.1,a-0.1): beam(top,(xo,y,zf+1.1),(sx*MC,y,zr-0.05),0.05,GALV,6)
+    # aikštelė su liuku bokšto viduje – krepšių grindų lygyje (vartotojas); kopėčios iš apačios pro liuką iki žiedo
+    hx0,hx1,hy0,hy1=0.3,1.05,0.45,1.15
+    grate(top,-a,hx0,-a,a,zf,6,lod); grate(top,hx0,a,-a,hy0,zf,6,lod); grate(top,hx0,a,hy1,a,zf,6,lod); grate(top,hx1,a,hy0,hy1,zf,6,lod)
+    for (a1,b1,c1,d1) in ((hx0,hy0,hx1,hy0+0.04),(hx0,hy1-0.04,hx1,hy1),(hx0,hy0,hx0+0.04,hy1),(hx1-0.04,hy0,hx1,hy1)): boxaa(top,(a1,b1,zf),(c1,d1,zf+0.08),DARK,6)
+    if not lod:
+        for x in (0.5,0.85): beam(top,(x,1.12,zf-4.0),(x,1.12,zr),0.05,GALV,6)
+        for k in range(1,14): zz=zf-4.0+(zr-zf+4.0)*k/14; beam(top,(0.5,1.12,zz),(0.85,1.12,zz),0.035,GALV,6)
     # apatinis masyvus kvadratinis žiedas (nesisuka): plati juosta ant bokšto sekcijos, siaurėja į viršų, padas guoliui
     boxaa(top,(-1.485,-1.485,zr),(1.485,1.485,zr+0.25),BLUE,6)
     hexa(top,[(sx*(1.485 if iz==0 else 1.25),sy*(1.485 if iz==0 else 1.25),zr+0.25+0.45*iz) for sx in (-1,1) for sy in (-1,1) for iz in (0,1)],BLUE,6)

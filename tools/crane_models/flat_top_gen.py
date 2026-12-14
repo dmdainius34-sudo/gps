@@ -23,10 +23,14 @@ TWO=TW+0.6       # uodegos tako išorinis kraštas (turėklai)
 YT=1.2+3*15.8/8  # uodegos viršutinė santvara (nuo galvos) iki y = −YT (šoninių santvarų mazge); toliau – tempikliai iki uodegos galo
 # strėlės sekcijos (Arcomet CTT 331-16 dalių sąrašas: ilgis, aukštis m; plotis 1,88): 45 m – 14, 15, 4, 5, 6, 7 ir galas 2,26 m
 # (14 – per galvą: pusė virš uodegos; vidinė dalis 14 + 15, išorinė 40 m – 4 5 6 T, 45 m – + 7)
-JSECS=[('14',11.96,2.49,'B'),('15',10.21,2.51,'W'),('4',5.38,2.54,'W'),('5',10.29,2.54,'W'),('6',10.29,2.18,'W'),('7',5.28,2.18,'W')]   # B – Terex raudona (modelyje mėlyna)
+# 8 strėlės ilgiai (Arcomet): 40 m – 14 15 4 5 6 + galas; kiekviena papildoma ~5 m sekcija (7…13) – +5 m, iki 75 m.
+# Papildomos sekcijos – rūšys 21…27 (programa rodo tiek, kiek reikia pagal siekį), galas – rūšis 30 (pastumiamas už paskutinės).
+JSECS=[('14',11.96,2.49,'B',1),('15',10.21,2.51,'W',1),('4',5.38,2.54,'W',1),('5',10.29,2.54,'W',1),('6',10.29,2.18,'W',1),
+       ('7',5.28,2.18,'W',21),('8',5.26,1.85,'W',22),('9',5.23,1.85,'W',23),('10',5.18,1.85,'W',24),('11',5.16,1.85,'W',25),
+       ('12',5.13,1.85,'W',26),('13',5.11,1.85,'W',27)]   # B – Terex raudona (modelyje mėlyna)
 JTIP=2.26
 S14Y0=1.2-0.5*11.96   # sekcija 14: kvadratinė pusė – virš uodegos ir galvos (iki galvos priekio y = +1,2), tada susieina į trikampį
-JIB=S14Y0+sum(x[1] for x in JSECS)+JTIP; TAIL=17.0; TR=25.0
+JIB=S14Y0+sum(x[1] for x in JSECS if x[4]==1)+JTIP; TAIL=17.0; TR=25.0   # JIB – 40 m konfigūracijos galas
 CAB0=0.7         # kabinos grindys virš sukimosi lygio
 PF=-SUP-0.1      # montažinių aikštelių grindys (m nuo sukimosi lygio) – stiebo viršuje
 PO=MW/2+0.85     # aikštelių išorinis kraštas nuo ašies
@@ -241,7 +245,8 @@ def build(lod):
     # žemesnės sekcijos skyde); stovai kiekviename mazge, šonų įstrižainės viena kryptimi (N), sekcijų sandūros – stipresni rėmai
     zt=JZ+JSECS[-1][2]-0.17
     y=1.2; prevH=None; k=0
-    for (nm,ln,hh,cc) in JSECS:
+    y40=None
+    for (nm,ln,hh,cc,kk) in JSECS:
         col=BLUE if cc=='B' else WHITE
         if nm=='14': y=sec14(rot,S14Y0,col,lod); prevH=hh; continue
         n=max(2,int(round(ln/2.6))) if not lod else max(1,int(round(ln/5.2)))
@@ -250,21 +255,22 @@ def build(lod):
             y0=y+ln*i/n; y1=y+ln*(i+1)/n
             za=JZ+(h0 if i==0 else h1); zb=JZ+h1
             L0=(-JW,y0,JZ); R0=(JW,y0,JZ); T0=(0,y0,za); L1=(-JW,y1,JZ); R1=(JW,y1,JZ); T1=(0,y1,zb)
-            beam(rot,L0,L1,0.17,col,1); beam(rot,R0,R1,0.17,col,1); beam(rot,T0,T1,0.15,col,1)
+            beam(rot,L0,L1,0.17,col,kk); beam(rot,R0,R1,0.17,col,kk); beam(rot,T0,T1,0.15,col,kk)
             tj=0.12 if i==0 else 0.07                                                          # sandūros rėmas storesnis
-            beam(rot,L0,R0,tj+0.01,col,1); beam(rot,L0,T0,tj,col,1); beam(rot,R0,T0,tj,col,1)
-            beam(rot,T0,L1,0.065,col,1); beam(rot,T0,R1,0.065,col,1)
-            if not lod: beam(rot,L0 if k%2==0 else R0,R1 if k%2==0 else L1,0.05,col,1)
+            beam(rot,L0,R0,tj+0.01,col,kk); beam(rot,L0,T0,tj,col,kk); beam(rot,R0,T0,tj,col,kk)
+            beam(rot,T0,L1,0.065,col,kk); beam(rot,T0,R1,0.065,col,kk)
+            if not lod: beam(rot,L0 if k%2==0 else R0,R1 if k%2==0 else L1,0.05,col,kk)
             k+=1
         y+=ln; prevH=hh
+        if nm=='6': y40=y
     # strėlės galas (Jib Tip, 2,26 m, aukštis 1,47 m): viršutinė juosta nusileidžia, galinis rėmas ir atrama
-    ye=y+JTIP; zl=JZ+JSECS[-1][2]-0.17; ze=JZ+1.47-0.17
-    for sx in (-1,1): beam(rot,(sx*JW,y,JZ),(sx*JW,ye,JZ),0.17,WHITE,1); beam(rot,(sx*JW,y,JZ),(0,y,zl),0.12,WHITE,1)
-    beam(rot,(0,y,zl),(0,ye,ze),0.15,WHITE,1); beam(rot,(-JW,y,JZ),(JW,y,JZ),0.13,WHITE,1)
+    y=y40; ye=y+JTIP; zl=JZ+2.18-0.17; ze=JZ+1.47-0.17   # galas – 40 m vietoje, rūšis 30 (programa pastumia)
+    for sx in (-1,1): beam(rot,(sx*JW,y,JZ),(sx*JW,ye,JZ),0.17,WHITE,30); beam(rot,(sx*JW,y,JZ),(0,y,zl),0.12,WHITE,30)
+    beam(rot,(0,y,zl),(0,ye,ze),0.15,WHITE,30); beam(rot,(-JW,y,JZ),(JW,y,JZ),0.13,WHITE,30)
     Le=(-JW,ye,JZ); Re=(JW,ye,JZ); Te=(0,ye,ze)
-    beam(rot,Le,Re,0.1,WHITE,1); beam(rot,Le,Te,0.09,WHITE,1); beam(rot,Re,Te,0.09,WHITE,1)
-    for sx in (-1,1): beam(rot,(sx*JW,y,JZ),(0,ye,ze),0.065,WHITE,1)
-    boxaa(rot,(-0.35,ye-0.1,JZ-0.35),(0.35,ye+0.25,JZ+0.1),WHITE,1)                         # galo atrama
+    beam(rot,Le,Re,0.1,WHITE,30); beam(rot,Le,Te,0.09,WHITE,30); beam(rot,Re,Te,0.09,WHITE,30)
+    for sx in (-1,1): beam(rot,(sx*JW,y,JZ),(0,ye,ze),0.065,WHITE,30)
+    boxaa(rot,(-0.35,ye-0.1,JZ-0.35),(0.35,ye+0.25,JZ+0.1),WHITE,30)                         # galo atrama
     # ---------- uodega (atsvarų strėlė) ----------
     # dvi šoninės santvaros (apačia TZ, viršus TZ+TGH) su stovais ir įstrižainėmis, skersiniai, takas su grotelėmis,
     # turėklai abiejose pusėse, lenta; viršuje nuo galvos – santvara (iki −YT), nuo jos – du tempikliai iki uodegos galo.
@@ -379,4 +385,4 @@ if __name__=='__main__':
         pk+=[('t',c+(1.0,),[(p[0],p[1],p[2]+Ho) for p in t]) for (c,k,t) in tp]
         pk+=[('r',c+(1.0,),[(p[0],p[1],p[2]+Ho) for p in t]) for (c,k,t) in rt]
         pickle.dump(pk,open(sys.argv[2],'wb'))
-    print('drumY',-TAIL+1.02,'drumZ',JZ-0.1+1.2); print('Model: cab0',CAB0,'jibZ',JZ+JH/2,'tailZ',TZ+TGH/2,'apexH',APX,'ropeTop',ROPE_TOP,'hookTop',HOOK_TOP,'loadBot',HOOK_BOT,'cwOut',-TAIL,'mastTop',SUP)
+    print('jib0',JIB,'jibOpt',[x[1] for x in JSECS if x[4]>1]); print('drumY',-TAIL+1.02,'drumZ',JZ-0.1+1.2); print('Model: cab0',CAB0,'jibZ',JZ+JH/2,'tailZ',TZ+TGH/2,'apexH',APX,'ropeTop',ROPE_TOP,'hookTop',HOOK_TOP,'loadBot',HOOK_BOT,'cwOut',-TAIL,'mastTop',SUP)

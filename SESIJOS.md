@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (strėlės galo atsarga)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (8 strėlės ilgiai iš sekcijų)
+- Vartotojas: strėlių yra aštuonios (Arcomet: 40, 45 … 75 m). Tinkle – visos sekcijos: 14, 15, 4, 5, 6 (rūšis 1), 7…13 (rūšys 21…27), galas – rūšis 30 (40 m vietoje). Programa pagal siekį rodo n = round((Lstr − 40) / 5) papildomų sekcijų, galą pastumia už paskutinės, likusį skirtumą išlygina ištempimu (`kjOf` – iki jib0 + sekcijų ilgių). `Model.jib0` 45,61 (40 m konfigūracijos galas), `jibOpt` – sekcijų 7…13 ilgiai.
+
+## 2026-12-14 – planšetė (strėlės galo atsarga)
 - Vartotojas: karutis kraštinėje padėtyje siekė strėlės galą be atsargos. `JIB_TIP` 1,0 → 1,5 m: konstrukcija iki Lstr + 1,5, karutis (±0,8) – lieka ~0,7 m.
 
 ## 2026-12-14 – planšetė (uodegos ilgis – iki galinių turėklų)

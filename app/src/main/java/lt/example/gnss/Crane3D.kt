@@ -40,17 +40,20 @@ object Crane3D {
                 /** Stiebo grotelių viršus žemiau sukimosi lygio, m (tarp jų – nesisukantis atraminio žiedo pagrindas, rūšis 6). */
                 val mastTop: Double = 0.0,
                 /** Kėlimo būgno ašis modelyje (y, z nuo sukimosi lygio); NaN – būgno nėra (rūšis 9 nesisuka). */
-                val drumY: Double = Double.NaN, val drumZ: Double = Double.NaN) {
+                val drumY: Double = Double.NaN, val drumZ: Double = Double.NaN,
+                /** Papildomos strėlės sekcijos (~5 m; rūšys 21…): 40 m konfigūracija – be jų, kiekviena +5 m; galas – rūšis 30. */
+                val jibOpt: DoubleArray = DoubleArray(0)) {
         var mesh: Array<Mesh> = emptyArray()
     }
+    private val JIB_OPT = doubleArrayOf(5.28, 5.26, 5.23, 5.18, 5.16, 5.13, 5.11)   // sekcijos 7…13 (Arcomet)
     val MODELS = arrayOf(
         // stacionarus „Flat Top“ (pagal Terex CTT 331-16 HD23 lankstinuką ir nuotraukas) – sugeneruotas tools/crane_models/flat_top_gen.py;
         // aukštis (defH) – projekto Ho: nuo pagrindo iki sukimosi pradžios (vartotojas 2026-12-14); kabinos grindys Ho + 0,7 m
         // DVP „Visorių g. 27“ (M ~1:500): CTT-331 (brėžinyje klaidingai „CTT-332“, vartotojas 2026-12-14) – Lstr 45 m, Ho 39,45 m, bokštas 1,76 m, uodega ~19,9 m;
         // CTT-181 – Lstr 45 / 40 m, Ho 32,9 / 21,1 m, bokštas 1,90 m, uodega ~15,4 m. Abu – „Flat Top“ modelis.
-        Model("CTT-331", "crane_ft.bin", 50.89, 17.0, 0.7, -18.0, -8.01, -6.0, 2.5, 25.0, true, 0.0, 1.0, 4.05, 2.7, 5.27, 39.45, 45.0, 19.9, false, 2.28, 1.76, 0.9, -15.98, 4.05),
+        Model("CTT-331", "crane_ft.bin", 45.61, 17.0, 0.7, -18.0, -8.01, -6.0, 2.5, 25.0, true, 0.0, 1.0, 4.05, 2.7, 5.27, 39.45, 45.0, 19.9, false, 2.28, 1.76, 0.9, -15.98, 4.05, JIB_OPT),
         Model("Bėginis", "crane_rail.bin", 31.14, 18.28, 1.4, -16.24, -3.35, -2.3, 0.8, 9.1, false, 3.92, 14.5, 2.2, 1.4, 7.9, 14.5, 31.1, 18.3, true, 2.99),
-        Model("CTT-181", "crane_ft.bin", 50.89, 17.0, 0.7, -18.0, -8.01, -6.0, 2.5, 25.0, true, 0.0, 1.0, 4.05, 2.7, 5.27, 32.9, 45.0, 15.4, false, 2.28, 1.90, 0.9, -15.98, 4.05))
+        Model("CTT-181", "crane_ft.bin", 45.61, 17.0, 0.7, -18.0, -8.01, -6.0, 2.5, 25.0, true, 0.0, 1.0, 4.05, 2.7, 5.27, 32.9, 45.0, 15.4, false, 2.28, 1.90, 0.9, -15.98, 4.05, JIB_OPT))
     /** Mygtukų tvarka kortelėje. */
     val MODEL_ORDER = intArrayOf(0, 2, 1)
     fun md(c: C) = MODELS[c.model.coerceIn(0, MODELS.size - 1)]
@@ -113,7 +116,10 @@ object Crane3D {
     /** Karučio vieta nuo ašies (m). */
     /** „Strėlė“ (c.jib) – didžiausias kablio siekis (Lstr, brėžinio apskritimas); konstrukcija – dar JIB_TIP m toliau. */
     const val JIB_TIP = 1.5   // karutis (±0,8 m) kraštinėje padėtyje – dar ~0,7 m strėlės gale (vartotojas)
-    fun kjOf(c: C) = (c.jib + JIB_TIP - CORE) / (md(c).jib0 - CORE)
+    /** Kiek papildomų strėlės sekcijų rodoma pagal siekį (Arcomet: 40, 45 … 75 m – 8 ilgiai). */
+    fun nOpt(c: C): Int = md(c).jibOpt.let { if (it.isEmpty()) 0 else kotlin.math.round((c.jib - 40.0) / 5.0).toInt().coerceIn(0, it.size) }
+    fun optShift(c: C): Double { val o = md(c).jibOpt; var s = 0.0; for (i in 0 until nOpt(c)) s += o[i]; return s }
+    fun kjOf(c: C) = (c.jib + JIB_TIP - CORE) / (md(c).jib0 + optShift(c) - CORE)
     fun trolleyY(c: C) = if (c.tr.isNaN()) stretch(md(c).trolley0, kjOf(c), 1.0) else c.tr.coerceIn(TR_MIN, c.jib)
     const val TR_MIN = 3.0
     /** Bokšto vieta dabar (pastatymo vieta + nuvažiuota bėgiais). */
@@ -424,10 +430,12 @@ object Crane3D {
             val hitMask = hitParts[c.id] ?: 0
             val k = m.n; val p = m.pos
             val mx = if (c.cabR) -1.0 else 1.0   // kabina kitoje pusėje
+            val nO = nOpt(c); val oSh = optShift(c)   // strėlės sekcijos pagal siekį ir galo poslinkis
             // apkirpus trikampis gali virsti dviem
             val sv = FloatArray(12 * k); val dep = FloatArray(2 * k); val cl = IntArray(2 * k); var o = 0
             for (i in 0 until k) {
                 val kd = m.kind[i].toInt(); val r = kd != 0 && kd != 6; var front = 0
+                if (kd in 21..29 && kd - 21 >= nO) continue   // nereikalinga strėlės sekcija
                 for (v in 0 until 3) {
                     val x = p[9 * i + 3 * v].toDouble(); val y0 = p[9 * i + 3 * v + 1].toDouble(); val z0 = p[9 * i + 3 * v + 2].toDouble()
                     val ee: Double; val nn: Double; val z: Double
@@ -441,6 +449,7 @@ object Crane3D {
                             8 -> if (y0 <= M.cwOut + 3.5) y0 - M.cwOut - c.tail else stretch(y0, kj, kt)       // lynas: būgno galas – su atsvarais
                             7 -> stretch(y0, kj, kt) + (if (y0 >= M.trolley0 - 0.01) trD else 0.0)               // lynas: karučio galas juda
                             2, 3, 5 -> stretch(y0, kj, kt) + trD
+                            30 -> stretch(y0 + oSh, kj, kt)                                                     // strėlės galas – už paskutinės sekcijos
                             else -> stretch(y0, kj, kt) }
                         ee = x * ca + y * sa; nn = -x * sa + y * ca
                         z = slew + zb + when (kd) { 2 -> hd; 3 -> hd * ((M.ropeTop - z0) / (M.ropeTop - M.hookTop0)).coerceIn(0.0, 1.0); else -> 0.0 } }

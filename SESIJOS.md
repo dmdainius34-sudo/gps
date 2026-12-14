@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (durų apvadas sienoje; gervės variklis kitame gale, ribotuvas)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (lynas iki būgno; atsvarai be sluoksnių; variklis – pilkas stačiakampis)
+- Vartotojas: lynas neatėjo iki būgno (dingdavo atsvaruose) – dabar nuo būgno viršaus pirma kyla virš atsvarų (DK + 1,7), tada į skridinį. Atsvarų plokštės persidengdavo sluoksniais – blokas dabar vienas kūnas, plokštės – paviršiaus langeliai (aukštis 4 dalimis). Variklis – pilkas gulintis stačiakampis.
+
+## 2026-12-14 – planšetė (durų apvadas sienoje; gervės variklis kitame gale, ribotuvas)
 - Vartotojas: durų apvadas prasmegdavo (atskiros dėžutės ant sienos) – dabar apvadas ir rankena – sienos langeliai (`wall()` stačiakampiai su spalva). Prie būgno tamsi dėžė pašalinta; variklis + reduktorius – kitame būgno gale (−x), būgnas pastumtas +0,3 m, iki turėklų ~0,4 m praėjimas aptarnauti; +x gale – geltona kėlimo ribotuvo dėžutė su kabeliu į spintą.
 
 ## 2026-12-14 – planšetė (kabinos galas: durys, dėžutė su laidais, be kondicionieriaus)

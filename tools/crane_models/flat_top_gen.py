@@ -293,10 +293,20 @@ def build(lod):
     grate(rot,-WO,WO,-TAIL-0.15,-TAIL+1.95,DK,4,lod)                                          # galinė aikštelė (gervė, spintos)
     railing(rot,[(-WO,-TAIL-0.15),(WO,-TAIL-0.15)],DK+0.05,GALV,4,lod,step=1.2,t=0.045)
     for y in (-TAIL+0.3,-TAIL+1.9,-TAIL+3.2,-TAIL+4.4): beam(rot,(-WO,y,DK-0.1),(WO,y,DK-0.1),0.08,WHITE,4)   # konsolės
-    nsl=5 if not lod else 1; th=2.0/nsl
-    for k in range(nsl):
-        y0=-TAIL+2.1+k*th
-        boxaa(rot,(-0.6,y0+0.015,TZ-2.6),(0.6,y0+th-0.015,DK+1.1),RUST if (k==2 and not lod) else (CONC if k%2==0 else CONC2),4)
+    # atsvarų blokas – vienas kūnas, plokštės – jo paviršiaus langeliai (nepersidengia; dailininko algoritmas nebemaišo sluoksnių)
+    cols=[CONC,CONC2,RUST,CONC2,CONC] if not lod else [CONC]
+    ya=-TAIL+2.1; yb=ya+2.0; za=TZ-2.6; zb=DK+1.1; n=len(cols); nz=4 if not lod else 1
+    def q(P,c): rot.append((c,4,[P[0],P[1],P[2]])); rot.append((c,4,[P[0],P[2],P[3]]))
+    for k in range(n):
+        y0=ya+2.0*k/n; y1=ya+2.0*(k+1)/n; c=cols[k]
+        for m in range(nz):
+            z0=za+(zb-za)*m/nz; z1=za+(zb-za)*(m+1)/nz
+            for x in (-0.6,0.6): q([(x,y0,z0),(x,y1,z0),(x,y1,z1),(x,y0,z1)],c)
+        q([(-0.6,y0,zb),(0.6,y0,zb),(0.6,y1,zb),(-0.6,y1,zb)],c)
+        q([(-0.6,y0,za),(0.6,y0,za),(0.6,y1,za),(-0.6,y1,za)],c)
+    for m in range(nz):
+        z0=za+(zb-za)*m/nz; z1=za+(zb-za)*(m+1)/nz
+        for y,c in ((ya,cols[0]),(yb,cols[-1])): q([(-0.6,y,z0),(0.6,y,z0),(0.6,y,z1),(-0.6,y,z1)],c)
     # kėlimo gervė: būgnas skersai, reduktorius ir variklis į šoną
     boxaa(rot,(-0.95,-TAIL+0.45,DK+0.05),(1.15,-TAIL+1.6,DK+0.2),BLUE,4)
     # būgnas – rūšis 9: sukasi apie savo ašį (DRY, DRZ) kartu su kabliu (programa); ant jo tamsios lyno vijų juostos – kad matytųsi sukimasis
@@ -315,15 +325,16 @@ def build(lod):
     zs=APX-0.35
     S1=(0.0,S14Y0+0.3,zs); S2=(0.0,1.0,zs)
     R0=(0.0,DRY,DRZ+0.47); R2=(0.0,TR,JZ-0.05)
-    beam(rot,R0,(0.0,S1[1],S1[2]+0.2),0.035,DARK,8)
+    RU=(0.0,DRY+0.35,DK+1.7)   # nuo būgno lynas pirma kyla virš atsvarų, tada į skridinį
+    beam(rot,R0,RU,0.035,DARK,4)
+    beam(rot,RU,(0.0,S1[1],S1[2]+0.2),0.035,DARK,8)
     beam(rot,(0.0,S1[1],S1[2]+0.2),(0.0,S2[1],S2[2]+0.2),0.035,DARK,1)
     beam(rot,(0.0,S2[1],S2[2]+0.2),R2,0.035,DARK,7)
     for (sy,sz) in ((S1[1],S1[2]),(S2[1],S2[2])):   # skridiniai su laikikliais nuo viršutinių juostų
         cyl(rot,(-0.05,sy,sz),(0.05,sy,sz),0.22,10 if not lod else 6,DARK,1)
         for sx in (-1,1): beam(rot,(sx*0.07,sy,sz),(sx*JW,sy,APX),0.05,BLUE,1)
     # variklis ir reduktorius – kitame būgno gale (−x), už turėklų neišlenda, iki turėklų lieka ~0,4 m praėjimas aptarnauti
-    boxaa(rot,(-0.75,DRY-0.3,DRZ-0.32),(-0.47,DRY+0.3,DRZ+0.3),DARK,4)
-    cyl(rot,(-0.95,DRY,DRZ),(-0.75,DRY,DRZ),0.22,10 if not lod else 6,GREY,4)
+    boxaa(rot,(-0.97,DRY-0.25,DRZ-0.25),(-0.47,DRY+0.25,DRZ+0.22),GREY,4)                    # variklis (gulintis stačiakampis)
     # kėlimo ribotuvas – maža geltona dėžutė būgno gale (+x) su kabeliu į spintą
     boxaa(rot,(1.0,DRY-0.08,DRZ-0.08),(1.14,DRY+0.08,DRZ+0.08),YEL,4)
     chord(rot,[(1.07,DRY,DRZ-0.08),(1.07,DRY,DK+0.25),(0.3,-TAIL+0.3,DK+0.25)],0.025,DARK,4)

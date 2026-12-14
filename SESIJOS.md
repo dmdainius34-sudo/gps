@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (be lentų; atsvaro plokštė – rūdžių spalvos)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (uodegos šoninės sijos – vientisos)
+- Vartotojas: uodegos dugno rėmas atrodė dvigubas (šoninės santvaros su dviem juostomis) – realiai viengubas. Šoninės sijos dabar vientisos (0,18 × 0,71 m), be santvarų.
+
+## 2026-12-14 – planšetė (be lentų; atsvaro plokštė – rūdžių spalvos)
 - Vartotojas: lentos ant uodegos turėklų ir žalia lenta gale – pašalintos; atsvarų bloko vidurinė plokštė – metalinė, surūdijusi (ruda), ne mėlyna.
 
 ## 2026-12-14 – planšetė (uodega pagal nuotraukas iš vidaus)

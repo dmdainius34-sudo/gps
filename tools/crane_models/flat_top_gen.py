@@ -254,10 +254,8 @@ def build(lod):
     ty=-1.2; td=TZ+TGH
     tstep=2.0 if not lod else 4.0
     yt=nodes(S14Y0,-TAIL,tstep)   # uodega tvirtinama sekcijos 14 gale (vartotojo žymė), ne prie galvos
-    for sx in (-1,1):
-        B=[(sx*TW,y,TZ) for y in yt]; T=[(sx*TW,y,td) for y in yt]
-        chord(rot,B,0.2,WHITE,1); chord(rot,T,0.18,WHITE,1)
-        truss(rot,B,T,WHITE,1,0.07,0.06)
+    for sx in (-1,1):   # šoninės sijos – vientisos (dvitėjis / dėžė), ne santvaros (vartotojas)
+        boxaa(rot,(sx*TW-0.09,-TAIL,TZ),(sx*TW+0.09,S14Y0,td),WHITE,1)
     DK=JZ   # takas – sekcijos 14 apatinių juostų lygyje: per jos vidurį ir toliau uodegos viduryje tarp šoninių sijų (vartotojo nuotraukos)
     for y in yt:
         beam(rot,(-TW,y,DK-0.03),(TW,y,DK-0.03),0.08,WHITE,1)                                  # tako sijos tarp šoninių santvarų

@@ -1,6 +1,10 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (sekcija Nr. 14: kvadratas prie galvos → trikampis)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (sekcija 14 per galvą; + sekcija 15)
+- Vartotojo nuotrauka (mėlyna linija – kaip montuojama): galva – stačiakampis rėmas, stovai tiesiai iki viršutinių juostų; sekcija 14 guli ant galvos: kvadratinė pusė virš uodegos (nuo y = −4,78 iki galvos priekio +1,2), viršutinės juostos susieina tuoj už galvos (strėlės pusėje), toliau trikampis. Senoji uodegos trikampė santvara pašalinta, tempikliai – nuo sekcijos 14 galo.
+- 45 m: 14 + 15 + 4 + 5 + 6 + 7 + galas (išorinė dalis 40 m – 4 5 6 T, 45 m – + 7; vidinė – 14 + 15). `Model.jib0` 50,89. Ištaisyta: sekcija 14 buvo be JZ poslinkio.
+
+## 2026-12-14 – planšetė (sekcija Nr. 14: kvadratas prie galvos → trikampis)
 - Vartotojo brėžinys (ranka pažymėta): sekcija 14 prie galvos – stačiakampis pjūvis (4 juostos), per vidurį viršutinės juostos susieina į vieną (trikampis viršaus plokštumoje), toliau trikampis iki sekcijos 4. `sec14()` generatoriuje; kvadratinėje dalyje – kryžminės įstrižainės ir vidurinis išilginis.
 
 ## 2026-12-14 – planšetė (strėlė iš Arcomet CTT 331-16 dalių: 45 m = 14 + 4 + 5 + 6 + 7 + galas)

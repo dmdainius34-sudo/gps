@@ -21,10 +21,12 @@ TGH=0.8          # uodegos šoninių santvarų aukštis (viršuje – takas)
 TW=1.0           # uodegos santvarų atstumas nuo ašies
 TWO=TW+0.6       # uodegos tako išorinis kraštas (turėklai)
 YT=1.2+3*15.8/8  # uodegos viršutinė santvara (nuo galvos) iki y = −YT (šoninių santvarų mazge); toliau – tempikliai iki uodegos galo
-# strėlės sekcijos (Arcomet CTT 331-16 dalių sąrašas: ilgis, aukštis m; plotis 1,88): 45 m – 14, 4, 5, 6, 7 ir galas 2,26 m
-JSECS=[('14',11.96,2.49,'B'),('4',5.38,2.54,'W'),('5',10.29,2.54,'W'),('6',10.29,2.18,'W'),('7',5.28,2.18,'W')]   # B – Terex raudona (modelyje mėlyna)
+# strėlės sekcijos (Arcomet CTT 331-16 dalių sąrašas: ilgis, aukštis m; plotis 1,88): 45 m – 14, 15, 4, 5, 6, 7 ir galas 2,26 m
+# (14 – per galvą: pusė virš uodegos; vidinė dalis 14 + 15, išorinė 40 m – 4 5 6 T, 45 m – + 7)
+JSECS=[('14',11.96,2.49,'B'),('15',10.21,2.51,'W'),('4',5.38,2.54,'W'),('5',10.29,2.54,'W'),('6',10.29,2.18,'W'),('7',5.28,2.18,'W')]   # B – Terex raudona (modelyje mėlyna)
 JTIP=2.26
-JIB=1.2+sum(x[1] for x in JSECS)+JTIP; TAIL=17.0; TR=25.0
+S14Y0=1.2-0.5*11.96   # sekcija 14: kvadratinė pusė – virš uodegos ir galvos (iki galvos priekio y = +1,2), tada susieina į trikampį
+JIB=S14Y0+sum(x[1] for x in JSECS)+JTIP; TAIL=17.0; TR=25.0
 CAB0=0.7         # kabinos grindys virš sukimosi lygio
 PF=-SUP-0.1      # montažinių aikštelių grindys (m nuo sukimosi lygio) – stiebo viršuje
 PO=MW/2+0.85     # aikštelių išorinis kraštas nuo ašies
@@ -92,7 +94,7 @@ def nodes(y0,y1,step):
 def sec14(out,ys,col,lod,kind=1):
     """Jib Section No. 14 (11,96 × 1,88 × 2,49 m; vartotojo brėžinys): prie galvos – stačiakampis pjūvis (4 juostos), per vidurį
     viršutinės juostos susieina į vieną (trikampis viršaus plokštumoje), toliau – trikampis pjūvis iki sekcijos Nr. 4."""
-    L=11.96; W=JW; H=2.49-0.17; b=beam
+    L=11.96; W=JW; H=2.49-0.17; b=beam; Z=JZ
     f=[0,0.25,0.5,0.66,0.83,1.0] if not lod else [0,0.5,0.66,1.0]
     yy=[ys+L*t for t in f]
     def tops(t):   # viršutinių juostų x: kvadratas → susieina į 0
@@ -103,20 +105,20 @@ def sec14(out,ys,col,lod,kind=1):
         y0,y1=yy[i],yy[i+1]; t0,t1=f[i],f[i+1]; heavy=t0<0.5
         a0=tops(t0); a1=tops(t1)
         for k,sx in enumerate((-1,1)):
-            b(out,(sx*W,y0,0),(sx*W,y1,0),0.2,col,kind)                                   # apatinės juostos
-            if not (a0[k]==0 and a1[k]==0 and k==1): b(out,(a0[k],y0,H),(a1[k],y1,H),0.18,col,kind)   # viršutinė(s)
-            b(out,(sx*W,y0,0),(a0[k],y0,H),0.14 if i==0 else 0.09,col,kind)                # stovas
-            b(out,(a0[k],y0,H),(sx*W,y1,0),0.09,col,kind)                                   # įstrižainė
-            if heavy and not lod: b(out,(sx*W,y0,0),(a1[k],y1,H),0.09,col,kind)            # kryžminė (kvadratinė dalis)
-            if t1<=0.5 and not lod: b(out,(sx*W,y0,H*0.5),(sx*W,y1,H*0.5),0.08,col,kind)   # vidurinis išilginis
-        b(out,(-W,y0,0),(W,y0,0),0.12,col,kind)
-        if a0[0]!=a0[1]: b(out,(a0[0],y0,H),(a0[1],y0,H),0.12,col,kind)
-        if not lod: b(out,(-W,y0,0) if i%2==0 else (W,y0,0),(W,y1,0) if i%2==0 else (-W,y1,0),0.07,col,kind)
-        if a0[0]!=a0[1] and a1[0]!=a1[1] and not lod: b(out,(a0[1],y0,H),(a1[0],y1,H),0.07,col,kind)
+            b(out,(sx*W,y0,Z),(sx*W,y1,Z),0.2,col,kind)                                   # apatinės juostos
+            if not (a0[k]==0 and a1[k]==0 and k==1): b(out,(a0[k],y0,Z+H),(a1[k],y1,Z+H),0.18,col,kind)   # viršutinė(s)
+            b(out,(sx*W,y0,Z),(a0[k],y0,Z+H),0.14 if i==0 else 0.09,col,kind)                # stovas
+            b(out,(a0[k],y0,Z+H),(sx*W,y1,Z),0.09,col,kind)                                   # įstrižainė
+            if heavy and not lod: b(out,(sx*W,y0,Z),(a1[k],y1,Z+H),0.09,col,kind)            # kryžminė (kvadratinė dalis)
+            if t1<=0.5 and not lod: b(out,(sx*W,y0,Z+H*0.5),(sx*W,y1,Z+H*0.5),0.08,col,kind)   # vidurinis išilginis
+        b(out,(-W,y0,Z),(W,y0,Z),0.12,col,kind)
+        if a0[0]!=a0[1]: b(out,(a0[0],y0,Z+H),(a0[1],y0,Z+H),0.12,col,kind)
+        if not lod: b(out,(-W,y0,Z) if i%2==0 else (W,y0,Z),(W,y1,Z) if i%2==0 else (-W,y1,Z),0.07,col,kind)
+        if a0[0]!=a0[1] and a1[0]!=a1[1] and not lod: b(out,(a0[1],y0,Z+H),(a1[0],y1,Z+H),0.07,col,kind)
     # galai: prie galvos – stačiakampis rėmas su įstrižaine, prie sekcijos 4 – trikampis
-    b(out,(-W,ys,0),(W,ys,H),0.1,col,kind)
-    for sx in (-1,1): b(out,(sx*W,ys+L,0),(0,ys+L,H),0.16,col,kind)
-    b(out,(-W,ys+L,0),(W,ys+L,0),0.16,col,kind)
+    b(out,(-W,ys,Z),(W,ys,Z+H),0.1,col,kind)
+    for sx in (-1,1): b(out,(sx*W,ys+L,Z),(0,ys+L,Z+H),0.16,col,kind)
+    b(out,(-W,ys+L,Z),(W,ys+L,Z),0.16,col,kind)
     return ys+L
 def build(lod):
     fixed=[]; top=[]; rot=[]
@@ -161,11 +163,8 @@ def build(lod):
     for sy in (-1,1):
         beam(rot,(-1.15,sy*1.35,0.75),(0.9,sy*1.2,JZ-0.2),0.1,BLUE,1); beam(rot,(-1.03,sy*1.28,1.85),(1.03,sy*1.28,1.85),0.08,BLUE,1)
     boxaa(rot,(-1.0,-1.5,JZ-0.25),(1.0,1.5,JZ),BLUE,1)                                 # strėlės ir uodegos padas
-    # galvos viršūnė: šoninės plokštumos su stovais iki viršūnės juostos
-    for sx in (-1,1): beam(rot,(sx*0.9,-1.2,JZ),(0,-1.2,APX),0.14,BLUE,1)     # priekinę (y = +1,2) plokštumą sudaro strėlės pirmas mazgas
+    # galva – stačiakampis rėmas: stovai tiesiai iki viršutinių juostų (vartotojo nuotrauka, mėlyna linija); viršų sudaro sekcija Nr. 14
     beam(rot,(-0.9,-1.2,JZ),(0.9,-1.2,JZ),0.1,BLUE,1)
-    beam(rot,(0,-1.2,APX),(0,1.2,APX),0.16,BLUE,1)
-    for sx in (-1,1): beam(rot,(sx*0.9,-1.2,JZ),(0,1.2,APX),0.07,BLUE,1)
     boxaa(rot,(1.07,-1.25,1.0),(1.12,-0.25,1.75),WHITE,1)                              # lentelė su ženklu
     # ---------- kabina (kairėje, žiūrint išilgai strėlės), ant konsolės; priekis – į strėlę ----------
     # pagal Terex / Comedil kabinos nuotraukas: balti rėmai, viršutinis priekio kampas nuožulnus – stoglangis su apsaugos grotelėmis,
@@ -227,7 +226,7 @@ def build(lod):
     y=1.2; prevH=None; k=0
     for (nm,ln,hh,cc) in JSECS:
         col=BLUE if cc=='B' else WHITE
-        if nm=='14': y=sec14(rot,y,col,lod); prevH=hh; continue
+        if nm=='14': y=sec14(rot,S14Y0,col,lod); prevH=hh; continue
         n=max(2,int(round(ln/2.6))) if not lod else max(1,int(round(ln/5.2)))
         h0=(prevH if prevH is not None else hh)-0.17; h1=hh-0.17
         for i in range(n):
@@ -267,15 +266,8 @@ def build(lod):
     railing(rot,[(-TWO,ty),(-TWO,-TAIL+CWL+0.4)],td+0.05,WHITE,1,lod,step=1.5,t=0.045)
     railing(rot,[(TWO,ty),(TWO,-TAIL+CWL+0.4)],td+0.05,WHITE,1,lod,step=1.5,t=0.045)
     boxaa(rot,(-TWO-0.07,-8.6,td+0.4),(-TWO-0.03,-4.0,td+1.05),WHITE,1)                    # lenta ant turėklų
-    # viršutinė santvara nuo galvos viršūnės (trikampis pjūvis ant šoninių santvarų)
-    ya=nodes(ty,-YT,tstep if not lod else 3.15)
-    def zat(y): return APX   # horizontali (kaip strėlė), nuo jos galo – tempikliai iki uodegos galo
-    Tt=[(0,y,zat(y)) for y in ya]
-    chord(rot,Tt,0.15,BLUE,1)
-    for sx in (-1,1):
-        truss(rot,[(sx*TW,y,td) for y in ya],Tt,BLUE,1,0.07,0.065)
-    # tempikliai nuo santvaros galo iki uodegos galo (prie atsvarų)
-    for sx in (-1,1): beam(rot,(sx*0.15,-YT,zat(-YT)),(sx*(TW-0.05),-TAIL+CWL+0.6,td+0.05),0.07,BLUE,1)   # Terex – raudoni (modelyje mėlyni)
+    # virš uodegos – sekcijos Nr. 14 stačiakampė dalis (iki S14Y0); nuo jos galo – du tempikliai iki uodegos galo
+    for sx in (-1,1): beam(rot,(sx*JW,S14Y0,APX),(sx*(TW-0.05),-TAIL+CWL+0.6,td+0.05),0.07,BLUE,1)   # Terex – raudoni (modelyje mėlyni)
     # ---------- uodegos galas (rūšis 4 – pastumiama į uodegos galą): atsvarai, aikštelė, gervė, spinta ----------
     ye=-TAIL+CWL+0.4
     boxaa(rot,(-TWO,-TAIL-0.15,td+0.05),(TWO,ye,td+0.1),GRATE,4)                            # galinė aikštelė virš atsvarų

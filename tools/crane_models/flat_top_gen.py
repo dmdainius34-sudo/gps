@@ -270,7 +270,7 @@ def build(lod):
     for y in yt:
         beam(rot,(-TW,y,DK-0.1),(TW,y,DK-0.1),0.08,WHITE,1)                                    # tako sijos – po grotelėmis
         if not lod: beam(rot,(-TW,y,TZ),(TW,y,TZ),0.07,WHITE,1)
-    grate(rot,-TW+0.08,TW-0.08,-TAIL-0.15,S14Y0,DK,1,lod)                                  # uodegos takas (tinklinės grotelės)
+    grate(rot,-TW+0.08,TW-0.08,-TAIL+4.3,S14Y0,DK,1,lod)                                   # uodegos takas (tinklinės grotelės) – iki atsvarų
     grate(rot,-0.6,0.6,S14Y0,ty,DK,1,lod)                                                  # takas sekcijos 14 viduje
     railing(rot,[(-0.65,ty),(-0.65,S14Y0)],DK+0.05,GALV,1,lod,step=1.5,t=0.045)
     railing(rot,[(0.65,ty),(0.65,S14Y0)],DK+0.05,GALV,1,lod,step=1.5,t=0.045)
@@ -278,12 +278,18 @@ def build(lod):
     for sx in (-1,1): beam(rot,(sx*JW,S14Y0,APX),(sx*(TW+0.25),-TAIL+4.6,td),0.07,BLUE,1)   # tempikliai (Terex – raudoni, modelyje mėlyni)
     # ---------- uodegos galas (rūšis 4 – pastumiama į uodegos galą): atsvarai, gervė, spintos ----------
     # iš tako pusės: atsvarų blokas viduryje (viršus ~1,1 m virš tako), už jo galinė aikštelė su gerve ir spintomis
-    for sx in (-1,1): railing(rot,[(sx*TW,-TAIL+5.0),(sx*TW,-TAIL-0.15)],DK+0.05,GALV,4,lod,step=1.2,t=0.045)
-    railing(rot,[(-TW,-TAIL-0.15),(TW,-TAIL-0.15)],DK+0.05,GALV,4,lod,step=1.2,t=0.045)
+    # atsvarai – takų viduje: prie atsvarų takas praplatėja, šoniniai tilteliai apeina bloką iš abiejų pusių (vartotojo nuotrauka)
+    WO=1.35
+    for sx in (-1,1):
+        railing(rot,[(sx*TW,-TAIL+5.0),(sx*WO,-TAIL+4.5),(sx*WO,-TAIL-0.15)],DK+0.05,GALV,4,lod,step=1.2,t=0.045)
+        grate(rot,min(sx*0.76,sx*WO),max(sx*0.76,sx*WO),-TAIL+1.95,-TAIL+4.5,DK,4,lod)       # šoniniai tilteliai pro atsvarus
+    grate(rot,-WO,WO,-TAIL-0.15,-TAIL+1.95,DK,4,lod)                                          # galinė aikštelė (gervė, spintos)
+    railing(rot,[(-WO,-TAIL-0.15),(WO,-TAIL-0.15)],DK+0.05,GALV,4,lod,step=1.2,t=0.045)
+    for y in (-TAIL+0.3,-TAIL+1.9,-TAIL+3.2,-TAIL+4.4): beam(rot,(-WO,y,DK-0.1),(WO,y,DK-0.1),0.08,WHITE,4)   # konsolės
     nsl=5 if not lod else 1; th=2.0/nsl
     for k in range(nsl):
         y0=-TAIL+2.1+k*th
-        boxaa(rot,(-0.7,y0+0.015,TZ-2.6),(0.7,y0+th-0.015,DK+1.1),RUST if (k==2 and not lod) else (CONC if k%2==0 else CONC2),4)
+        boxaa(rot,(-0.6,y0+0.015,TZ-2.6),(0.6,y0+th-0.015,DK+1.1),RUST if (k==2 and not lod) else (CONC if k%2==0 else CONC2),4)
     # kėlimo gervė: būgnas skersai, reduktorius ir variklis į šoną
     boxaa(rot,(-0.85,-TAIL+0.45,DK+0.05),(0.85,-TAIL+1.6,DK+0.2),BLUE,4)
     # būgnas – rūšis 9: sukasi apie savo ašį (DRY, DRZ) kartu su kabliu (programa); ant jo tamsios lyno vijų juostos – kad matytųsi sukimasis

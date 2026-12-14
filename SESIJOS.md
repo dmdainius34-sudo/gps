@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (kėlimo blokas pagal krovumo schemą su skridiniais)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (atsvarai – tilteliais apkabinti)
+- Vartotojo nuotrauka: atsvarų blokas – takų viduje; prie atsvarų takas praplatėja (turėklai įstrižai į ±1,35 m), šoniniai tilteliai apeina bloką iš abiejų pusių, galinė aikštelė (gervė, spintos) ±1,35 m pločio. Atsvarai ±0,6 m (tarp šoninių sijų); vidurinis takas baigiasi prieš atsvarus.
+
+## 2026-12-14 – planšetė (kėlimo blokas pagal krovumo schemą su skridiniais)
 - Vartotojo schema (16 t, 4 šakos): viršutinis blokas su vienu skridiniu, po juo apatinis – du skridiniai greta išilgai strėlės, nuožulnūs apatiniai kampai, kotas ir J formos kablys; grandinė pašalinta. `Model.loadBot0` −8,01.
 
 ## 2026-12-14 – planšetė (kėlimo blokas – vientisas korpusas, grandinė)

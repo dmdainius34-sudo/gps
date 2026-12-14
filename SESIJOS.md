@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (uodegos šoninės sijos – vientisos)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (uodegos sijos – sekcijos 14 apatinių juostų tęsinys)
+- Vartotojo nuotrauka iš apačios: balta uodegos sija tęsia raudoną sekcijos 14 apatinę juostą (ta pati linija ir aukštis), atsvarų blokas kabo po jos galu. TW = JW, TZ = JZ − 0,45, TGH 0,55. `Model.tailZ` 2,78.
+
+## 2026-12-14 – planšetė (uodegos šoninės sijos – vientisos)
 - Vartotojas: uodegos dugno rėmas atrodė dvigubas (šoninės santvaros su dviem juostomis) – realiai viengubas. Šoninės sijos dabar vientisos (0,18 × 0,71 m), be santvarų.
 
 ## 2026-12-14 – planšetė (be lentų; atsvaro plokštė – rūdžių spalvos)

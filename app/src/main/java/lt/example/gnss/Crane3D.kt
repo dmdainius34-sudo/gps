@@ -500,7 +500,8 @@ object Crane3D {
                 fun tri(x: DoubleArray, y: DoubleArray, z: DoubleArray, col: Int) {
                     var fr0 = 0
                     for (v in 0 until 3) {
-                        val ee = x[v] * ca + y[v] * sa; val nn = -x[v] * sa + y[v] * ca; val zz = slew + z[v]
+                        val xm = x[v] * mx   // kabinos pusė – lynai atspindimi kartu su skridiniais ir tvirtinimais
+                        val ee = xm * ca + y[v] * sa; val nn = -xm * sa + y[v] * ca; val zz = slew + z[v]
                         for (j in 0 until 3) { ey[j] = fr[j] + ee * fr[3 + j] + nn * fr[6 + j] + zz * fr[9 + j]; pe[3 * v + j] = ey[j] }
                         pdv[v] = if (tiltDepth) ey[1] * tS + (ey[2] - tPz) * tC + tPz else ey[2]
                         pwv[v] = clipW?.invoke(ey) ?: 1.0; if (pwv[v] > 0) fr0++

@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (karučio lynas per tris skridinius)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (lynai atspindimi su kabinos puse)
+- Vartotojas: kėlimo lyno tvirtinimas ir galo skridinys – ne ties lynais. Priežastis: programos lynai nebuvo atspindimi `cabR` veidrodžiu (tinklas – buvo), tad kabinai esant dešinėje lynai buvo kitoje pusėje. Dabar lynų x × mx.
+
+## 2026-12-14 – planšetė (karučio lynas per tris skridinius)
 - Vartotojo nuotrauka: strėlės gale du karučio skridiniai – išorinis ir vidinis (po viršutine juosta, ~1 m nuo galo); lynas iš išorinio kyla į vidinį, nuo jo strėlės viduje po viršutine juosta į trečią skridinį prie galvos (y 3,2, JZ + 1,95), iš jo žemyn į karučio gervę.
 
 ## 2026-12-14 – planšetė (skridinių tvarka; lynai persikryžiuoja karutyje)

@@ -1,6 +1,10 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (krano valdymo pultas pagrindiniame lange)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (atsvarai – C1 / E1 plokštės)
+- Uodegos atsvarai – atskiros plokštės pagal Arcomet brėžinius: 2 × C1 (stora) + 4 × E1 (plona), viršuje kėlimo išpjova, šonuose kaiščiai.
+- Atskirai (scratchpad, dar ne programoje) sudėliota nauja apačia: TSK 212 su aikštele ir liuku apačioje (kopėčios), sukimo žiedas su 4 pavaromis, galvos rėmas, kabina, sekcija 14, uodega.
+
+## 2026-12-14 – planšetė (krano valdymo pultas pagrindiniame lange)
 - Vartotojas (telefonas): krano kortelė uždengia visą ekraną. Kryžiukai iškelti į `CraneControlBar` – mažas pultas apačioje per vidurį (karutis / posūkis, krovinys / bėgiai, ▶ 360°, ✕, krovinio ir karučio rodmenys); atsiranda bakstelėjus krano bokštą (žemėlapyje ir plano peržiūroje). Ilgai palaikius – kaip anksčiau matmenų kortelė (be kryžiukų).
 
 ## 2026-12-14 – planšetė (Vault atpažįsta savo ZIP)

@@ -309,20 +309,19 @@ def build(lod):
     railing(rot,[(-WO,-TAIL-1.0),(WO,-TAIL-1.0)],DK+0.05,GALV,4,lod,step=1.2,t=0.045)
     for y in (-TAIL-0.95,-TAIL-0.4): beam(rot,(-WO,y,DK-0.1),(WO,y,DK-0.1),0.08,WHITE,4)   # praplatinto galo konsolės
     for y in (-TAIL+0.3,-TAIL+1.9,-TAIL+3.2,-TAIL+4.4): beam(rot,(-WO,y,DK-0.1),(WO,y,DK-0.1),0.08,WHITE,4)   # konsolės
-    # atsvarų blokas – vienas kūnas, plokštės – jo paviršiaus langeliai (nepersidengia; dailininko algoritmas nebemaišo sluoksnių)
-    cols=[CONC,CONC2,RUST,CONC2,CONC] if not lod else [CONC]
-    ya=-TAIL+2.1; yb=ya+2.0; za=TZ-2.6; zb=DK+1.1; n=len(cols); nz=4 if not lod else 1
-    def q(P,c): rot.append((c,4,[P[0],P[1],P[2]])); rot.append((c,4,[P[0],P[2],P[3]]))
-    for k in range(n):
-        y0=ya+2.0*k/n; y1=ya+2.0*(k+1)/n; c=cols[k]
-        for m in range(nz):
-            z0=za+(zb-za)*m/nz; z1=za+(zb-za)*(m+1)/nz
-            for x in (-0.6,0.6): q([(x,y0,z0),(x,y1,z0),(x,y1,z1),(x,y0,z1)],c)
-        q([(-0.6,y0,zb),(0.6,y0,zb),(0.6,y1,zb),(-0.6,y1,zb)],c)
-        q([(-0.6,y0,za),(0.6,y0,za),(0.6,y1,za),(-0.6,y1,za)],c)
-    for m in range(nz):
-        z0=za+(zb-za)*m/nz; z1=za+(zb-za)*(m+1)/nz
-        for y,c in ((ya,cols[0]),(yb,cols[-1])): q([(-0.6,y,z0),(0.6,y,z0),(0.6,y,z1),(-0.6,y,z1)],c)
+    # atsvarai – atskiros plokštės (Arcomet: C1 – stora, E1 – plona; 45 m strėlei 2 × C1 + 4 × E1): stačios skersai uodegos,
+    # viršuje per vidurį kėlimo išpjova, šonuose kaiščiai (vartotojo brėžiniai); tarp plokščių mažas tarpas
+    ya=-TAIL+2.1; za=TZ-2.6; zb=DK+1.1; XW=0.6; NW=0.13; ND=0.3
+    plates=[(0.4,CONC),(0.4,CONC),(0.25,CONC2),(0.25,CONC2),(0.25,CONC2),(0.25,CONC2)]
+    y=ya
+    for (th,c) in plates:
+        y0=y+0.01; y1=y+th-0.01
+        boxaa(rot,(-XW,y0,za),(XW,y1,zb-ND),c,4)                         # plokštės kūnas
+        for sx in (-1,1): boxaa(rot,(min(sx*NW,sx*XW),y0,zb-ND),(max(sx*NW,sx*XW),y1,zb),c,4)   # viršaus pečiai abipus išpjovos
+        if not lod:
+            for (sx,zz) in ((-1,za+(zb-za)*0.62),(1,za+(zb-za)*0.3)):     # kaiščiai šonuose (įstrižai kaip brėžinyje)
+                cyl(rot,(sx*XW,(y0+y1)/2,zz),(sx*(XW+0.08),(y0+y1)/2,zz),0.035,6,DARK,4)
+        y+=th
     # kėlimo gervė: būgnas skersai, reduktorius ir variklis į šoną
     boxaa(rot,(-0.95,-TAIL+0.45,DK+0.05),(1.15,-TAIL+1.6,DK+0.2),BLUE,4)
     # būgnas – rūšis 9: sukasi apie savo ašį (DRY, DRZ) kartu su kabliu (programa); ant jo tamsios lyno vijų juostos – kad matytųsi sukimasis

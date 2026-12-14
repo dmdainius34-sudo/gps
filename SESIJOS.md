@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (lynas suvyniotas ant būgno)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (kėlimo blokas pagal Combination Load Block)
+- Vartotojo nuotrauka + dalių sąrašas (0,61 × 1,19 × 2,01 m): blokas išilgai strėlės – dvi šoninės plokštės (siaurėja žemyn), tarp jų du skridiniai, 4 lyno šakos vienoje eilėje išilgai strėlės, ašys, apačioje trikampiai apsauginiai lankai, suklys ir kablys (rūdžių spalvos). `Model.loadBot0` −8,01.
+
+## 2026-12-14 – planšetė (lynas suvyniotas ant būgno)
 - Vartotojas: lynas ant būgno vyniojamas negerai (buvo išilginiai strypai). Būgnas dabar – 24 gretimos vijos (pakaitomis tamsesnės / šviesesnės, be persidengimo), sukasi su kabliu; flanšai su varžtais.
 
 ## 2026-12-14 – planšetė (kėlimo lynas per skridinius viršuje)

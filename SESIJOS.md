@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (lynai atspindimi su kabinos puse)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (lynai keičiasi vietomis tik karutyje)
+- Vartotojas: lynai kryžiavosi ne karutyje. Po strėle lynai ir skridiniai / tvirtinimas – arti vidurio plokštumos (x ±0,06), kad vaizde lynai keistųsi vietomis tik karutyje: iki karučio kėlimo lynas žemiau (nuo didelio skridinio apačios, didesnis įlinkis), už karučio – aukščiau (tvirtinimas aukščiau už galo skridinio apačią, vienodas įlinkis).
+
+## 2026-12-14 – planšetė (lynai atspindimi su kabinos puse)
 - Vartotojas: kėlimo lyno tvirtinimas ir galo skridinys – ne ties lynais. Priežastis: programos lynai nebuvo atspindimi `cabR` veidrodžiu (tinklas – buvo), tad kabinai esant dešinėje lynai buvo kitoje pusėje. Dabar lynų x × mx.
 
 ## 2026-12-14 – planšetė (karučio lynas per tris skridinius)

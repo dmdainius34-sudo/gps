@@ -274,12 +274,12 @@ def build(lod):
         beam(rot,Le,Re,0.1,WHITE,kk); beam(rot,Le,Te,0.09,WHITE,kk); beam(rot,Re,Te,0.09,WHITE,kk)
         for sx in (-1,1): beam(rot,(sx*JW,y,JZ),(0,ye,ze),0.065,WHITE,kk)
         boxaa(rot,(-0.35,ye-0.1,JZ-0.35),(0.35,ye+0.1,JZ+0.1),WHITE,kk)                      # galo atrama
-        for x in (0.08,0.32): boxaa(rot,(x-0.02,ye+0.05,JZ-0.45),(x+0.02,ye+0.45,JZ),WHITE,kk)   # skridinio laikikliai
-        cyl(rot,(0.13,ye+0.3,JZ-0.25),(0.27,ye+0.3,JZ-0.25),0.18,10 if not lod else 6,DARK,kk)          # karučio lyno skridinys (x −0,2)
+        for x in (-0.04,0.16): boxaa(rot,(x-0.02,ye+0.05,JZ-0.45),(x+0.02,ye+0.45,JZ),WHITE,kk)   # skridinio laikikliai
+        cyl(rot,(-0.01,ye+0.3,JZ-0.25),(0.13,ye+0.3,JZ-0.25),0.18,10 if not lod else 6,DARK,kk)          # karučio lyno skridinys (x −0,2)
         zTop=zl+(ze-zl)*(JTIP-1.0)/JTIP; zI=zTop-0.32                                                     # vidinis galo skridinys po viršutine juosta
         cyl(rot,(0.13,ye-1.0,zI),(0.27,ye-1.0,zI),0.15,10 if not lod else 6,DARK,kk)
         beam(rot,(0.2,ye-1.0,zI),(0.0,ye-1.0,zTop),0.04,WHITE,kk)
-        boxaa(rot,(-0.26,ye-0.36,JZ-0.08),(-0.14,ye-0.22,JZ+0.04),DARK,kk)                                  # kėlimo lyno galo tvirtinimas (mažas, juodas, apačioje viduje)
+        boxaa(rot,(-0.12,ye-0.36,JZ-0.08),(0.0,ye-0.22,JZ+0.04),DARK,kk)                                  # kėlimo lyno galo tvirtinimas (mažas, juodas, apačioje viduje)
     # ---------- uodega (atsvarų strėlė) ----------
     # dvi šoninės santvaros (apačia TZ, viršus TZ+TGH) su stovais ir įstrižainėmis, skersiniai, takas su grotelėmis,
     # turėklai abiejose pusėse, lenta; viršuje nuo galvos – santvara (iki −YT), nuo jos – du tempikliai iki uodegos galo.
@@ -345,11 +345,11 @@ def build(lod):
     beam(rot,R0,(0.0,S1[1],S1[2]+0.2),0.035,DARK,8)   # tiesiai, be lūžio (vartotojas)
     beam(rot,(0.0,S1[1],S1[2]+0.2),(0.0,S2[1],S2[2]+0.2),0.035,DARK,1)
     # po strėle prie bokšto – du skridiniai (vartotojo nuotrauka): didelis kėlimo (r 0,45) ir mažas karučio (r 0,22), su laikikliais
-    beam(rot,(0.0,S2[1],S2[2]+0.2),(0.2,2.15,JZ-0.5),0.035,DARK,1)   # kėlimo lynas žemyn palei galvą į didelį skridinį; toliau – programa
-    cyl(rot,(0.14,2.6,JZ-0.5),(0.26,2.6,JZ-0.5),0.45,14 if not lod else 8,DARK,1)
-    for x in (0.1,0.3): boxaa(rot,(x-0.02,2.45,JZ-0.6),(x+0.02,2.75,JZ),BLUE,1)
-    cyl(rot,(-0.24,1.6,JZ-0.3),(-0.16,1.6,JZ-0.3),0.22,10 if not lod else 6,DARK,1)
-    for x in (-0.28,-0.12): boxaa(rot,(x-0.02,1.5,JZ-0.38),(x+0.02,1.7,JZ),BLUE,1)
+    beam(rot,(0.0,S2[1],S2[2]+0.2),(0.06,2.15,JZ-0.5),0.035,DARK,1)   # kėlimo lynas žemyn palei galvą į didelį skridinį; toliau – programa
+    cyl(rot,(0.0,2.6,JZ-0.5),(0.12,2.6,JZ-0.5),0.45,14 if not lod else 8,DARK,1)
+    for x in (-0.04,0.16): boxaa(rot,(x-0.02,2.45,JZ-0.6),(x+0.02,2.75,JZ),BLUE,1)
+    cyl(rot,(-0.1,1.6,JZ-0.3),(-0.02,1.6,JZ-0.3),0.22,10 if not lod else 6,DARK,1)
+    for x in (-0.14,0.02): boxaa(rot,(x-0.02,1.5,JZ-0.38),(x+0.02,1.7,JZ),BLUE,1)
     for (sy,sz) in ((S1[1],S1[2]),(S2[1],S2[2])):   # skridiniai su laikikliais nuo viršutinių juostų
         cyl(rot,(-0.05,sy,sz),(0.05,sy,sz),0.22,10 if not lod else 6,DARK,1)
         for sx in (-1,1): beam(rot,(sx*0.07,sy,sz),(sx*JW,sy,APX),0.05,BLUE,1)

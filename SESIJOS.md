@@ -1,6 +1,10 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (uodega tvirtinama sekcijos 14 gale)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (uodega pagal nuotraukas iš vidaus)
+- Vartotojo nuotraukos (apsnigta, iš vidaus): takas eina per sekcijos 14 vidurį (grotelės, turėklai abiejose pusėse viduje, spinta), toliau uodegos viduryje tarp baltų šoninių sijų; gale – betoninių plokščių atsvarų blokas viduryje (viršus ~1,1 m virš tako, viena plokštė raudona), už jo kėlimo gervė (būgnas skersai, reduktorius ir variklis į šoną) ir raudonos spintos (rezistorių su žaliuzėmis, valdymo) galiniame kampe.
+- Modelis: tako lygis DK = JZ; sekcijos 14 viduje takas ±0,6 m su turėklais ±0,65; uodegoje takas tarp sijų (TW 1,05), turėklai ant šonų iki galo; tempikliai – už turėklų; atsvarai 5 plokštės 1,4 × 0,4 m (vidurinė – mėlyna, Terex raudona), gervė ir spintos (mėlynos) gale (rūšis 4).
+
+## 2026-12-14 – planšetė (uodega tvirtinama sekcijos 14 gale)
 - Vartotojo žymė: uodegos (atsvarų strėlės) sijos prasideda sekcijos 14 kvadratinės pusės gale (S14Y0 ≈ −4,8 m), ne prie galvos; šoniniai takai su turėklais palei sekciją 14 lieka.
 
 ## 2026-12-14 – planšetė (uodega pakelta – šalia sekcijos 14)

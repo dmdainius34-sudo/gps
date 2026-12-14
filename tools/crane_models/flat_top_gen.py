@@ -18,7 +18,7 @@ APX=JZ+2.49-0.17 # (sekcijos 14 viršus) galvos viršus = strėlės viršutinė 
 YR=7.2           # strėlės šaknies sekcija (viršutinė juosta kyla į viršūnę) iki y
 TZ=JZ-0.3        # uodegos (Counterjib C5, 0,71 m aukščio) apačia: šoninės sijos šalia sekcijos 14 apatinių juostų (vartotojo nuotrauka)
 TGH=0.71         # uodegos šoninių santvarų aukštis (viršuje – takas)
-TW=1.12          # uodegos šoninių sijų ašys – už sekcijos 14 apatinių juostų
+TW=1.05          # uodegos šoninių sijų ašys – už sekcijos 14 apatinių juostų
 TWO=TW+0.6       # uodegos tako išorinis kraštas (turėklai)
 YT=1.2+3*15.8/8  # uodegos viršutinė santvara (nuo galvos) iki y = −YT (šoninių santvarų mazge); toliau – tempikliai iki uodegos galo
 # strėlės sekcijos (Arcomet CTT 331-16 dalių sąrašas: ilgis, aukštis m; plotis 1,88): 45 m – 14, 15, 4, 5, 6, 7 ir galas 2,26 m
@@ -258,35 +258,34 @@ def build(lod):
         B=[(sx*TW,y,TZ) for y in yt]; T=[(sx*TW,y,td) for y in yt]
         chord(rot,B,0.2,WHITE,1); chord(rot,T,0.18,WHITE,1)
         truss(rot,B,T,WHITE,1,0.07,0.06)
+    DK=JZ   # takas – sekcijos 14 apatinių juostų lygyje: per jos vidurį ir toliau uodegos viduryje tarp šoninių sijų (vartotojo nuotraukos)
     for y in yt:
-        if y<=S14Y0+0.01: beam(rot,(-TW,y,td),(TW,y,td),0.09,WHITE,1)   # po sekcija 14 – be viršutinių skersinių (dėžės viduje)
+        beam(rot,(-TW,y,DK-0.03),(TW,y,DK-0.03),0.08,WHITE,1)                                  # tako sijos tarp šoninių santvarų
         if not lod: beam(rot,(-TW,y,TZ),(TW,y,TZ),0.07,WHITE,1)
-        for sx in (-1,1): beam(rot,(sx*0.95,y,td-0.02),(sx*TWO,y,td-0.02),0.06,GREY,1)        # tako konsolės
-    for sx in (-1,1): boxaa(rot,(min(sx*0.95,sx*TWO),-TAIL,td),(max(sx*0.95,sx*TWO),ty,td+0.05),GRATE,1)   # takai abiejose pusėse (šalia sekcijos 14)
-    boxaa(rot,(-0.95,-TAIL,td),(0.95,S14Y0,td+0.05),GRATE,1)                             # už sekcijos 14 – visu pločiu
-    TRL=1.45  # turėklai – vidinėje tempiklių pusėje (vartotojo nuotrauka)
-    railing(rot,[(-TRL,ty),(-TRL,-TAIL+CWL+0.4)],td+0.05,WHITE,1,lod,step=1.5,t=0.045)
-    railing(rot,[(TRL,ty),(TRL,-TAIL+CWL+0.4)],td+0.05,WHITE,1,lod,step=1.5,t=0.045)
-    boxaa(rot,(-TRL-0.07,-8.6,td+0.4),(-TRL-0.03,-4.0,td+1.05),WHITE,1)                    # lenta ant turėklų
-    # virš uodegos – sekcijos Nr. 14 stačiakampė dalis (iki S14Y0); nuo jos galo – du tempikliai iki uodegos galo
-    for sx in (-1,1): beam(rot,(sx*JW,S14Y0,APX),(sx*(TWO+0.2),-TAIL+CWL+0.6,td+0.05),0.07,BLUE,1)   # Terex – raudoni (modelyje mėlyni)
-    # ---------- uodegos galas (rūšis 4 – pastumiama į uodegos galą): atsvarai, aikštelė, gervė, spinta ----------
-    ye=-TAIL+CWL+0.4
-    boxaa(rot,(-TWO,-TAIL-0.15,td+0.05),(TWO,ye,td+0.1),GRATE,4)                            # galinė aikštelė virš atsvarų
-    railing(rot,[(-TRL,ye),(-TRL,-TAIL-0.15),(TRL,-TAIL-0.15),(TRL,ye)],td+0.1,WHITE,4,lod,step=1.2,t=0.045)
-    # kėlimo gervė (būgnas skersai) su varikliu ir elektros spinta
-    boxaa(rot,(-0.95,-TAIL+0.35,td+0.1),(0.95,-TAIL+1.75,td+0.3),DARK,4)
-    cyl(rot,(-0.75,-TAIL+1.05,td+0.8),(0.75,-TAIL+1.05,td+0.8),0.45,12 if not lod else 8,GREY,4)
-    for x in (-0.82,0.82): boxaa(rot,(x-0.06,-TAIL+0.5,td+0.3),(x+0.06,-TAIL+1.6,td+1.3),DARK,4)
-    boxaa(rot,(0.95,-TAIL+0.6,td+0.3),(1.45,-TAIL+1.5,td+1.0),DARK,4)                      # variklis
-    boxaa(rot,(-1.5,-TAIL+1.85,td+0.1),(-0.95,-TAIL+2.45,td+1.7),GREY,4)                  # elektros spinta
-    boxaa(rot,(-TRL-0.07,-TAIL+0.2,td+1.15),(-TRL-0.03,-TAIL+2.2,td+1.95),TEAL,4)         # lenta galo turėkluose
-    # atsvarai: betono plokštės skersai uodegos, kabo žemyn iš galo (paketas CWL)
-    nsl=6 if not lod else 1; th=CWL/nsl
+    boxaa(rot,(-TW+0.06,-TAIL-0.15,DK),(TW-0.06,S14Y0,DK+0.05),GRATE,1)                     # uodegos takas
+    boxaa(rot,(-0.6,S14Y0,DK),(0.6,ty,DK+0.05),GRATE,1)                                     # takas sekcijos 14 viduje
+    railing(rot,[(-0.65,ty),(-0.65,S14Y0)],DK+0.05,GALV,1,lod,step=1.5,t=0.045)
+    railing(rot,[(0.65,ty),(0.65,S14Y0)],DK+0.05,GALV,1,lod,step=1.5,t=0.045)
+    for sx in (-1,1): railing(rot,[(sx*TW,S14Y0),(sx*TW,-TAIL+5.0)],DK+0.05,GALV,1,lod,step=1.5,t=0.045)
+    boxaa(rot,(-TW-0.07,-11.0,DK+0.4),(-TW-0.03,-6.5,DK+1.05),WHITE,1)                     # lenta ant turėklų
+    for sx in (-1,1): beam(rot,(sx*JW,S14Y0,APX),(sx*(TW+0.25),-TAIL+4.6,td),0.07,BLUE,1)   # tempikliai (Terex – raudoni, modelyje mėlyni)
+    # ---------- uodegos galas (rūšis 4 – pastumiama į uodegos galą): atsvarai, gervė, spintos ----------
+    # iš tako pusės: atsvarų blokas viduryje (viršus ~1,1 m virš tako), už jo galinė aikštelė su gerve ir spintomis
+    for sx in (-1,1): railing(rot,[(sx*TW,-TAIL+5.0),(sx*TW,-TAIL-0.15)],DK+0.05,GALV,4,lod,step=1.2,t=0.045)
+    railing(rot,[(-TW,-TAIL-0.15),(TW,-TAIL-0.15)],DK+0.05,GALV,4,lod,step=1.2,t=0.045)
+    nsl=5 if not lod else 1; th=2.0/nsl
     for k in range(nsl):
-        y0=-TAIL+k*th
-        boxaa(rot,(-1.15,y0+0.015,TZ-2.6),(1.15,y0+th-0.015,td-0.05),CONC if k%2==0 else CONC2,4)
-    for x in (-0.75,0.75): boxaa(rot,(x-0.08,-TAIL-0.05,td-0.15),(x+0.08,-TAIL+CWL+0.05,td),DARK,4)   # pakabos sijos
+        y0=-TAIL+2.1+k*th
+        boxaa(rot,(-0.7,y0+0.015,TZ-2.6),(0.7,y0+th-0.015,DK+1.1),BLUE if (k==2 and not lod) else (CONC if k%2==0 else CONC2),4)
+    # kėlimo gervė: būgnas skersai, reduktorius ir variklis į šoną
+    boxaa(rot,(-0.85,-TAIL+0.45,DK+0.05),(0.85,-TAIL+1.6,DK+0.2),BLUE,4)
+    cyl(rot,(-0.65,-TAIL+1.02,DK+0.7),(0.6,-TAIL+1.02,DK+0.7),0.45,12 if not lod else 8,GREY,4)
+    for x in (-0.72,0.66): cyl(rot,(x-0.04,-TAIL+1.02,DK+0.7),(x+0.04,-TAIL+1.02,DK+0.7),0.55,12 if not lod else 8,GREY,4)
+    boxaa(rot,(0.7,-TAIL+0.72,DK+0.45),(1.45,-TAIL+1.32,DK+1.0),DARK,4)                    # reduktorius + variklis
+    # spintos galiniame kampe (Terex – raudonos, modelyje mėlynos): rezistorių (su žaliuzėmis) ir valdymo
+    boxaa(rot,(-1.0,-TAIL-0.1,DK+0.05),(-0.35,-TAIL+0.45,DK+2.0),BLUE,4)
+    boxaa(rot,(-0.3,-TAIL-0.1,DK+0.05),(0.3,-TAIL+0.4,DK+1.6),BLUE,4)
+    boxaa(rot,(-TW-0.07,-TAIL+0.2,DK+1.15),(-TW-0.03,-TAIL+2.0,DK+1.9),TEAL,4)            # lenta galo turėkluose
     # ---------- karutis, lynai, kablys ----------
     boxaa(rot,(-0.8,TR-0.8,JZ-0.45),(0.8,TR+0.8,JZ-0.05),BLUE,5)
     for x in (-0.25,0.25): beam(rot,(x,TR,ROPE_TOP),(x,TR,HOOK_TOP),0.04,DARK,3)

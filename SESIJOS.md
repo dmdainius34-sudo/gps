@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (be TSK 212)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (atsvarai kaip tikrovėje)
+- Arčiausiai bokšto C1 plokštės nėra (tarpas), viena E1 – ruda (vartotojo žymės ekrano kopijoje).
+
+## 2026-12-14 – planšetė (be TSK 212)
 - Vartotojas: jo CTT 331 sumontuotas be TSK 212 – apatinis masyvus žiedas tiesiai ant bokšto sekcijos; Ho – iki antrojo (sukamo) žiedo apačios. TSK 212 ir aikštelė su liuku pašalinti, krepšiai kabo bokšto viršuje; SUP / mastTop 0,85.
 
 ## 2026-12-14 – planšetė (nauja krano galva: TSK 212, du masyvūs žiedai, Cab Tower Section, LX kabina)

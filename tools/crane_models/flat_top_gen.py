@@ -320,9 +320,11 @@ def build(lod):
     # atsvarai – Arcomet lentelė: E1 4'0" × 14'6" (1,22 × 4,42 m, 4,2 t), C1 4'0" × 8'8" (1,22 × 2,64 m, 2,5 t), storis ~0,32 m
     # (iš svorio, betonas); 45 m strėlei 2 × C1 + 4 × E1. Kabo nuo viršaus (viršūnės lygios), viršuje kėlimo išpjova, šonuose kaiščiai
     ya=-TAIL+2.1; zb=DK+1.1; XW=0.61; NW=0.13; ND=0.3; TH=0.32
-    plates=[(2.64,CONC),(4.42,CONC2),(4.42,CONC2),(4.42,CONC2),(4.42,CONC2),(2.64,CONC)]
+    # tikrovėje (vartotojas): arčiausiai bokšto C1 nėra – lieka tarpas; viena E1 – ruda
+    plates=[(2.64,CONC),(4.42,CONC2),(4.42,CONC2),(4.42,RUST),(4.42,CONC2),(0,None)]
     y=ya
     for (hh,c) in plates:
+        if hh==0: y+=TH; continue
         y0=y+0.01; y1=y+TH-0.01; za=zb-hh
         boxaa(rot,(-XW,y0,za),(XW,y1,zb-ND),c,4)                         # plokštės kūnas
         for sx in (-1,1): boxaa(rot,(min(sx*NW,sx*XW),y0,zb-ND),(max(sx*NW,sx*XW),y1,zb),c,4)   # viršaus pečiai abipus išpjovos

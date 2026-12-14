@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (karučio gervės variklis stačias)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (karučio gervė mažesnė – telpa strėlėje)
+- Vartotojas: variklis skverbėsi per konstrukcijas. Būgnas sutrumpintas ir siauresnis (0,5 m, r 0,15, ašis JZ + 0,45), reduktorius ir stačias variklis (0,43 m, r 0,12) arčiau vidurio (x 0,25), ribotuvas kitame gale; lynų prisijungimai pritaikyti.
+
+## 2026-12-14 – planšetė (karučio gervės variklis stačias)
 - Vartotojas: karučio būgno variklis – stačias. Būgno gale reduktorius, ant jo stačias cilindrinis variklis (~0,75 m).
 
 ## 2026-12-14 – planšetė (lynai keičiasi vietomis tik karutyje)

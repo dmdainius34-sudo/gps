@@ -539,8 +539,8 @@ object Crane3D {
                 rope(-0.06, ty, zt, yA, jz - 0.02, 0.012 * (yA - ty), 0.022, dark)   // už karučio lynai persikryžiuoja (karučio skridiniai)
                 // karučio lynas (vartotojas): nuo karučio gervės strėlėje virš kabinos žemyn, po strėle pro karutį iki galo skridinio,
                 // apsuka skridinį ir grįžta strėlės viduje atgal į gervę
-                val yD = stretch(2.2, kj, kt); val zD = M.ropeTop + 0.45 + 0.55
-                rope(-0.06, yD, zD - 0.28, yS - 0.22, jz - 0.3, 0.0, 0.012, dark)                          // nuo gervės žemyn į mažą skridinį
+                val yD = stretch(2.2, kj, kt); val zD = M.ropeTop + 0.45 + 0.45   // karučio būgno ašis (r 0,15)
+                rope(-0.06, yD, zD - 0.16, yS - 0.22, jz - 0.3, 0.0, 0.012, dark)                          // nuo gervės žemyn į mažą skridinį
                 rope(-0.06, yS, jz - 0.52, ty, zt, 0.012 * (ty - yS), 0.012, dark)
                 // ties galu lynas gula į skridinį: ateina iš apačios, apsuka jo priekį, grįžta iš viršaus į strėlės vidų
                 val zc = jz - 0.25; val sr = 0.19
@@ -555,7 +555,7 @@ object Crane3D {
                 val yI = stretch(M.jib0 + optShift(c) - 1.0, kj, kt); val y3 = stretch(3.2, kj, kt); val z3 = jz + 1.95
                 rope(0.06, yT, zc + sr, yI + 0.15, zI, 0.0, 0.012, dark)
                 rope(0.2, yI, zI + 0.15, y3, z3 + 0.15, 0.004 * (yI - y3), 0.012, dark)
-                rope(0.2, y3 - 0.15, z3, yD, zD + 0.2, 0.0, 0.012, dark)
+                rope(-0.1, y3 - 0.15, z3, yD, zD + 0.16, 0.0, 0.012, dark)
                 val nr = rcl.size
                 if (nr > 0) { parts.add(Triple(FloatArray(6 * nr) { rv[it] }, FloatArray(nr) { rdp[it] }, IntArray(nr) { rcl[it] })); total += nr }
             }

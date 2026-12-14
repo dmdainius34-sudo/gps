@@ -194,7 +194,7 @@ class CraneEditPanel(
             if (dy != 0) Crane3D.moveHook(c, dy * Crane3D.HOOK_MPS * dt)
             if (dx != 0) Crane3D.moveRail(c, dx * 1.5 * dt) }
         pads.addView(rightPad, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginStart = (14 * dp).toInt() })
-        page.addView(pads)
+        // kryžiukai – pagrindiniame lange (CraneControlBar, bakstelėjus bokštą); kortelėje – tik matmenys ir nustatymai
         page.addView(info)
         val railAzE = EditText(context).apply {
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL

@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (Vault atpažįsta savo ZIP)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (krano valdymo pultas pagrindiniame lange)
+- Vartotojas (telefonas): krano kortelė uždengia visą ekraną. Kryžiukai iškelti į `CraneControlBar` – mažas pultas apačioje per vidurį (karutis / posūkis, krovinys / bėgiai, ▶ 360°, ✕, krovinio ir karučio rodmenys); atsiranda bakstelėjus krano bokštą (žemėlapyje ir plano peržiūroje). Ilgai palaikius – kaip anksčiau matmenų kortelė (be kryžiukų).
+
+## 2026-12-14 – planšetė (Vault atpažįsta savo ZIP)
 - Vartotojas: telefone gautą ZIP turi atpažinti Vault. „Atidaryti su Vault“ (VIEW) ir „Bendrinti → Vault“ (SEND, application/zip): failas, prasidedantis „PK“, importuojamas kaip objektų ZIP (pridedami), po to atsidaro „Projektai“; kitaip – kaip .pgd.
 
 ## 2026-12-14 – planšetė (objektų ZIP – dalinimosi langas)

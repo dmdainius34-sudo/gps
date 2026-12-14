@@ -70,6 +70,8 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
     var headProvider: () -> Double = { Double.NaN }
     /** Ilgai palaikytas krano bokštas. */
     var onCraneLong: ((Int) -> Unit)? = null
+    /** Bakstelėtas krano bokštas – valdymo pultas. */
+    var onCraneTap: ((Int) -> Unit)? = null
     private var craneScr: Crane3D.Scr? = null
     /** Vaizdas iš viršaus (x, y ekrane) + aukštis hp (px) → pasvirusio vaizdo ekranas; false – už kameros. */
     private fun tp(x: Double, y: Double, hp: Double, out: FloatArray, o: Int): Boolean {
@@ -118,6 +120,7 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
     private var crossHidden = ctx.getSharedPreferences("plan_view", Context.MODE_PRIVATE).getBoolean("cross_hidden", false)
     private val gd = android.view.GestureDetector(ctx, object : android.view.GestureDetector.SimpleOnGestureListener() {
         override fun onSingleTapUp(e: MotionEvent): Boolean {
+            craneScr?.let { k -> Crane3D.hit(e.x, e.y, 28f * dp, k.hl)?.let { id -> onCraneTap?.invoke(id); return true } }
             if (crossHidden && kotlin.math.hypot(e.x - 26f * dp, e.y - height / 2f) < 26f * dp) {
                 crossHidden = false; context.getSharedPreferences("plan_view", Context.MODE_PRIVATE).edit().putBoolean("cross_hidden", false).apply()
                 invalidate(); return true

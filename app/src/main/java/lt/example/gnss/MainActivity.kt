@@ -1641,6 +1641,8 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
 
     /** Ilgai palaikytas krano bokštas (Crane3D id). */
     var onCraneLong: ((Int) -> Unit)? = null
+    /** Bakstelėtas krano bokštas – valdymo pultas. */
+    var onCraneTap: ((Int) -> Unit)? = null
 
     private val gd = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
         override fun onDown(e: MotionEvent): Boolean = true
@@ -1662,6 +1664,8 @@ class SkyDomeGL(context: Context) : GLSurfaceView(context), SensorEventListener 
         override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
             // sienos žymėjimas: bakstelėta OSM pastato siena
             if (onWallTap?.invoke(e.x, e.y) == true) return true
+            // bakstelėtas krano bokštas – valdymo pultas
+            Crane3D.hit(e.x, e.y, 28f * resources.displayMetrics.density)?.let { id -> onCraneTap?.invoke(id); return true }
             // tiesiai į Saulę ar Mėnulį – nuskrendama, net jei šalia palydovas
             renderer.pickBodyStrong(e.x, e.y).let { if (it > 0 && renderer.focus != it) { renderer.focusOn(it); return true } }
             // bakstelėjimas į palydovą – jo duomenų lentelė
@@ -11757,8 +11761,9 @@ class MainActivity : AppCompatActivity() {
         setMode(0)
         pv.headProvider = { if (::skyDome.isInitialized) skyDome.headingDeg() ?: Double.NaN else Double.NaN }
         pv.onCraneLong = { id -> showCraneEdit(id) }
+        pv.onCraneTap = { id -> showCraneControl(id) }
         planCentre = { pv.centreLatLon() }; craneParent = root
-        dlg.setOnDismissListener { craneEdit?.close(); planCentre = null; craneParent = null; ObjectStore.saveCurrent(this) }
+        dlg.setOnDismissListener { craneEdit?.close(); craneBar?.close(); planCentre = null; craneParent = null; ObjectStore.saveCurrent(this) }
         dlg.setContentView(root)
         dlg.show()
         when (hint) {
@@ -11882,6 +11887,18 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
+    /** Krano valdymo pultas pagrindiniame lange (bakstelėjus bokštą) – apačioje per vidurį, virš įrankių juostos. */
+    private var craneBar: CraneControlBar? = null
+    private fun showCraneControl(id: Int) {
+        val c = Crane3D.byId(id) ?: return
+        craneBar?.close()
+        val root = craneParent ?: findViewById<android.view.ViewGroup>(android.R.id.content)
+        val bar = CraneControlBar(this, c, { craneCtx().second }, onClose = { craneBar = null })
+        root.addView(bar, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
+            android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL).apply { bottomMargin = (96 * resources.displayMetrics.density).toInt() })
+        craneBar = bar
+        Toast.makeText(this, "Kranas ${c.id} – valdymas (ilgai palaikius bokštą – matmenys)", Toast.LENGTH_SHORT).show()
+    }
     private fun showCraneEdit(id: Int) {
         val c = Crane3D.byId(id) ?: return
         val (_, head) = craneCtx()
@@ -12390,6 +12407,7 @@ class MainActivity : AppCompatActivity() {
         right.addView(skyView, LinearLayout.LayoutParams(skySide, skySide))
         skyDome = SkyDomeGL(this)
         skyDome.onCraneLong = { id -> runOnUiThread { showCraneEdit(id) } }
+        skyDome.onCraneTap = { id -> runOnUiThread { showCraneControl(id) } }
         skyDome.onNorthReset = {
             // „Atstatyti šiaurę“ – iškart grąžinama Saulės kalibravimo kryptis (magnetometras + žurnalas), jei jis yra netoliese
             skyDome.postDelayed({ headingVsLog(allowWarn = true)?.let { h -> skyDome.nudgeNorth(h.first, "atkūrimas iš žurnalo po atstatymo")

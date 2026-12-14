@@ -276,6 +276,9 @@ def build(lod):
         boxaa(rot,(-0.35,ye-0.1,JZ-0.35),(0.35,ye+0.1,JZ+0.1),WHITE,kk)                      # galo atrama
         for x in (0.08,0.32): boxaa(rot,(x-0.02,ye+0.05,JZ-0.45),(x+0.02,ye+0.45,JZ),WHITE,kk)   # skridinio laikikliai
         cyl(rot,(0.13,ye+0.3,JZ-0.25),(0.27,ye+0.3,JZ-0.25),0.18,10 if not lod else 6,DARK,kk)          # karučio lyno skridinys (x −0,2)
+        zTop=zl+(ze-zl)*(JTIP-1.0)/JTIP; zI=zTop-0.32                                                     # vidinis galo skridinys po viršutine juosta
+        cyl(rot,(0.13,ye-1.0,zI),(0.27,ye-1.0,zI),0.15,10 if not lod else 6,DARK,kk)
+        beam(rot,(0.2,ye-1.0,zI),(0.0,ye-1.0,zTop),0.04,WHITE,kk)
         boxaa(rot,(-0.26,ye-0.36,JZ-0.08),(-0.14,ye-0.22,JZ+0.04),DARK,kk)                                  # kėlimo lyno galo tvirtinimas (mažas, juodas, apačioje viduje)
     # ---------- uodega (atsvarų strėlė) ----------
     # dvi šoninės santvaros (apačia TZ, viršus TZ+TGH) su stovais ir įstrižainėmis, skersiniai, takas su grotelėmis,
@@ -374,6 +377,9 @@ def build(lod):
     cyl(rot,(0.82,gy,gz),(0.86,gy,gz),0.12,8,MOTOR,1)
     boxaa(rot,(-0.76,gy-0.07,gz-0.06),(-0.62,gy+0.07,gz+0.08),LIMIT,1)                            # ribotuvas
     chord(rot,[(-0.69,gy+0.07,gz),(-0.69,gy+0.25,JZ+0.27),(0.6,gy+0.25,JZ+0.27)],0.02,DARK,1)    # kabelis
+    # trečias karučio lyno skridinys – strėlės viduje po viršutine juosta prie galvos (iš jo lynas leidžiasi į karučio gervę)
+    cyl(rot,(0.13,3.2,JZ+1.95),(0.27,3.2,JZ+1.95),0.15,10 if not lod else 6,DARK,1)
+    beam(rot,(0.2,3.2,JZ+1.95),(0.0,3.2,JZ+2.32),0.04,BLUE,1)
     # karutis (2,44 × 2,16 × 1,17 m; vartotojo nuotrauka): ratų vežimėliai ant apatinių juostų, po jais rėmas iš šoninių sijų ir
     # skersinių, nuožulnūs statramsčiai, kampuose trumpos kojos, viduryje skridinių blokas – pro jį eina lynai
     for sx in (-1,1):

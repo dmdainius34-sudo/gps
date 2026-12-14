@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (skridinių tvarka; lynai persikryžiuoja karutyje)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (karučio lynas per tris skridinius)
+- Vartotojo nuotrauka: strėlės gale du karučio skridiniai – išorinis ir vidinis (po viršutine juosta, ~1 m nuo galo); lynas iš išorinio kyla į vidinį, nuo jo strėlės viduje po viršutine juosta į trečią skridinį prie galvos (y 3,2, JZ + 1,95), iš jo žemyn į karučio gervę.
+
+## 2026-12-14 – planšetė (skridinių tvarka; lynai persikryžiuoja karutyje)
 - Vartotojas: prie bokšto pirmiau mažas karučio skridinys (y 1,6), už jo kėlimo (y 2,6). Lynai persikryžiuoja per karučio skridinius: iki karučio kėlimo x +0,2, karučio −0,2; už karučio – karučio lynas x +0,2 į galo skridinį (perkeltas į +0,2), kėlimo −0,2 į tvirtinimą (perkeltas į −0,2).
 
 ## 2026-12-14 – planšetė (karučio gervė pagal nuotraukas)

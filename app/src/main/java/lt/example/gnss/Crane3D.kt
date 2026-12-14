@@ -548,7 +548,13 @@ object Crane3D {
                     val a0 = -Math.PI / 2 + Math.PI * k / 6; val a1 = -Math.PI / 2 + Math.PI * (k + 1) / 6
                     rope(0.2, yT + sr * cos(a0), zc + sr * sin(a0), yT + sr * cos(a1), zc + sr * sin(a1), 0.0, 0.012, dark)
                 }
-                rope(0.2, yT, zc + sr, yD, zD + 0.28, 0.006 * (yT - yD), 0.012, dark)
+                // gale – du skridiniai (vartotojo nuotrauka): iš išorinio lynas kyla į vidinį po viršutine juosta, nuo jo – strėlės viduje
+                // po viršutine juosta į trečią skridinį prie galvos, iš jo – žemyn į karučio gervę
+                val hl = if (nO >= 2) 1.68 else 2.01; val zTop = jz + hl + (1.30 - hl) * (2.26 - 1.0) / 2.26; val zI = zTop - 0.32
+                val yI = stretch(M.jib0 + optShift(c) - 1.0, kj, kt); val y3 = stretch(3.2, kj, kt); val z3 = jz + 1.95
+                rope(0.2, yT, zc + sr, yI + 0.15, zI, 0.0, 0.012, dark)
+                rope(0.2, yI, zI + 0.15, y3, z3 + 0.15, 0.004 * (yI - y3), 0.012, dark)
+                rope(0.2, y3 - 0.15, z3, yD, zD + 0.2, 0.0, 0.012, dark)
                 val nr = rcl.size
                 if (nr > 0) { parts.add(Triple(FloatArray(6 * nr) { rv[it] }, FloatArray(nr) { rdp[it] }, IntArray(nr) { rcl[it] })); total += nr }
             }

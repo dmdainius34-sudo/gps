@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (nauja krano galva: TSK 212, du masyvūs žiedai, Cab Tower Section, LX kabina)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (be TSK 212)
+- Vartotojas: jo CTT 331 sumontuotas be TSK 212 – apatinis masyvus žiedas tiesiai ant bokšto sekcijos; Ho – iki antrojo (sukamo) žiedo apačios. TSK 212 ir aikštelė su liuku pašalinti, krepšiai kabo bokšto viršuje; SUP / mastTop 0,85.
+
+## 2026-12-14 – planšetė (nauja krano galva: TSK 212, du masyvūs žiedai, Cab Tower Section, LX kabina)
 - Vartotojo brėžiniai / nuotraukos: nesisuka – TSK 212 (2,03 m, apačioje aikštelė su liuku, viršuje du pakabinti krepšiai) ir apatinis masyvus kvadratinis žiedas (plati juosta, siaurėja į viršų); Ho – iki sukimo guolio.
 - Sukasi: viršutinis masyvus žiedas (flanšai + būgnas, 0,8 m), 4 pavaros viduje, elektros dėžė, krepšys priešingai kabinai; Cab Tower Section 3,61 m (aikštelė kabinos grindų lygyje); LX kabina 1,63 × 1,09 × 2,11, stogas iki strėlės apačios.
 - Generatorius: SUP 2,88, MW 2,44, JZ = 0,8 + 3,61 = 4,41; Crane3D modeliai: cab0 2,25, ropeTop 3,96, jibZ 5,51, tailZ 4,16, apexH 6,73, mastW 2,44, mastTop 2,88, drumZ 5,51.

@@ -7,7 +7,7 @@
 # Paleidimas: python3 flat_top_gen.py crane_ft.bin [flat.pkl]
 import struct,sys,math,pickle
 H0=36.0          # stiebo vardinis aukštis generatoriuje (kind 0 z normuojama)
-SUP=2.88         # nesisuka virš stiebo grotelių: TSK 212 (2,03 m) + apatinis masyvus žiedas (0,85 m); jo viršus (guolis) = Ho
+SUP=0.85         # nesisuka virš stiebo grotelių: apatinis masyvus žiedas (0,85 m) tiesiai ant bokšto sekcijos (vartotojo kranas – be TSK 212); jo viršus (guolis) = Ho
 MW=2.44          # stiebo sekcija TS 212 / TSK 212 – išorinis plotis 8'0", m (Arcomet)
 CHT=0.2          # stiebo juostų storis
 MC=MW/2-CHT/2    # juostų ašys
@@ -153,24 +153,10 @@ def build(lod):
                 s,e=(a,b) if (k+i)%2==0 else (b,a)
                 beam(fixed,(s[0],s[1],z0),(e[0],e[1],z1),0.08 if not lod else 0.12,MAST,0)
     for (x,y) in corners: boxaa(fixed,(x-0.25,y-0.25,0),(x+0.25,y+0.25,0.15),GREY,0)   # pagrindo atramos
-    # ---------- nesisukanti viršaus dalis (z nuo sukimosi lygio, ≤ 0): TSK 212, krepšiai, apatinis masyvus žiedas ----------
-    zk0=-SUP; zr=-0.85                                                                   # TSK 212 apačia ir viršus (apatinio žiedo apačia)
-    for (x,y) in corners:
-        boxaa(top,(x-0.085,y-0.085,zk0),(x+0.085,y+0.085,zr),MAST,6)
-        boxaa(top,(x-0.14,y-0.14,zk0),(x+0.14,y+0.14,zk0+0.3),MAST,6)
-    for zz in ((zk0+0.1,(zk0+zr)/2,zr-0.08) if not lod else (zk0+0.1,zr-0.08)):
-        for i in range(4): a_=corners[i]; b_=corners[(i+1)%4]; beam(top,(a_[0],a_[1],zz),(b_[0],b_[1],zz),0.12,MAST,6)
-    for i in range(4):
-        a_=corners[i]; b_=corners[(i+1)%4]
-        beam(top,(a_[0],a_[1],zk0+0.1),(b_[0],b_[1],zr-0.08),0.08,MAST,6); beam(top,(b_[0],b_[1],zk0+0.1),(a_[0],a_[1],zr-0.08),0.08,MAST,6)
-    # aikštelė su liuku TSK 212 apačioje (kopėčios iš apačios pro liuką)
-    Q=1.5; zq=zk0+0.12; hx0,hx1,hy0,hy1=0.3,1.08,0.55,1.35
-    grate(top,-Q,hx0,-Q,Q,zq,6,lod); grate(top,hx0,Q,-Q,hy0,zq,6,lod); grate(top,hx0,Q,hy1,Q,zq,6,lod); grate(top,hx1,Q,hy0,hy1,zq,6,lod)
-    for (a1,b1,c1,d1) in ((hx0,hy0,hx1,hy0+0.04),(hx0,hy1-0.04,hx1,hy1),(hx0,hy0,hx0+0.04,hy1),(hx1-0.04,hy0,hx1,hy1)): boxaa(top,(a1,b1,zq),(c1,d1,zq+0.08),DARK,6)
-    if not lod:
-        for x in (0.65,1.0): beam(top,(x,0.95,zk0-1.5),(x,0.95,zr),0.05,GALV,6)
-        for k in range(1,12): zz=zk0-1.5+(zr-zk0+1.5)*k/12; beam(top,(0.65,0.95,zz),(1.0,0.95,zz),0.035,GALV,6)
-    # du pakabinti krepšiai bokšto viršuje, priešingose pusėse (x−, x+), grindys ~1,25 m žemiau TSK viršaus
+    # ---------- nesisukanti viršaus dalis (z nuo sukimosi lygio, ≤ 0): krepšiai bokšto viršuje, apatinis masyvus žiedas ----------
+    # (vartotojo CTT 331 – be TSK 212: apatinis žiedas tiesiai ant bokšto sekcijos)
+    zr=-SUP                                                                              # bokšto viršus = apatinio žiedo apačia
+    # du pakabinti krepšiai bokšto viršuje, priešingose pusėse (x−, x+), grindys ~1,25 m žemiau bokšto viršaus
     a=MW/2; zf=zr-1.25
     for sx in (-1,1):
         x0,x1=(a,PO) if sx>0 else (-PO,-a)
@@ -178,7 +164,7 @@ def build(lod):
         xo=sx*PO
         railing(top,[(sx*a,-a),(xo,-a),(xo,a),(sx*a,a)],zf,GALV,6,lod)
         for y in (-a+0.1,a-0.1): beam(top,(xo,y,zf+1.1),(sx*MC,y,zr-0.05),0.05,GALV,6)
-    # apatinis masyvus kvadratinis žiedas (nesisuka): plati juosta ant TSK, siaurėja į viršų, padas guoliui
+    # apatinis masyvus kvadratinis žiedas (nesisuka): plati juosta ant bokšto sekcijos, siaurėja į viršų, padas guoliui
     boxaa(top,(-1.485,-1.485,zr),(1.485,1.485,zr+0.25),BLUE,6)
     hexa(top,[(sx*(1.485 if iz==0 else 1.25),sy*(1.485 if iz==0 else 1.25),zr+0.25+0.45*iz) for sx in (-1,1) for sy in (-1,1) for iz in (0,1)],BLUE,6)
     boxaa(top,(-1.25,-1.25,-0.15),(1.25,1.25,0.0),BLUE,6)

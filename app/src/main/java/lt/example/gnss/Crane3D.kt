@@ -112,7 +112,7 @@ object Crane3D {
     fun hookMoving(c: C) = c.hookT0 != 0L
     /** Karučio vieta nuo ašies (m). */
     /** „Strėlė“ (c.jib) – didžiausias kablio siekis (Lstr, brėžinio apskritimas); konstrukcija – dar JIB_TIP m toliau. */
-    const val JIB_TIP = 1.0
+    const val JIB_TIP = 1.5   // karutis (±0,8 m) kraštinėje padėtyje – dar ~0,7 m strėlės gale (vartotojas)
     fun kjOf(c: C) = (c.jib + JIB_TIP - CORE) / (md(c).jib0 - CORE)
     fun trolleyY(c: C) = if (c.tr.isNaN()) stretch(md(c).trolley0, kjOf(c), 1.0) else c.tr.coerceIn(TR_MIN, c.jib)
     const val TR_MIN = 3.0

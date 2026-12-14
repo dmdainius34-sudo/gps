@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (uodegos ilgis – iki galinių turėklų)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (strėlės galo atsarga)
+- Vartotojas: karutis kraštinėje padėtyje siekė strėlės galą be atsargos. `JIB_TIP` 1,0 → 1,5 m: konstrukcija iki Lstr + 1,5, karutis (±0,8) – lieka ~0,7 m.
+
+## 2026-12-14 – planšetė (uodegos ilgis – iki galinių turėklų)
 - Vartotojas matavo žingsniais nuo bokšto iki spintų išorinės pusės / aptvėrimo. Programoje „Uodega nuo ašies“ – nuo bokšto centro; po galo praplatinimo galiniai turėklai buvo 1,0 m už įvesto ilgio. `cwOut` −17 → −18: dabar įvestas ilgis = nuo centro iki galinių turėklų; kortelėje paaiškinimas.
 
 ## 2026-12-14 – planšetė (uodegos galas praplatintas spintoms)

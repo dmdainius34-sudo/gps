@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (strėlės galas be laiptelio; karučio lyno skridinys)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (lynai po strėle su įlinkiu)
+- Vartotojas: po strėle – karučio lynas (plonesnis, įtemptas, šiek tiek pralinkęs) ir kėlimo lynas (kabo labiau). `Crane3D.project` – lynai kas kadrą pagal karučio vietą: kėlimo nuo galvos (y 1,4) iki karučio, įlinkis 2 % ilgio; karučio – nuo karučio priekio iki strėlės galo skridinio ir nuo galo iki galvos, įlinkis 0,4 %; kiekvienas – kryžminės juostelės (matomos iš viršaus ir šono). Tinkle kėlimo lynas nuo skridinio S2 baigiasi strėlės apačioje.
+
+## 2026-12-14 – planšetė (strėlės galas be laiptelio; karučio lyno skridinys)
 - Vartotojas (75 m): galas buvo aukštesnis už sekciją 13 (laiptelis). Dabar du galo variantai: 30 – po 6/7 (2,18 m), 31 – po 8…13 (1,85 m); programa rodo pagal sekcijų skaičių. Gale išorėje – karučio lyno skridinys su laikikliais. Sekcijos 8…13 realiai žemesnės (1,85 m pagal Arcomet sąrašą) – tai ne ištempimas.
 
 ## 2026-12-14 – planšetė (8 strėlės ilgiai iš sekcijų)

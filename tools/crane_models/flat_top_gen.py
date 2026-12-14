@@ -340,7 +340,7 @@ def build(lod):
     R0=(0.0,DRY,DRZ+DR+0.01); R2=(0.0,TR,JZ-0.05)
     beam(rot,R0,(0.0,S1[1],S1[2]+0.2),0.035,DARK,8)   # tiesiai, be lūžio (vartotojas)
     beam(rot,(0.0,S1[1],S1[2]+0.2),(0.0,S2[1],S2[2]+0.2),0.035,DARK,1)
-    beam(rot,(0.0,S2[1],S2[2]+0.2),R2,0.035,DARK,7)
+    beam(rot,(0.0,S2[1],S2[2]+0.2),(0.25,1.4,JZ-0.05),0.035,DARK,1)   # žemyn prie strėlės apačios; toliau iki karučio – programa (su įlinkiu)
     for (sy,sz) in ((S1[1],S1[2]),(S2[1],S2[2])):   # skridiniai su laikikliais nuo viršutinių juostų
         cyl(rot,(-0.05,sy,sz),(0.05,sy,sz),0.22,10 if not lod else 6,DARK,1)
         for sx in (-1,1): beam(rot,(sx*0.07,sy,sz),(sx*JW,sy,APX),0.05,BLUE,1)

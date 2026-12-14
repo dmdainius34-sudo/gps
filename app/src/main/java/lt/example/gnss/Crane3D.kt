@@ -493,6 +493,45 @@ object Crane3D {
                 }
             }
             parts.add(Triple(sv, dep, cl.copyOf(o).also { total += o }))
+            // lynai po strėle, kintantys su karučiu ir su įlinkiu (vartotojas): karučio lynas plonesnis ir įtemptas (abi pusės iki galvos
+            // ir iki strėlės galo skridinio), kėlimo lynas – storesnis, kabo labiau
+            if (M.jibOpt.isNotEmpty()) {
+                val rv = ArrayList<Float>(); val rdp = ArrayList<Float>(); val rcl = ArrayList<Int>()
+                val pe = DoubleArray(9); val pdv = DoubleArray(3); val pwv = DoubleArray(3)
+                fun tri(x: DoubleArray, y: DoubleArray, z: DoubleArray, col: Int) {
+                    var fr0 = 0
+                    for (v in 0 until 3) {
+                        val ee = x[v] * ca + y[v] * sa; val nn = -x[v] * sa + y[v] * ca; val zz = slew + z[v]
+                        for (j in 0 until 3) { ey[j] = fr[j] + ee * fr[3 + j] + nn * fr[6 + j] + zz * fr[9 + j]; pe[3 * v + j] = ey[j] }
+                        pdv[v] = if (tiltDepth) ey[1] * tS + (ey[2] - tPz) * tC + tPz else ey[2]
+                        pwv[v] = clipW?.invoke(ey) ?: 1.0; if (pwv[v] > 0) fr0++
+                    }
+                    if (fr0 < 3) return   // lynai ploni – už artimos ribos neapkerpami
+                    val sx = FloatArray(6)
+                    for (v in 0 until 3) { for (j in 0 until 3) ey[j] = pe[3 * v + j]; if (!toScr(ey, tmp, 0)) return; sx[2 * v] = tmp[0]; sx[2 * v + 1] = tmp[1] }
+                    for (q in 0 until 6) rv.add(sx[q]); rdp.add((pdv[0] + pdv[1] + pdv[2]).toFloat()); rcl.add(col)
+                }
+                fun rope(xo: Double, y0: Double, z0: Double, y1: Double, z1: Double, sag: Double, w: Double, col: Int) {
+                    val n = 12
+                    for (k in 0 until n) {
+                        val t0 = k.toDouble() / n; val t1 = (k + 1.0) / n
+                        val ya = y0 + (y1 - y0) * t0; val yb = y0 + (y1 - y0) * t1
+                        val za = z0 + (z1 - z0) * t0 - 4 * sag * t0 * (1 - t0); val zb = z0 + (z1 - z0) * t1 - 4 * sag * t1 * (1 - t1)
+                        tri(doubleArrayOf(xo - w, xo + w, xo + w), doubleArrayOf(ya, ya, yb), doubleArrayOf(za, za, zb), col)
+                        tri(doubleArrayOf(xo - w, xo + w, xo - w), doubleArrayOf(ya, yb, yb), doubleArrayOf(za, zb, zb), col)
+                        tri(doubleArrayOf(xo, xo, xo), doubleArrayOf(ya, ya, yb), doubleArrayOf(za - w, za + w, zb + w), col)
+                        tri(doubleArrayOf(xo, xo, xo), doubleArrayOf(ya, yb, yb), doubleArrayOf(za - w, zb + w, zb - w), col)
+                    }
+                }
+                val ty = trolleyY(c); val zr = M.ropeTop + 0.2
+                val yH = stretch(1.4, kj, kt); val yT = stretch(M.jib0 + optShift(c) + 0.3, kj, kt)
+                val dark = 0xFF3A3A3E.toInt()
+                rope(0.25, yH, zr + 0.2, ty - 0.4, M.ropeTop, 0.02 * (ty - yH), 0.022, dark)          // kėlimo lynas – kabo
+                rope(-0.25, ty + 0.8, zr, yT, zr, 0.004 * (yT - ty), 0.012, dark)                      // karučio lynas į galą
+                rope(-0.25, yH, zr, ty - 0.8, zr, 0.004 * (ty - yH), 0.012, dark)                      // karučio lynas į galvą
+                val nr = rcl.size
+                if (nr > 0) { parts.add(Triple(FloatArray(6 * nr) { rv[it] }, FloatArray(nr) { rdp[it] }, IntArray(nr) { rcl[it] })); total += nr }
+            }
         }
         if (publish) hits = hl
         if (total == 0) { if (publish) scr = null; return Scr(FloatArray(0), IntArray(0), 0, hl) }

@@ -528,11 +528,17 @@ object Crane3D {
                 // lynai nuo galvos iki galo skridinio eina pro karučio skridinius (vartotojo nuotrauka): dvi atkarpos su įlinkiu,
                 // ties karučiu – jo skridinių aukštyje; kėlimo lynas kabo labiau, karučio – plonesni, įtempti
                 val ty = trolleyY(c); val zt = M.ropeTop - 0.15
-                for ((xo, w, k) in listOf(Triple(0.0, 0.022, 0.025), Triple(-0.15, 0.012, 0.012), Triple(0.15, 0.012, 0.014))) {
-                    val z0 = if (xo == 0.0) zr + 0.2 else zr
-                    rope(xo, yH, z0, ty, zt, k * (ty - yH), w, dark)
-                    rope(xo, ty, zt, yT, zr, k * (yT - ty), w, dark)
-                }
+                // kėlimo lynas: galva → pro karutį → strėlės galas, kabo labiau
+                rope(0.0, yH, zr + 0.2, ty, zt, 0.025 * (ty - yH), 0.022, dark)
+                rope(0.0, ty, zt, yT, zr, 0.025 * (yT - ty), 0.022, dark)
+                // karučio lynas (vartotojas): nuo karučio gervės strėlėje virš kabinos žemyn, po strėle pro karutį iki galo skridinio,
+                // apsuka skridinį ir grįžta strėlės viduje atgal į gervę
+                val yD = stretch(2.2, kj, kt); val zD = M.ropeTop + 0.45 + 0.55; val zIn = M.ropeTop + 0.45 + 0.35
+                rope(-0.2, yD, zD - 0.28, yD + 0.3, zr, 0.0, 0.012, dark)
+                rope(-0.2, yD + 0.3, zr, ty, zt, 0.012 * (ty - yD), 0.012, dark)
+                rope(-0.2, ty, zt, yT, zr, 0.012 * (yT - ty), 0.012, dark)
+                rope(-0.2, yT, zr, yT, zIn, 0.0, 0.012, dark)
+                rope(0.2, yT, zIn, yD, zD + 0.28, 0.006 * (yT - yD), 0.012, dark)
                 val nr = rcl.size
                 if (nr > 0) { parts.add(Triple(FloatArray(6 * nr) { rv[it] }, FloatArray(nr) { rdp[it] }, IntArray(nr) { rcl[it] })); total += nr }
             }

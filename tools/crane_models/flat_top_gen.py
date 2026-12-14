@@ -354,6 +354,11 @@ def build(lod):
     boxaa(rot,(-1.0,-TAIL-0.9,DK+0.05),(-0.35,-TAIL-0.3,DK+2.0),BLUE,4)
     boxaa(rot,(-0.3,-TAIL-0.9,DK+0.05),(0.3,-TAIL-0.35,DK+1.6),BLUE,4)
     # ---------- karutis, lynai, kablys ----------
+    # karučio gervė – strėlės viduje virš kabinos (būgnas skersai, rėmelis ant apatinių juostų); lyną piešia programa
+    cyl(rot,(-0.35,2.2,JZ+0.55),(0.35,2.2,JZ+0.55),0.28,12 if not lod else 6,ROPE1,1)
+    for x in (-0.38,0.38): cyl(rot,(x-0.03,2.2,JZ+0.55),(x+0.03,2.2,JZ+0.55),0.36,12 if not lod else 6,GREY,1)
+    for x in (-0.45,0.45): beam(rot,(x,1.7,JZ+0.05),(x,2.2,JZ+0.55),0.08,BLUE,1); beam(rot,(x,2.7,JZ+0.05),(x,2.2,JZ+0.55),0.08,BLUE,1)
+    boxaa(rot,(0.45,2.0,JZ+0.35),(0.75,2.4,JZ+0.75),GREY,1)                                       # variklis
     # karutis (2,44 × 2,16 × 1,17 m; vartotojo nuotrauka): ratų vežimėliai ant apatinių juostų, po jais rėmas iš šoninių sijų ir
     # skersinių, nuožulnūs statramsčiai, kampuose trumpos kojos, viduryje skridinių blokas – pro jį eina lynai
     for sx in (-1,1):

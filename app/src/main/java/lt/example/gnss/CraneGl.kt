@@ -27,12 +27,7 @@ class CraneGlDraw {
      * Kameros projekcija su savo gylio ribomis. Kamera gali būti P · T (perspektyva × pasvirimo sukimas), todėl z eilutė
      * perskaičiuojama iš w eilutės (w = −T₂·v): z = A·(T₂·v) + B = −A·w_eil·v + B.
      */
-    fun withDepth(cam: FloatArray, g: Crane3D.Gl): FloatArray {
-        val pm = cam.copyOf(); val n = g.near; val f = g.far
-        val a = (f + n) / (n - f); val b = 2f * f * n / (n - f)
-        for (c in 0 until 4) pm[4 * c + 2] = -a * cam[4 * c + 3]
-        pm[14] += b; return pm
-    }
+    fun withDepth(cam: FloatArray, g: Crane3D.Gl): FloatArray = Companion.withDepth(cam, g)
 
     fun draw(g: Crane3D.Gl, pm: FloatArray) {
         if (prog == 0) prog = program(VS, FS)
@@ -80,6 +75,12 @@ class CraneGlDraw {
     }
 
     companion object {
+        fun withDepth(cam: FloatArray, g: Crane3D.Gl): FloatArray {
+            val pm = cam.copyOf(); val n = g.near; val f = g.far
+            val a = (f + n) / (n - f); val b = 2f * f * n / (n - f)
+            for (c in 0 until 4) pm[4 * c + 2] = -a * cam[4 * c + 3]
+            pm[14] += b; return pm
+        }
         private const val VS = """
             uniform mat4 uP;
             attribute vec3 aPos; attribute vec3 aNrm; attribute vec4 aCol;

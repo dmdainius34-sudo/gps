@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (gaublyje kranai nesimatė)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (kranai virš PGD plano)
+- Gaublio GL kranus uždengdavo PGD planas (PlanOverlayView piešia jį drobėje virš GL). Dabar kranai – CraneTexView sluoksnyje virš PlanOverlayView (skyHolder), piešiami kai persipiešia perdanga; projekcija – Crane3D.glCam (kameros kopija tam pačiam kadrui) + CraneGlDraw.withDepth.
+
+## 2026-12-14 – planšetė (gaublyje kranai nesimatė)
 - camProj = P · tiltM (pasvirimas), o withDepth keitė tik p[10]/p[14] – gylis išeidavo už ribų, kranai nukerpami. Dabar z eilutė perskaičiuojama iš w eilutės.
 
 ## 2026-12-14 – planšetė (OpenGL kranai ir plano peržiūroje)

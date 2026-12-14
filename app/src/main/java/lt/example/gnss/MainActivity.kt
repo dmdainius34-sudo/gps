@@ -3086,8 +3086,6 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
             billboard(floatArrayOf(0f, 0f, 0.48f), eyeI, 0.48f, 0.06f, noSp3Tex, 1f, 1f, 1f, 0.85f)
         }
 
-        drawCraneGL()
-        prof.mark("kranai (GL)")
         GLES20.glEnable(GLES20.GL_DEPTH_TEST)
         flight?.let { drawAstronaut(it, t) }
         prof.mark("SP3 užrašas, kosmonautas")
@@ -6420,6 +6418,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         if (!Crane3D.on || !freeView || focus != 0 || flight != null || centreLat.isNaN() || alt.isNaN() || alt >= 2.0) { Crane3D.clear(); return }
         try {
             val e0 = DoubleArray(3); val e1 = DoubleArray(3); val e2 = DoubleArray(3)
+            Crane3D.glCam = camProj.copyOf()   // kranai piešiami GL sluoksnyje virš plano (CraneTexView) – ta pati kamera
             Crane3D.project(devHeadingNow, lastW, lastH, { la, lo, fr ->
                 val hR = maxOf(0.0, reliefH(la, lo))
                 fun eyeLL(a: Double, b: Double, out: DoubleArray) {
@@ -12438,6 +12437,8 @@ class MainActivity : AppCompatActivity() {
         skyHolder.addView(skyDome, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         // arti žemės PGD planas – Android sluoksniu virš gaublio (kampai iš kameros dvigubu tikslumu)
         skyHolder.addView(PlanOverlayView(this), FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        // kranai – OpenGL sluoksnis virš PGD plano ir ortofoto (gylio buferis, Saulės šviesa, šešėlis); lietimai pereina žemyn
+        CraneTexView(this).also { tv -> skyHolder.addView(tv, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)); PlanOverlayView.craneTex = tv }
         // OSM pastatų kontūrai arti žemės – virš ortofoto ir PGD plano (ortofoto pritemdomas)
         OsmBuildings.load(filesDir)
         val osmOv = OsmOverlayView(this) { if (::skyDome.isInitialized) skyDome else null }.apply {

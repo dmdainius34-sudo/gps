@@ -203,8 +203,13 @@ object Crane3D {
      * OpenGL piešimui (gylio buferis, apšvietimas, šešėlis): v – po 10 float viršūnei (akies x y z, normalė, spalva r g b, blizgesys),
      * s – šešėlio trikampiai ant žemės (akies x y z), L / up – Saulės ir „aukštyn“ kryptys akies sistemoje, near / far – gylio ribos.
      */
-    class Gl(val v: FloatArray, val nv: Int, val s: FloatArray, val ns: Int, val L: FloatArray, val up: FloatArray, val near: Float, val far: Float, val sun: Boolean)
+    class Gl(val v: FloatArray, val nv: Int, val s: FloatArray, val ns: Int, val L: FloatArray, val up: FloatArray, val near: Float, val far: Float, val sun: Boolean) {
+        /** Projekcijos matrica su gylio ribomis (gaublio kadrui – nustatoma iš glCam). */
+        var proj: FloatArray? = null
+    }
     @Volatile var gl: Gl? = null
+    /** Gaublio kameros projekcija tam pačiam kadrui (GL gija nustato prieš project). */
+    @Volatile var glCam: FloatArray? = null
     /** Saulės kryptis ENU (rytai, šiaurė, aukštyn; vienetinė) – nustato MainActivity; null – numatyta šviesa. */
     @Volatile var sunEnu: DoubleArray? = null
     private class FB(n: Int) { var a = FloatArray(n); var n = 0
@@ -622,7 +627,7 @@ object Crane3D {
             val g = gv!!; val sh = gs!!
             val near = maxOf(0.3 * gScale, gMin * 0.5); val far = maxOf(near * 2, gMax * 1.05 + gScale)
             val res = if (g.n == 0) null else Gl(g.a, g.n / 10, sh.a, sh.n / 3, gL, gUp, near.toFloat(), far.toFloat(), sunOk)
-            if (publish) { gl = res; scr = null }
+            if (publish) { if (res != null) res.proj = glCam?.let { CraneGlDraw.withDepth(it, res) }; gl = res; scr = null }
             glSink?.invoke(res)
             return Scr(FloatArray(0), IntArray(0), 0, hl)
         }

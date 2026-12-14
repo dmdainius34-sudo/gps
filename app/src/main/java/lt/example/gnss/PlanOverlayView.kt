@@ -59,14 +59,18 @@ class PlanOverlayView(ctx: Context) : View(ctx) {
     companion object {
         /** Papildomas piešimas po planais (OSM kontūrai). */
         @Volatile var afterPlans: ((Canvas, Int, Int) -> Unit)? = null
+        /** Kranų GL sluoksnis (virš šio vaizdo) – persipiešia kartu su juo. */
+        @Volatile var craneTex: CraneTexView? = null
     }
 
+    private var lastGl: Crane3D.Gl? = null
     override fun onDraw(c: Canvas) {
         postInvalidateOnAnimation()
         drawPlans(c)
         afterPlans?.invoke(c, width, height)              // OSM pastatų kontūrai – virš ortofoto / plano, po tinkleliu ir žymekliu
         // krano 3D modelis (Crane3D): trikampiai jau surūšiuoti (tolimesni pirmiau)
         Crane3D.scr?.let { k -> if (k.cnt >= 3) c.drawVertices(Canvas.VertexMode.TRIANGLES, k.cnt * 2, k.v, 0, null, 0, k.c, 0, null, 0, 0, pCrane) }
+        craneTex?.let { t -> val g = Crane3D.gl; if (g !== lastGl) { lastGl = g; t.render(g, g?.proj) } }
         OverlayGrid.seg?.let { s ->
             c.drawLines(s, pGridB); c.drawLines(s, pGrid)
             for ((txt, x, y) in OverlayGrid.labels) {

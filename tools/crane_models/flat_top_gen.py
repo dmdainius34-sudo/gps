@@ -143,13 +143,13 @@ def build(lod):
     prism(top,1.0,-0.22,-0.06,12,BLUE,6)                                               # apatinis žiedo korpusas
     prism(top,1.06,-0.06,0.0,12,DARK,6)                                                # guolio apatinė pusė (sukimosi riba – Ho)
     a=MW/2   # montažinės aikštelės aplink stiebo viršų (nesisuka)
-    for (x0,y0,x1,y1) in [(-PO,a,PO,PO),(-PO,-PO,PO,-a),(-PO,-a,-a,a),(a,-a,PO,a)]:
-        boxaa(top,(x0,y0,PF-0.06),(x1,y1,PF),GRATE,6)
-    for (sx,sy) in [(-1,-1),(1,-1),(1,1),(-1,1)]:
-        beam(top,(sx*MC,sy*MC,PF-1.0),(sx*(PO-0.1),sy*(PO-0.1),PF-0.07),0.08,GREY,6)
-    if not lod:
-        for (sx,sy) in [(-1,0),(1,0),(0,-1),(0,1)]: beam(top,(sx*MC,sy*MC,PF-0.9),(sx*(PO-0.1),sy*(PO-0.1),PF-0.07),0.07,GREY,6)
-    railing(top,[(-PO,-PO),(PO,-PO),(PO,PO),(-PO,PO),(-PO,-PO)],PF,GALV,6,lod)
+    # montažinės aikštelės: dvi, priešingose bokšto pusėse (x−, x+), pakabintos (be atramų iš apačios), turėklai iš trijų pusių
+    for sx in (-1,1):
+        x0,x1=(a,PO) if sx>0 else (-PO,-a)
+        boxaa(top,(x0,-a,PF-0.06),(x1,a,PF),GRATE,6)
+        xo=sx*PO
+        railing(top,[(sx*a,-a),(xo,-a),(xo,a),(sx*a,a)],PF,GALV,6,lod)
+        for y in (-a+0.1,a-0.1): beam(top,(xo,y,PF+1.1),(sx*MC,y,-SUP+0.06),0.05,GALV,6)   # pakabos prie stiebo viršaus
     # ---------- sukasi (z nuo sukimosi lygio) ----------
     prism(rot,1.06,0.0,0.06,12,DARK,1)                                                 # guolio viršutinė pusė
     prism(rot,1.0,0.06,0.3,12,BLUE,1)                                                  # sukamasis žiedas
@@ -191,7 +191,7 @@ def build(lod):
     # grindys: grindų langas priekyje
     wall((X0,YB,cz),(1,0,0),(0,1,0),W,L,[(0.12,L-0.8,W-0.12,L-0.08)])
     # išorinis šonas (x = X0): didelis langas priekyje ir viršutinis gale; viršuje – trapecija iki nuožulnos
-    wall((X0,YB,cz),(0,1,0),(0,0,1),L,fh,[(L-1.15,0.12,L-0.08,0.93),(L-1.15,1.09,L-0.08,fh-0.1),(0.15,1.09,L-1.3,fh-0.1)])
+    wall((X0,YB,cz),(0,1,0),(0,0,1),L,fh,[(L-1.15,0.12,L-0.08,0.93),(L-1.15,1.09,L-0.08,fh-0.1)])
     quad([(X0,YB,FT),(X0,YF,FT),(X0,YF-CH,CT),(X0,YB,CT)],CABW)
     # vidinis šonas (x = X1, į bokštą): langas priekyje
     wall((X1,YB,cz),(0,1,0),(0,0,1),L,fh,[(L-1.1,0.12,L-0.08,0.93),(L-1.1,1.09,L-0.08,fh-0.1)])
@@ -263,22 +263,23 @@ def build(lod):
         if not lod: beam(rot,(-TW,y,TZ),(TW,y,TZ),0.07,WHITE,1)
         beam(rot,(-TWO,y,td-0.02),(TWO,y,td-0.02),0.06,GREY,1)                               # tako sijos (konsolės)
     boxaa(rot,(-TWO,-TAIL,td),(TWO,ty,td+0.05),GRATE,1)                                     # takas (grotelės) – iki galo, galinė aikštelė dengia
-    railing(rot,[(-TWO,ty),(-TWO,-TAIL+CWL+0.4)],td+0.05,WHITE,1,lod,step=1.5,t=0.045)
-    railing(rot,[(TWO,ty),(TWO,-TAIL+CWL+0.4)],td+0.05,WHITE,1,lod,step=1.5,t=0.045)
-    boxaa(rot,(-TWO-0.07,-8.6,td+0.4),(-TWO-0.03,-4.0,td+1.05),WHITE,1)                    # lenta ant turėklų
+    TRL=1.3   # turėklai – vidinėje tempiklių pusėje (vartotojo nuotrauka)
+    railing(rot,[(-TRL,ty),(-TRL,-TAIL+CWL+0.4)],td+0.05,WHITE,1,lod,step=1.5,t=0.045)
+    railing(rot,[(TRL,ty),(TRL,-TAIL+CWL+0.4)],td+0.05,WHITE,1,lod,step=1.5,t=0.045)
+    boxaa(rot,(-TRL-0.07,-8.6,td+0.4),(-TRL-0.03,-4.0,td+1.05),WHITE,1)                    # lenta ant turėklų
     # virš uodegos – sekcijos Nr. 14 stačiakampė dalis (iki S14Y0); nuo jos galo – du tempikliai iki uodegos galo
-    for sx in (-1,1): beam(rot,(sx*JW,S14Y0,APX),(sx*(TW-0.05),-TAIL+CWL+0.6,td+0.05),0.07,BLUE,1)   # Terex – raudoni (modelyje mėlyni)
+    for sx in (-1,1): beam(rot,(sx*JW,S14Y0,APX),(sx*(TWO+0.2),-TAIL+CWL+0.6,td+0.05),0.07,BLUE,1)   # Terex – raudoni (modelyje mėlyni)
     # ---------- uodegos galas (rūšis 4 – pastumiama į uodegos galą): atsvarai, aikštelė, gervė, spinta ----------
     ye=-TAIL+CWL+0.4
     boxaa(rot,(-TWO,-TAIL-0.15,td+0.05),(TWO,ye,td+0.1),GRATE,4)                            # galinė aikštelė virš atsvarų
-    railing(rot,[(-TWO,ye),(-TWO,-TAIL-0.15),(TWO,-TAIL-0.15),(TWO,ye)],td+0.1,WHITE,4,lod,step=1.2,t=0.045)
+    railing(rot,[(-TRL,ye),(-TRL,-TAIL-0.15),(TRL,-TAIL-0.15),(TRL,ye)],td+0.1,WHITE,4,lod,step=1.2,t=0.045)
     # kėlimo gervė (būgnas skersai) su varikliu ir elektros spinta
     boxaa(rot,(-0.95,-TAIL+0.35,td+0.1),(0.95,-TAIL+1.75,td+0.3),DARK,4)
     cyl(rot,(-0.75,-TAIL+1.05,td+0.8),(0.75,-TAIL+1.05,td+0.8),0.45,12 if not lod else 8,GREY,4)
     for x in (-0.82,0.82): boxaa(rot,(x-0.06,-TAIL+0.5,td+0.3),(x+0.06,-TAIL+1.6,td+1.3),DARK,4)
     boxaa(rot,(0.95,-TAIL+0.6,td+0.3),(1.45,-TAIL+1.5,td+1.0),DARK,4)                      # variklis
     boxaa(rot,(-1.5,-TAIL+1.85,td+0.1),(-0.95,-TAIL+2.45,td+1.7),GREY,4)                  # elektros spinta
-    boxaa(rot,(-TWO-0.07,-TAIL+0.2,td+1.15),(-TWO-0.03,-TAIL+2.2,td+1.95),TEAL,4)         # lenta galo turėkluose
+    boxaa(rot,(-TRL-0.07,-TAIL+0.2,td+1.15),(-TRL-0.03,-TAIL+2.2,td+1.95),TEAL,4)         # lenta galo turėkluose
     # atsvarai: betono plokštės skersai uodegos, kabo žemyn iš galo (paketas CWL)
     nsl=6 if not lod else 1; th=CWL/nsl
     for k in range(nsl):

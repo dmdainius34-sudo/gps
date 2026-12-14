@@ -1,6 +1,11 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (uodegos takas – ne sekcijos 14 viduje)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (turėklai tempiklių viduje; 2 pakabinamos aikštelės; be kabinos galinio lango)
+- Vartotojas (nuotrauka iš uodegos): uodegos turėklai – vidinėje tempiklių pusėje (TRL 1,3 m; tempikliai iki ±1,75 m tako krašte); lentos perkeltos ant turėklų.
+- Kabinos išorinio šono galinis viršutinis langas pašalintas (tokio nėra).
+- Montažinės aikštelės: dvi, priešingose bokšto pusėse (x−, x+), pakabintos – be atramų iš apačios, su pakabomis prie stiebo viršaus; turėklai iš trijų pusių.
+
+## 2026-12-14 – planšetė (uodegos takas – ne sekcijos 14 viduje)
 - Vartotojas: uodegos aptarnavimo aikštelė ir turėklai atsidūrė sekcijos 14 viduje. Uodega (Counterjib C5 12,0 × 2,11 × 0,71 m) nuleista: viršus (takas) – sekcijos 14 apačios lygyje (TZ = JZ − 0,71, TW 0,95); turėklai ±1,55 m – šalia dėžės. `Model.tailZ` 2,6.
 
 ## 2026-12-14 – planšetė (sekcija 14 per galvą; + sekcija 15)

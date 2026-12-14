@@ -11770,12 +11770,23 @@ class MainActivity : AppCompatActivity() {
     private val pgdPickLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) openPgd(uri)
     }
-    /** „Atidaryti su Vault“ iš failų tvarkyklės (VIEW su .pgd failu). */
+    /** „Atidaryti su Vault“ / „Bendrinti su Vault“: .pgd planas arba Vault objektų ZIP (atpažįstamas pagal turinį – importuojamas). */
     private fun handleViewIntent(i: Intent?) {
-        if (i?.action != Intent.ACTION_VIEW) return
-        val u = i.data ?: return
+        val u: Uri = when (i?.action) {
+            Intent.ACTION_VIEW -> i.data
+            Intent.ACTION_SEND -> @Suppress("DEPRECATION") (i.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri)
+            else -> null
+        } ?: return
         i.action = null   // pasukus ekraną neatidaryti dar kartą
-        openPgd(u)
+        val zip = try { contentResolver.openInputStream(u)?.use { s -> val b = ByteArray(2); s.read(b) == 2 && b[0] == 'P'.code.toByte() && b[1] == 'K'.code.toByte() } ?: false } catch (_: Exception) { false }
+        if (!zip) { openPgd(u); return }
+        Thread {
+            val n = try { contentResolver.openInputStream(u)?.use { ObjectStore.importZip(this, it) } ?: -1 } catch (_: Exception) { -1 }
+            runOnUiThread {
+                if (n > 0) { Toast.makeText(this, "Importuota objektų / projektų: $n", Toast.LENGTH_LONG).show(); showObjects(true) }
+                else Toast.makeText(this, if (n == 0) "Šiame ZIP nėra Vault objektų" else "ZIP neperskaitytas", Toast.LENGTH_LONG).show()
+            }
+        }.start()
     }
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent); setIntent(intent); handleViewIntent(intent)

@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (objektų ZIP – dalinimosi langas)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (Vault atpažįsta savo ZIP)
+- Vartotojas: telefone gautą ZIP turi atpažinti Vault. „Atidaryti su Vault“ (VIEW) ir „Bendrinti → Vault“ (SEND, application/zip): failas, prasidedantis „PK“, importuojamas kaip objektų ZIP (pridedami), po to atsidaro „Projektai“; kitaip – kaip .pgd.
+
+## 2026-12-14 – planšetė (objektų ZIP – dalinimosi langas)
 - Vartotojas: eksportas atidarydavo aplanko pasirinkimą; reikia dalinimosi (Quick Share), kaip NLO duomenų ZIP. Dabar ZIP – cacheDir/Vault_objektai_*.zip, ACTION_SEND per FileProvider („Siųsti objektus (n)“).
 
 ## 2026-12-14 – planšetė (objektų perkėlimas ZIP)

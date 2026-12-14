@@ -72,6 +72,12 @@
                 <data android:mimeType="application/x-pgd" />
                 <data android:mimeType="*/*" />
             </intent-filter>
+            <!-- Vault objektų ZIP: „Bendrinti“ → Vault (importuojama) -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/zip" />
+            </intent-filter>
         </activity>
         <!-- Paleidimo ikona: naktį (D – Šiaurinė žvaigždė) ir dieną (J – Saulė); DayIcon perjungia, kuri įjungta, kai Vault fone -->
         <activity-alias

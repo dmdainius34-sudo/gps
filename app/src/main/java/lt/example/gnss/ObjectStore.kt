@@ -91,6 +91,49 @@ object ObjectStore {
         if (prefs(ctx).getString("active", null) == id) prefs(ctx).edit().remove("active").apply()
     }
 
+    /** Visi objektai / projektai į vieną ZIP (objects/<id>/meta.json, plan.png) – perkelti į kitą įrenginį. Grąžina objektų skaičių. */
+    @Synchronized fun exportZip(ctx: Context, out: java.io.OutputStream): Int {
+        saveCurrent(ctx)
+        var n = 0
+        java.util.zip.ZipOutputStream(out).use { z ->
+            for (d in (root(ctx).listFiles() ?: emptyArray()).filter { it.isDirectory && File(it, "meta.json").exists() }) {
+                for (f in d.listFiles() ?: emptyArray()) {
+                    if (!f.isFile) continue
+                    z.putNextEntry(java.util.zip.ZipEntry("objects/${d.name}/${f.name}")); f.inputStream().use { it.copyTo(z) }; z.closeEntry()
+                }
+                n++
+            }
+        }
+        return n
+    }
+
+    /**
+     * Objektai iš ZIP (exportZip): pridedami prie esamų (niekas neištrinama). Jei toks id jau yra – gaunamas naujas id,
+     * pavadinimas lieka. Grąžina įkeltų objektų skaičių.
+     */
+    @Synchronized fun importZip(ctx: Context, input: java.io.InputStream): Int {
+        val files = HashMap<String, HashMap<String, ByteArray>>()
+        java.util.zip.ZipInputStream(input).use { z ->
+            while (true) {
+                val e = z.nextEntry ?: break
+                val parts = e.name.split('/')
+                if (!e.isDirectory && parts.size == 3 && parts[0] == "objects" && parts[2] in setOf("meta.json", "plan.png")
+                    && parts[1].matches(Regex("[A-Za-z0-9_-]+"))) files.getOrPut(parts[1]) { HashMap() }[parts[2]] = z.readBytes()
+            }
+        }
+        var n = 0; var seq = 0
+        for ((id0, fs) in files) {
+            val meta = fs["meta.json"] ?: continue
+            try { JSONObject(String(meta)) } catch (_: Exception) { continue }
+            var id = id0
+            while (File(root(ctx), id).exists()) id = (System.currentTimeMillis() + (seq++)).toString()
+            val d = File(root(ctx), id).apply { mkdirs() }
+            for ((nm, b) in fs) File(d, nm).writeBytes(b)
+            n++
+        }
+        return n
+    }
+
     /** Pirmą kartą: jei plano nuotrauka jau yra, bet objektų nėra – ji tampa objektu (pavadinimas – failo vardas). */
     fun migrate(ctx: Context) {
         if (list(ctx).isNotEmpty() || !File(ctx.filesDir, "photoplan.png").exists()) return

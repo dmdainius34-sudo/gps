@@ -11466,7 +11466,8 @@ class MainActivity : AppCompatActivity() {
         ObjectStore.migrate(this)
         val l = ObjectStore.list(this).filter { projects || it.anchored }; val act = ObjectStore.activeId(this)
         if (l.isEmpty()) {
-            if (projects) askNewObject()
+            if (projects) android.app.AlertDialog.Builder(this).setTitle("Projektų dar nėra")
+                .setItems(arrayOf("+ Naujas projektas", "Importuoti iš ZIP (iš kito įrenginio)")) { _, k -> if (k == 0) askNewObject() else pickObjectsZip() }.show()
             else Toast.makeText(this, "Dar nėra objektų žemėlapyje – „Projektai“: planas, mastelis, kranai, tada 📍 pririšti", Toast.LENGTH_LONG).show()
             return
         }
@@ -11486,6 +11487,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         if (projects) b.setNeutralButton("+ Naujas projektas") { _, _ -> askNewObject() }
+        b.setPositiveButton("Perkelti (ZIP)") { _, _ -> askObjectsZip() }
         val dlg = b
             .setNegativeButton("Uždaryti", null).create()
         dlg.setOnShowListener {
@@ -11500,6 +11502,35 @@ class MainActivity : AppCompatActivity() {
                 }.show(); true }
         }
         dlg.show()
+    }
+
+    /** Objektų / projektų perkėlimas tarp įrenginių: eksportas į vieną ZIP (išsaugoti / į Drive) ir importas iš jo. */
+    private fun askObjectsZip() {
+        android.app.AlertDialog.Builder(this).setTitle("Perkelti objektus ir projektus")
+            .setItems(arrayOf("Eksportuoti visus į ZIP", "Importuoti iš ZIP (pridedami prie esamų)")) { _, k ->
+                if (k == 0) {
+                    val nm = "Vault_objektai_" + java.text.SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(java.util.Date()) + ".zip"
+                    try { objZipSaveLauncher.launch(nm) } catch (e: Exception) { Toast.makeText(this, "Failo išsaugojimas nepasiekiamas", Toast.LENGTH_SHORT).show() }
+                } else pickObjectsZip()
+            }.setNegativeButton("Atšaukti", null).show()
+    }
+    private fun pickObjectsZip() {
+        try { objZipOpenLauncher.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) }
+        catch (e: Exception) { Toast.makeText(this, "Failo pasirinkimas nepasiekiamas", Toast.LENGTH_SHORT).show() }
+    }
+    private val objZipSaveLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (uri == null) return@registerForActivityResult
+        Thread {
+            val n = try { contentResolver.openOutputStream(uri)?.use { ObjectStore.exportZip(this, it) } ?: -1 } catch (e: Exception) { -1 }
+            runOnUiThread { Toast.makeText(this, if (n >= 0) "Eksportuota objektų: $n – nusiųskite ZIP į kitą įrenginį ir ten „Perkelti (ZIP)“ → „Importuoti“" else "Eksportas nepavyko", Toast.LENGTH_LONG).show() }
+        }.start()
+    }
+    private val objZipOpenLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        Thread {
+            val n = try { contentResolver.openInputStream(uri)?.use { ObjectStore.importZip(this, it) } ?: -1 } catch (e: Exception) { -1 }
+            runOnUiThread { Toast.makeText(this, if (n > 0) "Importuota objektų: $n (rasite „Projektai“ / „Objektai“)" else if (n == 0) "ZIP faile objektų nerasta" else "Importas nepavyko", Toast.LENGTH_LONG).show() }
+        }.start()
     }
 
     private fun pickPhotoPlan() {

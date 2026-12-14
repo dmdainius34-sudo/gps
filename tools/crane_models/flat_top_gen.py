@@ -31,7 +31,7 @@ CAB0=0.7         # kabinos grindys virš sukimosi lygio
 PF=-SUP-0.1      # montažinių aikštelių grindys (m nuo sukimosi lygio) – stiebo viršuje
 PO=MW/2+0.85     # aikštelių išorinis kraštas nuo ašies
 CWL=2.2          # atsvarų paketo ilgis išilgai uodegos
-ROPE_TOP=JZ-0.45; HOOK_TOP=-6.0; HOOK_BOT=HOOK_TOP-2.01; CHAIN=6.0   # kėlimo blokas 0,61 × 1,19 × 2,01 m (Combination Load Block)
+ROPE_TOP=JZ-0.45; HOOK_TOP=-6.0; HOOK_BOT=HOOK_TOP-2.01   # kėlimo blokas 0,61 × 1,19 × 2,01 m (Combination Load Block)
 # „Terex raudona“ modelyje – mėlyna: raudona rodo susidūrimus (vartotojas 2026-12-12)
 BLUE=(0.16,0.40,0.85); WHITE=(0.93,0.92,0.88); CABW=(0.96,0.95,0.92); MAST=(0.17,0.17,0.18); GREY=(0.62,0.63,0.64)
 GALV=(0.72,0.73,0.74); GRATE=(0.62,0.63,0.64); MESHD=(0.20,0.21,0.22); CONC=(0.80,0.79,0.75); CONC2=(0.70,0.69,0.65); GLASS=(0.22,0.30,0.40)
@@ -314,31 +314,21 @@ def build(lod):
     boxaa(rot,(-0.3,-TAIL-0.1,DK+0.05),(0.3,-TAIL+0.4,DK+1.6),BLUE,4)
     # ---------- karutis, lynai, kablys ----------
     boxaa(rot,(-0.8,TR-0.8,JZ-0.45),(0.8,TR+0.8,JZ-0.05),BLUE,5)
-    # kėlimo blokas (Combination Load Block 0,61 × 1,19 × 2,01 m; vartotojo nuotraukos): vientisas korpusas išilgai strėlės,
-    # siaurėja žemyn, viršuje skridiniai; po juo trikampiai apsauginiai lankai, suklys, kablys ir ilga grandinė su kabliu gale
-    ht=HOOK_TOP; hb=ht-1.3
-    for y in (-0.24,-0.08,0.08,0.24): beam(rot,(0,TR+y,ROPE_TOP),(0,TR+y,ht-0.25),0.035,DARK,3)
+    # kėlimo blokas 16 t (4 šakos) pagal Terex krovumo brėžinį: viršutinis blokas su vienu skridiniu, po juo apatinis – du skridiniai
+    # greta išilgai strėlės, nuožulnūs apatiniai kampai, kotas ir kablys (Combination Load Block 0,61 × 1,19 × 2,01 m)
+    ht=HOOK_TOP
     def Y(v): return TR+v
-    hexa(rot,[(xx,Y((-0.595 if iy==0 else 0.595)*(1.0 if iz==1 else 0.45)),(hb,ht-0.25)[iz]) for xx in (-0.2,0.2) for iy in (0,1) for iz in (0,1)],BLUE,2)   # korpusas
-    hexa(rot,[(xx,Y((-0.595 if iy==0 else 0.595)*(0.7 if iz==1 else 1.0)),(ht-0.25,ht)[iz]) for xx in (-0.2,0.2) for iy in (0,1) for iz in (0,1)],BLUE,2)    # apvalėjantis viršus
-    for v in (-0.3,0.3): cyl(rot,(-0.23,Y(v),ht-0.45),(0.23,Y(v),ht-0.45),0.1,8,DARK,2)       # skridinių ašys
-    if not lod:
-        for x in (-0.3,0.3):                                                                    # trikampiai apsauginiai lankai
-            A=(x*0.6,Y(-0.27),hb+0.05); B=(x*1.8,Y(0),hb-0.45); C=(x*0.6,Y(0.27),hb+0.05)
-            beam(rot,A,B,0.03,RUST,2); beam(rot,B,C,0.03,RUST,2)
-    cyl(rot,(0,TR,hb),(0,TR,hb-0.2),0.1,8,DARK,2)                                              # suklys
-    cyl(rot,(-0.05,TR,HOOK_BOT+0.25),(0.05,TR,HOOK_BOT+0.25),0.2,10 if not lod else 6,YEL,2)   # kablys
-    # grandinė (stropas) nuo kablio žemyn; gale – geltonas kablys
-    cb=HOOK_BOT-CHAIN
-    if lod: beam(rot,(0,TR,HOOK_BOT+0.1),(0,TR,cb+0.3),0.06,DARK,2)
-    else:
-        n=int(CHAIN/0.12)
-        for k in range(n):
-            za=HOOK_BOT+0.1-(CHAIN-0.2)*k/n; zb=HOOK_BOT+0.1-(CHAIN-0.2)*(k+1)/n
-            w=(0.05,0.015) if k%2==0 else (0.015,0.05)
-            boxaa(rot,(-w[0],Y(-w[1]),zb),(w[0],Y(w[1]),za),DARK,2)
-    boxaa(rot,(-0.05,Y(-0.05),cb+0.1),(0.05,Y(0.05),cb+0.35),YEL,2)
-    cyl(rot,(-0.03,TR,cb+0.12),(0.03,TR,cb+0.12),0.1,8,YEL,2)
+    for y in (-0.3,-0.1,0.1,0.3): beam(rot,(0,Y(y),ROPE_TOP),(0,Y(y),ht),0.035,DARK,3)
+    boxaa(rot,(-0.2,Y(-0.3),ht-0.54),(0.2,Y(0.3),ht),BLUE,2)                                   # viršutinis blokas
+    cyl(rot,(-0.23,TR,ht-0.27),(0.23,TR,ht-0.27),0.19,10 if not lod else 6,DARK,2)
+    boxaa(rot,(-0.06,Y(-0.06),ht-0.62),(0.06,Y(0.06),ht-0.52),DARK,2)                           # jungtis
+    zl=ht-0.6; zc=ht-1.08; zb=ht-1.26
+    boxaa(rot,(-0.3,Y(-0.595),zc),(0.3,Y(0.595),zl),BLUE,2)                                     # apatinis blokas
+    hexa(rot,[(xx,Y((-0.595 if iy==0 else 0.595)*(1.0 if iz==1 else 0.68)),(zb,zc)[iz]) for xx in (-0.3,0.3) for iy in (0,1) for iz in (0,1)],BLUE,2)   # nuožulnūs kampai
+    for v in (-0.27,0.27): cyl(rot,(-0.33,Y(v),zl-0.27),(0.33,Y(v),zl-0.27),0.2,10 if not lod else 6,DARK,2)
+    boxaa(rot,(-0.04,Y(-0.04),HOOK_BOT+0.35),(0.04,Y(0.04),zb),DARK,2)                          # kotas
+    hk=[(0,0.36),(0.09,0.3),(0.13,0.17),(0.08,0.04),(-0.04,0.0),(-0.12,0.06),(-0.14,0.16)]     # kablys (J)
+    for k in range(len(hk)-1): beam(rot,(0,Y(hk[k][0]),HOOK_BOT+hk[k][1]),(0,Y(hk[k+1][0]),HOOK_BOT+hk[k+1][1]),0.07,RUST,2)
     return fixed,top,rot
 def pack(fixed,top,rot):
     out=bytearray(); n=0
@@ -359,4 +349,4 @@ if __name__=='__main__':
         pk+=[('t',c+(1.0,),[(p[0],p[1],p[2]+Ho) for p in t]) for (c,k,t) in tp]
         pk+=[('r',c+(1.0,),[(p[0],p[1],p[2]+Ho) for p in t]) for (c,k,t) in rt]
         pickle.dump(pk,open(sys.argv[2],'wb'))
-    print('drumY',-TAIL+1.02,'drumZ',JZ-0.1+0.7); print('Model: cab0',CAB0,'jibZ',JZ+JH/2,'tailZ',TZ+TGH/2,'apexH',APX,'ropeTop',ROPE_TOP,'hookTop',HOOK_TOP,'loadBot',HOOK_BOT-CHAIN,'cwOut',-TAIL,'mastTop',SUP)
+    print('drumY',-TAIL+1.02,'drumZ',JZ-0.1+0.7); print('Model: cab0',CAB0,'jibZ',JZ+JH/2,'tailZ',TZ+TGH/2,'apexH',APX,'ropeTop',ROPE_TOP,'hookTop',HOOK_TOP,'loadBot',HOOK_BOT,'cwOut',-TAIL,'mastTop',SUP)

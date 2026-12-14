@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (kėlimo blokas – vientisas korpusas, grandinė)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (kėlimo blokas pagal krovumo schemą su skridiniais)
+- Vartotojo schema (16 t, 4 šakos): viršutinis blokas su vienu skridiniu, po juo apatinis – du skridiniai greta išilgai strėlės, nuožulnūs apatiniai kampai, kotas ir J formos kablys; grandinė pašalinta. `Model.loadBot0` −8,01.
+
+## 2026-12-14 – planšetė (kėlimo blokas – vientisas korpusas, grandinė)
 - Vartotojas: brėžinio „rėminis“ variantas ne toks (neįdiegtas); pagal nuotrauką – vientisas siaurėjantis korpusas su apvalėjančiu viršumi, trikampiai lankai, suklys, kablys ir 6 m grandinė su geltonu kabliu gale. `Model.loadBot0` −14,01 (grandinės galas – krovinio apačia).
 
 ## 2026-12-14 – planšetė (kėlimo blokas pagal Combination Load Block)

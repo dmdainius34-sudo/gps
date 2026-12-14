@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (lynai per visą strėlę, nejuda su karučiu)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (lynai pro karutį; karutis pagal nuotrauką)
+- Vartotojo nuotrauka: lynai eina pro karučio skridinius. Dabar kiekvienas lynas – dvi atkarpos su įlinkiu (galva → karutis → strėlės galas), ties karučiu – jo skridinių aukštyje. Karutis: ratų vežimėliai ant apatinių juostų, rėmas (šoninės sijos ±1,08, skersiniai), statramsčiai, kojos kampuose, skridinių blokas viduryje (2,44 × 2,16 m).
+
+## 2026-12-14 – planšetė (lynai per visą strėlę, nejuda su karučiu)
 - Vartotojas: lynai neturi judėti su karučiu, gale jų nelikdavo. Dabar lynai – nuo galvos iki galo skridinio per visą strėlę, karutis važinėja kiaurai; įlinkis: kėlimo 2,5 % ilgio, du karučio – 1,2 ir 1,4 %.
 
 ## 2026-12-14 – planšetė (lynai po strėle su įlinkiu)

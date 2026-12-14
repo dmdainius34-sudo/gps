@@ -354,7 +354,16 @@ def build(lod):
     boxaa(rot,(-1.0,-TAIL-0.9,DK+0.05),(-0.35,-TAIL-0.3,DK+2.0),BLUE,4)
     boxaa(rot,(-0.3,-TAIL-0.9,DK+0.05),(0.3,-TAIL-0.35,DK+1.6),BLUE,4)
     # ---------- karutis, lynai, kablys ----------
-    boxaa(rot,(-0.8,TR-0.8,JZ-0.45),(0.8,TR+0.8,JZ-0.05),BLUE,5)
+    # karutis (2,44 × 2,16 × 1,17 m; vartotojo nuotrauka): ratų vežimėliai ant apatinių juostų, po jais rėmas iš šoninių sijų ir
+    # skersinių, nuožulnūs statramsčiai, kampuose trumpos kojos, viduryje skridinių blokas – pro jį eina lynai
+    for sx in (-1,1):
+        for y in (-0.9,0.9): boxaa(rot,(sx*JW-0.12,TR+y-0.25,JZ-0.2),(sx*JW+0.12,TR+y+0.25,JZ-0.08),DARK,5)   # ratai
+        boxaa(rot,(sx*1.08-0.07,TR-1.22,JZ-0.62),(sx*1.08+0.07,TR+1.22,JZ-0.48),BLUE,5)                       # šoninė sija
+        for y in (-0.9,0.9): beam(rot,(sx*JW,TR+y,JZ-0.2),(sx*1.08,TR+y*1.2,JZ-0.5),0.08,BLUE,5)              # statramsčiai
+        for y in (-1.15,1.15): boxaa(rot,(sx*1.08-0.05,TR+y-0.05,JZ-1.05),(sx*1.08+0.05,TR+y+0.05,JZ-0.5),BLUE,5)   # kojos
+    for y in (-1.15,0.0,1.15): boxaa(rot,(-1.08,TR+y-0.06,JZ-0.62),(1.08,TR+y+0.06,JZ-0.5),BLUE,5)            # skersiniai
+    boxaa(rot,(-0.3,TR-0.3,JZ-0.75),(0.3,TR+0.3,JZ-0.45),BLUE,5)                                              # skridinių blokas
+    for x in (-0.15,0.15): cyl(rot,(x-0.03,TR,JZ-0.6),(x+0.03,TR,JZ-0.6),0.2,8,DARK,5)
     # kėlimo blokas 16 t (4 šakos) pagal Terex krovumo brėžinį: viršutinis blokas su vienu skridiniu, po juo apatinis – du skridiniai
     # greta išilgai strėlės, nuožulnūs apatiniai kampai, kotas ir kablys (Combination Load Block 0,61 × 1,19 × 2,01 m)
     ht=HOOK_TOP

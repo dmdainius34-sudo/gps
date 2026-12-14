@@ -89,6 +89,35 @@ def railing(out,pts,zf,col,kind,lod,step=1.0,t=0.05):
         if not lod: beam(out,(a[0],a[1],zf+0.55),(b[0],b[1],zf+0.55),t*0.8,col,kind)
 def nodes(y0,y1,step):
     n=max(1,int(round(abs(y1-y0)/step))); return [y0+(y1-y0)*k/n for k in range(n+1)]
+def sec14(out,ys,col,lod,kind=1):
+    """Jib Section No. 14 (11,96 × 1,88 × 2,49 m; vartotojo brėžinys): prie galvos – stačiakampis pjūvis (4 juostos), per vidurį
+    viršutinės juostos susieina į vieną (trikampis viršaus plokštumoje), toliau – trikampis pjūvis iki sekcijos Nr. 4."""
+    L=11.96; W=JW; H=2.49-0.17; b=beam
+    f=[0,0.25,0.5,0.66,0.83,1.0] if not lod else [0,0.5,0.66,1.0]
+    yy=[ys+L*t for t in f]
+    def tops(t):   # viršutinių juostų x: kvadratas → susieina į 0
+        if t<=0.5: return (-W,W)
+        if t>=0.66: return (0.0,0.0)
+        a=W*(0.66-t)/0.16; return (-a,a)
+    for i in range(len(yy)-1):
+        y0,y1=yy[i],yy[i+1]; t0,t1=f[i],f[i+1]; heavy=t0<0.5
+        a0=tops(t0); a1=tops(t1)
+        for k,sx in enumerate((-1,1)):
+            b(out,(sx*W,y0,0),(sx*W,y1,0),0.2,col,kind)                                   # apatinės juostos
+            if not (a0[k]==0 and a1[k]==0 and k==1): b(out,(a0[k],y0,H),(a1[k],y1,H),0.18,col,kind)   # viršutinė(s)
+            b(out,(sx*W,y0,0),(a0[k],y0,H),0.14 if i==0 else 0.09,col,kind)                # stovas
+            b(out,(a0[k],y0,H),(sx*W,y1,0),0.09,col,kind)                                   # įstrižainė
+            if heavy and not lod: b(out,(sx*W,y0,0),(a1[k],y1,H),0.09,col,kind)            # kryžminė (kvadratinė dalis)
+            if t1<=0.5 and not lod: b(out,(sx*W,y0,H*0.5),(sx*W,y1,H*0.5),0.08,col,kind)   # vidurinis išilginis
+        b(out,(-W,y0,0),(W,y0,0),0.12,col,kind)
+        if a0[0]!=a0[1]: b(out,(a0[0],y0,H),(a0[1],y0,H),0.12,col,kind)
+        if not lod: b(out,(-W,y0,0) if i%2==0 else (W,y0,0),(W,y1,0) if i%2==0 else (-W,y1,0),0.07,col,kind)
+        if a0[0]!=a0[1] and a1[0]!=a1[1] and not lod: b(out,(a0[1],y0,H),(a1[0],y1,H),0.07,col,kind)
+    # galai: prie galvos – stačiakampis rėmas su įstrižaine, prie sekcijos 4 – trikampis
+    b(out,(-W,ys,0),(W,ys,H),0.1,col,kind)
+    for sx in (-1,1): b(out,(sx*W,ys+L,0),(0,ys+L,H),0.16,col,kind)
+    b(out,(-W,ys+L,0),(W,ys+L,0),0.16,col,kind)
+    return ys+L
 def build(lod):
     fixed=[]; top=[]; rot=[]
     # ---------- stiebas (nesisuka; z 0..H0 → 0..Ho−SUP) ----------
@@ -198,6 +227,7 @@ def build(lod):
     y=1.2; prevH=None; k=0
     for (nm,ln,hh,cc) in JSECS:
         col=BLUE if cc=='B' else WHITE
+        if nm=='14': y=sec14(rot,y,col,lod); prevH=hh; continue
         n=max(2,int(round(ln/2.6))) if not lod else max(1,int(round(ln/5.2)))
         h0=(prevH if prevH is not None else hh)-0.17; h1=hh-0.17
         for i in range(n):

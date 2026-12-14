@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (lynas iki būgno; atsvarai be sluoksnių; variklis – pilkas stačiakampis)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (didesnis pakeltas būgnas, lynas be lūžio)
+- Vartotojas: lyno stačias lūžis negalimas. Būgnas didesnis (r 0,6 m, flanšai 0,72) ir pakeltas ant stovų (ašis DK + 1,2): lynas tiesiai nuo būgno viršaus iki skridinio, virš atsvarų. Variklis – gulintis stačiakampis išilgai (1,2 × 0,4 × 0,4 m) su jungtimi. `Model.drumZ` 4,05, sukimas hd / 0,6.
+
+## 2026-12-14 – planšetė (lynas iki būgno; atsvarai be sluoksnių; variklis – pilkas stačiakampis)
 - Vartotojas: lynas neatėjo iki būgno (dingdavo atsvaruose) – dabar nuo būgno viršaus pirma kyla virš atsvarų (DK + 1,7), tada į skridinį. Atsvarų plokštės persidengdavo sluoksniais – blokas dabar vienas kūnas, plokštės – paviršiaus langeliai (aukštis 4 dalimis). Variklis – pilkas gulintis stačiakampis.
 
 ## 2026-12-14 – planšetė (durų apvadas sienoje; gervės variklis kitame gale, ribotuvas)

@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (grotelės be persidengiančių sluoksnių)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (uodega siauresnė ir truputį žemiau sekcijos 14)
+- Vartotojas: uodegos sijos siauresnės už sekciją 14 ir kabo truputį žemiau jos apačios. TW 0,7, sijų viršus JZ − 0,1, aukštis 0,55; takas ant sijų (DK = JZ − 0,1). `Model.tailZ` 2,58.
+
+## 2026-12-14 – planšetė (grotelės be persidengiančių sluoksnių)
 - Vartotojas: grotelių sluoksniai išlenda vienas per kitą (dailininko algoritmas). `grate()` dabar – viena plokštuma iš nepersidengiančių skersinių juostelių (šviesus strypelis 3 cm / tamsi akutė 8 cm). Trikampių 7 658 / 3 822.
 
 ## 2026-12-14 – planšetė (tinklinės grotelės; be galinio rėmo įstrižainės)

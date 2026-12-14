@@ -16,9 +16,9 @@ JH=1.70          # strėlės aukštis (trikampis pjūvis; sekcija 1,87 × 1,86 m
 JW=0.855         # pusė strėlės pločio (apatinių juostų ašys; plotis 1,88 m)
 APX=JZ+2.49-0.17 # (sekcijos 14 viršus) galvos viršus = strėlės viršutinė juosta: be kupros – horizontali santvara per galvą (vartotojas, BC cranes / Terex nuotraukos)
 YR=7.2           # strėlės šaknies sekcija (viršutinė juosta kyla į viršūnę) iki y
-TZ=JZ-0.45       # uodegos šoninių sijų apačia: sijos – sekcijos 14 apatinių juostų tęsinys (tame pačiame aukštyje ir pločio linijoje, nuotrauka)
+TZ=JZ-0.1-0.55   # uodegos šoninių sijų apačia: sijos siauresnės už sekciją 14 ir kabo truputį žemiau jos apačios (vartotojas)
 TGH=0.55         # uodegos šoninių sijų aukštis (viršus 0,1 m virš sekcijos 14 juostų ašies)
-TW=JW            # uodegos šoninės sijos – sekcijos 14 apatinių juostų linijoje
+TW=0.7           # uodegos šoninės sijos – siauriau nei sekcijos 14 apatinės juostos (±0,855)
 TWO=TW+0.6       # uodegos tako išorinis kraštas (turėklai)
 YT=1.2+3*15.8/8  # uodegos viršutinė santvara (nuo galvos) iki y = −YT (šoninių santvarų mazge); toliau – tempikliai iki uodegos galo
 # strėlės sekcijos (Arcomet CTT 331-16 dalių sąrašas: ilgis, aukštis m; plotis 1,88): 45 m – 14, 15, 4, 5, 6, 7 ir galas 2,26 m
@@ -266,7 +266,7 @@ def build(lod):
     yt=nodes(S14Y0,-TAIL,tstep)   # uodega tvirtinama sekcijos 14 gale (vartotojo žymė), ne prie galvos
     for sx in (-1,1):   # šoninės sijos – vientisos (dvitėjis / dėžė), ne santvaros (vartotojas)
         boxaa(rot,(sx*TW-0.09,-TAIL,TZ),(sx*TW+0.09,S14Y0,td),WHITE,1)
-    DK=JZ   # takas – sekcijos 14 apatinių juostų lygyje: per jos vidurį ir toliau uodegos viduryje tarp šoninių sijų (vartotojo nuotraukos)
+    DK=TZ+TGH   # (= JZ − 0,1; sijų viršus) takas – sekcijos 14 apatinių juostų lygyje: per jos vidurį ir toliau uodegos viduryje tarp šoninių sijų (vartotojo nuotraukos)
     for y in yt:
         beam(rot,(-TW,y,DK-0.1),(TW,y,DK-0.1),0.08,WHITE,1)                                    # tako sijos – po grotelėmis
         if not lod: beam(rot,(-TW,y,TZ),(TW,y,TZ),0.07,WHITE,1)

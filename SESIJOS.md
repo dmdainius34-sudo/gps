@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (objektų perkėlimas ZIP)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (objektų ZIP – dalinimosi langas)
+- Vartotojas: eksportas atidarydavo aplanko pasirinkimą; reikia dalinimosi (Quick Share), kaip NLO duomenų ZIP. Dabar ZIP – cacheDir/Vault_objektai_*.zip, ACTION_SEND per FileProvider („Siųsti objektus (n)“).
+
+## 2026-12-14 – planšetė (objektų perkėlimas ZIP)
 - Vartotojas: perkelti objektus ir projektus iš planšetės į telefoną. NLO „Objektai“ / „Projektai“ – mygtukas „Perkelti (ZIP)“: „Eksportuoti visus į ZIP“ (CreateDocument – išsaugoti / į Drive; objects/<id>/meta.json, plan.png) ir „Importuoti iš ZIP“ (pridedami prie esamų, id kolizija – naujas id). Tuščiame projektų sąraše – „Importuoti iš ZIP“. `ObjectStore.exportZip/importZip`.
 
 ## 2026-12-14 – planšetė (montažiniai krepšiai 1 m žemiau)

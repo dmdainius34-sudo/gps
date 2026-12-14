@@ -11508,21 +11508,27 @@ class MainActivity : AppCompatActivity() {
     private fun askObjectsZip() {
         android.app.AlertDialog.Builder(this).setTitle("Perkelti objektus ir projektus")
             .setItems(arrayOf("Eksportuoti visus į ZIP", "Importuoti iš ZIP (pridedami prie esamų)")) { _, k ->
-                if (k == 0) {
-                    val nm = "Vault_objektai_" + java.text.SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(java.util.Date()) + ".zip"
-                    try { objZipSaveLauncher.launch(nm) } catch (e: Exception) { Toast.makeText(this, "Failo išsaugojimas nepasiekiamas", Toast.LENGTH_SHORT).show() }
-                } else pickObjectsZip()
+                if (k == 0) shareObjectsZip() else pickObjectsZip()
             }.setNegativeButton("Atšaukti", null).show()
     }
     private fun pickObjectsZip() {
         try { objZipOpenLauncher.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) }
         catch (e: Exception) { Toast.makeText(this, "Failo pasirinkimas nepasiekiamas", Toast.LENGTH_SHORT).show() }
     }
-    private val objZipSaveLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
-        if (uri == null) return@registerForActivityResult
+    /** Eksportas – ZIP podėlyje ir dalinimosi langas (Quick Share į netoliese esančius įrenginius, žinutės, Drive), kaip NLO duomenų ZIP. */
+    private fun shareObjectsZip() {
         Thread {
-            val n = try { contentResolver.openOutputStream(uri)?.use { ObjectStore.exportZip(this, it) } ?: -1 } catch (e: Exception) { -1 }
-            runOnUiThread { Toast.makeText(this, if (n >= 0) "Eksportuota objektų: $n – nusiųskite ZIP į kitą įrenginį ir ten „Perkelti (ZIP)“ → „Importuoti“" else "Eksportas nepavyko", Toast.LENGTH_LONG).show() }
+            try {
+                cacheDir.listFiles { f -> f.name.startsWith("Vault_objektai_") }?.forEach { it.delete() }
+                val f = File(cacheDir, "Vault_objektai_" + java.text.SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(java.util.Date()) + ".zip")
+                val n = f.outputStream().use { ObjectStore.exportZip(this, it) }
+                val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", f)
+                runOnUiThread {
+                    val it2 = Intent(Intent.ACTION_SEND).apply { type = "application/zip"; putExtra(Intent.EXTRA_STREAM, uri)
+                        putExtra(Intent.EXTRA_SUBJECT, f.name); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+                    startActivity(Intent.createChooser(it2, "Siųsti objektus ($n)"))
+                }
+            } catch (e: Exception) { runOnUiThread { Toast.makeText(this, "Eksportas nepavyko: ${e.message}", Toast.LENGTH_LONG).show() } }
         }.start()
     }
     private val objZipOpenLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->

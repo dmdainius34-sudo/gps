@@ -436,6 +436,7 @@ object Crane3D {
             for (i in 0 until k) {
                 val kd = m.kind[i].toInt(); val r = kd != 0 && kd != 6; var front = 0
                 if (kd in 21..29 && kd - 21 >= nO) continue   // nereikalinga strėlės sekcija
+                if ((kd == 30 && nO >= 2) || (kd == 31 && nO < 2)) continue   // galas – pagal paskutinės sekcijos aukštį
                 for (v in 0 until 3) {
                     val x = p[9 * i + 3 * v].toDouble(); val y0 = p[9 * i + 3 * v + 1].toDouble(); val z0 = p[9 * i + 3 * v + 2].toDouble()
                     val ee: Double; val nn: Double; val z: Double
@@ -449,7 +450,7 @@ object Crane3D {
                             8 -> if (y0 <= M.cwOut + 3.5) y0 - M.cwOut - c.tail else stretch(y0, kj, kt)       // lynas: būgno galas – su atsvarais
                             7 -> stretch(y0, kj, kt) + (if (y0 >= M.trolley0 - 0.01) trD else 0.0)               // lynas: karučio galas juda
                             2, 3, 5 -> stretch(y0, kj, kt) + trD
-                            30 -> stretch(y0 + oSh, kj, kt)                                                     // strėlės galas – už paskutinės sekcijos
+                            30, 31 -> stretch(y0 + oSh, kj, kt)                                                     // strėlės galas – už paskutinės sekcijos
                             else -> stretch(y0, kj, kt) }
                         ee = x * ca + y * sa; nn = -x * sa + y * ca
                         z = slew + zb + when (kd) { 2 -> hd; 3 -> hd * ((M.ropeTop - z0) / (M.ropeTop - M.hookTop0)).coerceIn(0.0, 1.0); else -> 0.0 } }

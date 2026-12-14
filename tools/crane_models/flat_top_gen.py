@@ -264,13 +264,18 @@ def build(lod):
         y+=ln; prevH=hh
         if nm=='6': y40=y
     # strėlės galas (Jib Tip, 2,26 m, aukštis 1,47 m): viršutinė juosta nusileidžia, galinis rėmas ir atrama
-    y=y40; ye=y+JTIP; zl=JZ+2.18-0.17; ze=JZ+1.47-0.17   # galas – 40 m vietoje, rūšis 30 (programa pastumia)
-    for sx in (-1,1): beam(rot,(sx*JW,y,JZ),(sx*JW,ye,JZ),0.17,WHITE,30); beam(rot,(sx*JW,y,JZ),(0,y,zl),0.12,WHITE,30)
-    beam(rot,(0,y,zl),(0,ye,ze),0.15,WHITE,30); beam(rot,(-JW,y,JZ),(JW,y,JZ),0.13,WHITE,30)
-    Le=(-JW,ye,JZ); Re=(JW,ye,JZ); Te=(0,ye,ze)
-    beam(rot,Le,Re,0.1,WHITE,30); beam(rot,Le,Te,0.09,WHITE,30); beam(rot,Re,Te,0.09,WHITE,30)
-    for sx in (-1,1): beam(rot,(sx*JW,y,JZ),(0,ye,ze),0.065,WHITE,30)
-    boxaa(rot,(-0.35,ye-0.1,JZ-0.35),(0.35,ye+0.25,JZ+0.1),WHITE,30)                         # galo atrama
+    # strėlės galas: du variantai pagal paskutinės sekcijos aukštį – 30 (po 6 / 7, 2,18 m), 31 (po 8…13, 1,85 m), kad nebūtų laiptelio;
+    # gale išorėje – karučio lyno skridinys
+    for (kk,hl) in ((30,2.18),(31,1.85)):
+        y=y40; ye=y+JTIP; zl=JZ+hl-0.17; ze=JZ+1.47-0.17
+        for sx in (-1,1): beam(rot,(sx*JW,y,JZ),(sx*JW,ye,JZ),0.17,WHITE,kk); beam(rot,(sx*JW,y,JZ),(0,y,zl),0.12,WHITE,kk)
+        beam(rot,(0,y,zl),(0,ye,ze),0.15,WHITE,kk); beam(rot,(-JW,y,JZ),(JW,y,JZ),0.13,WHITE,kk)
+        Le=(-JW,ye,JZ); Re=(JW,ye,JZ); Te=(0,ye,ze)
+        beam(rot,Le,Re,0.1,WHITE,kk); beam(rot,Le,Te,0.09,WHITE,kk); beam(rot,Re,Te,0.09,WHITE,kk)
+        for sx in (-1,1): beam(rot,(sx*JW,y,JZ),(0,ye,ze),0.065,WHITE,kk)
+        boxaa(rot,(-0.35,ye-0.1,JZ-0.35),(0.35,ye+0.1,JZ+0.1),WHITE,kk)                      # galo atrama
+        for sx in (-1,1): boxaa(rot,(sx*0.12-0.02,ye+0.05,JZ-0.45),(sx*0.12+0.02,ye+0.45,JZ),WHITE,kk)   # skridinio laikikliai
+        cyl(rot,(-0.07,ye+0.3,JZ-0.25),(0.07,ye+0.3,JZ-0.25),0.18,10 if not lod else 6,DARK,kk)            # karučio lyno skridinys
     # ---------- uodega (atsvarų strėlė) ----------
     # dvi šoninės santvaros (apačia TZ, viršus TZ+TGH) su stovais ir įstrižainėmis, skersiniai, takas su grotelėmis,
     # turėklai abiejose pusėse, lenta; viršuje nuo galvos – santvara (iki −YT), nuo jos – du tempikliai iki uodegos galo.

@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (8 strėlės ilgiai iš sekcijų)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (strėlės galas be laiptelio; karučio lyno skridinys)
+- Vartotojas (75 m): galas buvo aukštesnis už sekciją 13 (laiptelis). Dabar du galo variantai: 30 – po 6/7 (2,18 m), 31 – po 8…13 (1,85 m); programa rodo pagal sekcijų skaičių. Gale išorėje – karučio lyno skridinys su laikikliais. Sekcijos 8…13 realiai žemesnės (1,85 m pagal Arcomet sąrašą) – tai ne ištempimas.
+
+## 2026-12-14 – planšetė (8 strėlės ilgiai iš sekcijų)
 - Vartotojas: strėlių yra aštuonios (Arcomet: 40, 45 … 75 m). Tinkle – visos sekcijos: 14, 15, 4, 5, 6 (rūšis 1), 7…13 (rūšys 21…27), galas – rūšis 30 (40 m vietoje). Programa pagal siekį rodo n = round((Lstr − 40) / 5) papildomų sekcijų, galą pastumia už paskutinės, likusį skirtumą išlygina ištempimu (`kjOf` – iki jib0 + sekcijų ilgių). `Model.jib0` 45,61 (40 m konfigūracijos galas), `jibOpt` – sekcijų 7…13 ilgiai.
 
 ## 2026-12-14 – planšetė (strėlės galo atsarga)

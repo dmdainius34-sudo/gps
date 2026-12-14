@@ -23,10 +23,15 @@ class CraneGlDraw {
     private var buf: FloatBuffer? = null
     fun reset() { prog = 0; buf = null }
 
-    /** Kameros projekcija su savo gylio ribomis (perspektyva: p[11] = −1). */
+    /**
+     * Kameros projekcija su savo gylio ribomis. Kamera gali būti P · T (perspektyva × pasvirimo sukimas), todėl z eilutė
+     * perskaičiuojama iš w eilutės (w = −T₂·v): z = A·(T₂·v) + B = −A·w_eil·v + B.
+     */
     fun withDepth(cam: FloatArray, g: Crane3D.Gl): FloatArray {
         val pm = cam.copyOf(); val n = g.near; val f = g.far
-        pm[10] = (f + n) / (n - f); pm[14] = 2f * f * n / (n - f); return pm
+        val a = (f + n) / (n - f); val b = 2f * f * n / (n - f)
+        for (c in 0 until 4) pm[4 * c + 2] = -a * cam[4 * c + 3]
+        pm[14] += b; return pm
     }
 
     fun draw(g: Crane3D.Gl, pm: FloatArray) {

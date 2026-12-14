@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (OpenGL kranai ir plano peržiūroje)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (gaublyje kranai nesimatė)
+- camProj = P · tiltM (pasvirimas), o withDepth keitė tik p[10]/p[14] – gylis išeidavo už ribų, kranai nukerpami. Dabar z eilutė perskaičiuojama iš w eilutės.
+
+## 2026-12-14 – planšetė (OpenGL kranai ir plano peržiūroje)
 - Vartotojo ekrano kopija buvo plano peržiūra (dar drobėje). `CraneGl.kt`: CraneGlDraw (bendras šešėliuoklis, šešėlis, apšvietimas) ir CraneTexView – permatomas TextureView virš PlanView (mygtukai virš jo, lietimai pereina į planą); PlanView projekcija pikseliais → GL kirpimo erdvė.
 
 ## 2026-12-14 – planšetė (kranai per OpenGL: gylio buferis, Saulės šviesa, šešėlis)

@@ -39,7 +39,7 @@ ROPE_TOP=JZ-0.45; HOOK_TOP=-6.0; HOOK_BOT=HOOK_TOP-2.01   # kėlimo blokas 0,61 
 # „Terex raudona“ modelyje – mėlyna: raudona rodo susidūrimus (vartotojas 2026-12-12)
 BLUE=(0.16,0.40,0.85); WHITE=(0.93,0.92,0.88); CABW=(0.96,0.95,0.92); MAST=(0.17,0.17,0.18); GREY=(0.62,0.63,0.64)
 GALV=(0.72,0.73,0.74); GRATE=(0.62,0.63,0.64); MESHD=(0.20,0.21,0.22); CONC=(0.80,0.79,0.75); CONC2=(0.70,0.69,0.65); GLASS=(0.22,0.30,0.40)
-TEAL=(0.10,0.55,0.55); RUST=(0.55,0.30,0.18); ROPE1=(0.36,0.37,0.38); MOTOR=(0.16,0.20,0.19); LIMIT=(0.78,0.68,0.52); ROPE2=(0.48,0.49,0.50); YEL=(0.95,0.75,0.10); DARK=(0.28,0.28,0.30)
+TEAL=(0.10,0.55,0.55); RUST=(0.55,0.30,0.18); ROPE1=(0.36,0.37,0.38); MOTOR=(0.16,0.20,0.19); MOTOR2=(0.22,0.27,0.25); LIMIT=(0.78,0.68,0.52); ROPE2=(0.48,0.49,0.50); YEL=(0.95,0.75,0.10); DARK=(0.28,0.28,0.30)
 def sub(a,b): return (a[0]-b[0],a[1]-b[1],a[2]-b[2])
 def cross(a,b): return (a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0])
 def nrm(a):
@@ -365,18 +365,25 @@ def build(lod):
     # ---------- karutis, lynai, kablys ----------
     # karučio gervė – strėlės viduje virš kabinos (vartotojo nuotraukos): ilgas būgnas skersai su lyno vijomis, vienoje pusėje
     # tame pačiame ašies tęsinyje cilindrinis variklis, kitoje – mažas ribotuvas su kabeliu; po jais rėmas su plokšte
-    gy=2.2; gz=JZ+0.45   # mažesnis ir siauresnis, kad su stačiu varikliu tilptų strėlės viduje (vartotojas)
-    boxaa(rot,(-0.55,gy-0.28,JZ+0.2),(0.45,gy+0.28,JZ+0.25),WHITE,1)                               # plokštė
-    for x in (-0.4,0.13): boxaa(rot,(x-0.03,gy-0.09,JZ+0.25),(x+0.03,gy+0.09,gz),WHITE,1)          # stovai
-    nv=8 if not lod else 1
+    gy=2.2; gz=JZ+0.55   # kaip tikrovėje – variklis išlenda iš konstrukcijų (vartotojas), tik dailesnis
+    boxaa(rot,(-0.75,gy-0.35,JZ+0.2),(0.85,gy+0.35,JZ+0.26),WHITE,1)                               # plokštė
+    for x in (-0.62,0.37): boxaa(rot,(x-0.04,gy-0.12,JZ+0.26),(x+0.04,gy+0.12,gz),WHITE,1)          # stovai
+    nv=12 if not lod else 1
     for k in range(nv):
-        xa=-0.38+0.5*k/nv; xb=-0.38+0.5*(k+1)/nv
-        cyl(rot,(xa,gy,gz),(xb,gy,gz),0.15,10 if not lod else 6,ROPE1 if k%2==0 else ROPE2,1)
-    for x in (-0.39,0.12): cyl(rot,(x-0.015,gy,gz),(x+0.015,gy,gz),0.2,10 if not lod else 6,GREY,1)
-    boxaa(rot,(0.14,gy-0.12,gz-0.12),(0.36,gy+0.12,gz+0.12),MOTOR,1)                             # reduktorius
-    cyl(rot,(0.25,gy,gz+0.12),(0.25,gy,gz+0.55),0.12,10 if not lod else 6,MOTOR,1)                 # variklis – stačias
-    boxaa(rot,(-0.5,gy-0.06,gz-0.05),(-0.41,gy+0.06,gz+0.06),LIMIT,1)                             # ribotuvas
-    chord(rot,[(-0.45,gy+0.06,gz),(-0.45,gy+0.2,JZ+0.26),(0.35,gy+0.2,JZ+0.26)],0.02,DARK,1)     # kabelis
+        xa=-0.58+0.93*k/nv; xb=-0.58+0.93*(k+1)/nv
+        cyl(rot,(xa,gy,gz),(xb,gy,gz),0.2,12 if not lod else 6,ROPE1 if k%2==0 else ROPE2,1)
+    for x in (-0.6,0.36): cyl(rot,(x-0.02,gy,gz),(x+0.02,gy,gz),0.26,12 if not lod else 6,GREY,1)
+    boxaa(rot,(0.38,gy-0.17,gz-0.17),(0.62,gy+0.17,gz+0.17),MOTOR,1)                             # reduktorius būgno gale
+    cyl(rot,(0.5,gy,gz+0.17),(0.5,gy,gz+0.22),0.21,12 if not lod else 6,MOTOR2,1)                 # flanšas
+    nf=6 if not lod else 1                                                                         # variklis stačias – su aušinimo briaunomis
+    for k in range(nf):
+        za=gz+0.22+0.6*k/nf; zb=gz+0.22+0.6*(k+1)/nf
+        cyl(rot,(0.5,gy,za),(0.5,gy,zb),0.18 if k%2==0 else 0.165,12 if not lod else 6,MOTOR if k%2==0 else MOTOR2,1)
+    cyl(rot,(0.5,gy,gz+0.82),(0.5,gy,gz+0.95),0.15,12 if not lod else 6,MOTOR2,1)                 # ventiliatoriaus gaubtas
+    cyl(rot,(0.5,gy,gz+0.95),(0.5,gy,gz+0.99),0.05,8,DARK,1)
+    boxaa(rot,(0.6,gy-0.1,gz+0.4),(0.73,gy+0.1,gz+0.58),MOTOR2,1)                                 # gnybtų dėžutė
+    boxaa(rot,(-0.76,gy-0.07,gz-0.06),(-0.62,gy+0.07,gz+0.08),LIMIT,1)                            # ribotuvas
+    chord(rot,[(-0.69,gy+0.07,gz),(-0.69,gy+0.25,JZ+0.27),(0.6,gy+0.25,JZ+0.27),(0.66,gy+0.1,gz+0.45)],0.02,DARK,1)   # kabelis
     # trečias karučio lyno skridinys – strėlės viduje po viršutine juosta prie galvos (iš jo lynas leidžiasi į karučio gervę)
     cyl(rot,(0.13,3.2,JZ+1.95),(0.27,3.2,JZ+1.95),0.15,10 if not lod else 6,DARK,1)
     beam(rot,(0.2,3.2,JZ+1.95),(0.0,3.2,JZ+2.32),0.04,BLUE,1)

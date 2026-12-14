@@ -219,7 +219,16 @@ def build(lod):
     if not lod:
         for x in (X0+0.55,X1-0.55):
             a1=chp(0.04,0.04); a2=chp(0.96,0.04); beam(rot,(x,a1[0],a1[1]),(x,a2[0],a2[1]),0.03,WHITE,1)
-    boxaa(rot,(X1-0.55,YB-0.3,cz+0.7),(X1-0.12,YB-0.005,cz+1.7),GREY,1)                 # elektros spinta gale
+    # elektros dėžutė gale (mažesnė) ir laidai iš jos į bokšto galvą
+    boxaa(rot,(X1-0.42,YB-0.16,cz+0.95),(X1-0.12,YB-0.005,cz+1.45),GREY,1)
+    for dx in (-0.04,0.04):
+        P=[(X1-0.27+dx,YB-0.08,cz+0.95),(X1-0.27+dx,YB-0.08,cz+0.25),(-1.25+dx,YB-0.08,cz+0.25),(-1.15+dx,-1.25,0.85)]
+        chord(rot,P,0.025,DARK,1)
+    # durys: tamsus apvadas ir rankena
+    dx0=X0+0.18; dx1=X0+0.95; dz0=cz+0.05; dz1=cz+2.02; yy=YB-0.02
+    for (a0,b0,a1,b1) in ((dx0,dz0,dx0+0.035,dz1),(dx1-0.035,dz0,dx1,dz1),(dx0,dz1-0.035,dx1,dz1),(dx0,dz0,dx1,dz0+0.035)):
+        boxaa(rot,(a0,yy,b0),(a1,YB,b1),DARK,1)
+    boxaa(rot,(dx1-0.16,YB-0.07,cz+1.0),(dx1-0.06,YB-0.02,cz+1.06),DARK,1)                 # rankena
     # konsolė po kabina (prie sukimosi platformos)
     for y in (-0.2,0.9):
         beam(rot,(-1.3,y,cz-0.1),(-3.05,y,cz-0.1),0.18,BLUE,1)
@@ -228,7 +237,6 @@ def build(lod):
     # takas prie kabinos durų su turėklais ir kondicionieriumi
     grate(rot,-3.2,-1.3,-1.55,YB-0.04,cz-0.05,1,lod)
     railing(rot,[(-3.2,YB-0.08),(-3.2,-1.55),(-1.3,-1.55)],cz,WHITE,1,lod)
-    boxaa(rot,(-1.78,-1.42,cz),(-1.36,-0.92,cz+0.55),GREY,1)
     # ---------- strėlė pagal Arcomet / Terex CTT 331-16 dalių sąrašą: 45 m = sekcijos 14 + 4 + 5 + 6 + 7 + galas ----------
     # trikampis pjūvis, apatinės juostos x=±JW (karučio bėgiai, lygios), viršutinė x=0 – aukštis pagal sekciją (perėjimas – pirmame
     # žemesnės sekcijos skyde); stovai kiekviename mazge, šonų įstrižainės viena kryptimi (N), sekcijų sandūros – stipresni rėmai

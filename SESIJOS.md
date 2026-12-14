@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (atsvarai – tilteliais apkabinti)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (kabinos galas: durys, dėžutė su laidais, be kondicionieriaus)
+- Vartotojo žymės: elektros dėžutė kabinos gale – mažesnė (0,3 × 0,5 m), iš jos du laidai į bokšto galvą; kondicionierius ant tako pašalintas; durys – tamsus apvadas ir rankena.
+
+## 2026-12-14 – planšetė (atsvarai – tilteliais apkabinti)
 - Vartotojo nuotrauka: atsvarų blokas – takų viduje; prie atsvarų takas praplatėja (turėklai įstrižai į ±1,35 m), šoniniai tilteliai apeina bloką iš abiejų pusių, galinė aikštelė (gervė, spintos) ±1,35 m pločio. Atsvarai ±0,6 m (tarp šoninių sijų); vidurinis takas baigiasi prieš atsvarus.
 
 ## 2026-12-14 – planšetė (kėlimo blokas pagal krovumo schemą su skridiniais)

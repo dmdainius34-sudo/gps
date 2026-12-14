@@ -27,44 +27,46 @@ class CraneGlDraw {
      * Kameros projekcija su savo gylio ribomis. Kamera gali būti P · T (perspektyva × pasvirimo sukimas), todėl z eilutė
      * perskaičiuojama iš w eilutės (w = −T₂·v): z = A·(T₂·v) + B = −A·w_eil·v + B.
      */
-    fun withDepth(cam: FloatArray, g: Crane3D.Gl): FloatArray = Companion.withDepth(cam, g)
-
-    fun draw(g: Crane3D.Gl, pm: FloatArray) {
+    fun draw(g: Crane3D.Gl) {
         if (prog == 0) prog = program(VS, FS)
         val p = prog
-        val need = maxOf(g.nv * 10, g.ns * 3)
+        val need = maxOf(g.nv * 13, g.ns * 3)
         var b = buf
         if (b == null || b.capacity() < need) { b = ByteBuffer.allocateDirect(need * 4 * 3 / 2).order(ByteOrder.nativeOrder()).asFloatBuffer(); buf = b }
         GLES20.glUseProgram(p)
-        for (i in 0 until 4) GLES20.glDisableVertexAttribArray(i)
+        for (i in 0 until 5) GLES20.glDisableVertexAttribArray(i)
         GLES20.glEnable(GLES20.GL_DEPTH_TEST); GLES20.glDepthMask(true)
-        GLES20.glUniformMatrix4fv(GLES20.glGetUniformLocation(p, "uP"), 1, false, pm, 0)
+        // gylis iš w: z = −A·w + B (perspektyva su savo near / far)
+        val n = g.near; val f = g.far
+        GLES20.glUniform2f(GLES20.glGetUniformLocation(p, "uAB"), (f + n) / (n - f), 2f * f * n / (n - f))
         GLES20.glUniform3f(GLES20.glGetUniformLocation(p, "uL"), g.L[0], g.L[1], g.L[2])
         GLES20.glUniform3f(GLES20.glGetUniformLocation(p, "uUp"), g.up[0], g.up[1], g.up[2])
         GLES20.glUniform1f(GLES20.glGetUniformLocation(p, "uSun"), if (g.sun) 1f else 0f)
         val uMode = GLES20.glGetUniformLocation(p, "uMode")
-        val lp = GLES20.glGetAttribLocation(p, "aPos"); val ln = GLES20.glGetAttribLocation(p, "aNrm"); val lc = GLES20.glGetAttribLocation(p, "aCol")
+        val lq = GLES20.glGetAttribLocation(p, "aClip"); val lp = GLES20.glGetAttribLocation(p, "aPos"); val ln = GLES20.glGetAttribLocation(p, "aNrm"); val lc = GLES20.glGetAttribLocation(p, "aCol")
         // 1) šešėlis: permatomas; persidengę šešėliai netamsėja (gylio testas LESS toje pačioje plokštumoje)
         if (g.ns > 0) {
             b!!.clear(); b.put(g.s, 0, g.ns * 3); b.position(0)
             GLES20.glUniform1f(uMode, 1f)
             GLES20.glEnable(GLES20.GL_BLEND); GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
             GLES20.glDepthFunc(GLES20.GL_LESS)
-            GLES20.glEnableVertexAttribArray(lp); GLES20.glVertexAttribPointer(lp, 3, GLES20.GL_FLOAT, false, 12, b)
+            GLES20.glEnableVertexAttribArray(lq); GLES20.glVertexAttribPointer(lq, 3, GLES20.GL_FLOAT, false, 12, b)
+            if (lp >= 0) { GLES20.glDisableVertexAttribArray(lp); GLES20.glVertexAttrib3f(lp, 0f, 0f, -1f) }
             if (ln >= 0) { GLES20.glDisableVertexAttribArray(ln); GLES20.glVertexAttrib3f(ln, 0f, 0f, 1f) }
             if (lc >= 0) { GLES20.glDisableVertexAttribArray(lc); GLES20.glVertexAttrib4f(lc, 0f, 0f, 0f, 1f) }
             GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, g.ns)
         }
         // 2) kranas
-        b!!.clear(); b.put(g.v, 0, g.nv * 10)
+        b!!.clear(); b.put(g.v, 0, g.nv * 13)
         GLES20.glUniform1f(uMode, 0f)
         GLES20.glDepthFunc(GLES20.GL_LEQUAL)
-        GLES20.glEnableVertexAttribArray(lp); b.position(0); GLES20.glVertexAttribPointer(lp, 3, GLES20.GL_FLOAT, false, 40, b)
-        if (ln >= 0) { GLES20.glEnableVertexAttribArray(ln); b.position(3); GLES20.glVertexAttribPointer(ln, 3, GLES20.GL_FLOAT, false, 40, b) }
-        if (lc >= 0) { GLES20.glEnableVertexAttribArray(lc); b.position(6); GLES20.glVertexAttribPointer(lc, 4, GLES20.GL_FLOAT, false, 40, b) }
+        GLES20.glEnableVertexAttribArray(lq); b.position(0); GLES20.glVertexAttribPointer(lq, 3, GLES20.GL_FLOAT, false, 52, b)
+        if (lp >= 0) { GLES20.glEnableVertexAttribArray(lp); b.position(3); GLES20.glVertexAttribPointer(lp, 3, GLES20.GL_FLOAT, false, 52, b) }
+        if (ln >= 0) { GLES20.glEnableVertexAttribArray(ln); b.position(6); GLES20.glVertexAttribPointer(ln, 3, GLES20.GL_FLOAT, false, 52, b) }
+        if (lc >= 0) { GLES20.glEnableVertexAttribArray(lc); b.position(9); GLES20.glVertexAttribPointer(lc, 4, GLES20.GL_FLOAT, false, 52, b) }
         b.position(0)
         GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, g.nv)
-        for (i in 0 until 4) GLES20.glDisableVertexAttribArray(i)
+        for (i in 0 until 5) GLES20.glDisableVertexAttribArray(i)
     }
 
     private fun program(vs: String, fs: String): Int {
@@ -75,17 +77,11 @@ class CraneGlDraw {
     }
 
     companion object {
-        fun withDepth(cam: FloatArray, g: Crane3D.Gl): FloatArray {
-            val pm = cam.copyOf(); val n = g.near; val f = g.far
-            val a = (f + n) / (n - f); val b = 2f * f * n / (n - f)
-            for (c in 0 until 4) pm[4 * c + 2] = -a * cam[4 * c + 3]
-            pm[14] += b; return pm
-        }
         private const val VS = """
-            uniform mat4 uP;
-            attribute vec3 aPos; attribute vec3 aNrm; attribute vec4 aCol;
+            uniform vec2 uAB;
+            attribute vec3 aClip; attribute vec3 aPos; attribute vec3 aNrm; attribute vec4 aCol;
             varying vec3 vN; varying vec3 vP; varying vec4 vC;
-            void main() { vN = aNrm; vP = aPos; vC = aCol; gl_Position = uP * vec4(aPos, 1.0); }
+            void main() { vN = aNrm; vP = aPos; vC = aCol; gl_Position = vec4(aClip.x, aClip.y, -uAB.x * aClip.z + uAB.y, aClip.z); }
         """
         private const val FS = """
             precision highp float;
@@ -116,7 +112,7 @@ class CraneTexView(ctx: Context) : TextureView(ctx), TextureView.SurfaceTextureL
     private var ectx: EGLContext = EGL14.EGL_NO_CONTEXT
     private var surf: EGLSurface = EGL14.EGL_NO_SURFACE
     private val drawer = CraneGlDraw()
-    private var pending: Pair<Crane3D.Gl?, FloatArray?>? = null
+    private var pending: Crane3D.Gl? = null; private var hasPending = false
     var failed = false; private set
 
     init { isOpaque = false; surfaceTextureListener = this }
@@ -134,10 +130,10 @@ class CraneTexView(ctx: Context) : TextureView(ctx), TextureView.SurfaceTextureL
             surf = EGL14.eglCreateWindowSurface(dpy, cfg, st, intArrayOf(EGL14.EGL_NONE), 0)
             if (ectx == EGL14.EGL_NO_CONTEXT || surf == EGL14.EGL_NO_SURFACE) { failed = true; return }
             drawer.reset()
-            pending?.let { render(it.first, it.second) }
+            if (hasPending) render(pending)
         } catch (_: Exception) { failed = true }
     }
-    override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) { pending?.let { render(it.first, it.second) } }
+    override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) { if (hasPending) render(pending) }
     override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
         try {
             if (dpy != EGL14.EGL_NO_DISPLAY) {
@@ -152,15 +148,15 @@ class CraneTexView(ctx: Context) : TextureView(ctx), TextureView.SurfaceTextureL
     override fun onSurfaceTextureUpdated(st: SurfaceTexture) {}
 
     /** Nupiešti kranus (g == null – išvalyti). */
-    fun render(g: Crane3D.Gl?, pm: FloatArray?) {
-        pending = g to pm
+    fun render(g: Crane3D.Gl?) {
+        pending = g; hasPending = true
         if (surf == EGL14.EGL_NO_SURFACE || failed) return
         try {
             if (!EGL14.eglMakeCurrent(dpy, surf, surf, ectx)) return
             GLES20.glViewport(0, 0, width, height)
             GLES20.glClearColor(0f, 0f, 0f, 0f)
             GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
-            if (g != null && pm != null) drawer.draw(g, pm)
+            if (g != null) drawer.draw(g)
             EGL14.eglSwapBuffers(dpy, surf)
         } catch (_: Exception) {}
     }

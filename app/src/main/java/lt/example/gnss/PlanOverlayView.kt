@@ -70,7 +70,7 @@ class PlanOverlayView(ctx: Context) : View(ctx) {
         afterPlans?.invoke(c, width, height)              // OSM pastatų kontūrai – virš ortofoto / plano, po tinkleliu ir žymekliu
         // krano 3D modelis (Crane3D): trikampiai jau surūšiuoti (tolimesni pirmiau)
         Crane3D.scr?.let { k -> if (k.cnt >= 3) c.drawVertices(Canvas.VertexMode.TRIANGLES, k.cnt * 2, k.v, 0, null, 0, k.c, 0, null, 0, 0, pCrane) }
-        craneTex?.let { t -> val g = Crane3D.gl; if (g !== lastGl) { lastGl = g; t.render(g, g?.proj) } }
+        craneTex?.let { t -> val g = Crane3D.gl; if (g !== lastGl) { lastGl = g; t.render(g) } }
         OverlayGrid.seg?.let { s ->
             c.drawLines(s, pGridB); c.drawLines(s, pGrid)
             for ((txt, x, y) in OverlayGrid.labels) {

@@ -6418,7 +6418,6 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         if (!Crane3D.on || !freeView || focus != 0 || flight != null || centreLat.isNaN() || alt.isNaN() || alt >= 2.0) { Crane3D.clear(); return }
         try {
             val e0 = DoubleArray(3); val e1 = DoubleArray(3); val e2 = DoubleArray(3)
-            Crane3D.glCam = camProj.copyOf()   // kranai piešiami GL sluoksnyje virš plano (CraneTexView) – ta pati kamera
             Crane3D.project(devHeadingNow, lastW, lastH, { la, lo, fr ->
                 val hR = maxOf(0.0, reliefH(la, lo))
                 fun eyeLL(a: Double, b: Double, out: DoubleArray) {
@@ -6431,7 +6430,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
                 val cx = fr[4] * fr[8] - fr[5] * fr[7]; val cy = fr[5] * fr[6] - fr[3] * fr[8]; val cz = fr[3] * fr[7] - fr[4] * fr[6]
                 val cl = kotlin.math.sqrt(cx * cx + cy * cy + cz * cz); val sl = kotlin.math.sqrt(fr[3] * fr[3] + fr[4] * fr[4] + fr[5] * fr[5])
                 if (cl < 1e-30) false else { fr[9] = cx / cl * sl; fr[10] = cy / cl * sl; fr[11] = cz / cl * sl; true }
-            }, { e, o, i -> eyeToScreen(e, o, i, craneNear) }, clipW = { e -> val p = camProj; p[3] * e[0] + p[7] * e[1] + p[11] * e[2] + p[15] - craneNear }, glOut = true)
+            }, { e, o, i -> eyeToScreen(e, o, i, craneNear) }, clipW = { e -> val p = camProj; p[3] * e[0] + p[7] * e[1] + p[11] * e[2] + p[15] - craneNear }, glOut = true, glProj = camProj.copyOf())
         } catch (_: Exception) { Crane3D.clear() }
     }
 
@@ -8466,14 +8465,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
 
     // ---------- kranai: OpenGL su gylio buferiu, Saulės apšvietimu ir šešėliu ant žemės (CraneGlDraw) ----------
     private var craneSunMs = 0L
-    private val craneDraw = CraneGlDraw()
-    private fun drawCraneGL() {
-        val g = Crane3D.gl ?: return
-        GLES20.glClear(GLES20.GL_DEPTH_BUFFER_BIT)
-        craneDraw.draw(g, craneDraw.withDepth(camProj, g))
-        GLES20.glClear(GLES20.GL_DEPTH_BUFFER_BIT)
-        GLES20.glEnable(GLES20.GL_BLEND); GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
-    }
+    private val craneDraw = CraneGlDraw()   // (kranai piešiami CraneTexView sluoksnyje virš plano; čia – tik konteksto atstatymui)
 
     private fun compile(type: Int, src: String): Int {
         val sh = GLES20.glCreateShader(type)

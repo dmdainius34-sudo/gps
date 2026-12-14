@@ -39,7 +39,7 @@ ROPE_TOP=JZ-0.45; HOOK_TOP=-6.0; HOOK_BOT=HOOK_TOP-2.01   # kėlimo blokas 0,61 
 # „Terex raudona“ modelyje – mėlyna: raudona rodo susidūrimus (vartotojas 2026-12-12)
 BLUE=(0.16,0.40,0.85); WHITE=(0.93,0.92,0.88); CABW=(0.96,0.95,0.92); MAST=(0.17,0.17,0.18); GREY=(0.62,0.63,0.64)
 GALV=(0.72,0.73,0.74); GRATE=(0.62,0.63,0.64); MESHD=(0.20,0.21,0.22); CONC=(0.80,0.79,0.75); CONC2=(0.70,0.69,0.65); GLASS=(0.22,0.30,0.40)
-TEAL=(0.10,0.55,0.55); RUST=(0.55,0.30,0.18); ROPE1=(0.36,0.37,0.38); ROPE2=(0.48,0.49,0.50); YEL=(0.95,0.75,0.10); DARK=(0.28,0.28,0.30)
+TEAL=(0.10,0.55,0.55); RUST=(0.55,0.30,0.18); ROPE1=(0.36,0.37,0.38); MOTOR=(0.16,0.20,0.19); LIMIT=(0.78,0.68,0.52); ROPE2=(0.48,0.49,0.50); YEL=(0.95,0.75,0.10); DARK=(0.28,0.28,0.30)
 def sub(a,b): return (a[0]-b[0],a[1]-b[1],a[2]-b[2])
 def cross(a,b): return (a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0])
 def nrm(a):
@@ -360,11 +360,20 @@ def build(lod):
     boxaa(rot,(-1.0,-TAIL-0.9,DK+0.05),(-0.35,-TAIL-0.3,DK+2.0),BLUE,4)
     boxaa(rot,(-0.3,-TAIL-0.9,DK+0.05),(0.3,-TAIL-0.35,DK+1.6),BLUE,4)
     # ---------- karutis, lynai, kablys ----------
-    # karučio gervė – strėlės viduje virš kabinos (būgnas skersai, rėmelis ant apatinių juostų); lyną piešia programa
-    cyl(rot,(-0.35,2.2,JZ+0.55),(0.35,2.2,JZ+0.55),0.28,12 if not lod else 6,ROPE1,1)
-    for x in (-0.38,0.38): cyl(rot,(x-0.03,2.2,JZ+0.55),(x+0.03,2.2,JZ+0.55),0.36,12 if not lod else 6,GREY,1)
-    for x in (-0.45,0.45): beam(rot,(x,1.7,JZ+0.05),(x,2.2,JZ+0.55),0.08,BLUE,1); beam(rot,(x,2.7,JZ+0.05),(x,2.2,JZ+0.55),0.08,BLUE,1)
-    boxaa(rot,(0.45,2.0,JZ+0.35),(0.75,2.4,JZ+0.75),GREY,1)                                       # variklis
+    # karučio gervė – strėlės viduje virš kabinos (vartotojo nuotraukos): ilgas būgnas skersai su lyno vijomis, vienoje pusėje
+    # tame pačiame ašies tęsinyje cilindrinis variklis, kitoje – mažas ribotuvas su kabeliu; po jais rėmas su plokšte
+    gy=2.2; gz=JZ+0.55
+    boxaa(rot,(-0.75,gy-0.35,JZ+0.2),(0.85,gy+0.35,JZ+0.26),WHITE,1)                               # plokštė
+    for x in (-0.62,0.37): boxaa(rot,(x-0.04,gy-0.12,JZ+0.26),(x+0.04,gy+0.12,gz),WHITE,1)          # stovai
+    nv=10 if not lod else 1
+    for k in range(nv):
+        xa=-0.58+0.93*k/nv; xb=-0.58+0.93*(k+1)/nv
+        cyl(rot,(xa,gy,gz),(xb,gy,gz),0.2,10 if not lod else 6,ROPE1 if k%2==0 else ROPE2,1)
+    for x in (-0.6,0.36): cyl(rot,(x-0.02,gy,gz),(x+0.02,gy,gz),0.26,10 if not lod else 6,GREY,1)
+    cyl(rot,(0.38,gy,gz),(0.82,gy,gz),0.17,10 if not lod else 6,MOTOR,1)                          # variklis
+    cyl(rot,(0.82,gy,gz),(0.86,gy,gz),0.12,8,MOTOR,1)
+    boxaa(rot,(-0.76,gy-0.07,gz-0.06),(-0.62,gy+0.07,gz+0.08),LIMIT,1)                            # ribotuvas
+    chord(rot,[(-0.69,gy+0.07,gz),(-0.69,gy+0.25,JZ+0.27),(0.6,gy+0.25,JZ+0.27)],0.02,DARK,1)    # kabelis
     # karutis (2,44 × 2,16 × 1,17 m; vartotojo nuotrauka): ratų vežimėliai ant apatinių juostų, po jais rėmas iš šoninių sijų ir
     # skersinių, nuožulnūs statramsčiai, kampuose trumpos kojos, viduryje skridinių blokas – pro jį eina lynai
     for sx in (-1,1):

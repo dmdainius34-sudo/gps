@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (lynai nesikerta; mažas juodas tvirtinimas)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (karučio gervė pagal nuotraukas)
+- Vartotojo nuotraukos: karučio gervė – ilgas būgnas skersai su lyno vijomis (10 segmentų, r 0,2), vienoje pusėje ašies tęsinyje cilindrinis variklis (tamsiai žalsvas), kitoje – mažas ribotuvas (smėlio spalvos) su kabeliu; po jais balta plokštė ir stovai.
+
+## 2026-12-14 – planšetė (lynai nesikerta; mažas juodas tvirtinimas)
 - Vartotojas: kėlimo lyno tvirtinimas – mažas, juodas, žemiau (strėlės viduje prie apatinių juostų, iš išorės nesimato); lynai strėlės viduryje kryžiavosi. Dabar kėlimo lynas visur x +0,2 (didelis skridinys taip pat), karučio – x −0,2; galo atkarpoje kėlimo lyno įlinkis = karučio (1,2 %), tvirtinimas aukščiau už galo skridinio apačią – lynai nesikerta.
 
 ## 2026-12-14 – planšetė (plano kryželis į šoną; lynai strėlės gale)

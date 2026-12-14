@@ -275,7 +275,7 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
             }, { e, out, o ->
                 val F = focal(); val d = -e[2]
                 if (d < 0.05 * F) false else { out[o] = (width / 2.0 + e[0] * F / d).toFloat(); out[o + 1] = (height / 2.0 + e[1] * F / d).toFloat(); true }
-            }, publish = false, tiltDepth = false)
+            }, publish = false, tiltDepth = false, clipW = { e -> -e[2] - 0.05 * focal() })
             craneScr = k
             if (k != null && k.cnt >= 3) c.drawVertices(Canvas.VertexMode.TRIANGLES, k.cnt * 2, k.v, 0, null, 0, k.c, 0, null, 0, 0, pCraneP)
         } catch (_: Exception) {}

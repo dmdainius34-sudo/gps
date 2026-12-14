@@ -1,6 +1,11 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (CTT-331; strėlė su stovais; uodega ir atsvarai kaip tikri)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (kranai nebedingsta priartinus; kabina pagal nuotraukas)
+- Vartotojas: priartinus krano dalys „išnyksta paeiliui“. Priežastis: kranų projekcija naudojo GL artimąją ribą (near = 30 % kameros aukščio virš žemės) – prie 40 m krano viršaus kamera priartėja daug labiau nei prie žemės, tad kabina / strėlė patekdavo už ribos; trikampis su bent viena viršūne už ribos būdavo išmetamas visas; be to, kai bokšto pagrindas atsidurdavo už kameros ar toli už ekrano – slėptas visas kranas.
+- Dabar: kranams atskira riba 0,3 m (`craneNear`, `eyeToScreen(..., near)`), `Crane3D.project(clipW)` – trikampiai apkerpami ties riba (Sutherland–Hodgman, 1→2 trikampiai); kranas slepiamas tik kai visi 6 kraštiniai taškai (pagrindas, viršūnė, strėlės ir uodegos galai ore ir ant žemės) už to paties ekrano krašto; pagrindas nematomas – detalus modelis. PlanView – tas pats apkirpimas.
+- Kabina pagal Terex / Comedil nuotraukas: priekis su dviem stiklais ir rėmo skersiniu, nuožulnus viršutinis priekio kampas – stoglangis su grotelėmis, grindų langas, didelis išorinis šoninis + viršutinis galinis, vidinis šoninis, durys su langu gale, elektros spinta, kondicionierius ant tako. Sienos – nepersidengiantys langeliai (anksčiau stiklai ant ištisinės sienos dailininko algoritme persidengdavo).
+
+## 2026-12-14 – planšetė (CTT-331; strėlė su stovais; uodega ir atsvarai kaip tikri)
 - Vartotojas: kranas – CTT 331, ne „CTT-332“ (brėžinio klaida) – modelio pavadinimas pakeistas (indeksas tas pats, išsaugoti kranai nesikeičia).
 - Strėlė: kiekviename mazge rėmas (apatinis skersinis + du stovai iki viršutinės juostos), šonų įstrižainės pakaitomis (V), apačios – zigzagu; šaknies sekcija (iki 7,2 m) – viršutinė juosta kyla į galvos viršūnę (+5,6 m nuo Ho); galo atrama.
 - Uodega pagal nuotraukas (Comedil / Terex CTT): dvi baltos šoninės santvaros (0,8 m, stovai + įstrižainės), skersiniai, grotelių takas 3,2 m su turėklais abiejose pusėse, lenta ant turėklų; nuo galvos viršūnės – mėlyna viršutinė santvara iki −7,1 m ir du tempikliai iki uodegos galo. Galas (rūšis 4 – kartu su atsvarais): aikštelė su turėklais, kėlimo gervė (būgnas, variklis), elektros spinta, žalia lenta; atsvarai – 6 betono plokštės (2,3 × 3,6 m, paketas 2,2 m), kabo nuo tako žemyn, pakabos sijos.

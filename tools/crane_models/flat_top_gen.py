@@ -136,19 +136,58 @@ def build(lod):
     for sx in (-1,1): beam(rot,(sx*0.9,-1.2,JZ),(0,1.2,APX),0.07,BLUE,1)
     boxaa(rot,(1.07,-1.25,1.0),(1.12,-0.25,1.75),WHITE,1)                              # lentelė su ženklu
     # ---------- kabina (kairėje, žiūrint išilgai strėlės), ant konsolės; priekis – į strėlę ----------
-    cz=CAB0
-    boxaa(rot,(-3.2,-0.4,cz),(-1.6,1.9,cz+2.2),CABW,1)
-    boxaa(rot,(-3.28,-0.48,cz+2.2),(-1.52,1.98,cz+2.3),WHITE,1)                        # stogas
-    boxaa(rot,(-3.1,1.9,cz+0.25),(-1.7,1.94,cz+2.1),GLASS,1)                           # priekinis langas
-    boxaa(rot,(-3.24,-0.25,cz+1.0),(-3.2,1.8,cz+2.1),GLASS,1)                          # išorinis šoninis
-    boxaa(rot,(-1.6,0.4,cz+1.2),(-1.56,1.8,cz+2.1),GLASS,1)                            # vidinis šoninis
-    boxaa(rot,(-2.7,-0.44,cz+1.1),(-2.1,-0.4,cz+2.0),GLASS,1)                          # durų langas
-    for y in (-0.25,1.75):
-        beam(rot,(-1.3,y,cz-0.1),(-3.1,y,cz-0.1),0.18,BLUE,1)                           # konsolė
-        beam(rot,(-3.0,y,cz-0.15),(-1.3,y,0.35),0.12,BLUE,1)
-    beam(rot,(-3.05,-0.35,cz-0.1),(-3.05,1.85,cz-0.1),0.12,BLUE,1)
-    boxaa(rot,(-3.2,-1.55,cz-0.06),(-1.3,-0.4,cz),GRATE,1)                             # takas prie kabinos durų
-    railing(rot,[(-3.2,-0.45),(-3.2,-1.55),(-1.3,-1.55)],cz,WHITE,1,lod)
+    # pagal Terex / Comedil kabinos nuotraukas: balti rėmai, viršutinis priekio kampas nuožulnus – stoglangis su apsaugos grotelėmis,
+    # priekyje du stiklai (viršutinis ir apatinis), grindų langas, didelis šoninis langas, durys su langu gale, elektros spinta,
+    # kondicionierius ant tako
+    cz=CAB0; X0=-3.15; X1=-1.65; YB=-0.35; YF=1.8; FT=cz+1.95; CT=cz+2.35; CH=0.45
+    # sienos – nepersidengiantys langeliai (rėmas / stiklas toje pačioje plokštumoje): dailininko algoritmas nemaišo stiklo su siena
+    W=X1-X0; L=YF-YB
+    def rect_has(rs,u,v): return any(r[0]<=u<=r[2] and r[1]<=v<=r[3] for r in rs)
+    def wall(O,U,V,lu,lv,glass,col=CABW):
+        """Siena: O kampas, U ir V – vienetiniai kryptys, lu × lv m; glass – stiklo stačiakampiai (u0, v0, u1, v1) m."""
+        us=sorted(set([0.0,lu]+[g[0] for g in glass]+[g[2] for g in glass])); vs=sorted(set([0.0,lv]+[g[1] for g in glass]+[g[3] for g in glass]))
+        for i in range(len(us)-1):
+            for j in range(len(vs)-1):
+                u0,u1,v0,v1=us[i],us[i+1],vs[j],vs[j+1]
+                c=GLASS if rect_has(glass,(u0+u1)/2,(v0+v1)/2) else col
+                P=[tuple(O[k]+U[k]*u+V[k]*v for k in range(3)) for (u,v) in ((u0,v0),(u1,v0),(u1,v1),(u0,v1))]
+                rot.append((c,1,[P[0],P[1],P[2]])); rot.append((c,1,[P[0],P[2],P[3]]))
+    def quad(P,c):
+        rot.append((c,1,[P[0],P[1],P[2]])); rot.append((c,1,[P[0],P[2],P[3]]))
+    fh=FT-cz
+    # priekis (y = YF): apatinis ir viršutinis stiklai, tarp jų – rėmo skersinis
+    wall((X0,YF,cz),(1,0,0),(0,0,1),W,fh,[(0.07,0.12,W-0.07,0.8),(0.07,0.92,W-0.07,fh-0.07)])
+    # grindys: grindų langas priekyje
+    wall((X0,YB,cz),(1,0,0),(0,1,0),W,L,[(0.12,L-0.8,W-0.12,L-0.08)])
+    # išorinis šonas (x = X0): didelis langas priekyje ir viršutinis gale; viršuje – trapecija iki nuožulnos
+    wall((X0,YB,cz),(0,1,0),(0,0,1),L,fh,[(L-1.15,0.12,L-0.08,fh-0.1),(0.15,1.15,L-1.3,fh-0.1)])
+    quad([(X0,YB,FT),(X0,YF,FT),(X0,YF-CH,CT),(X0,YB,CT)],CABW)
+    # vidinis šonas (x = X1, į bokštą): langas priekyje
+    wall((X1,YB,cz),(0,1,0),(0,0,1),L,fh,[(L-1.1,1.0,L-0.08,fh-0.1)])
+    quad([(X1,YB,FT),(X1,YF,FT),(X1,YF-CH,CT),(X1,YB,CT)],CABW)
+    # galas (y = YB): durys su langu
+    wall((X0,YB,cz),(1,0,0),(0,0,1),W,CT-cz,[(0.28,1.0,0.85,1.92)])
+    # stogas ir nuožulnus stoglangis su apsaugos grotelėmis
+    quad([(X0,YB,CT),(X1,YB,CT),(X1,YF-CH,CT),(X0,YF-CH,CT)],WHITE)
+    sl=math.hypot(CH,CT-FT); dv=(0,-CH/sl,(CT-FT)/sl)
+    wall((X0,YF,FT),(1,0,0),dv,W,sl,[(0.08,0.05,W-0.08,sl-0.05)])
+    nl=(0,(CT-FT)/sl,CH/sl)
+    def chp(t,off): return (YF+dv[1]*sl*t+nl[1]*off,FT+dv[2]*sl*t+nl[2]*off)
+    for t in ((0.3,0.62) if not lod else (0.5,)):
+        yy,zz=chp(t,0.04); beam(rot,(X0+0.06,yy,zz),(X1-0.06,yy,zz),0.03,WHITE,1)
+    if not lod:
+        for x in (X0+0.55,X1-0.55):
+            a1=chp(0.04,0.04); a2=chp(0.96,0.04); beam(rot,(x,a1[0],a1[1]),(x,a2[0],a2[1]),0.03,WHITE,1)
+    boxaa(rot,(X1-0.55,YB-0.3,cz+0.7),(X1-0.12,YB-0.005,cz+1.7),GREY,1)                 # elektros spinta gale
+    # konsolė po kabina (prie sukimosi platformos)
+    for y in (-0.2,0.9):
+        beam(rot,(-1.3,y,cz-0.1),(-3.05,y,cz-0.1),0.18,BLUE,1)
+        beam(rot,(-2.95,y,cz-0.15),(-1.3,y,0.35),0.12,BLUE,1)
+    beam(rot,(-3.0,-0.3,cz-0.1),(-3.0,1.0,cz-0.1),0.12,BLUE,1)
+    # takas prie kabinos durų su turėklais ir kondicionieriumi
+    boxaa(rot,(-3.2,-1.55,cz-0.06),(-1.3,YB-0.04,cz),GRATE,1)
+    railing(rot,[(-3.2,YB-0.08),(-3.2,-1.55),(-1.3,-1.55)],cz,WHITE,1,lod)
+    boxaa(rot,(-1.78,-1.42,cz),(-1.36,-0.92,cz+0.55),GREY,1)
     # ---------- strėlė: trikampis pjūvis; apatinės juostos x=±JW (karučio bėgiai), viršutinė x=0 ----------
     # šonai ir apačia – stovai kiekviename mazge ir įstrižainės pakaitomis (V); šaknies sekcijos viršutinė juosta kyla į galvos viršūnę
     zt=JZ+JH

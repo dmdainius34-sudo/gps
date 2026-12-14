@@ -6268,13 +6268,13 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         out[1] = u[3] * c0 + u[4] * c1 + u[5] * c2 + camParY
         out[2] = u[6] * c0 + u[7] * c1 + u[8] * c2 - (r0 + altNow())
     }
-    /** Akies taškas → ekranas (px) arba null (už kameros). */
-    private fun eyeToScreen(e: DoubleArray, out: FloatArray, o: Int): Boolean {
+    /** Akies taškas → ekranas (px) arba null (už kameros / arčiau nei near). */
+    private fun eyeToScreen(e: DoubleArray, out: FloatArray, o: Int, near: Double = camNear): Boolean {
         val p = camProj; val x = e[0]; val y = e[1]; val z = e[2]
         val cx = p[0] * x + p[4] * y + p[8] * z + p[12]
         val cy = p[1] * x + p[5] * y + p[9] * z + p[13]
         val cw = p[3] * x + p[7] * y + p[11] * z + p[15]
-        if (cw <= maxOf(1e-12, camNear)) return false
+        if (cw <= maxOf(1e-12, near)) return false
         out[o] = ((cx / cw + 1) / 2 * lastW).toFloat(); out[o + 1] = ((1 - cy / cw) / 2 * lastH).toFloat()
         return true
     }
@@ -6397,6 +6397,11 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         OverlayGrid.seg = seg.toFloatArray(); OverlayGrid.labels = labs
     }
 
+    /**
+     * Kranų artimoji riba – 0,3 m (GL near arti žemės – 30 % aukščio virš žemės: priartinus prie 40 m krano kabina ir strėlė
+     * atsidurdavo arčiau ir dingdavo). Kranai piešiami drobėje, GL gylio buferis jiems nereikalingas.
+     */
+    private val craneNear get() = 0.3 / 6_371_000.0 * EARTH_R   // getter: EARTH_R aprašytas toliau klasėje
     /** Krano 3D modelis (Crane3D) ekrane – kaip OSM kontūrai: dvigubo tikslumo projekcija arti žemės, strėlė pagal planšetės kryptį. */
     private fun updateCrane3D() {
         val alt = centreAltKm
@@ -6415,7 +6420,7 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
                 val cx = fr[4] * fr[8] - fr[5] * fr[7]; val cy = fr[5] * fr[6] - fr[3] * fr[8]; val cz = fr[3] * fr[7] - fr[4] * fr[6]
                 val cl = kotlin.math.sqrt(cx * cx + cy * cy + cz * cz); val sl = kotlin.math.sqrt(fr[3] * fr[3] + fr[4] * fr[4] + fr[5] * fr[5])
                 if (cl < 1e-30) false else { fr[9] = cx / cl * sl; fr[10] = cy / cl * sl; fr[11] = cz / cl * sl; true }
-            }, { e, o, i -> eyeToScreen(e, o, i) })
+            }, { e, o, i -> eyeToScreen(e, o, i, craneNear) }, clipW = { e -> val p = camProj; p[3] * e[0] + p[7] * e[1] + p[11] * e[2] + p[15] - craneNear })
         } catch (_: Exception) { Crane3D.clear() }
     }
 

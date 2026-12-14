@@ -366,11 +366,17 @@ object Crane3D {
      * publish – rezultatas į scr / hits (gaublio sluoksnis); kitaip tik grąžinamas (plano peržiūra). tiltDepth – gylis pagal gaublio
      * pasvirimą (tS, tC, tPz); kitaip – akies z (kuo mažesnis, tuo toliau).
      */
+    /**
+     * clipW – akies taško atstumas iki artimos ribos (> 0 – prieš ją; tiesinis akies koordinatėms): trikampiai, kertantys ribą,
+     * apkerpami (anksčiau išmesdavo visą trikampį – priartinus dalys dingdavo paeiliui). null – trikampis be visų viršūnių ekrane išmetamas.
+     */
     fun project(devHead: Double, w: Int, h: Int, frame: (Double, Double, DoubleArray) -> Boolean,
-                toScr: (DoubleArray, FloatArray, Int) -> Boolean, publish: Boolean = true, tiltDepth: Boolean = true): Scr? {
+                toScr: (DoubleArray, FloatArray, Int) -> Boolean, publish: Boolean = true, tiltDepth: Boolean = true,
+                clipW: ((DoubleArray) -> Double)? = null): Scr? {
         if (!on || MODELS[0].mesh.isEmpty() || list.isEmpty()) { if (publish) { scr = null; hits = emptyList() }; return null }
         val fr = DoubleArray(12); val ey = DoubleArray(3); val tmp = FloatArray(2); val tmp2 = FloatArray(2)
         val wE = DoubleArray(3); val wN = DoubleArray(3); val wU = DoubleArray(3)
+        val ev = DoubleArray(9); val dv = DoubleArray(3); val wv = DoubleArray(3); val poly = DoubleArray(12); val pd = DoubleArray(4); val ps = FloatArray(8)
         val lx = -0.45; val ly = -0.55; val lz = 0.70
         var total = 0
         val parts = ArrayList<Triple<FloatArray, FloatArray, IntArray>>()   // (ekrano viršūnės 6/trik., gylis, spalva)
@@ -383,29 +389,43 @@ object Crane3D {
             val trD = trolleyY(c) - stretch(md(c).trolley0, kjOf(c), 1.0)   // karučio poslinkis nuo modelio vietos
             val M = md(c); if (M.mesh.isEmpty()) continue
             val slew = c.h   // Ho – sukimosi pradžia
-            // bokšto apačia ir viršus ekrane (paspaudimui) ir mastelis (px / m) – detalumo lygiui ir matomumui
+            // bokšto apačia ir viršus ekrane (paspaudimui) ir mastelis (px / m) – detalumo lygiui; kamera arti (pagrindas už jos) –
+            // kranas nebeslepiamas (anksčiau priartinus dingdavo visas)
             for (j in 0 until 3) ey[j] = fr[j]
-            if (!toScr(ey, tmp, 0)) continue
+            val bOk = toScr(ey, tmp, 0)
             for (j in 0 until 3) ey[j] = fr[j] + slew * fr[9 + j]
-            if (!toScr(ey, tmp2, 0)) continue
-            hl.add(floatArrayOf(c.id.toFloat(), tmp[0], tmp[1], tmp2[0], tmp2[1]))
+            val tOk = toScr(ey, tmp2, 0)
+            if (bOk && tOk) hl.add(floatArrayOf(c.id.toFloat(), tmp[0], tmp[1], tmp2[0], tmp2[1]))
             for (j in 0 until 3) ey[j] = fr[j] + 10.0 * fr[3 + j]
-            val t3 = FloatArray(2); if (!toScr(ey, t3, 0)) continue
-            val pxm = hypot((t3[0] - tmp[0]).toDouble(), (t3[1] - tmp[1]).toDouble()) / 10.0
-            val reach = (maxOf(c.jib, c.tail, c.h) + 5) * pxm
-            if (tmp[0] < -reach || tmp[0] > w + reach || tmp[1] < -reach || tmp[1] > h + reach) continue
-            val m = M.mesh[if (c.jib * pxm > 900 || M.mesh.size < 2) 0 else 1]
-            val rA = Math.toRadians((if (c.rail) c.railAz else 0.0) + c.trot); val rc = cos(rA); val rsn = sin(rA)
+            val t3 = FloatArray(2); val eOk = toScr(ey, t3, 0)
+            val pxm = if (bOk && eOk) hypot((t3[0] - tmp[0]).toDouble(), (t3[1] - tmp[1]).toDouble()) / 10.0 else Double.POSITIVE_INFINITY
             val az = Math.toRadians(azOf(c, devHead)); val ca = cos(az); val sa = sin(az)
+            // už ekrano: visi kraštiniai taškai (pagrindas, viršūnė, strėlės ir uodegos galai ore ir ant žemės) už to paties krašto
+            run {
+                val mg = maxOf(80.0, if (pxm.isFinite()) 5.0 * pxm else 80.0)
+                val ex = doubleArrayOf(0.0, 0.0, 0.0, 0.0, 0.0, slew + M.apexH, c.jib + JIB_TIP, 0.0, 0.0, c.jib + JIB_TIP, 0.0, slew + M.jibZ,
+                    -c.tail, 0.0, 0.0, -c.tail, 0.0, slew + M.tailZ)
+                var l = 0; var r = 0; var t = 0; var b = 0; var all = true
+                for (q in 0 until 6) {
+                    val yy = ex[3 * q]; val zz = ex[3 * q + 2]; val ee = yy * sa; val nn = yy * ca
+                    for (j in 0 until 3) ey[j] = fr[j] + ee * fr[3 + j] + nn * fr[6 + j] + zz * fr[9 + j]
+                    if (!toScr(ey, tmp2, 0)) { all = false; break }
+                    if (tmp2[0] < -mg) l++; if (tmp2[0] > w + mg) r++; if (tmp2[1] < -mg) t++; if (tmp2[1] > h + mg) b++
+                }
+                if (all && (l == 6 || r == 6 || t == 6 || b == 6)) null else Unit
+            } ?: continue
+            val m = M.mesh[if (!pxm.isFinite() || c.jib * pxm > 900 || M.mesh.size < 2) 0 else 1]
+            val rA = Math.toRadians((if (c.rail) c.railAz else 0.0) + c.trot); val rc = cos(rA); val rsn = sin(rA)
             val kj = kjOf(c); val kt = (c.tail - CORE) / (M.tail0 - CORE)
             val hd = hookDz(c)
             val twk = towerW(c) / M.mastW   // stiebo plotis pagal projektą
             val hitMask = hitParts[c.id] ?: 0
             val k = m.n; val p = m.pos
             val mx = if (c.cabR) -1.0 else 1.0   // kabina kitoje pusėje
-            val sv = FloatArray(6 * k); val dep = FloatArray(k); val cl = IntArray(k); var o = 0
+            // apkirpus trikampis gali virsti dviem
+            val sv = FloatArray(12 * k); val dep = FloatArray(2 * k); val cl = IntArray(2 * k); var o = 0
             for (i in 0 until k) {
-                val kd = m.kind[i].toInt(); val r = kd != 0 && kd != 6; var good = true; var dz = 0.0
+                val kd = m.kind[i].toInt(); val r = kd != 0 && kd != 6; var front = 0
                 for (v in 0 until 3) {
                     val x = p[9 * i + 3 * v].toDouble(); val y0 = p[9 * i + 3 * v + 1].toDouble(); val z0 = p[9 * i + 3 * v + 2].toDouble()
                     val ee: Double; val nn: Double; val z: Double
@@ -415,11 +435,25 @@ object Crane3D {
                         ee = xx * rc + yy * rsn; nn = -xx * rsn + yy * rc
                         z = if (kd == 6) slew + z0 else if (M.norm) z0 * (slew - M.mastTop) else if (z0 <= M.base) z0 else M.base + (z0 - M.base) * (slew - M.base) / (M.slew0 - M.base) }
                     wE[v] = ee; wN[v] = nn; wU[v] = z
-                    for (j in 0 until 3) ey[j] = fr[j] + ee * fr[3 + j] + nn * fr[6 + j] + z * fr[9 + j]
-                    dz += if (tiltDepth) ey[1] * tS + (ey[2] - tPz) * tC + tPz else ey[2]   // gylis po pasvirimo
-                    if (!toScr(ey, tmp, 0)) { good = false; break }
-                    sv[6 * o + 2 * v] = tmp[0]; sv[6 * o + 2 * v + 1] = tmp[1]
+                    for (j in 0 until 3) { ey[j] = fr[j] + ee * fr[3 + j] + nn * fr[6 + j] + z * fr[9 + j]; ev[3 * v + j] = ey[j] }
+                    dv[v] = if (tiltDepth) ey[1] * tS + (ey[2] - tPz) * tC + tPz else ey[2]   // gylis po pasvirimo
+                    wv[v] = clipW?.invoke(ey) ?: 1.0
+                    if (wv[v] > 0) front++
                 }
+                if (front == 0) continue
+                // artimoji riba: daugiakampis (3–4 viršūnės) po apkirpimo (Sutherland–Hodgman vienai plokštumai)
+                var pn = 0
+                for (v in 0 until 3) {
+                    val u = (v + 1) % 3; val a = wv[v]; val bb = wv[u]
+                    if (a > 0) { for (j in 0 until 3) poly[3 * pn + j] = ev[3 * v + j]; pd[pn] = dv[v]; pn++ }
+                    if ((a > 0) != (bb > 0)) {
+                        val t = (a - 1e-3 * maxOf(a, bb)) / (a - bb)
+                        for (j in 0 until 3) poly[3 * pn + j] = ev[3 * v + j] + (ev[3 * u + j] - ev[3 * v + j]) * t
+                        pd[pn] = dv[v] + (dv[u] - dv[v]) * t; pn++
+                    }
+                }
+                var good = pn >= 3
+                for (q in 0 until pn) { for (j in 0 until 3) ey[j] = poly[3 * q + j]; if (!toScr(ey, tmp, 0)) { good = false; break }; ps[2 * q] = tmp[0]; ps[2 * q + 1] = tmp[1] }
                 if (!good) continue
                 val ux = wE[1] - wE[0]; val uy = wN[1] - wN[0]; val uz = wU[1] - wU[0]
                 val vx = wE[2] - wE[0]; val vy = wN[2] - wN[0]; val vz = wU[2] - wU[0]
@@ -428,8 +462,12 @@ object Crane3D {
                 val s = if (nl < 1e-12) 0.8 else 0.55 + 0.45 * abs((nx * lx + ny * ly + nz * lz) / nl)
                 val cc = if (hitMask != 0 && (hitMask shr partOf(kd, p[9 * i + 1].toDouble(), p[9 * i + 2].toDouble()) and 1) != 0) 0xFFFF2A2A.toInt() else m.col[i]
                 val rr = ((cc shr 16 and 255) * s).toInt().coerceIn(0, 255); val gg = ((cc shr 8 and 255) * s).toInt().coerceIn(0, 255); val bb = ((cc and 255) * s).toInt().coerceIn(0, 255)
-                cl[o] = (0xFF shl 24) or (rr shl 16) or (gg shl 8) or bb
-                dep[o] = dz.toFloat(); o++
+                val col = (0xFF shl 24) or (rr shl 16) or (gg shl 8) or bb
+                for (f in 1 until pn - 1) {
+                    sv[6 * o] = ps[0]; sv[6 * o + 1] = ps[1]; sv[6 * o + 2] = ps[2 * f]; sv[6 * o + 3] = ps[2 * f + 1]
+                    sv[6 * o + 4] = ps[2 * f + 2]; sv[6 * o + 5] = ps[2 * f + 3]
+                    cl[o] = col; dep[o] = (pd[0] + pd[f] + pd[f + 1]).toFloat(); o++
+                }
             }
             parts.add(Triple(sv, dep, cl.copyOf(o).also { total += o }))
         }

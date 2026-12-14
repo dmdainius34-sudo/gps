@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (GL kranai be „juostų“)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (GL kranai: trikampiai prie artimos ribos praleidžiami)
+- Juostos liko: drobė tyliai praleisdavo trikampius su viršūne arčiau artimos ribos (clipW ≤ 0), GL juos piešė (w ≈ 0 → per ekraną, ir near tapdavo mažytis). Dabar GL kelyje – tas pats atmetimas.
+
+## 2026-12-14 – planšetė (GL kranai be „juostų“)
 - Vartotojas: kranai matomi, bet sugadinti (išsprogusios juostos) – GPU float tikslumo nepakako kameros matricai (dideli nariai, atimtis). Dabar kirpimo x, y, w skaičiuojami Crane3D dvigubu tikslumu (glProj), GPU tik z = −A·w + B, apšvietimas ir šešėlis.
 
 ## 2026-12-14 – planšetė (kranai virš PGD plano)

@@ -518,6 +518,7 @@ object Crane3D {
                 }
                 if (front == 0) continue
                 if (glOut) {
+                    if (front < 3) continue   // kaip drobėje: viršūnė arčiau artimos ribos – trikampis praleidžiamas (kitaip išsitempdavo per ekraną)
                     val cc = if (hitMask != 0 && (hitMask shr partOf(kd, p[9 * i + 1].toDouble(), p[9 * i + 2].toDouble()) and 1) != 0) 0xFFFF2A2A.toInt() else m.col[i]
                     glTri(ev, cc)
                     if (sunOk && gs != null && pj != null) {   // šešėlis: viršūnė nuleidžiama Saulės kryptimi ant žemės (z 0,03 m)
@@ -571,8 +572,8 @@ object Crane3D {
                         pdv[v] = if (tiltDepth) ey[1] * tS + (ey[2] - tPz) * tC + tPz else ey[2]
                         pwv[v] = clipW?.invoke(ey) ?: 1.0; if (pwv[v] > 0) fr0++
                     }
-                    if (glOut) { glTri(pe, col); return }
-                    if (fr0 < 3) return   // lynai ploni – už artimos ribos neapkerpami
+                    if (fr0 < 3) return
+                    if (glOut) { glTri(pe, col); return }   // lynai ploni – už artimos ribos neapkerpami
                     val sx = FloatArray(6)
                     for (v in 0 until 3) { for (j in 0 until 3) ey[j] = pe[3 * v + j]; if (!toScr(ey, tmp, 0)) return; sx[2 * v] = tmp[0]; sx[2 * v + 1] = tmp[1] }
                     for (q in 0 until 6) rv.add(sx[q]); rdp.add((pdv[0] + pdv[1] + pdv[2]).toFloat()); rcl.add(col)

@@ -373,8 +373,9 @@ def build(lod):
         xa=-0.58+0.93*k/nv; xb=-0.58+0.93*(k+1)/nv
         cyl(rot,(xa,gy,gz),(xb,gy,gz),0.2,10 if not lod else 6,ROPE1 if k%2==0 else ROPE2,1)
     for x in (-0.6,0.36): cyl(rot,(x-0.02,gy,gz),(x+0.02,gy,gz),0.26,10 if not lod else 6,GREY,1)
-    cyl(rot,(0.38,gy,gz),(0.82,gy,gz),0.17,10 if not lod else 6,MOTOR,1)                          # variklis
-    cyl(rot,(0.82,gy,gz),(0.86,gy,gz),0.12,8,MOTOR,1)
+    boxaa(rot,(0.38,gy-0.16,gz-0.16),(0.62,gy+0.16,gz+0.16),MOTOR,1)                             # reduktorius būgno gale
+    cyl(rot,(0.5,gy,gz+0.16),(0.5,gy,gz+0.9),0.17,10 if not lod else 6,MOTOR,1)                    # variklis – stačias (vartotojas)
+    cyl(rot,(0.5,gy,gz+0.9),(0.5,gy,gz+0.96),0.12,8,MOTOR,1)
     boxaa(rot,(-0.76,gy-0.07,gz-0.06),(-0.62,gy+0.07,gz+0.08),LIMIT,1)                            # ribotuvas
     chord(rot,[(-0.69,gy+0.07,gz),(-0.69,gy+0.25,JZ+0.27),(0.6,gy+0.25,JZ+0.27)],0.02,DARK,1)    # kabelis
     # trečias karučio lyno skridinys – strėlės viduje po viršutine juosta prie galvos (iš jo lynas leidžiasi į karučio gervę)

@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (lynai keičiasi vietomis tik karutyje)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (karučio gervės variklis stačias)
+- Vartotojas: karučio būgno variklis – stačias. Būgno gale reduktorius, ant jo stačias cilindrinis variklis (~0,75 m).
+
+## 2026-12-14 – planšetė (lynai keičiasi vietomis tik karutyje)
 - Vartotojas: lynai kryžiavosi ne karutyje. Po strėle lynai ir skridiniai / tvirtinimas – arti vidurio plokštumos (x ±0,06), kad vaizde lynai keistųsi vietomis tik karutyje: iki karučio kėlimo lynas žemiau (nuo didelio skridinio apačios, didesnis įlinkis), už karučio – aukščiau (tvirtinimas aukščiau už galo skridinio apačią, vienodas įlinkis).
 
 ## 2026-12-14 – planšetė (lynai atspindimi su kabinos puse)

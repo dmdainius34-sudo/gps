@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (kabina kitoje strėlės pusėje)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (kabina dešinėje – numatyta)
+- Vartotojas: strėlė į E – kabina dešinėje bokšto pusėje (pietuose). Numatyta `cabR = true` visiems kranams (ir senai išsaugotiems be `cab_r`); varnelę nuėmus – kairėje.
+
+## 2026-12-14 – planšetė (kabina kitoje strėlės pusėje)
 - Krano kortelėje „Kabina dešinėje (žiūrint išilgai strėlės)“ – kiekvienam kranui atskirai (CTT-332, CTT-181); besisukanti dalis atspindima per strėlės ašį, saugoma `cab_r`.
 
 ## 2026-12-14 – planšetė (žymeklis kabinoje, platesni žemėlapiai 3D)

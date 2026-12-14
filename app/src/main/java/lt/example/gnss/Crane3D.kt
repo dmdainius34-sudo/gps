@@ -65,8 +65,8 @@ object Crane3D {
         @Volatile var tw = Double.NaN
         /** Bokšto (stiebo kvadrato) pasukimas, ° nuo šiaurės (pagal laikrodžio rodyklę); 0..90. */
         @Volatile var trot = 0.0
-        /** Kabina kitoje strėlės pusėje (dešinėje, žiūrint išilgai strėlės) – besisukanti dalis atspindima veidrodžiu. */
-        @Volatile var cabR = false
+        /** Kabina dešinėje bokšto pusėje, žiūrint išilgai strėlės (strėlė į E – kabina pietuose); numatyta. false – kairėje (modelio pradinė). */
+        @Volatile var cabR = true
         /** 360° sukimas (▶): pradžios laikas (0 – nesisuka) ir kryptis tada; neišsaugoma. */
         @Volatile var spinT0 = 0L
         var spinAz0 = 0.0
@@ -199,7 +199,7 @@ object Crane3D {
             val a = JSONArray(js)
             (0 until a.length()).map { i -> val o = a.getJSONObject(i)
                 C(o.getInt("id"), o.getDouble("lat"), o.getDouble("lon"), o.optDouble("h", 19.5), o.optDouble("jib", 40.0),
-                    o.optDouble("tail", 17.0), o.optDouble("az", 0.0), o.optBoolean("own", false), o.optDouble("off", Double.NaN)).apply { model = o.optInt("model", 0).let { mo -> if (mv2) mo else if (mo == 1) 1 else 0 }; tw = o.optDouble("tw", Double.NaN); trot = o.optDouble("trot", 0.0); cabR = o.optBoolean("cab_r", false); hook = o.optDouble("hook", 0.0); tr = o.optDouble("tr", Double.NaN)
+                    o.optDouble("tail", 17.0), o.optDouble("az", 0.0), o.optBoolean("own", false), o.optDouble("off", Double.NaN)).apply { model = o.optInt("model", 0).let { mo -> if (mv2) mo else if (mo == 1) 1 else 0 }; tw = o.optDouble("tw", Double.NaN); trot = o.optDouble("trot", 0.0); cabR = o.optBoolean("cab_r", true); hook = o.optDouble("hook", 0.0); tr = o.optDouble("tr", Double.NaN)
                         rail = MODELS[model.coerceIn(0, MODELS.size - 1)].rail; railAz = o.optDouble("rail_az", 0.0); railPos = o.optDouble("rail_pos", 0.0) } }
         } catch (_: Exception) { emptyList() } else {
             // ankstesnė versija – vienas kranas (vieta dviem float dalimis)
@@ -220,7 +220,7 @@ object Crane3D {
     fun save(ctx: Context) {
         val a = JSONArray()
         for (c in list) a.put(JSONObject().put("id", c.id).put("lat", c.lat).put("lon", c.lon).put("h", c.h).put("jib", c.jib)
-            .put("tail", c.tail).put("az", c.az).put("own", c.own).put("model", c.model).apply { if (!c.tw.isNaN()) put("tw", c.tw); if (c.trot != 0.0) put("trot", c.trot); if (c.cabR) put("cab_r", true) }.put("hook", hookDz(c)).put("rail", c.rail).put("rail_az", c.railAz).put("rail_pos", c.railPos)
+            .put("tail", c.tail).put("az", c.az).put("own", c.own).put("model", c.model).apply { if (!c.tw.isNaN()) put("tw", c.tw); if (c.trot != 0.0) put("trot", c.trot); put("cab_r", c.cabR) }.put("hook", hookDz(c)).put("rail", c.rail).put("rail_az", c.railAz).put("rail_pos", c.railPos)
             .apply { if (!c.off.isNaN()) put("off", c.off); if (!c.tr.isNaN()) put("tr", c.tr) })
         ctx.getSharedPreferences("crane3d", Context.MODE_PRIVATE).edit().putBoolean("on", on).putString("list", a.toString())
             .putBoolean("models_v2", true).putFloat("offset", offset.toFloat()).putBoolean("cal", calibrated)

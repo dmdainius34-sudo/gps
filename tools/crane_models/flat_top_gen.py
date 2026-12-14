@@ -92,16 +92,15 @@ def railing(out,pts,zf,col,kind,lod,step=1.0,t=0.05):
 def nodes(y0,y1,step):
     n=max(1,int(round(abs(y1-y0)/step))); return [y0+(y1-y0)*k/n for k in range(n+1)]
 def grate(out,x0,x1,y0,y1,z,kind,lod):
-    """Tinklinės (prapjautos-ištemptos skardos) grotelės: tamsus pagrindas (pro akutes) ir tankus šviesus tinklelis ant jo; tolimame – plokštė."""
+    """Tinklinės grotelės: viena plokštuma iš nepersidengiančių juostelių (šviesus strypelis / tamsi akutė) – sluoksniai nebeišlenda
+    vienas per kitą (dailininko algoritmas); tolimame modelyje – plokštė."""
     if lod: boxaa(out,(x0,y0,z),(x1,y1,z+0.04),GRATE,kind); return
-    ns=max(1,int(round(abs(y1-y0)/1.0)))   # 1 m dalimis – dailininko algoritmui (ilgas pagrindas uždengtų strypelius)
-    m=max(1,int(abs(x1-x0)/0.14))
-    for q in range(ns):
-        ya=y0+(y1-y0)*q/ns; yb=y0+(y1-y0)*(q+1)/ns
-        boxaa(out,(x0,ya,z),(x1,yb,z+0.02),MESHD,kind)
-        for k in range(m+1): x=x0+(x1-x0)*k/m; boxaa(out,(x-0.012,ya,z+0.022),(x+0.012,yb,z+0.042),GRATE,kind)
-    n=max(1,int(abs(y1-y0)/0.11))
-    for k in range(n+1): y=y0+(y1-y0)*k/n; boxaa(out,(x0,y-0.015,z+0.02),(x1,y+0.015,z+0.04),GRATE,kind)
+    zt=z+0.04; L=abs(y1-y0); n=max(1,int(L/0.11)); sg=1 if y1>y0 else -1
+    for k in range(n):
+        ya=y0+sg*L*k/n; yb=y0+sg*L*(k+1)/n; ym=ya+sg*0.03
+        for (a,b,c) in ((ya,ym,GRATE),(ym,yb,MESHD)):
+            P=[(x0,a,zt),(x1,a,zt),(x1,b,zt),(x0,b,zt)]
+            out.append((c,kind,[P[0],P[1],P[2]])); out.append((c,kind,[P[0],P[2],P[3]]))
 def sec14(out,ys,col,lod,kind=1):
     """Jib Section No. 14 (11,96 × 1,88 × 2,49 m; vartotojo brėžinys): prie galvos – stačiakampis pjūvis (4 juostos), per vidurį
     viršutinės juostos susieina į vieną (trikampis viršaus plokštumoje), toliau – trikampis pjūvis iki sekcijos Nr. 4."""

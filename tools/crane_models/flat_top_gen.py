@@ -296,9 +296,17 @@ def build(lod):
     for x in (-0.72,0.66):   # varžtai ant flanšų
         boxaa(rot,(x-0.06,DRY+0.3,DRZ-0.05),(x+0.06,DRY+0.4,DRZ+0.05),DARK,9)
     # kėlimo lynas: nuo būgno viršaus (rūšis 8 – galas su atsvarais) per galvą iki karučio (rūšis 7 – galas juda su karučiu)
-    R0=(0.0,DRY,DRZ+0.46); R1=(0.0,0.0,JZ+0.25); R2=(0.0,TR,JZ-0.3)
-    beam(rot,R0,R1,0.035,DARK,8)
-    beam(rot,R1,R2,0.035,DARK,7)
+    # lynas eina viršumi: nuo būgno viršaus įstrižai aukštyn virš atsvarų į skridinį sekcijos 14 gale (viršuje, viduje),
+    # toliau per sekcijos vidų prie viršaus į skridinį ties galva ir žemyn strėlės viduje iki karučio (vartotojo nuotrauka)
+    zs=APX-0.35
+    S1=(0.0,S14Y0+0.3,zs); S2=(0.0,1.0,zs)
+    R0=(0.0,DRY,DRZ+0.47); R2=(0.0,TR,JZ-0.05)
+    beam(rot,R0,(0.0,S1[1],S1[2]+0.2),0.035,DARK,8)
+    beam(rot,(0.0,S1[1],S1[2]+0.2),(0.0,S2[1],S2[2]+0.2),0.035,DARK,1)
+    beam(rot,(0.0,S2[1],S2[2]+0.2),R2,0.035,DARK,7)
+    for (sy,sz) in ((S1[1],S1[2]),(S2[1],S2[2])):   # skridiniai su laikikliais nuo viršutinių juostų
+        cyl(rot,(-0.05,sy,sz),(0.05,sy,sz),0.22,10 if not lod else 6,DARK,1)
+        for sx in (-1,1): beam(rot,(sx*0.07,sy,sz),(sx*JW,sy,APX),0.05,BLUE,1)
     boxaa(rot,(0.7,-TAIL+0.72,DK+0.45),(1.45,-TAIL+1.32,DK+1.0),DARK,4)                    # reduktorius + variklis
     # spintos galiniame kampe (Terex – raudonos, modelyje mėlynos): rezistorių (su žaliuzėmis) ir valdymo
     boxaa(rot,(-1.0,-TAIL-0.1,DK+0.05),(-0.35,-TAIL+0.45,DK+2.0),BLUE,4)

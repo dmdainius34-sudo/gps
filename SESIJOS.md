@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (kėlimo lynas nuo būgno iki kablio; būgnas sukasi)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (kėlimo lynas per skridinius viršuje)
+- Vartotojas: lynas prasmegdavo į būgną ir atsvarus; turi būti pakabintas ant skridinių viršuje, vidinėje konstrukcijoje. Dabar: nuo būgno viršaus įstrižai aukštyn virš atsvarų į skridinį sekcijos 14 gale (APX − 0,35, su laikikliais nuo viršutinių juostų), per sekcijos vidų į skridinį ties galva, toliau strėlės viduje iki karučio viršaus.
+
+## 2026-12-14 – planšetė (kėlimo lynas nuo būgno iki kablio; būgnas sukasi)
 - Vartotojas: nuo būgno turi eiti lynas iki kablio; keliant / leidžiant krovinį būgnas sukasi. Nauji tinklo rūšys: 9 – būgnas (su tamsiomis vijų juostomis ir varžtais) sukasi apie ašį (`Model.drumY/drumZ` = −15,98 / 3,55) kampu kablio poslinkis / 0,45 m, juda su uodegos galu; 8 – lynas nuo būgno viršaus iki galvos (būgno galas – su atsvarais); 7 – lynas nuo galvos iki karučio (karučio galas juda su karučiu); toliau – esami lynai iki kablio (rūšis 3).
 
 ## 2026-12-14 – planšetė (uodegos sija žemesnio profilio)

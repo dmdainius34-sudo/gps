@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (turėklai tempiklių viduje; 2 pakabinamos aikštelės; be kabinos galinio lango)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (uodega pakelta – šalia sekcijos 14)
+- Vartotojas: uodega per žemai. Nuotraukoje balta uodegos sija – šalia raudonos sekcijos 14 apatinės juostos. TZ = JZ − 0,3, TW 1,12 (už sekcijos 14 juostų); takai abiejose pusėse (nuo ±0,95 m), po sekcija 14 – be viršutinių skersinių ir grindų, už jos – visu pločiu; turėklai ±1,45. `Model.tailZ` 3,0.
+
+## 2026-12-14 – planšetė (turėklai tempiklių viduje; 2 pakabinamos aikštelės; be kabinos galinio lango)
 - Vartotojas (nuotrauka iš uodegos): uodegos turėklai – vidinėje tempiklių pusėje (TRL 1,3 m; tempikliai iki ±1,75 m tako krašte); lentos perkeltos ant turėklų.
 - Kabinos išorinio šono galinis viršutinis langas pašalintas (tokio nėra).
 - Montažinės aikštelės: dvi, priešingose bokšto pusėse (x−, x+), pakabintos – be atramų iš apačios, su pakabomis prie stiebo viršaus; turėklai iš trijų pusių.

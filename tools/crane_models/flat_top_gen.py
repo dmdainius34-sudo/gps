@@ -16,9 +16,9 @@ JH=1.70          # strėlės aukštis (trikampis pjūvis; sekcija 1,87 × 1,86 m
 JW=0.855         # pusė strėlės pločio (apatinių juostų ašys; plotis 1,88 m)
 APX=JZ+2.49-0.17 # (sekcijos 14 viršus) galvos viršus = strėlės viršutinė juosta: be kupros – horizontali santvara per galvą (vartotojas, BC cranes / Terex nuotraukos)
 YR=7.2           # strėlės šaknies sekcija (viršutinė juosta kyla į viršūnę) iki y
-TZ=JZ-0.71       # uodegos (Counterjib C5, 12,0 × 2,11 × 0,71 m) apačia: jos viršus (takas) – sekcijos 14 apačios lygyje, ne jos viduje
+TZ=JZ-0.3        # uodegos (Counterjib C5, 0,71 m aukščio) apačia: šoninės sijos šalia sekcijos 14 apatinių juostų (vartotojo nuotrauka)
 TGH=0.71         # uodegos šoninių santvarų aukštis (viršuje – takas)
-TW=0.95          # uodegos santvarų atstumas nuo ašies (plotis 2,11 m)
+TW=1.12          # uodegos šoninių sijų ašys – už sekcijos 14 apatinių juostų
 TWO=TW+0.6       # uodegos tako išorinis kraštas (turėklai)
 YT=1.2+3*15.8/8  # uodegos viršutinė santvara (nuo galvos) iki y = −YT (šoninių santvarų mazge); toliau – tempikliai iki uodegos galo
 # strėlės sekcijos (Arcomet CTT 331-16 dalių sąrašas: ilgis, aukštis m; plotis 1,88): 45 m – 14, 15, 4, 5, 6, 7 ir galas 2,26 m
@@ -259,11 +259,12 @@ def build(lod):
         chord(rot,B,0.2,WHITE,1); chord(rot,T,0.18,WHITE,1)
         truss(rot,B,T,WHITE,1,0.07,0.06)
     for y in yt:
-        beam(rot,(-TW,y,td),(TW,y,td),0.09,WHITE,1)
+        if y<S14Y0: beam(rot,(-TW,y,td),(TW,y,td),0.09,WHITE,1)   # po sekcija 14 – be viršutinių skersinių (dėžės viduje)
         if not lod: beam(rot,(-TW,y,TZ),(TW,y,TZ),0.07,WHITE,1)
-        beam(rot,(-TWO,y,td-0.02),(TWO,y,td-0.02),0.06,GREY,1)                               # tako sijos (konsolės)
-    boxaa(rot,(-TWO,-TAIL,td),(TWO,ty,td+0.05),GRATE,1)                                     # takas (grotelės) – iki galo, galinė aikštelė dengia
-    TRL=1.3   # turėklai – vidinėje tempiklių pusėje (vartotojo nuotrauka)
+        for sx in (-1,1): beam(rot,(sx*0.95,y,td-0.02),(sx*TWO,y,td-0.02),0.06,GREY,1)        # tako konsolės
+    for sx in (-1,1): boxaa(rot,(min(sx*0.95,sx*TWO),-TAIL,td),(max(sx*0.95,sx*TWO),ty,td+0.05),GRATE,1)   # takai abiejose pusėse (šalia sekcijos 14)
+    boxaa(rot,(-0.95,-TAIL,td),(0.95,S14Y0,td+0.05),GRATE,1)                             # už sekcijos 14 – visu pločiu
+    TRL=1.45  # turėklai – vidinėje tempiklių pusėje (vartotojo nuotrauka)
     railing(rot,[(-TRL,ty),(-TRL,-TAIL+CWL+0.4)],td+0.05,WHITE,1,lod,step=1.5,t=0.045)
     railing(rot,[(TRL,ty),(TRL,-TAIL+CWL+0.4)],td+0.05,WHITE,1,lod,step=1.5,t=0.045)
     boxaa(rot,(-TRL-0.07,-8.6,td+0.4),(-TRL-0.03,-4.0,td+1.05),WHITE,1)                    # lenta ant turėklų

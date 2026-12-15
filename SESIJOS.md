@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (CTT 181: siauresnis viršutinis žiedas)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (CTT 181: maža pintinė prie viršutinio žiedo)
+- Prie viršutinio (sukamo) žiedo – maža pintinė vienam darbininkui (0,9 × 0,9 m, turėklai), sukasi kartu; gale, priešingoje pusėje nei kabina (įstrižai), ant dviejų laikiklių.
+
+## 2026-12-15 – planšetė (CTT 181: siauresnis viršutinis žiedas)
 - Viršutinis (sukamas) žiedas siauresnis (spindulys 1,08 m; buvo 1,25), kad iš vidaus kyštų du varikliai ir pro angą lipti kranistui; varikliai prasideda žiedo viduje.
 
 ## 2026-12-15 – planšetė (CTT 181: apatinis žiedas su kvadratiniu pagrindu)

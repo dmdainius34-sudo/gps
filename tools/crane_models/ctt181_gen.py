@@ -224,6 +224,11 @@ def build(lod):
         cyl(rot,(x,y,RU+0.5),(x,y,RU+0.9),0.12,10,GREY,1); cyl(rot,(x,y,RU+0.9),(x,y,RU+1.0),0.08,8,DARK,1)
     # (CTT 181: elektros skydinės žiede nėra – vartotojas)
     # (CTT 181: aikštelių žiede nėra – varikliai viduje, vartotojas)
+    # maža pintinė vienam darbininkui prie viršutinio žiedo (sukasi kartu su juo): gale, priešingoje pusėje nei kabina – įstrižai (x+, y−)
+    bx0,bx1=0.85,1.75; by0,by1=-1.75,-0.85; zk=RU-0.35
+    grate(rot,bx0,bx1,by0,by1,zk,1,lod)
+    railing(rot,[(bx0,by1),(bx0,by0),(bx1,by0),(bx1,by1)],zk,GALV,1,lod,step=0.9,t=0.045)
+    for x in (bx0+0.15,bx1-0.15): beam(rot,(x,by1,zk-0.05),(x*0.7,-0.75,RU-0.15),0.07,BLUE,1)
     # Cab Tower Section (2,01 × 2,31 × 3,61): kampų stovai, rėmai apačioje / kabinos grindų lygyje / viršuje; viršuje X, apačioje V
     Px=0.85; Py=0.85; C2=[(-Px,-Py),(Px,-Py),(Px,Py),(-Px,Py)]; zm=CAB0
     for (x,y) in C2: boxaa(rot,(x-0.085,y-0.085,RU),(x+0.085,y+0.085,JZ),BLUE,1)

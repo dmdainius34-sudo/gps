@@ -11605,7 +11605,6 @@ class MainActivity : AppCompatActivity() {
         val root = android.widget.FrameLayout(this)
         root.addView(pv, android.widget.FrameLayout.LayoutParams(-1, -1))
         // kranai plano peržiūroje – OpenGL sluoksnis virš plano (gylio buferis, Saulės šviesa, šešėlis)
-        CraneTexView(this).also { tv -> root.addView(tv, android.widget.FrameLayout.LayoutParams(-1, -1)); pv.craneTex = tv }
         PlanMeView(this, pv).also { mv -> root.addView(mv, android.widget.FrameLayout.LayoutParams(-1, -1)); pv.meView = mv }   // žymeklis – virš kranų
         val info = TextView(this).apply { textSize = 14f; setTextColor(0xFFFFFFFF.toInt()); setShadowLayer(4f, 0f, 0f, 0xFF000000.toInt())
             setPadding((14 * dp).toInt(), (10 * dp).toInt(), (80 * dp).toInt(), 0) }
@@ -12468,7 +12467,6 @@ class MainActivity : AppCompatActivity() {
         // arti žemės PGD planas – Android sluoksniu virš gaublio (kampai iš kameros dvigubu tikslumu)
         skyHolder.addView(PlanOverlayView(this), FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         // kranai – OpenGL sluoksnis virš PGD plano ir ortofoto (gylio buferis, Saulės šviesa, šešėlis); lietimai pereina žemyn
-        CraneTexView(this).also { tv -> skyHolder.addView(tv, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)); PlanOverlayView.craneTex = tv }
         // mano žymeklis – virš kranų sluoksnio (priartinus prie kabinos strėlė jo neuždengia)
         skyHolder.addView(PlanOverlayView(this, meLayer = true), FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         // OSM pastatų kontūrai arti žemės – virš ortofoto ir PGD plano (ortofoto pritemdomas)

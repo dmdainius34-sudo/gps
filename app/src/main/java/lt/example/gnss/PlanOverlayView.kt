@@ -66,11 +66,11 @@ class PlanOverlayView(ctx: Context, private val meLayer: Boolean = false) : View
     companion object {
         /** Papildomas piešimas po planais (OSM kontūrai). */
         @Volatile var afterPlans: ((Canvas, Int, Int) -> Unit)? = null
-        /** Kranų GL sluoksnis (virš šio vaizdo) – persipiešia kartu su juo. */
-        @Volatile var craneTex: CraneTexView? = null
     }
 
-    private var lastGl: Crane3D.Gl? = null
+    /** Kranai (GL → bitmap) piešiami tame pačiame kadre kaip planas – pagrindas nebėga nuo plano judinant žemėlapį. */
+    private val craneR = CraneBitmapRenderer()
+    override fun onDetachedFromWindow() { craneR.release(); super.onDetachedFromWindow() }
     override fun onDraw(c: Canvas) {
         postInvalidateOnAnimation()
         if (meLayer) { drawMe(c); return }
@@ -78,7 +78,6 @@ class PlanOverlayView(ctx: Context, private val meLayer: Boolean = false) : View
         afterPlans?.invoke(c, width, height)              // OSM pastatų kontūrai – virš ortofoto / plano, po tinkleliu ir žymekliu
         // krano 3D modelis (Crane3D): trikampiai jau surūšiuoti (tolimesni pirmiau)
         Crane3D.scr?.let { k -> if (k.cnt >= 3) c.drawVertices(Canvas.VertexMode.TRIANGLES, k.cnt * 2, k.v, 0, null, 0, k.c, 0, null, 0, 0, pCrane) }
-        craneTex?.let { t -> val g = Crane3D.gl; if (g !== lastGl) { lastGl = g; t.render(g) } }
         OverlayGrid.seg?.let { s ->
             c.drawLines(s, pGridB); c.drawLines(s, pGrid)
             for ((txt, x, y) in OverlayGrid.labels) {
@@ -95,6 +94,7 @@ class PlanOverlayView(ctx: Context, private val meLayer: Boolean = false) : View
             c.drawCircle(x, y, 3f * dp, pPinHead)
             val t = SearchPin.name; if (t.isNotEmpty()) c.drawText(t, x + 15f * dp, hy + 6f * dp, pPinText)
         }
+        craneR.frame(Crane3D.gl, width, height)?.let { c.drawBitmap(it, 0f, 0f, null) }   // kranai – virš visko, išskyrus mano žymeklį
     }
 
     private val pMeStick = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt(); strokeWidth = 2f * resources.displayMetrics.density; style = Paint.Style.FILL_AND_STROKE }

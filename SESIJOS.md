@@ -1,6 +1,14 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (projekto lapas – 3D mygtukas)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (kranai tame pačiame kadre kaip planas)
+- Judinant žemėlapį / projekto lapą kranų pagrindas „bėgo“ nuo plano: CraneTexView (TextureView) rodo kadrą vienu kadru vėliau nei
+  drobė, o kompensavimas (poslinkis) nepadėjo. CraneTexView pašalintas.
+- Naujas CraneBitmapRenderer: GL piešia į ImageReader paviršių (HardwareBuffer), rezultatas – Bitmap.wrapHardwareBuffer, kuris
+  piešiamas drobėje (PlanOverlayView gaublyje, PlanView projekto lape) tame pačiame onDraw kaip planas – jokio vėlavimo, be
+  kopijavimo į procesorių. Tas pats Gl – tas pats bitmap (stovint nieko nepiešiama). Reikia API 29+ (kitaip – drobės būdas projekto lape).
+- Mano žymeklis lieka atskirame sluoksnyje virš visko.
+
+## 2026-12-15 – planšetė (projekto lapas – 3D mygtukas)
 - Projekto plano peržiūroje (NLO → projektai) naujas mygtukas „3D“ (apačioje, po „PDF mastelis“): lapas sklandžiai (0,7 s)
   „nuverčiamas“ į pasvirusią padėtį ≈ 58° su kranais ir žymekliu; paspaudus dar kartą – grįžta iš viršaus.
 

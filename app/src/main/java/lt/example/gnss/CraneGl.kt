@@ -106,79 +106,92 @@ class CraneGlDraw {
 }
 
 /**
- * Permatomas GL sluoksnis kranams virš plano peržiūros (TextureView – lieka vaizdų eilėje: mygtukai virš jo, lietimai pereina į planą).
- * Piešiama UI gijoje, kai planas persipiešia (render).
+ * Kranai tame pačiame kadre kaip planas: GL piešia į ImageReader paviršių (HardwareBuffer), rezultatas įtraukiamas į drobę kaip
+ * Bitmap (be kopijavimo į procesorių). TextureView rodydavo kadrą vienu kadru vėliau nei drobės planas – judinant žemėlapį
+ * kranų pagrindas „bėgdavo“ nuo plano; dabar abu piešiami tuo pačiu metu, todėl pagrindas visada ant savo vietos.
+ * Naudojama UI gijoje, vienas objektas – vienam vaizdui (savas EGL kontekstas).
  */
-class CraneTexView(ctx: Context) : TextureView(ctx), TextureView.SurfaceTextureListener {
+class CraneBitmapRenderer {
     private var dpy: EGLDisplay = EGL14.EGL_NO_DISPLAY
     private var ectx: EGLContext = EGL14.EGL_NO_CONTEXT
     private var surf: EGLSurface = EGL14.EGL_NO_SURFACE
+    private var cfg: EGLConfig? = null
+    private var reader: android.media.ImageReader? = null
+    private var sw = 0; private var sh = 0
     private val drawer = CraneGlDraw()
-    private var pending: Crane3D.Gl? = null; private var hasPending = false
+    private var cur: android.media.Image? = null; private var old: android.media.Image? = null
+    private var bmp: android.graphics.Bitmap? = null
+    private var lastGl: Crane3D.Gl? = null
     var failed = false; private set
 
-    init { isOpaque = false; surfaceTextureListener = this }
-
-    override fun onSurfaceTextureAvailable(st: SurfaceTexture, w: Int, h: Int) {
-        try {
-            dpy = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
-            val ver = IntArray(2); EGL14.eglInitialize(dpy, ver, 0, ver, 1)
-            // gylis 24 bitai (jei yra), kitaip 16
-            var cfg: EGLConfig? = null
-            for (depth in intArrayOf(24, 16)) {
-                val attr = intArrayOf(EGL14.EGL_RED_SIZE, 8, EGL14.EGL_GREEN_SIZE, 8, EGL14.EGL_BLUE_SIZE, 8, EGL14.EGL_ALPHA_SIZE, 8,
-                    EGL14.EGL_DEPTH_SIZE, depth, EGL14.EGL_RENDERABLE_TYPE, EGL14.EGL_OPENGL_ES2_BIT, EGL14.EGL_NONE)
-                val cfgs = arrayOfNulls<EGLConfig>(1); val nc = IntArray(1)
-                if (EGL14.eglChooseConfig(dpy, attr, 0, cfgs, 0, 1, nc, 0) && nc[0] > 0 && cfgs[0] != null) { cfg = cfgs[0]; break }
-            }
-            if (cfg == null) { failed = true; return }
-            ectx = EGL14.eglCreateContext(dpy, cfg, EGL14.EGL_NO_CONTEXT, intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE), 0)
-            surf = EGL14.eglCreateWindowSurface(dpy, cfg, st, intArrayOf(EGL14.EGL_NONE), 0)
-            if (ectx == EGL14.EGL_NO_CONTEXT || surf == EGL14.EGL_NO_SURFACE) { failed = true; return }
-            drawer.reset()
-            if (hasPending) render(pending)
-        } catch (_: Exception) { failed = true }
+    private fun initEgl(): Boolean {
+        dpy = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
+        val ver = IntArray(2); if (!EGL14.eglInitialize(dpy, ver, 0, ver, 1)) return false
+        for (depth in intArrayOf(24, 16)) {
+            val attr = intArrayOf(EGL14.EGL_RED_SIZE, 8, EGL14.EGL_GREEN_SIZE, 8, EGL14.EGL_BLUE_SIZE, 8, EGL14.EGL_ALPHA_SIZE, 8,
+                EGL14.EGL_DEPTH_SIZE, depth, EGL14.EGL_RENDERABLE_TYPE, EGL14.EGL_OPENGL_ES2_BIT, EGL14.EGL_NONE)
+            val cfgs = arrayOfNulls<EGLConfig>(1); val nc = IntArray(1)
+            if (EGL14.eglChooseConfig(dpy, attr, 0, cfgs, 0, 1, nc, 0) && nc[0] > 0 && cfgs[0] != null) { cfg = cfgs[0]; break }
+        }
+        if (cfg == null) return false
+        ectx = EGL14.eglCreateContext(dpy, cfg, EGL14.EGL_NO_CONTEXT, intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE), 0)
+        drawer.reset()
+        return ectx != EGL14.EGL_NO_CONTEXT
     }
-    override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) { if (hasPending) render(pending) }
-    override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
+
+    private fun dropSurface() {
         try {
-            if (dpy != EGL14.EGL_NO_DISPLAY) {
-                EGL14.eglMakeCurrent(dpy, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT)
-                if (surf != EGL14.EGL_NO_SURFACE) EGL14.eglDestroySurface(dpy, surf)
-                if (ectx != EGL14.EGL_NO_CONTEXT) EGL14.eglDestroyContext(dpy, ectx)
-            }
+            if (dpy != EGL14.EGL_NO_DISPLAY) { EGL14.eglMakeCurrent(dpy, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT)
+                if (surf != EGL14.EGL_NO_SURFACE) EGL14.eglDestroySurface(dpy, surf) }
         } catch (_: Exception) {}
-        surf = EGL14.EGL_NO_SURFACE; ectx = EGL14.EGL_NO_CONTEXT
+        surf = EGL14.EGL_NO_SURFACE
+        try { cur?.close(); old?.close() } catch (_: Exception) {}
+        cur = null; old = null; bmp = null; lastGl = null
+        try { reader?.close() } catch (_: Exception) {}
+        reader = null
+    }
+
+    private fun setup(w: Int, h: Int): Boolean {
+        dropSurface()
+        if (ectx == EGL14.EGL_NO_CONTEXT && !initEgl()) return false
+        val r = android.media.ImageReader.newInstance(w, h, android.graphics.PixelFormat.RGBA_8888, 4,
+            android.hardware.HardwareBuffer.USAGE_GPU_COLOR_OUTPUT or android.hardware.HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE)
+        reader = r
+        surf = EGL14.eglCreateWindowSurface(dpy, cfg, r.surface, intArrayOf(EGL14.EGL_NONE), 0)
+        if (surf == EGL14.EGL_NO_SURFACE) return false
+        sw = w; sh = h
         return true
     }
-    override fun onSurfaceTextureUpdated(st: SurfaceTexture) {}
 
-    private var prevRef: FloatArray? = null
-    /**
-     * TextureView rodo kadrą vienu kadru vėliau nei drobė (planas) – judinant žemėlapį kranai „kliba“. Kompensuojama: vaizdas
-     * pastumiamas per paskutinį pagrindo poslinkį ekrane (tolygiam judėjimui vėlavimas dingsta; sustojus – poslinkis 0).
-     */
-    private fun lagCompensate(g: Crane3D.Gl?) {
-        val r = g?.ref; val p = prevRef; prevRef = r
-        var dx = 0f; var dy = 0f
-        if (r != null && p != null) { dx = (r[0] - p[0]) * 0.9f; dy = (r[1] - p[1]) * 0.9f
-            val l = kotlin.math.hypot(dx, dy); if (l > 90f) { dx *= 90f / l; dy *= 90f / l } }
-        if (translationX != dx) translationX = dx
-        if (translationY != dy) translationY = dy
-    }
-
-    /** Nupiešti kranus (g == null – išvalyti). */
-    fun render(g: Crane3D.Gl?) {
-        pending = g; hasPending = true
-        lagCompensate(g)
-        if (surf == EGL14.EGL_NO_SURFACE || failed) return
+    /** Kranų vaizdas (visas ekranas, skaidrus fonas) arba null; tas pats Gl – tas pats bitmap (be perpiešimo). */
+    fun frame(g: Crane3D.Gl?, w: Int, h: Int): android.graphics.Bitmap? {
+        if (g == null) { lastGl = null; return null }
+        if (failed || w <= 0 || h <= 0 || android.os.Build.VERSION.SDK_INT < 29) return null
+        if (g === lastGl && w == sw && h == sh) return bmp
         try {
-            if (!EGL14.eglMakeCurrent(dpy, surf, surf, ectx)) return
-            GLES20.glViewport(0, 0, width, height)
+            if (w != sw || h != sh || surf == EGL14.EGL_NO_SURFACE) { if (!setup(w, h)) { failed = true; return null } }
+            if (!EGL14.eglMakeCurrent(dpy, surf, surf, ectx)) return bmp
+            GLES20.glViewport(0, 0, w, h)
             GLES20.glClearColor(0f, 0f, 0f, 0f)
             GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
-            if (g != null) drawer.draw(g)
+            drawer.draw(g)
+            GLES20.glFinish()   // piešimas baigtas, kol drobė skaitys buferį
             EGL14.eglSwapBuffers(dpy, surf)
-        } catch (_: Exception) {}
+            EGL14.eglMakeCurrent(dpy, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT)
+            val img = reader?.acquireLatestImage() ?: return bmp
+            val hb = img.hardwareBuffer
+            val b = if (hb != null) android.graphics.Bitmap.wrapHardwareBuffer(hb, null) else null
+            if (b == null) { img.close(); return bmp }
+            try { old?.close() } catch (_: Exception) {}
+            old = cur; cur = img; bmp = b; lastGl = g
+            return b
+        } catch (_: Exception) { return bmp }
+    }
+
+    /** Atlaisvinti GL išteklius (vaizdas pašalintas). */
+    fun release() {
+        dropSurface()
+        try { if (ectx != EGL14.EGL_NO_CONTEXT) EGL14.eglDestroyContext(dpy, ectx) } catch (_: Exception) {}
+        ectx = EGL14.EGL_NO_CONTEXT; sw = 0; sh = 0
     }
 }

@@ -78,8 +78,10 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
         return to > 0f
     }
     private fun focal() = 1.4 * maxOf(width, height).toDouble()
-    /** OpenGL sluoksnis kranams (virš plano); null – piešiama drobėje kaip anksčiau. */
-    var craneTex: CraneTexView? = null
+    /** Kranai: GL → bitmap tame pačiame kadre (be vėlavimo); nepavykus – piešiama drobėje kaip anksčiau. */
+    private val craneR = CraneBitmapRenderer()
+    private var craneBmp: android.graphics.Bitmap? = null
+    override fun onDetachedFromWindow() { craneR.release(); super.onDetachedFromWindow() }
     /** Planšetės kryptis (kranui, kuris sukasi su planšete). */
     var headProvider: () -> Double = { Double.NaN }
     /** Ilgai palaikytas krano bokštas. */
@@ -316,7 +318,8 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
         if (meView == null) drawMe(c)   // be atskiro sluoksnio – tiesiai čia (po kranais)
         // kranai (3D modeliai): ta pati Crane3D projekcija – vaizdas iš viršaus, pasvirus – iš šono
         craneScr = null
-        val tex = craneTex?.takeIf { !it.failed }
+        val useGl = !craneR.failed && android.os.Build.VERSION.SDK_INT >= 29
+        craneBmp = null
         if (Crane3D.on && !mPerPx.isNaN()) try {
             val pxm = s / mPerPx   // ekrano px viename metre (iš viršaus)
             val tmp = floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f)
@@ -339,13 +342,13 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
             }, { e, out, o ->
                 val F = focal(); val d = -e[2]
                 if (d < 0.05 * F) false else { out[o] = (width / 2.0 + e[0] * F / d).toFloat(); out[o + 1] = (height / 2.0 + e[1] * F / d).toFloat(); true }
-            }, publish = false, tiltDepth = false, clipW = { e -> -e[2] - 0.05 * focal() }, glOut = tex != null, glSink = if (tex == null) null else { g -> tex.render(g) },
+            }, publish = false, tiltDepth = false, clipW = { e -> -e[2] - 0.05 * focal() }, glOut = useGl, glSink = if (!useGl) null else { g -> craneBmp = craneR.frame(g, width, height) },
                 // akies sistema – pikseliais (y žemyn), ekranas = centras + x·F/d → GL kirpimo erdvė (x, y, w = −z)
                 glProj = FloatArray(16).also { q -> val F = focal().toFloat(); q[0] = 2f * F / width; q[5] = -2f * F / height; q[11] = -1f })
             craneScr = k
             if (k != null && k.cnt >= 3) c.drawVertices(Canvas.VertexMode.TRIANGLES, k.cnt * 2, k.v, 0, null, 0, k.c, 0, null, 0, 0, pCraneP)
         } catch (_: Exception) {}
-        if (!(Crane3D.on && !mPerPx.isNaN())) craneTex?.render(null)
+        craneBmp?.let { c.drawBitmap(it, 0f, 0f, null) }
         // mastelio liniuotė: 1–2–5 × 10ⁿ m, ~100 dp ilgio
         if (!mPerPx.isNaN()) {
             val mPerScr = mPerPx / s

@@ -48,7 +48,9 @@ object Crane3D {
                 /** Galo variantas: nuo tiek papildomų sekcijų rodomas žemesnis (rūšis 31); aukščiai tipHi / tipLo (m virš apatinių juostų) ir galo ilgis / aukštis lyno skridiniui. */
                 val tipSwitch: Int = 2, val tipHi: Double = 2.01, val tipLo: Double = 1.68, val tipLen: Double = 2.26, val tipEnd: Double = 1.30,
                 /** Kėlimo būgnas juda kartu su uodegos galu (CTT-331 – gale); false – prie bokšto (CTT-181), uodegos ilgis jo nekeičia. */
-                val drumTail: Boolean = true) {
+                val drumTail: Boolean = true,
+                /** Karučio gervės būgno ašies y modelyje (CTT-331 – virš kabinos 2,2; CTT-181 – už kabinos). */
+                val tdY: Double = 2.2) {
         var mesh: Array<Mesh> = emptyArray()
     }
     private val JIB_OPT = doubleArrayOf(5.28, 5.26, 5.23, 5.18, 5.16, 5.13, 5.11)   // sekcijos 7…13 (Arcomet)
@@ -63,8 +65,8 @@ object Crane3D {
         Model("Bėginis", "crane_rail.bin", 31.14, 18.28, 1.4, -16.24, -3.35, -2.3, 0.8, 9.1, false, 3.92, 14.5, 2.2, 1.4, 7.9, 14.5, 31.1, 18.3, true, 2.99),
         // CTT-181/B-8 TS21 (Terex dalių sąrašas ir nuotraukos 2026-12-15; tools/crane_models/ctt181_gen.py): bokštas TS21 2,1 m (brėžinyje 1,90), strėlė 1,11 m pločio,
         // bazinė 35 m = sekcijos 22 + 23 + 24 + 25 + galas, papildomos 5…10 (+5 m iki 65 m), uodega 15,4 m, gervė prie bokšto
-        Model("CTT-181", "crane_181.bin", 35.6, 14.4, 1.15, -15.4, -8.01, -6.0, 3.25, 20.0, true, 0.0, 1.0, 4.8, 3.45, 5.93, 32.9, 45.0, 15.4, false, 2.10, 1.90, 0.6, -4.6, 4.4, JIB_OPT_181,
-            jibBase = 35.0, tipSwitch = 3, tipHi = 1.63, tipLo = 1.13, tipLen = 1.5, tipEnd = 0.93, drumTail = false))
+        Model("CTT-181", "crane_181.bin", 35.6, 14.4, 1.15, -15.4, -8.01, -6.0, 3.25, 20.0, true, 0.0, 1.0, 4.8, 3.45, 5.93, 32.9, 45.0, 15.4, false, 2.10, 1.90, 0.6, -5.2, 4.4, JIB_OPT_181,
+            jibBase = 35.0, tipSwitch = 3, tipHi = 1.63, tipLo = 1.13, tipLen = 1.5, tipEnd = 0.93, drumTail = false, tdY = -3.2))
     /** Mygtukų tvarka kortelėje. */
     val MODEL_ORDER = intArrayOf(0, 2, 1)
     fun md(c: C) = MODELS[c.model.coerceIn(0, MODELS.size - 1)]
@@ -513,7 +515,7 @@ object Crane3D {
                         if (kd == 9 && !M.drumY.isNaN()) { val a = hd / 0.6; val cs = cos(a); val sn = sin(a); val dy = y0 - M.drumY; val dzz = z0 - M.drumZ
                             yb = M.drumY + dy * cs - dzz * sn; zb = M.drumZ + dy * sn + dzz * cs }
                         // 10 – karučio būgnas (strėlėje virš kabinos, ašis y 2,2, z ropeTop + 1,0; r 0,2): sukasi pagal karučio poslinkį
-                        if (kd == 10) { val gy = 2.2; val gz = M.ropeTop + 1.0; val a = trD / 0.2; val cs = cos(a); val sn = sin(a)
+                        if (kd == 10) { val gy = M.tdY; val gz = M.ropeTop + 1.0; val a = trD / 0.2; val cs = cos(a); val sn = sin(a)
                             val dy = y0 - gy; val dzz = z0 - gz; yb = gy + dy * cs - dzz * sn; zb = gz + dy * sn + dzz * cs }
                         val y = when (kd) {
                             4 -> yb - M.cwOut - c.tail
@@ -626,7 +628,7 @@ object Crane3D {
                 rope(-0.06, ty, zt, yA, jz - 0.02, 0.012 * (yA - ty), 0.022, dark)   // už karučio lynai persikryžiuoja (karučio skridiniai)
                 // karučio lynas (vartotojas): nuo karučio gervės strėlėje virš kabinos žemyn, po strėle pro karutį iki galo skridinio,
                 // apsuka skridinį ir grįžta strėlės viduje atgal į gervę
-                val yD = stretch(2.2, kj, kt); val zD = M.ropeTop + 0.45 + 0.55   // karučio būgno ašis (r 0,2)
+                val yD = stretch(M.tdY, kj, kt); val zD = M.ropeTop + 0.45 + 0.55   // karučio būgno ašis (r 0,2)
                 rope(-0.06, yD, zD - 0.21, yS - 0.22, jz - 0.3, 0.0, 0.012, dark)                          // nuo gervės žemyn į mažą skridinį
                 rope(-0.06, yS, jz - 0.52, ty, zt, 0.012 * (ty - yS), 0.012, dark)
                 // ties galu lynas gula į skridinį: ateina iš apačios, apsuka jo priekį, grįžta iš viršaus į strėlės vidų

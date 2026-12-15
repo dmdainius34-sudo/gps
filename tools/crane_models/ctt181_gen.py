@@ -35,7 +35,8 @@ CAB0=JZ-0.05-2.5   # kabina (2,0 × 1,3 × 2,5 m): stogas iki strėlės apačios
 PF=-SUP-1.1
 PO=MW/2+0.85     # aikštelių išorinis kraštas nuo ašies
 CWL=2.2
-DRYG=-4.6; DRZG=JZ-0.1+0.8   # kėlimo gervės (30 AFC 40) būgno ašis – sekcijos 22 gale prie bokšto
+DRYG=-5.2; DRZG=JZ-0.1+0.8   # kėlimo gervės (30 AFC 40) būgno ašis – sekcijos 22 gale už bokšto
+TDY=-3.2                     # karučio gervės būgno ašis – taip pat už kabinos (šalia kėlimo gervės); variklis horizontalus, nukreiptas į priekį (į strėlę)
 ROPE_TOP=JZ-0.45; HOOK_TOP=-6.0; HOOK_BOT=HOOK_TOP-2.01
 # „Terex raudona“ modelyje – mėlyna: raudona rodo susidūrimus (vartotojas 2026-12-12)
 BLUE=(0.16,0.40,0.85); WHITE=(0.93,0.92,0.88); CABW=(0.96,0.95,0.92); MAST=(0.17,0.17,0.18); GREY=(0.62,0.63,0.64)
@@ -204,13 +205,11 @@ def build(lod):
     if not lod:                                                                         # kopėčios pro skylę: nuo aikštelės su liuku į galvą
         for x in (-0.18,0.18): beam(rot,(x,0.3,zr-1.25),(x,0.3,RU+1.2),0.04,GALV,1)
         for k in range(1,9): zz=zr-1.25+(RU+1.2-zr+1.25)*k/9; beam(rot,(-0.18,0.3,zz),(0.18,0.3,zz),0.03,GALV,1)
-    for k in range(4):                                                                  # 4 sukimo pavaros viduje aplink angą
+    for k in (0,2):                                                                     # 2 sukimo pavaros (CTT 181) viduje aplink angą, priešingose pusėse
         an=math.radians(45+90*k); x=0.72*math.cos(an); y=0.72*math.sin(an)
         cyl(rot,(x,y,RU),(x,y,RU+0.15),0.2,10,GREY,1); cyl(rot,(x,y,RU+0.15),(x,y,RU+0.5),0.16,10,MOTOR,1)
         cyl(rot,(x,y,RU+0.5),(x,y,RU+0.9),0.12,10,GREY,1); cyl(rot,(x,y,RU+0.9),(x,y,RU+1.0),0.08,8,DARK,1)
-    # elektros skydinė – plati, siaura ir stačia (vartotojas): stovi ant flanšo prie galvos rėmo šono (priešingai kopėčioms)
-    boxaa(rot,(-0.45,-1.2,RU),(0.45,-0.95,RU+1.3),CABW,1)
-    boxaa(rot,(-0.02,-0.955,RU+0.1),(0.02,-0.945,RU+1.2),GREY,1)                        # durelių siūlė
+    # (CTT 181: elektros skydinės žiede nėra – vartotojas)
     # krepšys priešingoje pusėje nei kabina (x+), šiek tiek aukščiau viršutinio žiedo
     zk=RU+0.15; xa=1.25; xb=2.1
     grate(rot,xa,xb,-0.9,0.9,zk,1,lod); railing(rot,[(xa,-0.9),(xb,-0.9),(xb,0.9),(xa,0.9)],zk,GALV,1,lod)
@@ -400,8 +399,8 @@ def build(lod):
     boxaa(rot,(-0.62,by0+0.1,bz0+0.1),(0.62,by1-0.1,bz0+0.3),CONC2,4)                                   # blokas krepšio apačioje
     # kėlimo gervė 30 AFC 40 (1,5 × 0,88 × 1,8 m): sekcijos 22 gale prie bokšto – grindys su turėklais, rėmas, būgnas, reduktorius ir variklis
     DRY=DRYG; DRZ=DRZG; DR=0.45
-    grate(rot,-1.0,1.0,DRY-0.95,DRY+0.95,DK,1,lod)
-    railing(rot,[(-1.0,DRY+0.95),(-1.0,DRY-0.95),(1.0,DRY-0.95),(1.0,DRY+0.95)],DK+0.05,GALV,1,lod,step=1.5,t=0.045)
+    grate(rot,-1.0,1.0,DRY-0.95,TDY+1.0,DK,1,lod)                                                       # bendra grindų aikštelė abiem gervėm
+    railing(rot,[(-1.0,TDY+1.0),(-1.0,DRY-0.95),(1.0,DRY-0.95),(1.0,TDY+1.0)],DK+0.05,GALV,1,lod,step=1.5,t=0.045)
     boxaa(rot,(-0.72,DRY-0.7,DK+0.05),(0.9,DRY+0.7,DK+0.18),BLUE,1)                                       # rėmas
     for x in (-0.4,0.52): boxaa(rot,(x-0.05,DRY-0.42,DK+0.18),(x+0.05,DRY+0.42,DRZ-0.1),BLUE,1)         # būgno stovai
     for x in (-0.37,0.49): cyl(rot,(x-0.04,DRY,DRZ),(x+0.04,DRY,DRZ),DR+0.1,12 if not lod else 8,GREY,9)
@@ -413,7 +412,7 @@ def build(lod):
     boxaa(rot,(-0.72,DRY-0.4,DRZ-0.3),(-0.45,DRY+0.4,DRZ+0.3),GREY,1)                                    # reduktorius
     cyl(rot,(-0.95,DRY,DRZ),(-0.72,DRY,DRZ),0.22,12 if not lod else 8,MOTOR,1)                          # variklis
     boxaa(rot,(0.57,DRY-0.08,DRZ-0.08),(0.7,DRY+0.08,DRZ+0.08),YEL,1)                                    # ribotuvas
-    boxaa(rot,(0.4,-3.4,DK+0.05),(0.85,-3.05,DK+1.45),CABW,1)                                            # elektros spinta
+    boxaa(rot,(-0.95,-2.6,DK+0.05),(-0.5,-2.1,DK+1.5),CABW,1)                                            # elektros spinta
     # kėlimo lynas: nuo būgno viršaus (rūšis 8 – galas su atsvarais) per galvą iki karučio (rūšis 7 – galas juda su karučiu)
     # lynas eina viršumi: nuo būgno viršaus įstrižai aukštyn virš atsvarų į skridinį sekcijos 14 gale (viršuje, viduje),
     # toliau per sekcijos vidų prie viršaus į skridinį ties galva ir žemyn strėlės viduje iki karučio (vartotojo nuotrauka)
@@ -434,7 +433,7 @@ def build(lod):
     # ---------- karutis, lynai, kablys ----------
     # karučio gervė – strėlės viduje virš kabinos (vartotojo nuotraukos): ilgas būgnas skersai su lyno vijomis, vienoje pusėje
     # tame pačiame ašies tęsinyje cilindrinis variklis, kitoje – mažas ribotuvas su kabeliu; po jais rėmas su plokšte
-    gy=2.2; gz=JZ+0.55   # kaip tikrovėje – variklis išlenda iš konstrukcijų (vartotojas), tik dailesnis
+    gy=TDY; gz=JZ+0.55   # kaip tikrovėje – variklis išlenda iš konstrukcijų (vartotojas), tik dailesnis
     boxaa(rot,(-0.75,gy-0.35,JZ+0.2),(0.85,gy+0.35,JZ+0.26),WHITE,1)                               # plokštė
     for x in (-0.62,0.37): boxaa(rot,(x-0.04,gy-0.12,JZ+0.26),(x+0.04,gy+0.12,gz),WHITE,1)          # stovai
     nv=12 if not lod else 1
@@ -446,16 +445,16 @@ def build(lod):
         beam(rot,(-0.58,gy+0.2*math.sin(an),gz+0.2*math.cos(an)),(0.35,gy+0.2*math.sin(an),gz+0.2*math.cos(an)),0.05,DARK,10)
     for x in (-0.6,0.36): cyl(rot,(x-0.02,gy,gz),(x+0.02,gy,gz),0.26,12 if not lod else 6,GREY,1)
     boxaa(rot,(0.38,gy-0.17,gz-0.17),(0.62,gy+0.17,gz+0.17),MOTOR,1)                             # reduktorius būgno gale
-    cyl(rot,(0.5,gy,gz+0.17),(0.5,gy,gz+0.22),0.21,12 if not lod else 6,MOTOR2,1)                 # flanšas
-    nf=6 if not lod else 1                                                                         # variklis stačias – su aušinimo briaunomis
+    cyl(rot,(0.5,gy+0.17,gz),(0.5,gy+0.22,gz),0.21,12 if not lod else 6,MOTOR2,1)                 # flanšas
+    nf=6 if not lod else 1                                                                         # variklis HORIZONTALUS, nukreiptas į priekį (į strėlę) – su aušinimo briaunomis
     for k in range(nf):
-        za=gz+0.22+0.6*k/nf; zb=gz+0.22+0.6*(k+1)/nf
-        cyl(rot,(0.5,gy,za),(0.5,gy,zb),0.18 if k%2==0 else 0.165,12 if not lod else 6,MOTOR if k%2==0 else MOTOR2,1)
-    cyl(rot,(0.5,gy,gz+0.82),(0.5,gy,gz+0.95),0.15,12 if not lod else 6,MOTOR2,1)                 # ventiliatoriaus gaubtas
-    cyl(rot,(0.5,gy,gz+0.95),(0.5,gy,gz+0.99),0.05,8,DARK,1)
-    boxaa(rot,(0.6,gy-0.1,gz+0.4),(0.73,gy+0.1,gz+0.58),MOTOR2,1)                                 # gnybtų dėžutė
+        ya=gy+0.22+0.6*k/nf; yb=gy+0.22+0.6*(k+1)/nf
+        cyl(rot,(0.5,ya,gz),(0.5,yb,gz),0.18 if k%2==0 else 0.165,12 if not lod else 6,MOTOR if k%2==0 else MOTOR2,1)
+    cyl(rot,(0.5,gy+0.82,gz),(0.5,gy+0.95,gz),0.15,12 if not lod else 6,MOTOR2,1)                 # ventiliatoriaus gaubtas
+    cyl(rot,(0.5,gy+0.95,gz),(0.5,gy+0.99,gz),0.05,8,DARK,1)
+    boxaa(rot,(0.6,gy+0.4,gz-0.1),(0.73,gy+0.58,gz+0.1),MOTOR2,1)                                 # gnybtų dėžutė
     boxaa(rot,(-0.76,gy-0.07,gz-0.06),(-0.62,gy+0.07,gz+0.08),LIMIT,1)                            # ribotuvas
-    chord(rot,[(-0.69,gy+0.07,gz),(-0.69,gy+0.25,JZ+0.27),(0.6,gy+0.25,JZ+0.27),(0.66,gy+0.1,gz+0.45)],0.02,DARK,1)   # kabelis
+    chord(rot,[(-0.69,gy+0.07,gz),(-0.69,gy+0.25,JZ+0.27),(0.6,gy+0.25,JZ+0.27),(0.66,gy+0.45,gz+0.12)],0.02,DARK,1)   # kabelis
     # trečias karučio lyno skridinys – strėlės viduje po viršutine juosta prie galvos (iš jo lynas leidžiasi į karučio gervę)
     cyl(rot,(0.13,3.2,JZ+1.95),(0.27,3.2,JZ+1.95),0.15,10 if not lod else 6,DARK,1)
     beam(rot,(0.2,3.2,JZ+1.95),(0.0,3.2,JZ+2.32),0.04,BLUE,1)
@@ -514,4 +513,4 @@ if __name__=='__main__':
         pk+=[('t',c+(1.0,),[(p[0],p[1],p[2]+Ho) for p in t]) for (c,k,t) in tp]
         pk+=[('r',c+(1.0,),[(p[0],p[1],p[2]+Ho) for p in t]) for (c,k,t) in rt]
         pickle.dump(pk,open(sys.argv[2],'wb'))
-    print('jib0',JIB,'jibOpt',[x[1] for x in JSECS if x[4]>1]); print('drumY',DRYG,'drumZ',DRZG); print('Model: cab0',CAB0,'jibZ',JZ+JH/2,'tailZ',TZ+TGH/2,'apexH',APX,'ropeTop',ROPE_TOP,'hookTop',HOOK_TOP,'loadBot',HOOK_BOT,'cwOut',-TAIL-1.0,'mastTop',SUP,'tail0',TAIL,'trolley0',TR)
+    print('jib0',JIB,'jibOpt',[x[1] for x in JSECS if x[4]>1]); print('drumY',DRYG,'drumZ',DRZG,'tdY',TDY); print('Model: cab0',CAB0,'jibZ',JZ+JH/2,'tailZ',TZ+TGH/2,'apexH',APX,'ropeTop',ROPE_TOP,'hookTop',HOOK_TOP,'loadBot',HOOK_BOT,'cwOut',-TAIL-1.0,'mastTop',SUP,'tail0',TAIL,'trolley0',TR)

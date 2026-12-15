@@ -1,6 +1,11 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (CTT 181: užapvalinta kabina)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (CTT 181: gervės už kabinos, 2 posūkio varikliai)
+- Karučio gervė perkelta už kabiną, šalia kėlimo gervės (bendra aikštelė su turėklais); jos variklis horizontalus, nukreiptas į priekį (į strėlę).
+  Crane3D.Model.tdY – karučio būgno ašies y (CTT-331 – 2,2; CTT-181 – −3,2); kėlimo gervė −5,2.
+- Žiede elektros skydinės nėra; 2 sukimo varikliai (ne 4); elektros spinta – aikštelėje prie gervių.
+
+## 2026-12-15 – planšetė (CTT 181: užapvalinta kabina)
 - Kabina pagal nuotraukas (Terex Comedil / LOGA): nebe dėžė – pjūvių (apvalintas stačiakampis) loftas išilgai: stogas gale plokščias, toliau
   lanku leidžiasi į priekį, lenktas stiklinis „burbulas“ per viršų ir kampus, užapvalinti kampai plane, šoninis langas, turkio ženklas,
   stoglangis; užpakalinė siena su durimis lieka plokščia.

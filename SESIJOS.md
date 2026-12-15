@@ -1,6 +1,12 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (kranai tame pačiame kadre kaip planas)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (plano derinimas ant žemėlapio – paprastesnis už 📍)
+- 📍 (dviejų kranų koordinatės) sunku perprasti: nesimato, ką stumia ar sukioja. Pridėta 🧭 „Derinti žemėlapyje“ (projekto peržiūros
+  apačioje): planas su kranais rodomas ant palydovinio vaizdo; PlanFitBar – rodyklės stumia planą (ekrano kryptimis, laikant –
+  greitėja), ⟲ ⟳ sukioja apie ekrano kryželį, „Gatava ✓“ išsaugo. Kranai lieka savo vietose plane (juda ir sukasi kartu).
+- PhotoPlan.shift / rotateAbout / commit; PgdOverlay.setCorners atnaujina rodymą gyvai.
+
+## 2026-12-15 – planšetė (kranai tame pačiame kadre kaip planas)
 - Judinant žemėlapį / projekto lapą kranų pagrindas „bėgo“ nuo plano: CraneTexView (TextureView) rodo kadrą vienu kadru vėliau nei
   drobė, o kompensavimas (poslinkis) nepadėjo. CraneTexView pašalintas.
 - Naujas CraneBitmapRenderer: GL piešia į ImageReader paviršių (HardwareBuffer), rezultatas – Bitmap.wrapHardwareBuffer, kuris

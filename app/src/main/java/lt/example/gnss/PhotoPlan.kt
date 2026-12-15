@@ -197,6 +197,26 @@ object PhotoPlan : PlanGeo {
         anchorOne(ctx, a, la[0], la[1]); anchored = 2; save(ctx)
         return ratio
     }
+    /** Ranka priderinimas žemėlapyje: planas (su kranais) pastumiamas dE (rytai) / dN (šiaurė) metrais; saugoma commit(). */
+    fun shift(dE: Double, dN: Double) {
+        val keep = cranesOnPlan()
+        lat0 += dN / M; lon0 += dE / (M * cos(Math.toRadians(lat0)))
+        if (anchored < 1) anchored = 1
+        for ((c, uv) in keep) latLonOf(uv[0], uv[1])?.let { c.lat = it[0]; c.lon = it[1] }
+    }
+    /** Planas (su kranais) pasukamas dDeg° pagal laikrodžio rodyklę apie tašką (latC, lonC) – pvz. žemėlapio kryželį. */
+    fun rotateAbout(latC: Double, lonC: Double, dDeg: Double) {
+        val keep = cranesOnPlan()
+        val k = M * cos(Math.toRadians(lat0))
+        val e = (lon0 - lonC) * k; val n = (lat0 - latC) * M
+        val a = Math.toRadians(dDeg); val e2 = e * cos(a) + n * kotlin.math.sin(a); val n2 = -e * kotlin.math.sin(a) + n * cos(a)
+        lat0 = latC + n2 / M; lon0 = lonC + e2 / k
+        rot = ((rot + dDeg) % 360 + 360) % 360
+        if (anchored < 1) anchored = 1
+        for ((c, _) in keep) { c.az = ((c.az + dDeg) % 360 + 360) % 360; c.trot = ((c.trot + dDeg) % 90 + 90) % 90 }
+        for ((c, uv) in keep) latLonOf(uv[0], uv[1])?.let { c.lat = it[0]; c.lon = it[1] }
+    }
+    fun commit(ctx: Context) { save(ctx); Crane3D.save(ctx) }
     /** Plano kampai (lat, lon): kairė viršus, dešinė viršus, dešinė apačia, kairė apačia. */
     fun cornersLL(): Array<DoubleArray> = arrayOf(latLonOf(0.0, 0.0)!!, latLonOf(1.0, 0.0)!!, latLonOf(1.0, 1.0)!!, latLonOf(0.0, 1.0)!!)
     fun cranesOnPlan() = Crane3D.list.mapNotNull { c -> uvOf(c.lat, c.lon)?.takeIf { it[0] in -0.3..1.3 && it[1] in -0.3..1.3 }?.let { c to it } }

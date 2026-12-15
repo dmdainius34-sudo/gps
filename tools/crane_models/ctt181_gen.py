@@ -361,11 +361,10 @@ def build(lod):
     # trikampis pjūvis, apatinės juostos x=±JW (karučio bėgiai, lygios), viršutinė x=0 – aukštis pagal sekciją (perėjimas – pirmame
     # žemesnės sekcijos skyde); stovai kiekviename mazge, šonų įstrižainės viena kryptimi (N), sekcijų sandūros – stipresni rėmai
     zt=JZ+JSECS[-1][2]-0.17
-    y=1.2; prevH=None; k=0
+    y=S14Y0; prevH=None; k=0   # CTT 181: visa strėlė (ir šaknies sekcija 22) – paprastas trikampis pjūvis, be V pastiprinimo
     y40=None
     for (nm,ln,hh,cc,kk) in JSECS:
         col=BLUE if cc=='B' else WHITE
-        if nm=='22': y=sec14(rot,S14Y0,col,lod,1,11.9,JW,hh-0.17); prevH=hh; continue
         n=max(2,int(round(ln/2.6))) if not lod else max(1,int(round(ln/5.2)))
         h0=(prevH if prevH is not None else hh)-0.17; h1=hh-0.17
         for i in range(n):
@@ -418,7 +417,7 @@ def build(lod):
     railing(rot,[(-0.65,ty),(-0.65,S14Y0)],DK+0.05,GALV,1,lod,step=1.5,t=0.045)
     railing(rot,[(0.65,ty),(0.65,S14Y0)],DK+0.05,GALV,1,lod,step=1.5,t=0.045)
     for sx in (-1,1): railing(rot,[(sx*TW,S14Y0),(sx*TW,-TAIL+5.0)],DK+0.05,GALV,1,lod,step=1.5,t=0.045)
-    for sx in (-1,1): beam(rot,(sx*JW*0.8,-2.7,APX),(sx*0.5,-TAIL+0.4,td+0.55),0.08,WHITE,1)   # tempikliai: nuo galvos viršaus iki atsvarų krepšio (kranas CTT 181 – du balti)
+    for sx in (-1,1): beam(rot,(sx*0.06,-2.7,APX),(sx*0.5,-TAIL+0.4,td+0.55),0.08,WHITE,1)   # tempikliai: nuo galvos viršaus iki atsvarų krepšio (kranas CTT 181 – du balti)
     # ---------- uodegos galas (rūšis 4 – pastumiama į uodegos galą): atsvarai, gervė, spintos ----------
     # iš tako pusės: atsvarų blokas viduryje (viršus ~1,1 m virš tako), už jo galinė aikštelė su gerve ir spintomis
     # atsvarai – takų viduje: prie atsvarų takas praplatėja, šoniniai tilteliai apeina bloką iš abiejų pusių (vartotojo nuotrauka)
@@ -487,7 +486,7 @@ def build(lod):
     for x in (-0.14,0.02): boxaa(rot,(x-0.02,1.5,JZ-0.38),(x+0.02,1.7,JZ),BLUE,1)
     for (sy,sz) in ((S1[1],S1[2]),(S2[1],S2[2])):   # skridiniai su laikikliais nuo viršutinių juostų
         cyl(rot,(-0.05,sy,sz),(0.05,sy,sz),0.22,10 if not lod else 6,DARK,1)
-        for sx in (-1,1): beam(rot,(sx*0.07,sy,sz),(sx*JW,sy,APX),0.05,BLUE,1)
+        for sx in (-1,1): beam(rot,(sx*0.07,sy,sz),(0.0,sy,APX),0.05,BLUE,1)
     # ---------- karutis, lynai, kablys ----------
     # karučio gervė – strėlės viduje virš kabinos (vartotojo nuotraukos): ilgas būgnas skersai su lyno vijomis, vienoje pusėje
     # tame pačiame ašies tęsinyje cilindrinis variklis, kitoje – mažas ribotuvas su kabeliu; po jais rėmas su plokšte

@@ -1,6 +1,10 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (CTT 181: kabina – stogelis virš durų, įleistos durys, aštrus dantis)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (CTT 181: strėlė be V pastiprinimo)
+- Vartotojas: CTT 181 strėlė sudaryta tik iš trikampio pjūvio. Šaknies sekcija 22 nebe „stačiakampė su susiejančiomis viršutinėmis juostomis“ (CTT 331 sekcija 14):
+  dabar – paprastas trikampis pjūvis visu ilgiu (viena viršutinė juosta, dvi apatinės), skridinių laikikliai ir tempikliai kabinami prie vienos viršutinės juostos.
+
+## 2026-12-15 – planšetė (CTT 181: kabina – stogelis virš durų, įleistos durys, aštrus dantis)
 - Kabinos geometrija nebe „iš akies“: vartotojo raudoni apvedimai ištraukti skaitmeniškai (skirtumas su pradine nuotrauka), iš jų išmatuoti santykiai
   (įstrižainės viršus ~9 % nuo galinio krašto, priekio atsitraukimas ~0,5 m, stogelio nuolydis ~40°, priekio kontūras beveik vertikalus).
 - Galas: stogas nuožulniai leidžiasi virš durų (stogelis išsikiša 0,6 m už galinės sienos), durys ĮLEISTOS 20 cm į kabiną (nišoje su šonais ir lubomis).

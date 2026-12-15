@@ -1,6 +1,11 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (GPS žymeklis virš kranų)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (projekto plano peržiūra: žymeklis ant žemės, virš kranų)
+- NLO → projektai (PlanView): GPS žymeklis buvo plokščias, o kranų GL sluoksnis jį dengė. Dabar tikslumo ratas, taškas ir krypties
+  rodyklė (planšetės kryptis) guli ant plano plokštumos (metrais per geo, pasvirus – perspektyvoje), piešiami atskirame
+  PlanMeView sluoksnyje virš CraneTexView – kaip gaublyje.
+
+## 2026-12-15 – planšetė (GPS žymeklis virš kranų)
 - Priartinus kamerą prie kabinos žymeklį uždengdavo krano strėlė (kranų GL sluoksnis virš plano sluoksnio). Žymeklis ir kampamatis
   dabar piešiami atskirame PlanOverlayView(meLayer = true) sluoksnyje virš CraneTexView.
 

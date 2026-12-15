@@ -225,6 +225,47 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
         invalidate()
     }
 
+    /** Žymeklio sluoksnis virš kranų GL vaizdo (kitaip strėlė / bokštas uždengia); null – žymeklis piešiamas čia. */
+    var meView: View? = null
+    private val pArrowP = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFD4FF1A.toInt() }
+    private val pArrowPB = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xCC000000.toInt(); style = Paint.Style.STROKE; strokeWidth = 3f * dp }
+    private val pDotPE = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; style = Paint.Style.STROKE; strokeWidth = 2f * dp }
+    private val mePath = android.graphics.Path(); private val meTmp = FloatArray(2)
+    /**
+     * Mano padėtis: tikslumo ratas, taškas ir krypties rodyklė guli ant plano (žemės) plokštumos – pasvirus matyti perspektyvoje.
+     * Taškai skaičiuojami metrais aplink vietą (per geo) ir projektuojami kaip planas.
+     */
+    fun drawMe(c: Canvas) {
+        val pos = posProvider() ?: return
+        val s = scale(); val mE = 111_320.0 * kotlin.math.cos(Math.toRadians(pos[0])); val mN = 111_320.0
+        fun en(de: Double, dn: Double): Boolean {
+            val uv = geo.uvOf(pos[0] + dn / mN, pos[1] + de / mE) ?: return false
+            meTmp[0] = (uv[0] * bmp.width).toFloat(); meTmp[1] = (uv[1] * bmp.height).toFloat(); return mapP(meTmp)
+        }
+        fun path(pts: List<DoubleArray>): android.graphics.Path? {
+            mePath.reset(); var f = true
+            for (p in pts) { if (!en(p[0], p[1])) return null; if (f) mePath.moveTo(meTmp[0], meTmp[1]) else mePath.lineTo(meTmp[0], meTmp[1]); f = false }
+            mePath.close(); return mePath
+        }
+        val dok = if (PosFilter.settled) pDotOk else pDot
+        if (mPerPx.isNaN()) {   // be mastelio – paprastas taškas
+            val uv = geo.uvOf(pos[0], pos[1]) ?: return
+            val pt = floatArrayOf((uv[0] * bmp.width).toFloat(), (uv[1] * bmp.height).toFloat()); if (!mapP(pt)) return
+            c.drawCircle(pt[0], pt[1], 5f * dp, dok); return
+        }
+        val pxm = s / mPerPx   // ekrano px viename metre (iš viršaus)
+        val acc = if (pos.size > 2 && !pos[2].isNaN()) pos[2] else 0.0
+        if (acc > 0.0) path(List(48) { i -> val a = 2 * Math.PI * i / 48; doubleArrayOf(acc * kotlin.math.sin(a), acc * kotlin.math.cos(a)) })?.let { c.drawPath(it, pRing); c.drawPath(it, pRingE) }
+        val hd = headProvider()
+        if (!hd.isNaN()) {
+            val a = Math.toRadians(hd); val fx = kotlin.math.sin(a); val fy = kotlin.math.cos(a)
+            val q = arrayOf(doubleArrayOf(46.0, 0.0), doubleArrayOf(10.0, -9.0), doubleArrayOf(18.0, 0.0), doubleArrayOf(10.0, 9.0))
+            path(q.map { v -> val fw = v[0] * dp / pxm; val sd = v[1] * dp / pxm; doubleArrayOf(fx * fw + fy * sd, fy * fw - fx * sd) })?.let { c.drawPath(it, pArrowPB); c.drawPath(it, pArrowP) }
+        }
+        val rm = 6.0 * dp / pxm
+        path(List(20) { i -> val a = 2 * Math.PI * i / 20; doubleArrayOf(rm * kotlin.math.sin(a), rm * kotlin.math.cos(a)) })?.let { c.drawPath(it, dok); c.drawPath(it, pDotPE) }
+    }
+
     override fun onDraw(c: Canvas) {
         if (!fitted && width > 0) { fitted = true; fit() }
         c.drawColor(Color.BLACK)
@@ -260,17 +301,7 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
             val a = floatArrayOf(p[0], p[1]); if (!mapP(a)) continue
             c.drawCircle(a[0], a[1], 9f * dp, pCal); c.drawText("${i + 1}", a[0] + 11 * dp, a[1] - 11 * dp, pCalT)
         }
-        // padėtis
-        posProvider()?.let { pos ->
-            geo.uvOf(pos[0], pos[1])?.let { uv ->
-                val pt = floatArrayOf((uv[0] * bmp.width).toFloat(), (uv[1] * bmp.height).toFloat()); if (!mapP(pt)) return@let
-                if (!mPerPx.isNaN() && pos.size > 2 && !pos[2].isNaN()) {
-                    val r = (pos[2] / mPerPx).toFloat() * s
-                    c.drawCircle(pt[0], pt[1], r, pRing); c.drawCircle(pt[0], pt[1], r, pRingE)
-                }
-                c.drawCircle(pt[0], pt[1], 5f * dp, if (PosFilter.settled) pDotOk else pDot)
-            }
-        }
+        if (meView == null) drawMe(c)   // be atskiro sluoksnio – tiesiai čia (po kranais)
         // kranai (3D modeliai): ta pati Crane3D projekcija – vaizdas iš viršaus, pasvirus – iš šono
         craneScr = null
         val tex = craneTex?.takeIf { !it.failed }
@@ -344,6 +375,13 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
                 }
             }
         }
+        meView?.invalidate()
         if (Crane3D.on && Crane3D.list.isNotEmpty()) postInvalidateOnAnimation() else postInvalidateDelayed(1000)   // kranai juda – kas kadrą; kitaip padėtis kas sekundę
     }
+}
+
+/** Skaidrus sluoksnis virš kranų GL vaizdo PlanView peržiūroje: piešia mano žymeklį (lietimai pereina žemyn). */
+class PlanMeView(ctx: Context, private val pv: PlanView) : View(ctx) {
+    init { isClickable = false; isFocusable = false }
+    override fun onDraw(c: Canvas) { pv.drawMe(c) }
 }

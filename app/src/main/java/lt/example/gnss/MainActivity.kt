@@ -11606,6 +11606,7 @@ class MainActivity : AppCompatActivity() {
         root.addView(pv, android.widget.FrameLayout.LayoutParams(-1, -1))
         // kranai plano peržiūroje – OpenGL sluoksnis virš plano (gylio buferis, Saulės šviesa, šešėlis)
         CraneTexView(this).also { tv -> root.addView(tv, android.widget.FrameLayout.LayoutParams(-1, -1)); pv.craneTex = tv }
+        PlanMeView(this, pv).also { mv -> root.addView(mv, android.widget.FrameLayout.LayoutParams(-1, -1)); pv.meView = mv }   // žymeklis – virš kranų
         val info = TextView(this).apply { textSize = 14f; setTextColor(0xFFFFFFFF.toInt()); setShadowLayer(4f, 0f, 0f, 0xFF000000.toInt())
             setPadding((14 * dp).toInt(), (10 * dp).toInt(), (80 * dp).toInt(), 0) }
         root.addView(info, android.widget.FrameLayout.LayoutParams(-1, -2, Gravity.TOP))

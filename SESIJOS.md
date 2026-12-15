@@ -1,6 +1,10 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (CTT 181: plokštesnis kabinos stogas, trumpesnis galinis stogelis)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (CTT 181: storesnis galinis stogelis, baltas bokštas)
+- Galinis stogelis – storas „plastmasinis“ korpusas (storis 0,14 m, apačia ir šonai, nuožulnus galinis kraštas) ir dar trumpesnis (išsikiša 0,2 m).
+- CTT 181 bokšto sekcijos (TS21) – baltos (MAST spalva generatoriuje).
+
+## 2026-12-15 – planšetė (CTT 181: plokštesnis kabinos stogas, trumpesnis galinis stogelis)
 - Galinis stogelis išsikiša 0,3 m (buvo 0,6), nuolydis švelnus (~17°, buvo ~40°); viršūnė pastumta į priekį (YB+1,0); stogo išlinkimas sumažintas
   (priekinis galiukas CT−0,6, stiklo viršus CT−0,7); stoglangiai: mažas gale, didelis priekinėje dalyje.
 

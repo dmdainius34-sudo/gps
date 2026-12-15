@@ -40,7 +40,7 @@ DRYG=-5.2; DRZG=JZ-0.1+0.8   # kėlimo gervės (30 AFC 40) būgno ašis – sekc
 TDY=-3.2                     # karučio gervės būgno ašis – taip pat už kabinos (šalia kėlimo gervės); variklis horizontalus, nukreiptas į priekį (į strėlę)
 ROPE_TOP=JZ-0.45; HOOK_TOP=-6.0; HOOK_BOT=HOOK_TOP-2.01
 # „Terex raudona“ modelyje – mėlyna: raudona rodo susidūrimus (vartotojas 2026-12-12)
-BLUE=(0.16,0.40,0.85); WHITE=(0.93,0.92,0.88); CABW=(0.96,0.95,0.92); MAST=(0.17,0.17,0.18); GREY=(0.62,0.63,0.64)
+BLUE=(0.16,0.40,0.85); WHITE=(0.93,0.92,0.88); CABW=(0.96,0.95,0.92); MAST=(0.91,0.90,0.85); GREY=(0.62,0.63,0.64)
 GALV=(0.72,0.73,0.74); GRATE=(0.62,0.63,0.64); MESHD=(0.20,0.21,0.22); CONC=(0.80,0.79,0.75); CONC2=(0.70,0.69,0.65); GLASS=(0.22,0.30,0.40)
 TEAL=(0.10,0.55,0.55); RUST=(0.55,0.30,0.18); ROPE1=(0.36,0.37,0.38); MOTOR=(0.16,0.20,0.19); MOTOR2=(0.22,0.27,0.25); LIMIT=(0.78,0.68,0.52); ROPE2=(0.48,0.49,0.50); YEL=(0.95,0.75,0.10); DARK=(0.28,0.28,0.30)
 def sub(a,b): return (a[0]-b[0],a[1]-b[1],a[2]-b[2])
@@ -254,7 +254,7 @@ def build(lod):
     # galiuko virš stiklo); durys TIK gale, įleistos 20 cm į kabiną; priekis išgaubtas, apačioje smailus „dantis“ žemiau grindų.
     # Šone – kreminė siena (raudonas Terex ženklas, įstrižas užrašas TEREX | COMEDIL) ir stiklo pleištas, platus viršuje ir smailėjantis į danties smaigalį.
     zV=CT-0.70; ov=0.10; ya_=YB+0.25; tooth=0.40; NA=8 if not lod else 4   # ya_ – įstrižainės viršus (iš vartotojo apvedimo ~9 % nuo galinio krašto)
-    y_c=YB-0.30; z_c=CT-0.40; y_p=YB+1.0; y_t=YF+ov; z_tip=zV+0.10   # trumpesnis galinis stogelis, švelnus nuolydis (~17°), mažesnis stogo išlinkimas (vartotojas)                                # stogelio galas, viršūnė, priekinis galiukas
+    y_c=YB-0.20; z_c=CT-0.40; y_p=YB+1.0; y_t=YF+ov; z_tip=zV+0.10   # trumpesnis galinis stogelis, švelnus nuolydis (~17°), mažesnis stogo išlinkimas (vartotojas)                                # stogelio galas, viršūnė, priekinis galiukas
     def zroof(y):
         if y<=y_p: return CT-(CT-z_c)*(1-math.sin(math.pi/2*(y-y_c)/(y_p-y_c)))
         u=(y-y_p)/(y_t-y_p); return CT-(CT-z_tip)*(1-math.cos(math.pi/2*u))
@@ -301,10 +301,13 @@ def build(lod):
             for (xa,xb,c) in ((X0,X0+m,CABW),(X0+m,X1-m,GLASS),(X1-m,X1,CABW)):
                 poly([(xa,y0,z0),(xb,y0,z0),(xb,y1,z1),(xa,y1,z1)],c)
         else: poly([(X0,y0,z0),(X1,y0,z0),(X1,y1,z1),(X0,y1,z1)],CABW)
-    # stogelio apačia ir galiuko apačia
-    zc0=z_c-0.06
-    poly([(X0,y_c,z_c),(X1,y_c,z_c),(X1,y_c,zc0),(X0,y_c,zc0)],CABW)
-    poly([(X0,YB,z_r0),(X1,YB,z_r0),(X1,y_c,zc0),(X0,y_c,zc0)],(0.86,0.86,0.83))
+    # galinis stogelis – storas „plastmasinis“ korpusas (storis th): apačia lygiagreti viršui, šoniniai paviršiai, nuožulnus galinis kraštas
+    th=0.14; cs=[y_c+(YB-y_c)*k/3 for k in range(4)]
+    for i in range(3):
+        a,b=cs[i],cs[i+1]
+        poly([(X0,a,zroof(a)-th),(X1,a,zroof(a)-th),(X1,b,zroof(b)-th),(X0,b,zroof(b)-th)],(0.86,0.86,0.83))              # apačia
+        for xx_ in (X0,X1): poly([(xx_,a,zroof(a)-th),(xx_,b,zroof(b)-th),(xx_,b,zroof(b)),(xx_,a,zroof(a))],CABW)          # šonai
+    poly([(X0,y_c,zroof(y_c)),(X1,y_c,zroof(y_c)),(X1,y_c+0.05,zroof(y_c)-th),(X0,y_c+0.05,zroof(y_c)-th)],CABW)           # nuožulnus galinis kraštas
     poly([(X0,YF,zV),(X1,YF,zV),(X1,y_t,z_tip-0.02),(X0,y_t,z_tip-0.02)],(0.86,0.86,0.83))
     poly([(X0,y_t,z_tip),(X1,y_t,z_tip),(X1,y_t,z_tip-0.02),(X0,y_t,z_tip-0.02)],CABW)
     # --- apačia: plokščia grindų dalis ir pasvira (iki danties smaigalio)

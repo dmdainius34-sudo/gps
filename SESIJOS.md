@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (CTT 181: storesnis galinis stogelis, baltas bokštas)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (CTT 181: tempikliai prasideda nuo šaknies sekcijos galinio viršutinės juostos galo)
+- Du tempikliai į atsvarų krepšį dabar prasideda nuo sekcijos 22 galinio viršutinės juostos galo (vartotojo žymė), ne nuo 2,7 m prieš tai.
+
+## 2026-12-15 – planšetė (CTT 181: storesnis galinis stogelis, baltas bokštas)
 - Galinis stogelis – storas „plastmasinis“ korpusas (storis 0,14 m, apačia ir šonai, nuožulnus galinis kraštas) ir dar trumpesnis (išsikiša 0,2 m).
 - CTT 181 bokšto sekcijos (TS21) – baltos (MAST spalva generatoriuje).
 

@@ -421,7 +421,7 @@ def build(lod):
     railing(rot,[(-0.65,ty),(-0.65,S14Y0)],DK+0.05,GALV,1,lod,step=1.5,t=0.045)
     railing(rot,[(0.65,ty),(0.65,S14Y0)],DK+0.05,GALV,1,lod,step=1.5,t=0.045)
     for sx in (-1,1): railing(rot,[(sx*TW,S14Y0),(sx*TW,-TAIL+5.0)],DK+0.05,GALV,1,lod,step=1.5,t=0.045)
-    for sx in (-1,1): beam(rot,(sx*0.06,-2.7,APX),(sx*0.5,-TAIL+0.4,td+0.55),0.08,WHITE,1)   # tempikliai: nuo galvos viršaus iki atsvarų krepšio (kranas CTT 181 – du balti)
+    for sx in (-1,1): beam(rot,(sx*0.06,S14Y0+0.05,APX),(sx*0.5,-TAIL+0.4,td+0.55),0.08,WHITE,1)   # tempikliai: nuo galvos viršaus iki atsvarų krepšio (kranas CTT 181 – du balti)
     # ---------- uodegos galas (rūšis 4 – pastumiama į uodegos galą): atsvarai, gervė, spintos ----------
     # iš tako pusės: atsvarų blokas viduryje (viršus ~1,1 m virš tako), už jo galinė aikštelė su gerve ir spintomis
     # atsvarai – takų viduje: prie atsvarų takas praplatėja, šoniniai tilteliai apeina bloką iš abiejų pusių (vartotojo nuotrauka)

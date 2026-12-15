@@ -203,9 +203,12 @@ object Crane3D {
      * OpenGL piešimui (gylio buferis, apšvietimas, šešėlis): v – po 13 float viršūnei (kirpimo x y w – suskaičiuota dvigubu tikslumu,
      * akies x y z, normalė, spalva r g b, blizgesys), s – šešėlio trikampiai (kirpimo x y w), L / up – Saulės ir „aukštyn“ kryptys
      * akies sistemoje, near / far – gylio ribos (w vienetais). GPU float tikslumo nepakanka kamerai su dideliais nariais –
-     * projekcija daroma čia (kitaip viršūnės „išsprogdavo“ į juostas).
+     * projekcija daroma čia (kitaip viršūnės „išsprogdavo“ į juostas). Kirpimo ir akies koordinatės – metrais (gaublyje 1 m ≈ 4·10⁻⁸
+     * vieneto: tokie maži w GPU sutraukdavo kranus į mažyčius), cam – tikroji kameros vieta akies sistemoje (pasvirus vaizdui ji
+     * ne koordinačių pradžioje – nuo jos skaičiuojama, į kurią pusę atsukta sienelė, ir blizgesys).
      */
-    class Gl(val v: FloatArray, val nv: Int, val s: FloatArray, val ns: Int, val L: FloatArray, val up: FloatArray, val near: Float, val far: Float, val sun: Boolean)
+    class Gl(val v: FloatArray, val nv: Int, val s: FloatArray, val ns: Int, val L: FloatArray, val up: FloatArray, val near: Float, val far: Float, val sun: Boolean,
+             val cam: FloatArray = FloatArray(3))
     @Volatile var gl: Gl? = null
     /** Saulės kryptis ENU (rytai, šiaurė, aukštyn; vienetinė) – nustato MainActivity; null – numatyta šviesa. */
     @Volatile var sunEnu: DoubleArray? = null
@@ -398,14 +401,15 @@ object Crane3D {
         if (!on || MODELS[0].mesh.isEmpty() || list.isEmpty()) { if (publish) { scr = null; gl = null; hits = emptyList() }; glSink?.invoke(null); return null }
         // OpenGL išvestis: trikampiai akies koordinatėmis su normale ir spalva + šešėlis ant žemės pagal Saulę
         val gv = if (glOut) FB(1 shl 18) else null; val gs = if (glOut) FB(1 shl 16) else null
-        var gMin = Double.MAX_VALUE; var gMax = 0.0; var gScale = 0.0
+        var gMin = Double.MAX_VALUE; var gMax = 0.0; var gMaxS = 0.0; var gScale = 0.0
+        var kS = 1.0   // kirpimo / akies koordinatės GPU – metrais (1 / gScale)
         val sunV = sunEnu; val sunOk = sunV != null && sunV[2] > 0.06
         val gL = FloatArray(3); val gUp = FloatArray(3); var gFrameSet = false
         val pj = glProj
         fun clipAdd(f: FB, x: Double, y: Double, z: Double): Double {
             val q = pj!!
-            f.add((q[0] * x + q[4] * y + q[8] * z + q[12]).toFloat()); f.add((q[1] * x + q[5] * y + q[9] * z + q[13]).toFloat())
-            val w = q[3] * x + q[7] * y + q[11] * z + q[15]; f.add(w.toFloat()); return w
+            f.add(((q[0] * x + q[4] * y + q[8] * z + q[12]) * kS).toFloat()); f.add(((q[1] * x + q[5] * y + q[9] * z + q[13]) * kS).toFloat())
+            val w = (q[3] * x + q[7] * y + q[11] * z + q[15]) * kS; f.add(w.toFloat()); return w
         }
         fun glTri(ev: DoubleArray, cc: Int) {
             val g = gv ?: return; if (pj == null) return
@@ -418,7 +422,7 @@ object Crane3D {
             val spec = if (glass) 0.9f else if (kotlin.math.abs(r - gg) < 0.06f && kotlin.math.abs(gg - b) < 0.06f && r > 0.55f) 0.08f else 0.3f
             for (v in 0 until 3) {
                 val d = clipAdd(g, ev[3 * v], ev[3 * v + 1], ev[3 * v + 2])
-                g.add(ev[3 * v].toFloat()); g.add(ev[3 * v + 1].toFloat()); g.add(ev[3 * v + 2].toFloat())
+                g.add((ev[3 * v] * kS).toFloat()); g.add((ev[3 * v + 1] * kS).toFloat()); g.add((ev[3 * v + 2] * kS).toFloat())
                 g.add(nx.toFloat()); g.add(ny.toFloat()); g.add(nz.toFloat()); g.add(r); g.add(gg); g.add(b); g.add(spec)
                 if (d > 0 && d < gMin) gMin = d; if (d > gMax) gMax = d
             }
@@ -441,7 +445,7 @@ object Crane3D {
             // bokšto apačia ir viršus ekrane (paspaudimui) ir mastelis (px / m) – detalumo lygiui; kamera arti (pagrindas už jos) –
             // kranas nebeslepiamas (anksčiau priartinus dingdavo visas)
             if (glOut && !gFrameSet) {   // Saulės ir „aukštyn“ kryptys akies sistemoje (pagal pirmo krano rėmą)
-                gScale = sqrt(fr[3] * fr[3] + fr[4] * fr[4] + fr[5] * fr[5])
+                gScale = sqrt(fr[3] * fr[3] + fr[4] * fr[4] + fr[5] * fr[5]); kS = if (gScale > 1e-300) 1.0 / gScale else 1.0
                 val se = sunV?.takeIf { sunOk } ?: doubleArrayOf(-0.45, -0.55, 0.70)
                 val lx = se[0] * fr[3] + se[1] * fr[6] + se[2] * fr[9]; val ly = se[0] * fr[4] + se[1] * fr[7] + se[2] * fr[10]; val lz = se[0] * fr[5] + se[1] * fr[8] + se[2] * fr[11]
                 val ll = sqrt(lx * lx + ly * ly + lz * lz); gL[0] = (lx / ll).toFloat(); gL[1] = (ly / ll).toFloat(); gL[2] = (lz / ll).toFloat()
@@ -525,7 +529,8 @@ object Crane3D {
                         val sv0 = sunV!!
                         for (v in 0 until 3) {
                             val e2 = wE[v] - wU[v] * sv0[0] / sv0[2]; val n2 = wN[v] - wU[v] * sv0[1] / sv0[2]
-                            clipAdd(gs, fr[0] + e2 * fr[3] + n2 * fr[6] + 0.03 * fr[9], fr[1] + e2 * fr[4] + n2 * fr[7] + 0.03 * fr[10], fr[2] + e2 * fr[5] + n2 * fr[8] + 0.03 * fr[11])
+                            val ws = clipAdd(gs, fr[0] + e2 * fr[3] + n2 * fr[6] + 0.03 * fr[9], fr[1] + e2 * fr[4] + n2 * fr[7] + 0.03 * fr[10], fr[2] + e2 * fr[5] + n2 * fr[8] + 0.03 * fr[11])
+                            if (ws > gMaxS) gMaxS = ws
                         }
                     }
                     continue
@@ -630,8 +635,22 @@ object Crane3D {
         if (publish) hits = hl
         if (glOut) {
             val g = gv!!; val sh = gs!!
-            val near = maxOf(0.3 * gScale, (if (gMin == Double.MAX_VALUE) 1.0 else gMin) * 0.5); val far = maxOf(near * 2, gMax * 1.05 + gScale)
-            val res = if (g.n == 0) null else Gl(g.a, g.n / 13, sh.a, sh.n / 3, gL, gUp, near.toFloat(), far.toFloat(), sunOk)
+            val m1 = gScale * kS   // 1 m kirpimo w vienetais
+            val near = maxOf(0.3 * m1, (if (gMin == Double.MAX_VALUE) m1 else gMin) * 0.5)
+            val far = maxOf(near * 2, maxOf(gMax, minOf(gMaxS, gMax * 4)) * 1.05 + m1)   // ir šešėlis ant žemės (ne toliau ×4)
+            // kameros vieta akies sistemoje: taškas, kurio kirpimo x = y = w = 0 (projekcijos eilutės 0, 1, 3)
+            val cam = FloatArray(3)
+            pj?.let { q ->
+                val a = doubleArrayOf(q[0].toDouble(), q[4].toDouble(), q[8].toDouble(), q[1].toDouble(), q[5].toDouble(), q[9].toDouble(), q[3].toDouble(), q[7].toDouble(), q[11].toDouble())
+                val bb = doubleArrayOf(-q[12].toDouble(), -q[13].toDouble(), -q[15].toDouble())
+                fun det(m: DoubleArray) = m[0] * (m[4] * m[8] - m[5] * m[7]) - m[1] * (m[3] * m[8] - m[5] * m[6]) + m[2] * (m[3] * m[7] - m[4] * m[6])
+                val d0 = det(a)
+                if (kotlin.math.abs(d0) > 1e-300) for (j in 0 until 3) {
+                    val mj = a.copyOf(); for (r in 0 until 3) mj[3 * r + j] = bb[r]
+                    cam[j] = (det(mj) / d0 * kS).toFloat()
+                }
+            }
+            val res = if (g.n == 0) null else Gl(g.a, g.n / 13, sh.a, sh.n / 3, gL, gUp, near.toFloat(), far.toFloat(), sunOk, cam)
             if (publish) { gl = res; scr = null }
             glSink?.invoke(res)
             return Scr(FloatArray(0), IntArray(0), 0, hl)

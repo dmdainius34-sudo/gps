@@ -1,6 +1,13 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (kėlimo lyno galo tvirtinimas)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (GL kranai gaublyje – mažyčiai, „prasmegę“)
+- Gaublyje arti žemės kranai buvo mažyčiai ir tarsi prasmegę: kirpimo koordinatės GPU buvo gaublio vienetais (1 m ≈ 4·10⁻⁸,
+  w ~ 10⁻⁵) – GPU tokius mažus w sutraukia. Dabar kirpimo ir akies koordinatės perduodamos metrais (×1/gScale), near / far – taip pat.
+- Pasvirus vaizdui kamera akies sistemoje nėra (0,0,0) (pasvirimas – apie tašką priekyje): tikroji kameros vieta apskaičiuojama iš
+  projekcijos (kirpimo x = y = w = 0) ir perduodama šešėliavimui (uCam) – sienelių pusė ir blizgesys teisingi.
+- Gylio buferis 24 bitų (jei įrenginys turi), kitaip 16; šešėlis įskaičiuojamas į far (ne toliau ×4).
+
+## 2026-12-14 – planšetė (kėlimo lyno galo tvirtinimas)
 - Kėlimo lyno galo tvirtinimas strėlės gale kabojo ore – pridėtas laikiklis, jungiantis jį su galiniu skersiniu ir atrama (vartotojas).
 
 ## 2026-12-14 – planšetė (karučio ratai be antbriaunio)

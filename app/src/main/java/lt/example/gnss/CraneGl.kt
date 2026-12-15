@@ -41,6 +41,7 @@ class CraneGlDraw {
         GLES20.glUniform2f(GLES20.glGetUniformLocation(p, "uAB"), (f + n) / (n - f), 2f * f * n / (n - f))
         GLES20.glUniform3f(GLES20.glGetUniformLocation(p, "uL"), g.L[0], g.L[1], g.L[2])
         GLES20.glUniform3f(GLES20.glGetUniformLocation(p, "uUp"), g.up[0], g.up[1], g.up[2])
+        GLES20.glUniform3f(GLES20.glGetUniformLocation(p, "uCam"), g.cam[0], g.cam[1], g.cam[2])
         GLES20.glUniform1f(GLES20.glGetUniformLocation(p, "uSun"), if (g.sun) 1f else 0f)
         val uMode = GLES20.glGetUniformLocation(p, "uMode")
         val lq = GLES20.glGetAttribLocation(p, "aClip"); val lp = GLES20.glGetAttribLocation(p, "aPos"); val ln = GLES20.glGetAttribLocation(p, "aNrm"); val lc = GLES20.glGetAttribLocation(p, "aCol")
@@ -85,11 +86,11 @@ class CraneGlDraw {
         """
         private const val FS = """
             precision highp float;
-            uniform vec3 uL; uniform vec3 uUp; uniform float uMode; uniform float uSun;
+            uniform vec3 uL; uniform vec3 uUp; uniform vec3 uCam; uniform float uMode; uniform float uSun;
             varying vec3 vN; varying vec3 vP; varying vec4 vC;
             void main() {
                 if (uMode > 0.5) { gl_FragColor = vec4(0.0, 0.0, 0.0, 0.32); return; }
-                vec3 n = normalize(vN); vec3 v = normalize(-vP);
+                vec3 n = normalize(vN); vec3 v = normalize(uCam - vP);
                 if (dot(n, v) < 0.0) n = -n;
                 float d = max(dot(n, uL), 0.0);
                 float sky = 0.5 + 0.5 * dot(n, uUp);
@@ -121,11 +122,15 @@ class CraneTexView(ctx: Context) : TextureView(ctx), TextureView.SurfaceTextureL
         try {
             dpy = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
             val ver = IntArray(2); EGL14.eglInitialize(dpy, ver, 0, ver, 1)
-            val attr = intArrayOf(EGL14.EGL_RED_SIZE, 8, EGL14.EGL_GREEN_SIZE, 8, EGL14.EGL_BLUE_SIZE, 8, EGL14.EGL_ALPHA_SIZE, 8,
-                EGL14.EGL_DEPTH_SIZE, 16, EGL14.EGL_RENDERABLE_TYPE, EGL14.EGL_OPENGL_ES2_BIT, EGL14.EGL_NONE)
-            val cfgs = arrayOfNulls<EGLConfig>(1); val nc = IntArray(1)
-            EGL14.eglChooseConfig(dpy, attr, 0, cfgs, 0, 1, nc, 0)
-            val cfg = cfgs[0] ?: run { failed = true; return }
+            // gylis 24 bitai (jei yra), kitaip 16
+            var cfg: EGLConfig? = null
+            for (depth in intArrayOf(24, 16)) {
+                val attr = intArrayOf(EGL14.EGL_RED_SIZE, 8, EGL14.EGL_GREEN_SIZE, 8, EGL14.EGL_BLUE_SIZE, 8, EGL14.EGL_ALPHA_SIZE, 8,
+                    EGL14.EGL_DEPTH_SIZE, depth, EGL14.EGL_RENDERABLE_TYPE, EGL14.EGL_OPENGL_ES2_BIT, EGL14.EGL_NONE)
+                val cfgs = arrayOfNulls<EGLConfig>(1); val nc = IntArray(1)
+                if (EGL14.eglChooseConfig(dpy, attr, 0, cfgs, 0, 1, nc, 0) && nc[0] > 0 && cfgs[0] != null) { cfg = cfgs[0]; break }
+            }
+            if (cfg == null) { failed = true; return }
             ectx = EGL14.eglCreateContext(dpy, cfg, EGL14.EGL_NO_CONTEXT, intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE), 0)
             surf = EGL14.eglCreateWindowSurface(dpy, cfg, st, intArrayOf(EGL14.EGL_NONE), 0)
             if (ectx == EGL14.EGL_NO_CONTEXT || surf == EGL14.EGL_NO_SURFACE) { failed = true; return }

@@ -232,14 +232,13 @@ def build(lod):
     # pagal Terex / Comedil kabinos nuotraukas: balti rėmai, viršutinis priekio kampas nuožulnus – stoglangis su apsaugos grotelėmis,
     # priekyje du stiklai (viršutinis ir apatinis), grindų langas, didelis šoninis langas, durys su langu gale, elektros spinta
     cz=CAB0; X0=-Px-0.2-1.3; X1=-Px-0.2; YB=-0.7; YF=1.3; FT=cz+2.05; CT=cz+2.5; CH=0.45
-    # sienos – nepersidengiantys langeliai (rėmas / stiklas toje pačioje plokštumoje): dailininko algoritmas nemaišo stiklo su siena
     W=X1-X0; L=YF-YB
     def rect_has(rs,u,v):
         for r in rs:
             if r[0]<=u<=r[2] and r[1]<=v<=r[3]: return r[4] if len(r)>4 else GLASS
         return None
     def wall(O,U,V,lu,lv,glass,col=CABW):
-        """Siena: O kampas, U ir V – vienetiniai kryptys, lu × lv m; glass – stiklo stačiakampiai (u0, v0, u1, v1) m."""
+        """Plokščia siena: O kampas, U ir V – vienetiniai kryptys, lu × lv m; glass – stiklo / rėmo stačiakampiai (u0, v0, u1, v1[, spalva]) m."""
         us=sorted(set([0.0,lu]+[g[0] for g in glass]+[g[2] for g in glass])); vs=sorted(set([0.0,lv]+[g[1] for g in glass]+[g[3] for g in glass]))
         for i in range(len(us)-1):
             for j in range(len(vs)-1):
@@ -247,27 +246,48 @@ def build(lod):
                 c=rect_has(glass,(u0+u1)/2,(v0+v1)/2) or col
                 P=[tuple(O[k]+U[k]*u+V[k]*v for k in range(3)) for (u,v) in ((u0,v0),(u1,v0),(u1,v1),(u0,v1))]
                 rot.append((c,1,[P[0],P[1],P[2]])); rot.append((c,1,[P[0],P[2],P[3]]))
-    def quad(P,c):
-        rot.append((c,1,[P[0],P[1],P[2]])); rot.append((c,1,[P[0],P[2],P[3]]))
-    fh=FT-cz
-    wall((X0,YF,cz),(1,0,0),(0,0,1),W,fh,[(0.07,0.12,W-0.07,0.85),(0.07,1.0,W-0.07,fh-0.07)])
-    wall((X0,YB,cz),(1,0,0),(0,1,0),W,L,[(0.12,L-0.7,W-0.12,L-0.08)])
-    wall((X0,YB,cz),(0,1,0),(0,0,1),L,fh,[(L-1.0,0.12,L-0.08,0.85),(L-1.0,1.0,L-0.08,fh-0.1),(0.1,fh-0.5,0.5,fh-0.1)])
-    quad([(X0,YB,FT),(X0,YF,FT),(X0,YF-CH,CT),(X0,YB,CT)],CABW)
-    wall((X1,YB,cz),(0,1,0),(0,0,1),L,fh,[(L-0.9,0.12,L-0.08,0.85),(L-0.9,1.0,L-0.08,fh-0.1)])
-    quad([(X1,YB,FT),(X1,YF,FT),(X1,YF-CH,CT),(X1,YB,CT)],CABW)
-    du0,du1,dv0,dv1,fw=0.12,1.05,0.05,2.3,0.04   # durys: tamsus apvadas ir rankena – sienos langeliai (nedingsta)
+    # ---------- užapvalinta kabina (Terex Comedil / LOGA; vartotojo nuotraukos 2026-12-15) ----------
+    # stogas nuo galo plokščias, toliau lanku leidžiasi į priekį; priekyje ir šone – lenktas stiklinis „burbulas“, kampai užapvalinti.
+    # Korpusas – pjūviai (x, z apvalintas stačiakampis) išilgai y; stiklas – tų pačių pjūvių langeliai (nepersidengia su siena).
+    # užpakalinė siena (plokščia) su durimis ir langu
+    du0,du1,dv0,dv1,fw=0.12,1.05,0.05,2.3,0.04
     wall((X0,YB,cz),(1,0,0),(0,0,1),W,CT-cz,[(0.26,1.15,0.95,2.15),(du0,dv0,du0+fw,dv1,DARK),(du1-fw,dv0,du1,dv1,DARK),(du0,dv1-fw,du1,dv1,DARK),(du0,dv0,du1,dv0+fw,DARK),(du1-0.17,1.05,du1-0.07,1.11,DARK)])
-    quad([(X0,YB,CT),(X1,YB,CT),(X1,YF-CH,CT),(X0,YF-CH,CT)],WHITE)
-    sl=math.hypot(CH,CT-FT); dv=(0,-CH/sl,(CT-FT)/sl)
-    wall((X0,YF,FT),(1,0,0),dv,W,sl,[(0.08,0.05,W-0.08,sl-0.05)])
-    nl=(0,(CT-FT)/sl,CH/sl)
-    def chp(t,off): return (YF+dv[1]*sl*t+nl[1]*off,FT+dv[2]*sl*t+nl[2]*off)
-    for t in ((0.3,0.62) if not lod else (0.5,)):
-        yy,zz=chp(t,0.04); beam(rot,(X0+0.06,yy,zz),(X1-0.06,yy,zz),0.03,WHITE,1)
-    if not lod:
-        for x in (X0+0.35,X1-0.35):
-            a1=chp(0.04,0.04); a2=chp(0.96,0.04); beam(rot,(x,a1[0],a1[1]),(x,a2[0],a2[1]),0.03,WHITE,1)
+    YR0=YB+0.8; ca=YF-YR0; zc=cz+0.6; cb=CT-zc; rr=0.12
+    st=[]   # (y, viršus, apačia, pasislinkimas į vidų)
+    NF=3 if not lod else 1; NA=9 if not lod else 5
+    for k in range(NF): st.append((YB+(YR0-YB)*k/NF,CT,cz,0.0))
+    def zbot(y):
+        y0=YF-0.25
+        return cz if y<=y0 else cz+0.25*(1-math.sqrt(max(0.0,1-((y-y0)/0.25)**2)))
+    for k in range(NA+1):
+        t=(math.pi/2)*k/NA; y=YR0+ca*math.sin(t); st.append((y,zc+cb*math.cos(t),zbot(y),0.30*math.sin(t)**3))
+    def sect(y,zt,zb,dl):
+        xl=X0+dl; xr=X1-dl; r=max(0.03,min(rr,(zt-zb)/2-0.02))
+        zs2=min(cz+1.9,zt-r-0.05); zs2=max(zs2,zb+0.06); zs1=max(zb+0.03,min(cz+0.95,zs2-0.04))
+        P=[(xl,y,zb),(xr,y,zb),(xr,y,zs1),(xr,y,zs2),(xr,y,zt-r)]
+        for a in (30,60): P.append((xr-r+r*math.cos(math.radians(a)),y,zt-r+r*math.sin(math.radians(a))))
+        P+=[(xr-r,y,zt),(xl+r,y,zt)]
+        for a in (120,150): P.append((xl+r+r*math.cos(math.radians(a)),y,zt-r+r*math.sin(math.radians(a))))
+        P+=[(xl,y,zt-r),(xl,y,zs2),(xl,y,zs1)]
+        return P
+    secs=[sect(*q) for q in st]; NP=len(secs[0])
+    YG=YR0+0.10*ca   # nuo čia viršutinis paviršius – stiklas
+    for k in range(len(secs)-1):
+        ym=(st[k][0]+st[k+1][0])/2
+        for j in range(NP):
+            j2=(j+1)%NP
+            c=CABW
+            if 4<=j<=10 and ym>=YG: c=GLASS                              # priekinis lenktas stiklas (per viršų ir kampus)
+            elif j==12 and YB+0.45<=ym<=YF-0.3: c=GLASS                   # didelis šoninis langas (kairė)
+            elif j==2 and YB+0.9<=ym<=YF-0.5: c=GLASS                     # langas bokšto pusėje
+            elif j==0: c=GREY                                             # grindys
+            A=secs[k][j]; B=secs[k][j2]; C=secs[k+1][j2]; D=secs[k+1][j]
+            rot.append((c,1,[A,B,C])); rot.append((c,1,[A,C,D]))
+    last=secs[-1]; cen=tuple(sum(q[i] for q in last)/NP for i in range(3))            # priekio dangtelis (siaura juosta po stiklu)
+    for j in range(NP): rot.append((CABW,1,[cen,last[j],last[(j+1)%NP]]))
+    boxaa(rot,(X0+0.25,YB+0.12,CT),(X1-0.25,YB+0.62,CT+0.05),WHITE,1)                  # stoglangis su grotelėmis
+    yh=YB+0.45                                                                         # LOGA šešiakampis ženklas (turkio) šone viršuje
+    rot.append((TEAL,1,[(X0-0.015,yh,CT-0.5),(X0-0.015,yh+0.3,CT-0.5),(X0-0.015,yh+0.3,CT-0.2)])); rot.append((TEAL,1,[(X0-0.015,yh,CT-0.5),(X0-0.015,yh+0.3,CT-0.2),(X0-0.015,yh,CT-0.2)]))
     # elektros dėžutė gale ir laidai į galvos rėmą
     boxaa(rot,(X1-0.36,YB-0.16,cz+0.95),(X1-0.08,YB-0.005,cz+1.4),GREY,1)
     for dx in (-0.04,0.04):

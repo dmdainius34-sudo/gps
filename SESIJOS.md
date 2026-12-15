@@ -1,6 +1,11 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (CTT 181: kabina pagal vartotojo apibrėžtą geometriją)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (CTT 181: kabina pagal vartotojo apvedimą ant tikro krano)
+- Pagal vartotojo apvestą nuotrauką kabinos stogas lenktas: kyla iki viršūnės arti galo ir išgaubtu lanku leidžiasi į priekį iki plono galiuko virš
+  stiklo (kreminė juosta virš stiklo – storesnė gale, plona priekyje); stiklas po galiuku, apačioje „smakras“; įstrižas užrašas TEREX | COMEDIL.
+- Šone (kur buvo durys) aikštelės ir elektros dėžės nebėra; durys tik gale.
+
+## 2026-12-15 – planšetė (CTT 181: kabina pagal vartotojo apibrėžtą geometriją)
 - Vartotojas ranka apibraukė CAD atvaizdo kabinos geometriją; kabina perdaryta: prizmė su plokščiu stogu (apvadas, du tamsūs stoglangiai – didelis
   priekyje, mažas gale), priekis vertikalus, apačioje didelio spindulio „smakras“ (apačia trumpesnė už viršų), šone po kreminiu „snapeliu“ –
   stiklo pleištas su arka viršuje, smailėjantis į smakro tašką; kreminis šonas su raudonu Terex ženklu ir įstrižu užrašu TEREX (skaitosi

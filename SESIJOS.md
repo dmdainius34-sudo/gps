@@ -1,6 +1,13 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (pašalintas ▣ „Bokšto kampai“)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (CTT 181: sudėtas atskiras modelis)
+- Vartotojo Terex CTT 181/B-8 TS21 specifikacija (PDF) + 5 nuotraukos: kranas CTT-181 nebe CTT-331 kopija. Naujas `tools/crane_models/ctt181_gen.py`
+  → `crane_181.bin`; matmenys iš Terex dalių sąrašo (`TEREX_CTT181.md`): bokštas TS21 2,1 m, žiedai 0,6 + 0,7, Cab Tower Section 3 m, kabina
+  2,0 × 1,3 × 2,5 (kairėje), strėlė 1,11 m pločio (sekcijos 22, 23, 24, 25 + galas; papildomos 5…10 iki 65 m), uodega 15,4 m su dviem tempikliais,
+  atsvarų krepšys su 5 betono plokštėmis, kėlimo gervė prie bokšto (ne gale), karutis 1,35 × 1,6 × 0,9.
+- Crane3D.Model: nauji parametrai jibBase (35), tipSwitch / tipHi / tipLo / tipLen / tipEnd (galo variantai), drumTail (gervė nejuda su uodega).
+
+## 2026-12-15 – planšetė (pašalintas ▣ „Bokšto kampai“)
 - Vartotojas: ▣ (bokštas pagal du įstrižus kampus) nereikalingas – jį pakeitė 🎯 suderinimas vilkimu. Mygtukas ir jo režimas (4) pašalinti,
   likę apatiniai mygtukai pastumti į kairę; žinutėse ▣ pakeistas į 🎯.
 

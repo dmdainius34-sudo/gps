@@ -42,10 +42,17 @@ object Crane3D {
                 /** Kėlimo būgno ašis modelyje (y, z nuo sukimosi lygio); NaN – būgno nėra (rūšis 9 nesisuka). */
                 val drumY: Double = Double.NaN, val drumZ: Double = Double.NaN,
                 /** Papildomos strėlės sekcijos (~5 m; rūšys 21…): 40 m konfigūracija – be jų, kiekviena +5 m; galas – rūšis 30. */
-                val jibOpt: DoubleArray = DoubleArray(0)) {
+                val jibOpt: DoubleArray = DoubleArray(0),
+                /** Bazinės konfigūracijos siekis, m (be papildomų sekcijų): kiekviena +5 m rodo dar vieną sekciją (CTT-331 – 40, CTT-181 – 35). */
+                val jibBase: Double = 40.0,
+                /** Galo variantas: nuo tiek papildomų sekcijų rodomas žemesnis (rūšis 31); aukščiai tipHi / tipLo (m virš apatinių juostų) ir galo ilgis / aukštis lyno skridiniui. */
+                val tipSwitch: Int = 2, val tipHi: Double = 2.01, val tipLo: Double = 1.68, val tipLen: Double = 2.26, val tipEnd: Double = 1.30,
+                /** Kėlimo būgnas juda kartu su uodegos galu (CTT-331 – gale); false – prie bokšto (CTT-181), uodegos ilgis jo nekeičia. */
+                val drumTail: Boolean = true) {
         var mesh: Array<Mesh> = emptyArray()
     }
     private val JIB_OPT = doubleArrayOf(5.28, 5.26, 5.23, 5.18, 5.16, 5.13, 5.11)   // sekcijos 7…13 (Arcomet)
+    private val JIB_OPT_181 = doubleArrayOf(5.22, 5.2, 5.2, 5.2, 5.2, 5.2)   // sekcijos 5…10 (Terex CTT 181B-8)
     val MODELS = arrayOf(
         // stacionarus „Flat Top“ (pagal Terex CTT 331-16 HD23 lankstinuką ir nuotraukas) – sugeneruotas tools/crane_models/flat_top_gen.py;
         // aukštis (defH) – projekto Ho: nuo pagrindo iki sukimo guolio (viršutinio, sukamo masyvaus žiedo apačios; vartotojas 2026-12-14);
@@ -54,7 +61,10 @@ object Crane3D {
         // CTT-181 – Lstr 45 / 40 m, Ho 32,9 / 21,1 m, bokštas 1,90 m, uodega ~15,4 m. Abu – „Flat Top“ modelis.
         Model("CTT-331", "crane_ft.bin", 45.61, 17.0, 2.25, -18.0, -8.01, -6.0, 3.96, 25.0, true, 0.0, 1.0, 5.51, 4.16, 6.73, 39.45, 45.0, 19.9, false, 2.44, 1.76, 0.85, -15.98, 5.51, JIB_OPT),
         Model("Bėginis", "crane_rail.bin", 31.14, 18.28, 1.4, -16.24, -3.35, -2.3, 0.8, 9.1, false, 3.92, 14.5, 2.2, 1.4, 7.9, 14.5, 31.1, 18.3, true, 2.99),
-        Model("CTT-181", "crane_ft.bin", 45.61, 17.0, 2.25, -18.0, -8.01, -6.0, 3.96, 25.0, true, 0.0, 1.0, 5.51, 4.16, 6.73, 32.9, 45.0, 15.4, false, 2.44, 1.90, 0.85, -15.98, 5.51, JIB_OPT))
+        // CTT-181/B-8 TS21 (Terex dalių sąrašas ir nuotraukos 2026-12-15; tools/crane_models/ctt181_gen.py): bokštas TS21 2,1 m (brėžinyje 1,90), strėlė 1,11 m pločio,
+        // bazinė 35 m = sekcijos 22 + 23 + 24 + 25 + galas, papildomos 5…10 (+5 m iki 65 m), uodega 15,4 m, gervė prie bokšto
+        Model("CTT-181", "crane_181.bin", 35.6, 14.4, 1.15, -15.4, -8.01, -6.0, 3.25, 20.0, true, 0.0, 1.0, 4.8, 3.45, 5.93, 32.9, 45.0, 15.4, false, 2.10, 1.90, 0.6, -4.6, 4.4, JIB_OPT_181,
+            jibBase = 35.0, tipSwitch = 3, tipHi = 1.63, tipLo = 1.13, tipLen = 1.5, tipEnd = 0.93, drumTail = false))
     /** Mygtukų tvarka kortelėje. */
     val MODEL_ORDER = intArrayOf(0, 2, 1)
     fun md(c: C) = MODELS[c.model.coerceIn(0, MODELS.size - 1)]
@@ -118,7 +128,7 @@ object Crane3D {
     /** „Strėlė“ (c.jib) – didžiausias kablio siekis (Lstr, brėžinio apskritimas); konstrukcija – dar JIB_TIP m toliau. */
     const val JIB_TIP = 1.5   // karutis (±0,8 m) kraštinėje padėtyje – dar ~0,7 m strėlės gale (vartotojas)
     /** Kiek papildomų strėlės sekcijų rodoma pagal siekį (Arcomet: 40, 45 … 75 m – 8 ilgiai). */
-    fun nOpt(c: C): Int = md(c).jibOpt.let { if (it.isEmpty()) 0 else kotlin.math.round((c.jib - 40.0) / 5.0).toInt().coerceIn(0, it.size) }
+    fun nOpt(c: C): Int = md(c).jibOpt.let { if (it.isEmpty()) 0 else kotlin.math.round((c.jib - md(c).jibBase) / 5.0).toInt().coerceIn(0, it.size) }
     fun optShift(c: C): Double { val o = md(c).jibOpt; var s = 0.0; for (i in 0 until nOpt(c)) s += o[i]; return s }
     fun kjOf(c: C) = (c.jib + JIB_TIP - CORE) / (md(c).jib0 + optShift(c) - CORE)
     fun trolleyY(c: C) = if (c.tr.isNaN()) stretch(md(c).trolley0, kjOf(c), 1.0) else c.tr.coerceIn(TR_MIN, c.jib)
@@ -493,7 +503,7 @@ object Crane3D {
             for (i in 0 until k) {
                 val kd = m.kind[i].toInt(); val r = kd != 0 && kd != 6; var front = 0
                 if (kd in 21..29 && kd - 21 >= nO) continue   // nereikalinga strėlės sekcija
-                if ((kd == 30 && nO >= 2) || (kd == 31 && nO < 2)) continue   // galas – pagal paskutinės sekcijos aukštį
+                if ((kd == 30 && nO >= M.tipSwitch) || (kd == 31 && nO < M.tipSwitch)) continue   // galas – pagal paskutinės sekcijos aukštį
                 for (v in 0 until 3) {
                     val x = p[9 * i + 3 * v].toDouble(); val y0 = p[9 * i + 3 * v + 1].toDouble(); val z0 = p[9 * i + 3 * v + 2].toDouble()
                     val ee: Double; val nn: Double; val z: Double
@@ -506,7 +516,8 @@ object Crane3D {
                         if (kd == 10) { val gy = 2.2; val gz = M.ropeTop + 1.0; val a = trD / 0.2; val cs = cos(a); val sn = sin(a)
                             val dy = y0 - gy; val dzz = z0 - gz; yb = gy + dy * cs - dzz * sn; zb = gz + dy * sn + dzz * cs }
                         val y = when (kd) {
-                            4, 9 -> yb - M.cwOut - c.tail
+                            4 -> yb - M.cwOut - c.tail
+                            9 -> if (M.drumTail) yb - M.cwOut - c.tail else stretch(yb, kj, kt)
                             8 -> if (y0 <= M.cwOut + 3.5) y0 - M.cwOut - c.tail else stretch(y0, kj, kt)       // lynas: būgno galas – su atsvarais
                             7 -> stretch(y0, kj, kt) + (if (y0 >= M.trolley0 - 0.01) trD else 0.0)               // lynas: karučio galas juda
                             2, 3, 5 -> stretch(y0, kj, kt) + trD
@@ -627,7 +638,7 @@ object Crane3D {
                 }
                 // gale – du skridiniai (vartotojo nuotrauka): iš išorinio lynas kyla į vidinį po viršutine juosta, nuo jo – strėlės viduje
                 // po viršutine juosta į trečią skridinį prie galvos, iš jo – žemyn į karučio gervę
-                val hl = if (nO >= 2) 1.68 else 2.01; val zTop = jz + hl + (1.30 - hl) * (2.26 - 1.0) / 2.26; val zI = zTop - 0.32
+                val hl = if (nO >= M.tipSwitch) M.tipLo else M.tipHi; val zTop = jz + hl + (M.tipEnd - hl) * (M.tipLen - 1.0) / M.tipLen; val zI = zTop - 0.32
                 val yI = stretch(M.jib0 + optShift(c) - 1.0, kj, kt); val y3 = stretch(3.2, kj, kt); val z3 = jz + 1.95
                 rope(0.06, yT, zc + sr, yI + 0.15, zI, 0.0, 0.012, dark)
                 rope(0.2, yI, zI + 0.15, y3, z3 + 0.15, 0.004 * (yI - y3), 0.012, dark)

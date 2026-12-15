@@ -1,6 +1,10 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (CTT 181: kabina pagal vartotojo apvedimą ant tikro krano)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (CTT 181: kabina pastumta į priekį, „dantis“)
+- Kabina pastumta 0,5 m į priekį nuo galinės aikštelės (YB −0,2, YF 1,8); aikštelė gale gilesnė (0,95 m) su turėklais gale ir išorėje; konsolės pritaikytos.
+- Priekinis smakras leidžiasi 0,25 m žemiau grindų („dantis“, kaip tikro krano nuotraukoje): stiklas ir kreminė juosta baigiasi apačioje, apačia pasvira.
+
+## 2026-12-15 – planšetė (CTT 181: kabina pagal vartotojo apvedimą ant tikro krano)
 - Pagal vartotojo apvestą nuotrauką kabinos stogas lenktas: kyla iki viršūnės arti galo ir išgaubtu lanku leidžiasi į priekį iki plono galiuko virš
   stiklo (kreminė juosta virš stiklo – storesnė gale, plona priekyje); stiklas po galiuku, apačioje „smakras“; įstrižas užrašas TEREX | COMEDIL.
 - Šone (kur buvo durys) aikštelės ir elektros dėžės nebėra; durys tik gale.

@@ -230,7 +230,7 @@ def build(lod):
     # ---------- LX kabina (5'4" × 3'7" × 6'11" → gylis 1,63, plotis 1,09, aukštis 2,11), kairėje, žiūrint išilgai strėlės ----------
     # pagal Terex / Comedil kabinos nuotraukas: balti rėmai, viršutinis priekio kampas nuožulnus – stoglangis su apsaugos grotelėmis,
     # priekyje du stiklai (viršutinis ir apatinis), grindų langas, didelis šoninis langas, durys su langu gale, elektros spinta
-    cz=CAB0; X0=-Px-0.2-1.3; X1=-Px-0.2; YB=-0.7; YF=1.3; CT=cz+2.5
+    cz=CAB0; X0=-Px-0.2-1.3; X1=-Px-0.2; YB=-0.2; YF=1.8; CT=cz+2.5   # kabina pastumta į priekį nuo galinės aikštelės (vartotojas)
     W=X1-X0; xc=(X0+X1)/2
     def rect_has(rs,u,v):
         for r in rs:
@@ -252,7 +252,7 @@ def build(lod):
     # šoninis kontūras: gale vertikali siena, stogas lenktas („snapelis“) – kyla iki viršūnės arti galo ir išgaubtu lanku leidžiasi į priekį iki plono
     # galiuko virš stiklo; priekis vertikalus, apačioje didelio spindulio „smakras“ (apačia trumpesnė už viršų). Šone – kreminė siena (raudonas Terex ženklas,
     # įstrižas užrašas TEREX | COMEDIL) ir stiklo pleištas, platus viršuje ir smailėjantis į smakro tašką; priekis – tamsus stiklas. Durys TIK gale, šone durų ir aikštelės nėra.
-    zV=CT-0.85; ov=0.10; ya_=YB+0.44; rx=0.56; ry=1.0; YT=YF-rx; zc=cz+ry; NA=8 if not lod else 4
+    zV=CT-0.85; ov=0.10; ya_=YB+0.44; rx=0.56; tooth=0.25; zc=cz+1.0; ry=1.0+tooth; YT=YF-rx; yk=YT-0.5; NA=8 if not lod else 4   # „dantis“: priekinis smakras leidžiasi žemiau grindų (tooth)
     y_p=YB+0.55; y_t=YF+ov; z_tip=zV+0.08; z_r0=CT-0.2
     def zroof(y):
         if y<=y_p: return z_r0+(CT-z_r0)*math.sin(math.pi/2*(y-YB)/(y_p-YB))
@@ -266,7 +266,8 @@ def build(lod):
     yU=sorted(set(round(y,6) for y in yU))
     # --- išorinė siena (x=X0)
     xx=X0
-    poly([(xx,YB,cz),(xx,YT,cz),(xx,ya_,zV),(xx,YB,zV)],CABW)                                    # kreminė dalis kairėje nuo įstrižainės
+    poly([(xx,YB,cz),(xx,yk,cz),(xx,ya_,zV),(xx,YB,zV)],CABW)                                    # kreminė dalis kairėje nuo įstrižainės
+    poly([(xx,yk,cz),(xx,YT,cz-tooth),(xx,ya_,zV)],CABW)                                         # ... ir iki „danties“ smaigalio
     for i in range(len(yU)-1):                                                                    # virš stiklo / sienos: juosta iki lenkto stogo
         y0,y1=yU[i],yU[i+1]; poly([(xx,y0,zV),(xx,y1,zV),(xx,y1,zroof(y1)),(xx,y0,zroof(y0))],CABW)
     for i in range(NA):                                                                           # arka tarp juostos ir stiklo (užpildo iki zV)
@@ -274,7 +275,8 @@ def build(lod):
     gl=[(xx,y,z) for (y,z) in archp]+[(xx,YF,zV),(xx,YF,zc)]+[(xx,y,z) for (y,z) in chin[1:]]      # stiklo pleištas (apačioje smailėja į smakro tašką)
     poly(gl,GLASS)
     # --- vidinė siena (x=X1): kreminė, kontūras kaip išorinės
-    poly([(X1,YB,cz),(X1,YT,cz)]+[(X1,y,z) for (y,z) in chin[::-1][1:]]+[(X1,YF,zV),(X1,YB,zV)],CABW)
+    poly([(X1,YB,cz),(X1,yk,cz),(X1,yk,zV),(X1,YB,zV)],CABW)
+    poly([(X1,yk,cz),(X1,YT,cz-tooth)]+[(X1,y,z) for (y,z) in chin[1:]]+[(X1,YF,zV),(X1,yk,zV)],CABW)
     for i in range(len(yU)-1):
         y0,y1=yU[i],yU[i+1]; poly([(X1,y0,zV),(X1,y1,zV),(X1,y1,zroof(y1)),(X1,y0,zroof(y0))],CABW)
     # --- priekis: siaura kreminė juosta virš stiklo ir tamsus stiklas išilgai smakro kreivės
@@ -296,7 +298,8 @@ def build(lod):
     poly([(X0,YF,zV),(X1,YF,zV),(X1,y_t,z_tip-0.02),(X0,y_t,z_tip-0.02)],(0.86,0.86,0.83))        # galiuko apačia
     poly([(X0,y_t,z_tip),(X1,y_t,z_tip),(X1,y_t,z_tip-0.02),(X0,y_t,z_tip-0.02)],CABW)
     # --- apačia ir galinė siena su durimis (šone durų nėra)
-    poly([(X0,YB,cz),(X1,YB,cz),(X1,YT,cz),(X0,YT,cz)],GREY)
+    poly([(X0,YB,cz),(X1,YB,cz),(X1,yk,cz),(X0,yk,cz)],GREY)
+    poly([(X0,yk,cz),(X1,yk,cz),(X1,YT,cz-tooth),(X0,YT,cz-tooth)],CABW)                       # „danties“ pasvira apačia
     dw=0.8; d0=0.2; hr=z_r0-cz
     wall((X0,YB,cz),(1,0,0),(0,0,1),W,hr,[(d0,0,d0+0.04,1.95,DARK),(d0+dw-0.04,0,d0+dw,1.95,DARK),(d0,1.91,d0+dw,1.95,DARK),(d0,0,d0+dw,0.04,DARK),
         (d0+0.1,1.0,d0+dw-0.1,1.8),(d0+dw-0.17,0.95,d0+dw-0.1,1.02,DARK)])
@@ -331,12 +334,12 @@ def build(lod):
         P=[(X1-0.22+dx,YB-0.08,cz+0.95),(X1-0.22+dx,YB-0.08,cz+0.25),(-Px+dx,YB-0.08,cz+0.25),(-Px+dx,-Py+0.1,cz+0.25)]
         chord(rot,P,0.025,DARK,1)
     # konsolės: kabina pritvirtinta prie galvos rėmo šono (kabinos grindų lygyje)
-    for y in (-0.4,1.0):
+    for y in (0.0,1.1):
         beam(rot,(-Px,y,cz-0.08),(X0+0.05,y,cz-0.08),0.14,BLUE,1)
         beam(rot,(-Px,y,cz-0.75),(X0+0.4,y,cz-0.1),0.1,BLUE,1)
     # takas prie kabinos durų (iš galvos aikštelės) su turėklais
-    grate(rot,X0-0.05,-Px,YB-0.7,YB-0.04,cz-0.05,1,lod)
-    railing(rot,[(X0-0.05,YB-0.08),(X0-0.05,YB-0.7),(-Px,YB-0.7)],cz,WHITE,1,lod)
+    grate(rot,X0-0.05,-Px,YB-0.95,YB-0.04,cz-0.05,1,lod)
+    railing(rot,[(X0-0.05,YB-0.08),(X0-0.05,YB-0.95),(-Px,YB-0.95)],cz,WHITE,1,lod)
     # ---------- strėlė pagal Arcomet / Terex CTT 331-16 dalių sąrašą: 45 m = sekcijos 14 + 4 + 5 + 6 + 7 + galas ----------
     # trikampis pjūvis, apatinės juostos x=±JW (karučio bėgiai, lygios), viršutinė x=0 – aukštis pagal sekciją (perėjimas – pirmame
     # žemesnės sekcijos skyde); stovai kiekviename mazge, šonų įstrižainės viena kryptimi (N), sekcijų sandūros – stipresni rėmai

@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (CTT 181: apatinis žiedas su kvadratiniu pagrindu)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (CTT 181: siauresnis viršutinis žiedas)
+- Viršutinis (sukamas) žiedas siauresnis (spindulys 1,08 m; buvo 1,25), kad iš vidaus kyštų du varikliai ir pro angą lipti kranistui; varikliai prasideda žiedo viduje.
+
+## 2026-12-15 – planšetė (CTT 181: apatinis žiedas su kvadratiniu pagrindu)
 - Apatinis žiedas turi kvadratinį pagrindą (plokštė 2,4 × 2,4 m), nes tvirtinasi ant kvadratinio bokšto; virš jo – apvalus žiedas.
 
 ## 2026-12-15 – planšetė (CTT 181: apvalūs žiedai, siauresnė kabinos bokšto sekcija, be aikštelių žiede)

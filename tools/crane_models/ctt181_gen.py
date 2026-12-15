@@ -211,16 +211,16 @@ def build(lod):
     ctube(top,1.25,1.05,HR,zr+0.3,zr+0.5,BLUE,6)
     tube(top,1.05,HR,-0.1,0.0,BLUE,6,32)
     # ---------- sukasi (z nuo sukimosi lygio): guolis, viršutinis masyvus žiedas, pavaros, galvos rėmas ----------
-    tube(rot,1.0,HR,0.0,0.08,DARK,1)                                                    # sukimo guolis (Ho – jo apačia)
-    tube(rot,1.1,HR,0.08,0.16,BLUE,1,32)                                              # apatinis flanšas
-    tube(rot,0.95,HR,0.16,0.52,BLUE,1)                                                  # būgnas
-    tube(rot,1.25,HR,0.52,RU,BLUE,1,32)                                            # viršutinis flanšas
+    tube(rot,0.92,HR,0.0,0.08,DARK,1)                                                    # sukimo guolis (Ho – jo apačia)
+    tube(rot,1.0,HR,0.08,0.16,BLUE,1,32)                                              # apatinis flanšas
+    tube(rot,0.88,HR,0.16,0.52,BLUE,1)                                                  # būgnas
+    tube(rot,1.08,HR,0.52,RU,BLUE,1,32)                                            # viršutinis flanšas
     if not lod:                                                                         # kopėčios pro skylę: nuo aikštelės su liuku į galvą
         for x in (-0.18,0.18): beam(rot,(x,0.3,zr-1.25),(x,0.3,RU+1.2),0.04,GALV,1)
         for k in range(1,9): zz=zr-1.25+(RU+1.2-zr+1.25)*k/9; beam(rot,(-0.18,0.3,zz),(0.18,0.3,zz),0.03,GALV,1)
     for k in (0,2):                                                                     # 2 sukimo pavaros (CTT 181) viduje aplink angą, priešingose pusėse
         an=math.radians(45+90*k); x=0.72*math.cos(an); y=0.72*math.sin(an)
-        cyl(rot,(x,y,RU),(x,y,RU+0.15),0.2,10,GREY,1); cyl(rot,(x,y,RU+0.15),(x,y,RU+0.5),0.16,10,MOTOR,1)
+        cyl(rot,(x,y,RU-0.3),(x,y,RU+0.15),0.2,10,GREY,1); cyl(rot,(x,y,RU+0.15),(x,y,RU+0.5),0.16,10,MOTOR,1)
         cyl(rot,(x,y,RU+0.5),(x,y,RU+0.9),0.12,10,GREY,1); cyl(rot,(x,y,RU+0.9),(x,y,RU+1.0),0.08,8,DARK,1)
     # (CTT 181: elektros skydinės žiede nėra – vartotojas)
     # (CTT 181: aikštelių žiede nėra – varikliai viduje, vartotojas)

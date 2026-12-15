@@ -1,6 +1,10 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (kranų suderinimas ant PDF vilkimu – „Projektuose“)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (pašalintas ▣ „Bokšto kampai“)
+- Vartotojas: ▣ (bokštas pagal du įstrižus kampus) nereikalingas – jį pakeitė 🎯 suderinimas vilkimu. Mygtukas ir jo režimas (4) pašalinti,
+  likę apatiniai mygtukai pastumti į kairę; žinutėse ▣ pakeistas į 🎯.
+
+## 2026-12-15 – planšetė (kranų suderinimas ant PDF vilkimu – „Projektuose“)
 - Vartotojas: kranus reikia pastatyti ir suderinti su PDF **pačiame „Projektų“ režime** (gaublyje jie atsiduria jau sukalibruoti ir
   tampa objekto informacija) – ankstesnė 🧭 idėja (derinimas ant gaublio) pašalinta (PlanFitBar, PhotoPlan.shift / rotateAbout).
 - Naujas mygtukas 🎯 „Suderinti kranus“ (projekto peržiūra): kranai pusiau permatomi, ant kiekvieno – vilkimo taškai:

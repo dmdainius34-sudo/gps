@@ -14,7 +14,7 @@ object OverlayGrid {
 }
 
 /** PGD planas virš gaublio arti žemės: kampai – iš GlobeRenderer (PgdOverlay.screenCorners), vaizdas – pilnos raiškos. Lietimų nepriima. */
-class PlanOverlayView(ctx: Context) : View(ctx) {
+class PlanOverlayView(ctx: Context, private val meLayer: Boolean = false) : View(ctx) {
     private val m = Matrix()
     private val sharp = Paint().apply { isFilterBitmap = false }
     private val smooth = Paint().apply { isFilterBitmap = true }
@@ -73,6 +73,7 @@ class PlanOverlayView(ctx: Context) : View(ctx) {
     private var lastGl: Crane3D.Gl? = null
     override fun onDraw(c: Canvas) {
         postInvalidateOnAnimation()
+        if (meLayer) { drawMe(c); return }
         drawPlans(c)
         afterPlans?.invoke(c, width, height)              // OSM pastatų kontūrai – virš ortofoto / plano, po tinkleliu ir žymekliu
         // krano 3D modelis (Crane3D): trikampiai jau surūšiuoti (tolimesni pirmiau)
@@ -86,6 +87,20 @@ class PlanOverlayView(ctx: Context) : View(ctx) {
                 c.drawText(txt, tx + 3f * dp, ty - 3f * dp, pLab)
             }
         }
+        // 🔍 paieškos smeigtukas: smaigalys – rastoje vietoje, virš jo galvutė ir pavadinimas
+        SearchPin.screen?.let { p ->
+            val x = p[0]; val y = p[1]; val hy = y - 34f * dp
+            c.drawLine(x, y, x, hy, pPinStickB); c.drawLine(x, y, x, hy, pPinStick)
+            c.drawCircle(x, hy, 11f * dp, pPinHead); c.drawCircle(x, hy, 11f * dp, pDotE); c.drawCircle(x, hy, 3.5f * dp, pPinHole)
+            c.drawCircle(x, y, 3f * dp, pPinHead)
+            val t = SearchPin.name; if (t.isNotEmpty()) c.drawText(t, x + 15f * dp, hy + 6f * dp, pPinText)
+        }
+    }
+
+    private val pMeStick = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt(); strokeWidth = 2f * resources.displayMetrics.density; style = Paint.Style.FILL_AND_STROKE }
+
+    /** Mano žymeklis ir kampamatis – atskirame sluoksnyje virš kranų (kitaip priartinus strėlė jį uždengia). */
+    private fun drawMe(c: Canvas) {
         // mano padėtis (virš plano): tikslumo apskritimas ir taškas
         val ms = PgdOverlay.meScreen
         ms?.let { p ->
@@ -126,17 +141,7 @@ class PlanOverlayView(ctx: Context) : View(ctx) {
         }
         ms?.let { p -> val dpo = PgdOverlay.meDotPoly; val pd = if (PgdOverlay.meDr) pDotDr else if (PosFilter.settled) pDotOk else pDot
             if (dpo != null) { val pth = poly(dpo); c.drawPath(pth, pd); c.drawPath(pth, pDotE) } else { c.drawCircle(p[0], p[1], 6f * dp, pd); c.drawCircle(p[0], p[1], 6f * dp, pDotE) } }
-        // 🔍 paieškos smeigtukas: smaigalys – rastoje vietoje, virš jo galvutė ir pavadinimas
-        SearchPin.screen?.let { p ->
-            val x = p[0]; val y = p[1]; val hy = y - 34f * dp
-            c.drawLine(x, y, x, hy, pPinStickB); c.drawLine(x, y, x, hy, pPinStick)
-            c.drawCircle(x, hy, 11f * dp, pPinHead); c.drawCircle(x, hy, 11f * dp, pDotE); c.drawCircle(x, hy, 3.5f * dp, pPinHole)
-            c.drawCircle(x, y, 3f * dp, pPinHead)
-            val t = SearchPin.name; if (t.isNotEmpty()) c.drawText(t, x + 15f * dp, hy + 6f * dp, pPinText)
-        }
     }
-
-    private val pMeStick = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt(); strokeWidth = 2f * resources.displayMetrics.density; style = Paint.Style.FILL_AND_STROKE }
 
     private fun drawPlans(c: Canvas) {
         // teritorijų planavimo plytelės (po PGD planu)

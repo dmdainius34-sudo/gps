@@ -12466,6 +12466,8 @@ class MainActivity : AppCompatActivity() {
         skyHolder.addView(PlanOverlayView(this), FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         // kranai – OpenGL sluoksnis virš PGD plano ir ortofoto (gylio buferis, Saulės šviesa, šešėlis); lietimai pereina žemyn
         CraneTexView(this).also { tv -> skyHolder.addView(tv, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)); PlanOverlayView.craneTex = tv }
+        // mano žymeklis – virš kranų sluoksnio (priartinus prie kabinos strėlė jo neuždengia)
+        skyHolder.addView(PlanOverlayView(this, meLayer = true), FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         // OSM pastatų kontūrai arti žemės – virš ortofoto ir PGD plano (ortofoto pritemdomas)
         OsmBuildings.load(filesDir)
         val osmOv = OsmOverlayView(this) { if (::skyDome.isInitialized) skyDome else null }.apply {

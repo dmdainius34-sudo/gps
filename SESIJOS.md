@@ -1,6 +1,10 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (GPS žymeklis guli ant žemės)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (GPS žymeklis virš kranų)
+- Priartinus kamerą prie kabinos žymeklį uždengdavo krano strėlė (kranų GL sluoksnis virš plano sluoksnio). Žymeklis ir kampamatis
+  dabar piešiami atskirame PlanOverlayView(meLayer = true) sluoksnyje virš CraneTexView.
+
+## 2026-12-15 – planšetė (GPS žymeklis guli ant žemės)
 - Pasvirus žemėlapiui / projektui žymeklis buvo plokščias ekrane: dabar tikslumo ratas, taškas ir krypties rodyklė skaičiuojami
   metrais žemės (aukščio agl) plokštumoje ir projektuojami kaip planas – perspektyvoje elipsė, rodyklė guli ant žemės.
 

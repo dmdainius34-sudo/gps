@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (CTT 181: tempikliai prasideda nuo šaknies sekcijos galinio viršutinės juostos galo)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (CTT 181: stiklo viršus – apvali arka)
+- Stiklo pleišto viršus (riba su kreminiu snapeliu) nebe tiesi horizontali – apvali arka (iki 0,22 m virš pagrindo, viršūnė ~40 % ilgio) pagal vartotojo žymę.
+
+## 2026-12-15 – planšetė (CTT 181: tempikliai prasideda nuo šaknies sekcijos galinio viršutinės juostos galo)
 - Du tempikliai į atsvarų krepšį dabar prasideda nuo sekcijos 22 galinio viršutinės juostos galo (vartotojo žymė), ne nuo 2,7 m prieš tai.
 
 ## 2026-12-15 – planšetė (CTT 181: storesnis galinis stogelis, baltas bokštas)

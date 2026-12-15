@@ -271,13 +271,19 @@ def build(lod):
     def yL(z): return ya_+(T[0]-ya_)*(zV-z)/(zV-zT)                                                # stiklo pleišto įstrižainė
     NR=4 if not lod else 2; NF2=9 if not lod else 4
     ys=[y_c+(y_p-y_c)*k/NR for k in range(NR)]+[y_p+(y_t-y_p)*k/NF2 for k in range(NF2+1)]        # stogo stotys (y)
-    yU=sorted(set([round(y,6) for y in ys if YB<=y<=YF]+[round(YB,6),round(YF,6)]))                # sienos viršaus stotys
+    yU=sorted(set([round(y,6) for y in ys if YB<=y<=YF]+[round(YB,6),round(YF,6),round(ya_,6)]))    # sienos viršaus stotys
+    def arch(y):                                                                                  # stiklo viršaus arka (apvali, viršūnė ~40 %), iki 0,22 m virš zV
+        if y<=ya_: return zV
+        sn=(y-ya_)/(YF-ya_); sn=sn**0.756; return zV+0.22*4*sn*(1-sn)
     # --- išorinė siena (x=X0)
     xx=X0
     poly([(xx,YB,cz),(xx,yk,cz),(xx,ya_,zV),(xx,YB,zV)],CABW)                                    # kreminė dalis kairėje nuo įstrižainės
     poly([(xx,yk,cz),(xx,T[0],T[1]),(xx,ya_,zV)],CABW)                                           # ... ir smailus kreminis dantis iki smaigalio
-    for i in range(len(yU)-1):                                                                    # virš stiklo / sienos: juosta iki lenkto stogo
-        y0,y1=yU[i],yU[i+1]; poly([(xx,y0,zV),(xx,y1,zV),(xx,y1,zroof(y1)),(xx,y0,zroof(y0))],CABW)
+    for i in range(len(yU)-1):                                                                    # virš stiklo / sienos: juosta nuo stiklo arkos iki lenkto stogo
+        y0,y1=yU[i],yU[i+1]; poly([(xx,y0,arch(y0)),(xx,y1,arch(y1)),(xx,y1,zroof(y1)),(xx,y0,zroof(y0))],CABW)
+    ak=[ya_+(YF-ya_)*k/(10 if not lod else 5) for k in range(11 if not lod else 6)]
+    for i in range(len(ak)-1):                                                                    # stiklas virš zV iki arkos
+        a,b=ak[i],ak[i+1]; poly([(xx,a,zV),(xx,b,zV),(xx,b,arch(b)),(xx,a,arch(a))],GLASS)
     for i in range(len(prof)-1):                                                                  # stiklo pleištas: juostos tarp įstrižainės ir priekinio kontūro
         (yr0,z0),(yr1,z1)=prof[i],prof[i+1]
         poly([(xx,yL(z0),z0),(xx,yr0,z0),(xx,yr1,z1),(xx,yL(z1),z1)],GLASS)

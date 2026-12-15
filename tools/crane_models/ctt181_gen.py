@@ -206,8 +206,9 @@ def build(lod):
         for k in range(1,14): zz=zf-4.0+(zr-zf+4.0)*k/14; beam(top,(0.45,0.95,zz),(0.75,0.95,zz),0.035,GALV,6)
     # apatinis masyvus kvadratinis žiedas (nesisuka): plati juosta ant bokšto sekcijos, siaurėja į viršų, padas guoliui
     HR=0.45   # apvali skylė per abu žiedus ir guolį – pro ją laipioja kranistas (vartotojas)
-    tube(top,1.25,HR,zr,zr+0.2,BLUE,6,32)                                               # apatinis žiedas – apvalus (CTT 181)
-    ctube(top,1.25,1.05,HR,zr+0.2,zr+0.5,BLUE,6)
+    holed(top,zr,1.2,zr+0.15,1.2,HR,BLUE,6)                                             # kvadratinis pagrindas ant kvadratinio bokšto
+    tube(top,1.25,HR,zr+0.15,zr+0.3,BLUE,6,32)                                          # virš jo – apvalus žiedas (CTT 181)
+    ctube(top,1.25,1.05,HR,zr+0.3,zr+0.5,BLUE,6)
     tube(top,1.05,HR,-0.1,0.0,BLUE,6,32)
     # ---------- sukasi (z nuo sukimosi lygio): guolis, viršutinis masyvus žiedas, pavaros, galvos rėmas ----------
     tube(rot,1.0,HR,0.0,0.08,DARK,1)                                                    # sukimo guolis (Ho – jo apačia)

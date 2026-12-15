@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (CTT 181: apvalūs žiedai, siauresnė kabinos bokšto sekcija, be aikštelių žiede)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (CTT 181: apatinis žiedas su kvadratiniu pagrindu)
+- Apatinis žiedas turi kvadratinį pagrindą (plokštė 2,4 × 2,4 m), nes tvirtinasi ant kvadratinio bokšto; virš jo – apvalus žiedas.
+
+## 2026-12-15 – planšetė (CTT 181: apvalūs žiedai, siauresnė kabinos bokšto sekcija, be aikštelių žiede)
 - Abu žiedai (nesisukantis apatinis ir sukamas viršutinis) – apvalūs (cilindrai / nupjautas kūgis su apvalia anga), ne kvadratiniai.
 - Cab Tower Section siauresnė: 1,7 × 1,7 m (buvo 2,0 × 2,5); kabina artėja prie ašies.
 - Aikštelių žiede nebėra: pašalintas krepšys ant žiedo ir grindys sekcijos viduje (varikliai viduje, vartotojas); bokšto viršaus aikštelė su liuku lieka.

@@ -321,6 +321,7 @@ def build(lod):
         cyl(rot,(0.13,ye-1.0,zI),(0.27,ye-1.0,zI),0.15,10 if not lod else 6,DARK,kk)
         beam(rot,(0.2,ye-1.0,zI),(0.0,ye-1.0,zTop),0.04,WHITE,kk)
         boxaa(rot,(-0.12,ye-0.36,JZ-0.08),(0.0,ye-0.22,JZ+0.04),DARK,kk)                                  # kėlimo lyno galo tvirtinimas (mažas, juodas, apačioje viduje)
+        boxaa(rot,(-0.1,ye-0.23,JZ-0.07),(-0.02,ye-0.05,JZ+0.03),WHITE,kk)                                # jo laikiklis – privirintas prie galinio skersinio ir atramos (vartotojas)
     # ---------- uodega (atsvarų strėlė) ----------
     # dvi šoninės santvaros (apačia TZ, viršus TZ+TGH) su stovais ir įstrižainėmis, skersiniai, takas su grotelėmis,
     # turėklai abiejose pusėse, lenta; viršuje nuo galvos – santvara (iki −YT), nuo jos – du tempikliai iki uodegos galo.

@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (karučio ratai be antbriaunio)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (kėlimo lyno galo tvirtinimas)
+- Kėlimo lyno galo tvirtinimas strėlės gale kabojo ore – pridėtas laikiklis, jungiantis jį su galiniu skersiniu ir atrama (vartotojas).
+
+## 2026-12-14 – planšetė (karučio ratai be antbriaunio)
 - Ratai be antbriaunio, užmauti ant juodos ašies: ašis eina kiaurai ratą ir išlenda iš vidinės pusės (vartotojas).
 
 ## 2026-12-14 – planšetė (karučio ratai ant strėlės juostų)

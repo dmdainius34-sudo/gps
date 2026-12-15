@@ -36,6 +36,13 @@ class PlanOverlayView(ctx: Context) : View(ctx) {
     private val pGridB = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x88000000.toInt(); strokeWidth = 3f * dp }
     private val pLab = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFD4FF1A.toInt(); textSize = 12f * dp; setShadowLayer(3f * dp, 0f, 0f, 0xFF000000.toInt()) }
     private val arrow = android.graphics.Path()
+    private val polyPath = android.graphics.Path()
+    /** Uždaras daugiakampis iš ekrano x,y porų (žymeklis žemės plokštumoje). */
+    private fun poly(f: FloatArray): android.graphics.Path {
+        polyPath.reset(); polyPath.moveTo(f[0], f[1]); var i = 2
+        while (i + 1 < f.size) { polyPath.lineTo(f[i], f[i + 1]); i += 2 }
+        polyPath.close(); return polyPath
+    }
     private val pGaugeB = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xAA000000.toInt(); strokeWidth = 5f * dp }
     private val pGauge = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFD4FF1A.toInt(); strokeWidth = 2.5f * dp }
     private val pDev = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt(); strokeWidth = 2f * dp }
@@ -85,7 +92,10 @@ class PlanOverlayView(ctx: Context) : View(ctx) {
             // žymeklis žinomame aukštyje (kabinoje): linija iki žemės ir taškelis žemėje
             if (p.size >= 5) { c.drawLine(p[3], p[4], p[0], p[1], pPinStickB); c.drawLine(p[3], p[4], p[0], p[1], pMeStick); c.drawCircle(p[3], p[4], 3.5f * dp, pMeStick) }
             val dr = PgdOverlay.meDr                      // be palydovų – iš žingsnių: oranžinis
-            if (p[2] > 3f) { val ok = !dr && PosFilter.settled; c.drawCircle(p[0], p[1], p[2], if (dr) pRingDr else if (ok) pRingOk else pRing); c.drawCircle(p[0], p[1], p[2], if (dr) pRingEDr else if (ok) pRingEOk else pRingE) }
+            val rp = PgdOverlay.meRingPoly
+            if (p[2] > 3f) { val ok = !dr && PosFilter.settled
+                if (rp != null) { val pth = poly(rp); c.drawPath(pth, if (dr) pRingDr else if (ok) pRingOk else pRing); c.drawPath(pth, if (dr) pRingEDr else if (ok) pRingEOk else pRingE) }
+                else { c.drawCircle(p[0], p[1], p[2], if (dr) pRingDr else if (ok) pRingOk else pRing); c.drawCircle(p[0], p[1], p[2], if (dr) pRingEDr else if (ok) pRingEOk else pRingE) } }
         }
         // kampo matuoklis ekrano centre: artimiausia tinklelio linija (N, E, S, W), planšetės kryptis ir kampas tarp jų
         val ns = PgdOverlay.northScr; val hd = PgdOverlay.devHead
@@ -102,7 +112,9 @@ class PlanOverlayView(ctx: Context) : View(ctx) {
         }
         // planšetės krypties rodyklė (kur atsukta nugarėlė, gulint – viršus) – prie žymeklio
         val dd = PgdOverlay.meDirDeg
-        if (!dd.isNaN() && ms != null) {
+        val ap = PgdOverlay.meArrowPoly
+        if (ap != null && ms != null && !dd.isNaN()) { val pth = poly(ap); c.drawPath(pth, pArrowB); c.drawPath(pth, pArrow) }
+        else if (!dd.isNaN() && ms != null) {
             val px = ms[0]; val py = ms[1]
             val a = Math.toRadians(dd); val sx = kotlin.math.sin(a).toFloat(); val sy = -kotlin.math.cos(a).toFloat()
             val l = 46f * dp; val w = 9f * dp
@@ -112,7 +124,8 @@ class PlanOverlayView(ctx: Context) : View(ctx) {
             arrow.lineTo(px + sx * 10f * dp + sy * w, py + sy * 10f * dp - sx * w); arrow.close()
             c.drawPath(arrow, pArrowB); c.drawPath(arrow, pArrow)
         }
-        ms?.let { p -> c.drawCircle(p[0], p[1], 6f * dp, if (PgdOverlay.meDr) pDotDr else if (PosFilter.settled) pDotOk else pDot); c.drawCircle(p[0], p[1], 6f * dp, pDotE) }
+        ms?.let { p -> val dpo = PgdOverlay.meDotPoly; val pd = if (PgdOverlay.meDr) pDotDr else if (PosFilter.settled) pDotOk else pDot
+            if (dpo != null) { val pth = poly(dpo); c.drawPath(pth, pd); c.drawPath(pth, pDotE) } else { c.drawCircle(p[0], p[1], 6f * dp, pd); c.drawCircle(p[0], p[1], 6f * dp, pDotE) } }
         // 🔍 paieškos smeigtukas: smaigalys – rastoje vietoje, virš jo galvutė ir pavadinimas
         SearchPin.screen?.let { p ->
             val x = p[0]; val y = p[1]; val hy = y - 34f * dp

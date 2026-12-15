@@ -6487,6 +6487,41 @@ private class GlobeRenderer(private val appCtx: Context, private val density: Fl
         val acc = if (me[2].isNaN()) 0.0 else me[2]
         if (!at(me[0], me[1], agl, 0) || !at(me[0], me[1] + acc / (111_320.0 * cos(Math.toRadians(me[0]))), agl, 2)) { PgdOverlay.meScreen = null; return }
         val gr = agl >= 2.0 && at(me[0], me[1], 0.0, 4)
+        // žymeklis guli žemės (aukščio agl) plokštumoje: taškai metrais aplink vietą → ekranas (pasvirus – elipsės, rodyklė perspektyvoje)
+        run {
+            val mLat = 111_320.0; val mLon = 111_320.0 * cos(Math.toRadians(me[0])); val q = FloatArray(2)
+            fun en(de: Double, dn: Double, out: FloatArray, k: Int): Boolean {
+                val la = me[0] + dn / mLat; val lo = me[1] + de / mLon
+                val ra = Math.toRadians(la); val rb = Math.toRadians(lo)
+                eyeOfDir(cos(ra) * cos(rb), cos(ra) * sin(rb), sin(ra), maxOf(0.0, reliefH(me[0], me[1])) + agl, e)
+                if (!eyeToScreen(e, q, 0)) return false
+                out[k] = q[0]; out[k + 1] = q[1]; return true
+            }
+            val c0 = FloatArray(2); val c1 = FloatArray(4)
+            // px viename metre (vidurkis rytų / šiaurės kryptimis) – taškas ir rodyklė lieka panašaus dydžio kaip anksčiau
+            val okS = en(0.0, 0.0, c0, 0) && en(1.0, 0.0, c1, 0) && en(0.0, 1.0, c1, 2)
+            val pxm = if (okS) 0.5 * (kotlin.math.hypot((c1[0] - c0[0]).toDouble(), (c1[1] - c0[1]).toDouble()) + kotlin.math.hypot((c1[2] - c0[0]).toDouble(), (c1[3] - c0[1]).toDouble())) else 0.0
+            fun ring(rM: Double, n: Int): FloatArray? {
+                if (rM <= 0) return null
+                val f = FloatArray(2 * n)
+                for (i in 0 until n) { val a = 2 * Math.PI * i / n; if (!en(rM * kotlin.math.sin(a), rM * cos(a), f, 2 * i)) return null }
+                return f
+            }
+            if (pxm > 1e-6) {
+                val dpx = density.toDouble()
+                PgdOverlay.meRingPoly = if (acc > 0) ring(acc, 48) else null
+                PgdOverlay.meDotPoly = ring(6 * dpx / pxm, 20)
+                val hd = devHeadingNow
+                PgdOverlay.meArrowPoly = if (hd.isNaN()) null else {
+                    val a = Math.toRadians(hd); val fx = kotlin.math.sin(a); val fy = cos(a)   // pirmyn (rytai, šiaurė); šonas – (fy, −fx)
+                    val pts = arrayOf(doubleArrayOf(46.0, 0.0), doubleArrayOf(10.0, -9.0), doubleArrayOf(18.0, 0.0), doubleArrayOf(10.0, 9.0))
+                    val f = FloatArray(8); var ok = true
+                    for ((i, p) in pts.withIndex()) { val fw = p[0] * dpx / pxm; val sd = p[1] * dpx / pxm
+                        if (!en(fx * fw + fy * sd, fy * fw - fx * sd, f, 2 * i)) { ok = false; break } }
+                    if (ok) f else null
+                }
+            } else { PgdOverlay.meRingPoly = null; PgdOverlay.meDotPoly = null; PgdOverlay.meArrowPoly = null }
+        }
         PgdOverlay.meScreen = if (gr) floatArrayOf(o[0], o[1], kotlin.math.hypot(o[2] - o[0], o[3] - o[1]), o[4], o[5])
             else floatArrayOf(o[0], o[1], kotlin.math.hypot(o[2] - o[0], o[3] - o[1]))
     }

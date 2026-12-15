@@ -1,6 +1,10 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (GL kranai gaublyje – mažyčiai, „prasmegę“)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (GPS žymeklis guli ant žemės)
+- Pasvirus žemėlapiui / projektui žymeklis buvo plokščias ekrane: dabar tikslumo ratas, taškas ir krypties rodyklė skaičiuojami
+  metrais žemės (aukščio agl) plokštumoje ir projektuojami kaip planas – perspektyvoje elipsė, rodyklė guli ant žemės.
+
+## 2026-12-15 – planšetė (GL kranai gaublyje – mažyčiai, „prasmegę“)
 - Gaublyje arti žemės kranai buvo mažyčiai ir tarsi prasmegę: kirpimo koordinatės GPU buvo gaublio vienetais (1 m ≈ 4·10⁻⁸,
   w ~ 10⁻⁵) – GPU tokius mažus w sutraukia. Dabar kirpimo ir akies koordinatės perduodamos metrais (×1/gScale), near / far – taip pat.
 - Pasvirus vaizdui kamera akies sistemoje nėra (0,0,0) (pasvirimas – apie tašką priekyje): tikroji kameros vieta apskaičiuojama iš

@@ -438,9 +438,15 @@ def build(lod):
     # karutis (2,44 × 2,16 × 1,17 m; vartotojo nuotrauka): ratų vežimėliai ant apatinių juostų, po jais rėmas iš šoninių sijų ir
     # skersinių, nuožulnūs statramsčiai, kampuose trumpos kojos, viduryje skridinių blokas – pro jį eina lynai
     for sx in (-1,1):
-        for y in (-0.9,0.9): boxaa(rot,(sx*JW-0.12,TR+y-0.25,JZ-0.2),(sx*JW+0.12,TR+y+0.25,JZ-0.08),DARK,5)   # ratai
+        # 4 balti ratai rėmo viršutiniuose taškuose – rieda ant strėlės apatinių juostų viršaus (vartotojas); juosta 0,2 m,
+        # jos viršus JZ+0,1; ratą laiko išorinė stačia plokštė (eina šalia juostos žemyn iki šoninės sijos), ašis – skersai
+        wz=JZ+0.1+0.15
+        for y in (-0.9,0.9):
+            cyl(rot,(sx*(JW-0.05),TR+y,wz),(sx*(JW+0.05),TR+y,wz),0.15,12 if not lod else 6,WHITE,5)         # ratas
+            cyl(rot,(sx*(JW-0.07),TR+y,wz),(sx*(JW-0.05),TR+y,wz),0.19,12 if not lod else 6,WHITE,5)         # vidinis antbriaunis
+            cyl(rot,(sx*(JW+0.05),TR+y,wz),(sx*1.0,TR+y,wz),0.04,6,DARK,5)                                  # ašis
+            boxaa(rot,(min(sx*1.0,sx*1.05),TR+y-0.12,JZ-0.55),(max(sx*1.0,sx*1.05),TR+y+0.12,wz+0.06),BLUE,5)   # plokštė
         boxaa(rot,(sx*1.08-0.07,TR-1.22,JZ-0.62),(sx*1.08+0.07,TR+1.22,JZ-0.48),BLUE,5)                       # šoninė sija
-        for y in (-0.9,0.9): beam(rot,(sx*JW,TR+y,JZ-0.2),(sx*1.08,TR+y*1.2,JZ-0.5),0.08,BLUE,5)              # statramsčiai
         for y in (-1.15,1.15): boxaa(rot,(sx*1.08-0.05,TR+y-0.05,JZ-1.05),(sx*1.08+0.05,TR+y+0.05,JZ-0.5),BLUE,5)   # kojos
     for y in (-1.15,0.0,1.15): boxaa(rot,(-1.08,TR+y-0.06,JZ-0.62),(1.08,TR+y+0.06,JZ-0.5),BLUE,5)            # skersiniai
     boxaa(rot,(-0.3,TR-0.3,JZ-0.75),(0.3,TR+0.3,JZ-0.45),BLUE,5)                                              # skridinių blokas

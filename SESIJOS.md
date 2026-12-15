@@ -1,6 +1,10 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (GL kranai: trikampiai prie artimos ribos praleidžiami)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (karučio ratai ant strėlės juostų)
+- Karutis rieda ant 4 baltų ratų (r 0,15 m) rėmo viršutiniuose taškuose – iš viršaus ant strėlės apatinių juostų (vartotojas).
+  Ratą laiko išorinė stati mėlyna plokštė šalia juostos, žemyn iki karučio šoninės sijos; vietoj senų tamsių ratų po juosta.
+
+## 2026-12-14 – planšetė (GL kranai: trikampiai prie artimos ribos praleidžiami)
 - Juostos liko: drobė tyliai praleisdavo trikampius su viršūne arčiau artimos ribos (clipW ≤ 0), GL juos piešė (w ≈ 0 → per ekraną, ir near tapdavo mažytis). Dabar GL kelyje – tas pats atmetimas.
 
 ## 2026-12-14 – planšetė (GL kranai be „juostų“)

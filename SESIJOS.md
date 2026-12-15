@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (karučio ratai ant strėlės juostų)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-14 – planšetė (karučio ratai be antbriaunio)
+- Ratai be antbriaunio, užmauti ant juodos ašies: ašis eina kiaurai ratą ir išlenda iš vidinės pusės (vartotojas).
+
+## 2026-12-14 – planšetė (karučio ratai ant strėlės juostų)
 - Karutis rieda ant 4 baltų ratų (r 0,15 m) rėmo viršutiniuose taškuose – iš viršaus ant strėlės apatinių juostų (vartotojas).
   Ratą laiko išorinė stati mėlyna plokštė šalia juostos, žemyn iki karučio šoninės sijos; vietoj senų tamsių ratų po juosta.
 

@@ -442,9 +442,8 @@ def build(lod):
         # jos viršus JZ+0,1; ratą laiko išorinė stačia plokštė (eina šalia juostos žemyn iki šoninės sijos), ašis – skersai
         wz=JZ+0.1+0.15
         for y in (-0.9,0.9):
-            cyl(rot,(sx*(JW-0.05),TR+y,wz),(sx*(JW+0.05),TR+y,wz),0.15,12 if not lod else 6,WHITE,5)         # ratas
-            cyl(rot,(sx*(JW-0.07),TR+y,wz),(sx*(JW-0.05),TR+y,wz),0.19,12 if not lod else 6,WHITE,5)         # vidinis antbriaunis
-            cyl(rot,(sx*(JW+0.05),TR+y,wz),(sx*1.0,TR+y,wz),0.04,6,DARK,5)                                  # ašis
+            cyl(rot,(sx*(JW+0.0),TR+y,wz),(sx*(JW+0.1),TR+y,wz),0.15,12 if not lod else 6,WHITE,5)          # ratas be antbriaunio (vartotojas)
+            cyl(rot,(sx*(JW-0.05),TR+y,wz),(sx*1.0,TR+y,wz),0.045,8,DARK,5)                                 # ašis – kiaurai ratą
             boxaa(rot,(min(sx*1.0,sx*1.05),TR+y-0.12,JZ-0.55),(max(sx*1.0,sx*1.05),TR+y+0.12,wz+0.06),BLUE,5)   # plokštė
         boxaa(rot,(sx*1.08-0.07,TR-1.22,JZ-0.62),(sx*1.08+0.07,TR+1.22,JZ-0.48),BLUE,5)                       # šoninė sija
         for y in (-1.15,1.15): boxaa(rot,(sx*1.08-0.05,TR+y-0.05,JZ-1.05),(sx*1.08+0.05,TR+y+0.05,JZ-0.5),BLUE,5)   # kojos

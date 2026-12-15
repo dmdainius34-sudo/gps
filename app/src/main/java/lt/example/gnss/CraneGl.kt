@@ -49,7 +49,8 @@ class CraneGlDraw {
         if (g.ns > 0) {
             b!!.clear(); b.put(g.s, 0, g.ns * 3); b.position(0)
             GLES20.glUniform1f(uMode, 1f)
-            GLES20.glEnable(GLES20.GL_BLEND); GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
+            // alfa kanalas – atskirai (ONE): kitaip alfa dauginama iš savęs (0,32² ≈ 0,10) ir šešėlis TextureView'e vos matomas
+            GLES20.glEnable(GLES20.GL_BLEND); GLES20.glBlendFuncSeparate(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA, GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA)
             GLES20.glDepthFunc(GLES20.GL_LESS)
             GLES20.glEnableVertexAttribArray(lq); GLES20.glVertexAttribPointer(lq, 3, GLES20.GL_FLOAT, false, 12, b)
             if (lp >= 0) { GLES20.glDisableVertexAttribArray(lp); GLES20.glVertexAttrib3f(lp, 0f, 0f, -1f) }
@@ -89,7 +90,7 @@ class CraneGlDraw {
             uniform vec3 uL; uniform vec3 uUp; uniform vec3 uCam; uniform float uMode; uniform float uSun;
             varying vec3 vN; varying vec3 vP; varying vec4 vC;
             void main() {
-                if (uMode > 0.5) { gl_FragColor = vec4(0.0, 0.0, 0.0, 0.32); return; }
+                if (uMode > 0.5) { gl_FragColor = vec4(0.0, 0.0, 0.0, 0.36); return; }
                 vec3 n = normalize(vN); vec3 v = normalize(uCam - vP);
                 if (dot(n, v) < 0.0) n = -n;
                 float d = max(dot(n, uL), 0.0);

@@ -1,6 +1,10 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (projekto plano peržiūra: žymeklis ant žemės, virš kranų)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (krano šešėlis ant žemės beveik nematomas)
+- Dieną šešėlis vos matėsi: GL maišymas SRC_ALPHA / ONE_MINUS_SRC_ALPHA dauginamas ir alfa kanale (0,32² ≈ 0,10), o TextureView
+  laukia premultiplied alfa. Dabar glBlendFuncSeparate – alfa kanalas ONE (šešėlis 0,36 – tikras permatomumas).
+
+## 2026-12-15 – planšetė (projekto plano peržiūra: žymeklis ant žemės, virš kranų)
 - NLO → projektai (PlanView): GPS žymeklis buvo plokščias, o kranų GL sluoksnis jį dengė. Dabar tikslumo ratas, taškas ir krypties
   rodyklė (planšetės kryptis) guli ant plano plokštumos (metrais per geo, pasvirus – perspektyvoje), piešiami atskirame
   PlanMeView sluoksnyje virš CraneTexView – kaip gaublyje.

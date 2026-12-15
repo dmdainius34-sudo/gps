@@ -1,6 +1,13 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (CTT 181: strėlė be V pastiprinimo)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (CTT 181: raudona sekcija centruota ties bokštu – pagal vartotojo atkarpą tikro krano nuotraukoje)
+- Vartotojas ranka pažymėjo raudonos strėlės šaknies sekcijos galus tikro CTT 181 (Flickr) nuotraukoje: išmatuota ~±6 m nuo bokšto ašies (sekcija 22 =
+  11,9 m, centruota). Modelyje buvo 8,7 m už ašies ir 3,2 m prieš ją → dabar 6,1 m už ir 5,8 m prieš (S14Y0 −6,1), uodega atitinkamai ilgesnė.
+- Kėlimo skridinių blokas po sekcijos priekiu (nuotraukoje lynai kabo ~4,2 m prieš ašį): Model.pulShift 1,8 m (CTT-331 – 0).
+- Strėlės galas už nominalaus siekio: Model.tipOff 3,0 m (CTT-181; specifikacija: 66,5 + 1,5 m prie 65 m), jib0 38,2.
+- Pastaba: nuotraukoje kabina iškyla ~1,5 m už bokšto sekcijos priekio (modelyje ~0,65 m) – laukiama vartotojo sprendimo.
+
+## 2026-12-15 – planšetė (CTT 181: strėlė be V pastiprinimo)
 - Vartotojas: CTT 181 strėlė sudaryta tik iš trikampio pjūvio. Šaknies sekcija 22 nebe „stačiakampė su susiejančiomis viršutinėmis juostomis“ (CTT 331 sekcija 14):
   dabar – paprastas trikampis pjūvis visu ilgiu (viena viršutinė juosta, dvi apatinės), skridinių laikikliai ir tempikliai kabinami prie vienos viršutinės juostos.
 

@@ -29,7 +29,8 @@ YT=1.2+3*15.8/8
 JSECS=[('22',11.9,2.4,'B',1),('23',10.3,2.2,'W',1),('24',10.3,2.2,'W',1),('25',10.3,1.83,'W',1),
        ('5',5.22,1.8,'W',21),('6',5.2,1.8,'W',22),('7',5.2,1.3,'W',23),('8',5.2,1.3,'W',24),('9',5.2,1.3,'W',25),('10',5.2,1.3,'W',26)]
 JTIP=1.5         # galas P1 (0,9 m) + atrama
-S14Y0=3.2-11.9   # sekcija 22: 3,2 m prieš ašį (galva) ir 8,7 m už jos (kartu atlieka uodegos dalį)
+S14Y0=5.8-11.9   # sekcija 22 (raudona, 11,9 m) – centruota ties bokšto ašimi: 5,8 m prieš ašį ir 6,1 m už jos (vartotojo atkarpa tikro CTT 181 nuotraukoje: ±6 m)
+PS=1.8           # kėlimo skridinių blokas (po sekcijos 22 priekiu) pastumtas į priekį: nuotraukoje lynai kabo ~4,2 m prieš ašį
 JIB=S14Y0+sum(x[1] for x in JSECS if x[4]==1)+JTIP; TAIL=14.4; TR=20.0   # JIB – 35 m konfigūracijos galas
 CAB0=JZ-0.05-2.5   # kabina (2,0 × 1,3 × 2,5 m): stogas iki strėlės apačios
 PF=-SUP-1.1
@@ -474,16 +475,16 @@ def build(lod):
     # lynas eina viršumi: nuo būgno viršaus įstrižai aukštyn virš atsvarų į skridinį sekcijos 14 gale (viršuje, viduje),
     # toliau per sekcijos vidų prie viršaus į skridinį ties galva ir žemyn strėlės viduje iki karučio (vartotojo nuotrauka)
     zs=APX-0.35
-    S1=(0.0,-2.4,zs); S2=(0.0,1.0,zs)
+    S1=(0.0,-2.4,zs); S2=(0.0,1.0+PS,zs)
     R0=(0.0,DRY,DRZ+DR+0.01); R2=(0.0,TR,JZ-0.05)
     beam(rot,R0,(0.0,S1[1],S1[2]+0.2),0.035,DARK,8)   # tiesiai, be lūžio (vartotojas)
     beam(rot,(0.0,S1[1],S1[2]+0.2),(0.0,S2[1],S2[2]+0.2),0.035,DARK,1)
     # po strėle prie bokšto – du skridiniai (vartotojo nuotrauka): didelis kėlimo (r 0,45) ir mažas karučio (r 0,22), su laikikliais
-    beam(rot,(0.0,S2[1],S2[2]+0.2),(0.06,2.15,JZ-0.5),0.035,DARK,1)   # kėlimo lynas žemyn palei galvą į didelį skridinį; toliau – programa
-    cyl(rot,(0.0,2.6,JZ-0.5),(0.12,2.6,JZ-0.5),0.45,14 if not lod else 8,DARK,1)
-    for x in (-0.04,0.16): boxaa(rot,(x-0.02,2.45,JZ-0.6),(x+0.02,2.75,JZ),BLUE,1)
-    cyl(rot,(-0.1,1.6,JZ-0.3),(-0.02,1.6,JZ-0.3),0.22,10 if not lod else 6,DARK,1)
-    for x in (-0.14,0.02): boxaa(rot,(x-0.02,1.5,JZ-0.38),(x+0.02,1.7,JZ),BLUE,1)
+    beam(rot,(0.0,S2[1],S2[2]+0.2),(0.06,2.15+PS,JZ-0.5),0.035,DARK,1)   # kėlimo lynas žemyn palei galvą į didelį skridinį; toliau – programa
+    cyl(rot,(0.0,2.6+PS,JZ-0.5),(0.12,2.6+PS,JZ-0.5),0.45,14 if not lod else 8,DARK,1)
+    for x in (-0.04,0.16): boxaa(rot,(x-0.02,2.45+PS,JZ-0.6),(x+0.02,2.75+PS,JZ),BLUE,1)
+    cyl(rot,(-0.1,1.6+PS,JZ-0.3),(-0.02,1.6+PS,JZ-0.3),0.22,10 if not lod else 6,DARK,1)
+    for x in (-0.14,0.02): boxaa(rot,(x-0.02,1.5+PS,JZ-0.38),(x+0.02,1.7+PS,JZ),BLUE,1)
     for (sy,sz) in ((S1[1],S1[2]),(S2[1],S2[2])):   # skridiniai su laikikliais nuo viršutinių juostų
         cyl(rot,(-0.05,sy,sz),(0.05,sy,sz),0.22,10 if not lod else 6,DARK,1)
         for sx in (-1,1): beam(rot,(sx*0.07,sy,sz),(0.0,sy,APX),0.05,BLUE,1)
@@ -513,8 +514,8 @@ def build(lod):
     boxaa(rot,(-0.76,gy-0.07,gz-0.06),(-0.62,gy+0.07,gz+0.08),LIMIT,1)                            # ribotuvas
     chord(rot,[(-0.69,gy+0.07,gz),(-0.69,gy+0.25,JZ+0.27),(0.6,gy+0.25,JZ+0.27),(0.66,gy+0.45,gz+0.12)],0.02,DARK,1)   # kabelis
     # trečias karučio lyno skridinys – strėlės viduje po viršutine juosta prie galvos (iš jo lynas leidžiasi į karučio gervę)
-    cyl(rot,(0.13,3.2,JZ+1.95),(0.27,3.2,JZ+1.95),0.15,10 if not lod else 6,DARK,1)
-    beam(rot,(0.2,3.2,JZ+1.95),(0.0,3.2,JZ+2.32),0.04,BLUE,1)
+    cyl(rot,(0.13,3.2+PS,JZ+1.95),(0.27,3.2+PS,JZ+1.95),0.15,10 if not lod else 6,DARK,1)
+    beam(rot,(0.2,3.2+PS,JZ+1.95),(0.0,3.2+PS,JZ+2.32),0.04,BLUE,1)
     # karutis (CTT 181: 1,35 × 1,60 × 0,90 m): 4 balti ratai rėmo viršutiniuose taškuose, rėmas iš šoninių sijų ir skersinių, skridinių blokas
     for sx in (-1,1):
         wz=JZ+0.1+0.15
@@ -570,4 +571,4 @@ if __name__=='__main__':
         pk+=[('t',c+(1.0,),[(p[0],p[1],p[2]+Ho) for p in t]) for (c,k,t) in tp]
         pk+=[('r',c+(1.0,),[(p[0],p[1],p[2]+Ho) for p in t]) for (c,k,t) in rt]
         pickle.dump(pk,open(sys.argv[2],'wb'))
-    print('jib0',JIB,'jibOpt',[x[1] for x in JSECS if x[4]>1]); print('drumY',DRYG,'drumZ',DRZG,'tdY',TDY); print('Model: cab0',CAB0,'jibZ',JZ+JH/2,'tailZ',TZ+TGH/2,'apexH',APX,'ropeTop',ROPE_TOP,'hookTop',HOOK_TOP,'loadBot',HOOK_BOT,'cwOut',-TAIL-1.0,'mastTop',SUP,'tail0',TAIL,'trolley0',TR)
+    print('PS',PS,'jib0',JIB,'jibOpt',[x[1] for x in JSECS if x[4]>1]); print('drumY',DRYG,'drumZ',DRZG,'tdY',TDY); print('Model: cab0',CAB0,'jibZ',JZ+JH/2,'tailZ',TZ+TGH/2,'apexH',APX,'ropeTop',ROPE_TOP,'hookTop',HOOK_TOP,'loadBot',HOOK_BOT,'cwOut',-TAIL-1.0,'mastTop',SUP,'tail0',TAIL,'trolley0',TR)

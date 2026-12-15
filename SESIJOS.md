@@ -1,6 +1,10 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (CTT 181: raudona sekcija centruota ties bokštu – pagal vartotojo atkarpą tikro krano nuotraukoje)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (CTT 181: plokštesnis kabinos stogas, trumpesnis galinis stogelis)
+- Galinis stogelis išsikiša 0,3 m (buvo 0,6), nuolydis švelnus (~17°, buvo ~40°); viršūnė pastumta į priekį (YB+1,0); stogo išlinkimas sumažintas
+  (priekinis galiukas CT−0,6, stiklo viršus CT−0,7); stoglangiai: mažas gale, didelis priekinėje dalyje.
+
+## 2026-12-15 – planšetė (CTT 181: raudona sekcija centruota ties bokštu – pagal vartotojo atkarpą tikro krano nuotraukoje)
 - Vartotojas ranka pažymėjo raudonos strėlės šaknies sekcijos galus tikro CTT 181 (Flickr) nuotraukoje: išmatuota ~±6 m nuo bokšto ašies (sekcija 22 =
   11,9 m, centruota). Modelyje buvo 8,7 m už ašies ir 3,2 m prieš ją → dabar 6,1 m už ir 5,8 m prieš (S14Y0 −6,1), uodega atitinkamai ilgesnė.
 - Kėlimo skridinių blokas po sekcijos priekiu (nuotraukoje lynai kabo ~4,2 m prieš ašį): Model.pulShift 1,8 m (CTT-331 – 0).

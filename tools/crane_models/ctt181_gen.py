@@ -253,8 +253,8 @@ def build(lod):
     # šoninis kontūras: gale – nuožulnus stogelis virš durų (stogas kyla nuo žemo galinio krašto iki viršūnės ir išgaubtu lanku leidžiasi į priekį iki plono
     # galiuko virš stiklo); durys TIK gale, įleistos 20 cm į kabiną; priekis išgaubtas, apačioje smailus „dantis“ žemiau grindų.
     # Šone – kreminė siena (raudonas Terex ženklas, įstrižas užrašas TEREX | COMEDIL) ir stiklo pleištas, platus viršuje ir smailėjantis į danties smaigalį.
-    zV=CT-0.85; ov=0.10; ya_=YB+0.25; tooth=0.40; NA=8 if not lod else 4   # ya_ – įstrižainės viršus (iš vartotojo apvedimo ~9 % nuo galinio krašto)
-    y_c=YB-0.6; z_c=CT-1.0; y_p=YB+0.7; y_t=YF+ov; z_tip=zV+0.08   # stogelio nuolydis ~40° (iš vartotojo apvedimo)                                # stogelio galas, viršūnė, priekinis galiukas
+    zV=CT-0.70; ov=0.10; ya_=YB+0.25; tooth=0.40; NA=8 if not lod else 4   # ya_ – įstrižainės viršus (iš vartotojo apvedimo ~9 % nuo galinio krašto)
+    y_c=YB-0.30; z_c=CT-0.40; y_p=YB+1.0; y_t=YF+ov; z_tip=zV+0.10   # trumpesnis galinis stogelis, švelnus nuolydis (~17°), mažesnis stogo išlinkimas (vartotojas)                                # stogelio galas, viršūnė, priekinis galiukas
     def zroof(y):
         if y<=y_p: return CT-(CT-z_c)*(1-math.sin(math.pi/2*(y-y_c)/(y_p-y_c)))
         u=(y-y_p)/(y_t-y_p); return CT-(CT-z_tip)*(1-math.cos(math.pi/2*u))
@@ -295,7 +295,7 @@ def build(lod):
     mP=0.1
     for i in range(len(ys)-1):
         y0,y1=ys[i],ys[i+1]; z0,z1=zroof(y0),zroof(y1); ym=(y0+y1)/2
-        pan=(YB+0.2<=ym<=YB+0.6, 0.0<=ym<=1.0)
+        pan=(YB+0.15<=ym<=YB+0.65, YB+1.1<=ym<=YF-0.15)
         if (pan[0] or pan[1]):
             m=0.3 if pan[0] else mP
             for (xa,xb,c) in ((X0,X0+m,CABW),(X0+m,X1-m,GLASS),(X1-m,X1,CABW)):

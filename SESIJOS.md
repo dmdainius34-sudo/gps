@@ -1,10 +1,13 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (plano derinimas ant žemėlapio – paprastesnis už 📍)
-- 📍 (dviejų kranų koordinatės) sunku perprasti: nesimato, ką stumia ar sukioja. Pridėta 🧭 „Derinti žemėlapyje“ (projekto peržiūros
-  apačioje): planas su kranais rodomas ant palydovinio vaizdo; PlanFitBar – rodyklės stumia planą (ekrano kryptimis, laikant –
-  greitėja), ⟲ ⟳ sukioja apie ekrano kryželį, „Gatava ✓“ išsaugo. Kranai lieka savo vietose plane (juda ir sukasi kartu).
-- PhotoPlan.shift / rotateAbout / commit; PgdOverlay.setCorners atnaujina rodymą gyvai.
+Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (kranų suderinimas ant PDF vilkimu – „Projektuose“)
+- Vartotojas: kranus reikia pastatyti ir suderinti su PDF **pačiame „Projektų“ režime** (gaublyje jie atsiduria jau sukalibruoti ir
+  tampa objekto informacija) – ankstesnė 🧭 idėja (derinimas ant gaublio) pašalinta (PlanFitBar, PhotoPlan.shift / rotateAbout).
+- Naujas mygtukas 🎯 „Suderinti kranus“ (projekto peržiūra): kranai pusiau permatomi, ant kiekvieno – vilkimo taškai:
+  geltonas (bokšto centras) – kranas juda; mėlynas (strėlės galas) – strėlė sukasi (c.az); žalias (bokšto kvadrato kampas) –
+  bokšto kvadratas sukasi (c.trot = kampas − 45°). Geltonas kvadratas rodo bokšto plotį ir pasukimą – turi sutapti su brėžiniu.
+  ＋ – naujas kranas ties kryželiu; kiti lietimai – stumdo / didina planą (iš viršaus; įjungus – lapas grąžinamas iš viršaus).
+- Veikia ir kelių kranų planams; rezultatas išsaugomas (Crane3D.save) ir tas pats kranų sąrašas rodomas gaublyje.
 
 ## 2026-12-15 – planšetė (kranai tame pačiame kadre kaip planas)
 - Judinant žemėlapį / projekto lapą kranų pagrindas „bėgo“ nuo plano: CraneTexView (TextureView) rodo kadrą vienu kadru vėliau nei

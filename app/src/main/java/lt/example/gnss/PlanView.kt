@@ -67,15 +67,16 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
     private var tS = 0.0; private var tC = 1.0
     private var tiltAnim: android.animation.ValueAnimator? = null
     /** Sklandžiai nuverčia lapą į pasvirusią padėtį (≈ 58°) arba grąžina iš viršaus. Grąžina true, jei dabar pasvirs. */
-    fun toggleTilt(): Boolean {
+    fun toggleTilt(): Boolean { val to = if (tilt > 5f) 0f else 58f; tiltTo(to); return to > 0f }
+    /** Sklandžiai pakreipti iki `to`° (0 – iš viršaus). */
+    fun tiltTo(to: Float) {
         tiltAnim?.cancel()
-        val to = if (tilt > 5f) 0f else 58f; val from = tilt
+        val from = tilt; if (kotlin.math.abs(to - from) < 0.01f) return
         tiltAnim = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
             duration = 700; interpolator = android.view.animation.AccelerateDecelerateInterpolator()
             addUpdateListener { a -> tilt = from + (to - from) * (a.animatedValue as Float)
                 val r = Math.toRadians(tilt.toDouble()); tS = kotlin.math.sin(r); tC = kotlin.math.cos(r); invalidate() }
             start() }
-        return to > 0f
     }
     private fun focal() = 1.4 * maxOf(width, height).toDouble()
     /** Kranai: GL → bitmap tame pačiame kadre (be vėlavimo); nepavykus – piešiama drobėje kaip anksčiau. */
@@ -165,10 +166,11 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(e: MotionEvent): Boolean {
+        if (alignMode && tilt <= 0.5f && alignTouch(e)) return true
         if (e.actionMasked == MotionEvent.ACTION_POINTER_DOWN && e.pointerCount == 2) { tiltMode = false; tAcc = 0f; tY0 = e.getY(0); tY1 = e.getY(1); tD0 = pd(e) }
         if (e.pointerCount >= 2 && e.actionMasked == MotionEvent.ACTION_MOVE) {
             val y0 = e.getY(0); val y1 = e.getY(1); val d0 = y0 - tY0; val d1 = y1 - tY1; tY0 = y0; tY1 = y1
-            if (!tiltMode) { if (d0 * d1 > 0f) tAcc += (d0 + d1) / 2
+            if (!tiltMode && !alignMode) { if (d0 * d1 > 0f) tAcc += (d0 + d1) / 2
                 if (kotlin.math.abs(tAcc) > 24f * dp && kotlin.math.abs(pd(e) - tD0) < 0.5f * kotlin.math.abs(tAcc)) tiltMode = true }
             if (tiltMode) {
                 if (d0 * d1 > 0f) { tilt = (tilt - (d0 + d1) / 2 / height.coerceAtLeast(1) * 110f).coerceIn(0f, 70f)
@@ -280,6 +282,130 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
         path(List(20) { i -> val a = 2 * Math.PI * i / 20; doubleArrayOf(rm * kotlin.math.sin(a), rm * kotlin.math.cos(a)) })?.let { c.drawPath(it, dok); c.drawPath(it, pDotPE) }
     }
 
+    // ---- kranų suderinimas ant plano vilkimu (tik vaizdas iš viršaus) ----
+    // geltonas taškas – krano vieta, mėlynas – strėlės kryptis, žalias – bokšto kvadrato pasukimas
+    /** Suderinimo režimas: kranai pusiau permatomi, ant jų – vilkimo taškai; kiti lietimai – stumdo / didina planą. */
+    var alignMode = false
+        set(v) { field = v; dragC = null; if (v) tiltTo(0f); invalidate() }
+    /** Kranas pakeistas vilkimu (išsaugota). */
+    var onCraneChanged: (() -> Unit)? = null
+    private class Hd(val c: Crane3D.C, val kind: Int, val x: Float, val y: Float)
+    private var dragC: Crane3D.C? = null; private var dragKind = 0
+    private var dragLat0 = 0.0; private var dragLon0 = 0.0; private var dragLl0 = doubleArrayOf(0.0, 0.0)
+    private val pHand = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2.5f * dp }
+    private val pHandF = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val pHandL = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = 13f * dp; isFakeBoldText = true; setShadowLayer(3f * dp, 0f, 0f, Color.BLACK) }
+    private val pGhost = Paint().apply { alpha = 150 }
+    private val tmpP = FloatArray(2)
+
+    private fun llToScr(la: Double, lo: Double, out: FloatArray): Boolean {
+        val uv = geo.uvOf(la, lo) ?: return false
+        out[0] = (uv[0] * bmp.width).toFloat(); out[1] = (uv[1] * bmp.height).toFloat(); m.mapPoints(out); return true
+    }
+    private fun scrToLl(x: Float, y: Float): DoubleArray? {
+        if (!m.invert(inv)) return null
+        val pt = floatArrayOf(x, y); inv.mapPoints(pt)
+        return geo.latLonOf(pt[0].toDouble() / bmp.width, pt[1].toDouble() / bmp.height)
+    }
+    /** Taškas metrais nuo (la, lo) azimutu az° (nuo šiaurės) → ekranas. */
+    private fun offScr(la: Double, lo: Double, az: Double, d: Double, out: FloatArray): Boolean {
+        val a = Math.toRadians(az)
+        return llToScr(la + d * kotlin.math.cos(a) / 111_320.0, lo + d * kotlin.math.sin(a) / (111_320.0 * kotlin.math.cos(Math.toRadians(la))), out)
+    }
+    private fun handles(): List<Hd> {
+        val out = ArrayList<Hd>(); val b = FloatArray(2); val t = FloatArray(2)
+        for (c in Crane3D.list) {
+            val pos = Crane3D.posOf(c)
+            if (!llToScr(pos[0], pos[1], b)) continue
+            if (b[0] < -60 * dp || b[0] > width + 60 * dp || b[1] < -60 * dp || b[1] > height + 60 * dp) continue
+            out.add(Hd(c, 1, b[0], b[1]))
+            // strėlė: tikrame gale arba bent 64 dp nuo bokšto (mažame mastelyje) – svarbi tik kryptis
+            val az = Crane3D.azOf(c, headProvider())
+            if (offScr(pos[0], pos[1], az, c.jib, t)) {
+                var dx = t[0] - b[0]; var dy = t[1] - b[1]; val l = kotlin.math.hypot(dx, dy)
+                if (l < 64f * dp && l > 1e-3f) { dx *= 64f * dp / l; dy *= 64f * dp / l }
+                out.add(Hd(c, 2, b[0] + dx, b[1] + dy))
+            }
+            // bokšto kvadrato kampas: 40 dp nuo centro kampo kryptimi (pasukimas + 45°)
+            if (offScr(pos[0], pos[1], c.trot + 45.0, 10.0, t)) {
+                var dx = t[0] - b[0]; var dy = t[1] - b[1]; val l = kotlin.math.hypot(dx, dy)
+                if (l > 1e-3f) out.add(Hd(c, 3, b[0] + dx * 40f * dp / l, b[1] + dy * 40f * dp / l))
+            }
+        }
+        return out
+    }
+    private fun alignTouch(e: MotionEvent): Boolean {
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                var best: Hd? = null; var bd = 30f * dp
+                for (h in handles()) { val d = kotlin.math.hypot(e.x - h.x, e.y - h.y); if (d < bd) { bd = d; best = h } }
+                val h = best ?: return false
+                val ll = scrToLl(e.x, e.y) ?: return false
+                dragC = h.c; dragKind = h.kind; dragLl0 = ll; dragLat0 = h.c.lat; dragLon0 = h.c.lon
+                parent?.requestDisallowInterceptTouchEvent(true)
+                performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP); invalidate(); return true
+            }
+            MotionEvent.ACTION_MOVE -> { val c = dragC ?: return false; alignDrag(c, e.x, e.y); return true }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                dragC ?: return false
+                dragC = null; Crane3D.save(context); onCraneChanged?.invoke(); invalidate(); return true
+            }
+            else -> return dragC != null   // kiti pirštai vilkimo metu ignoruojami
+        }
+    }
+    private fun alignDrag(c: Crane3D.C, x: Float, y: Float) {
+        val ll = scrToLl(x, y) ?: return
+        when (dragKind) {
+            1 -> { c.lat = dragLat0 + (ll[0] - dragLl0[0]); c.lon = dragLon0 + (ll[1] - dragLl0[1]) }
+            2, 3 -> {
+                val p = Crane3D.posOf(c)
+                val e = (ll[1] - p[1]) * 111_320.0 * kotlin.math.cos(Math.toRadians(p[0])); val n = (ll[0] - p[0]) * 111_320.0
+                if (kotlin.math.hypot(e, n) > 0.3) {
+                    val az = (Math.toDegrees(kotlin.math.atan2(e, n)) + 360.0) % 360.0
+                    if (dragKind == 2) { if (Crane3D.spinning(c)) c.spinT0 = 0L; c.az = az }
+                    else c.trot = (((az - 45.0) % 90.0) + 90.0) % 90.0
+                }
+            }
+        }
+        invalidate()
+    }
+    private fun drawHandles(c: Canvas) {
+        val b = FloatArray(2); val q = FloatArray(2)
+        for (h in handles()) {
+            val cr = h.c
+            when (h.kind) {
+                1 -> {
+                    val pos = Crane3D.posOf(cr)
+                    // bokšto kvadratas (plotis pagal projektą, pasukimas) – turi sutapti su brėžinio kvadratu
+                    val half = Crane3D.towerW(cr) / 2.0; val th = Math.toRadians(cr.trot)
+                    val pth = android.graphics.Path(); var ok = true
+                    for ((i, sg) in arrayOf(intArrayOf(-1, -1), intArrayOf(1, -1), intArrayOf(1, 1), intArrayOf(-1, 1)).withIndex()) {
+                        val x = sg[0] * half; val y = sg[1] * half
+                        val ee = x * kotlin.math.cos(th) + y * kotlin.math.sin(th); val nn = -x * kotlin.math.sin(th) + y * kotlin.math.cos(th)
+                        if (!llToScr(pos[0] + nn / 111_320.0, pos[1] + ee / (111_320.0 * kotlin.math.cos(Math.toRadians(pos[0]))), q)) { ok = false; break }
+                        if (i == 0) pth.moveTo(q[0], q[1]) else pth.lineTo(q[0], q[1])
+                    }
+                    if (ok) { pth.close(); pHand.color = 0xFFFFD600.toInt(); c.drawPath(pth, pHand) }
+                    pHand.color = 0xFFFFD600.toInt(); pHandF.color = 0x55FFD600
+                    c.drawCircle(h.x, h.y, 15f * dp, pHandF); c.drawCircle(h.x, h.y, 15f * dp, pHand)
+                    c.drawLine(h.x - 9 * dp, h.y, h.x + 9 * dp, h.y, pHand); c.drawLine(h.x, h.y - 9 * dp, h.x, h.y + 9 * dp, pHand)
+                    c.drawText("" + cr.id, h.x + 17 * dp, h.y - 12 * dp, pHandL)
+                }
+                2 -> {
+                    // linija nuo bokšto iki strėlės galo ir mėlynas taškas
+                    val pos = Crane3D.posOf(cr)
+                    if (llToScr(pos[0], pos[1], b)) { pHand.color = 0xFF22D3EE.toInt(); c.drawLine(b[0], b[1], h.x, h.y, pHand) }
+                    pHandF.color = 0x8822D3EE.toInt(); pHand.color = 0xFF22D3EE.toInt()
+                    c.drawCircle(h.x, h.y, 13f * dp, pHandF); c.drawCircle(h.x, h.y, 13f * dp, pHand)
+                }
+                3 -> {
+                    pHandF.color = 0x8866FF66.toInt(); pHand.color = 0xFF66FF66.toInt()
+                    c.drawCircle(h.x, h.y, 10f * dp, pHandF); c.drawCircle(h.x, h.y, 10f * dp, pHand)
+                }
+            }
+        }
+    }
+
     override fun onDraw(c: Canvas) {
         if (!fitted && width > 0) { fitted = true; fit() }
         c.drawColor(Color.BLACK)
@@ -346,9 +472,11 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
                 // akies sistema – pikseliais (y žemyn), ekranas = centras + x·F/d → GL kirpimo erdvė (x, y, w = −z)
                 glProj = FloatArray(16).also { q -> val F = focal().toFloat(); q[0] = 2f * F / width; q[5] = -2f * F / height; q[11] = -1f })
             craneScr = k
+            pCraneP.alpha = if (alignMode) 150 else 255
             if (k != null && k.cnt >= 3) c.drawVertices(Canvas.VertexMode.TRIANGLES, k.cnt * 2, k.v, 0, null, 0, k.c, 0, null, 0, 0, pCraneP)
         } catch (_: Exception) {}
-        craneBmp?.let { c.drawBitmap(it, 0f, 0f, null) }
+        craneBmp?.let { c.drawBitmap(it, 0f, 0f, if (alignMode) pGhost else null) }
+        if (alignMode && tilt <= 0.01f) drawHandles(c)
         // mastelio liniuotė: 1–2–5 × 10ⁿ m, ~100 dp ilgio
         if (!mPerPx.isNaN()) {
             val mPerScr = mPerPx / s

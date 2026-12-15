@@ -11619,6 +11619,7 @@ class MainActivity : AppCompatActivity() {
                         if (cc[3] < 90) " – PER MAŽAS, žymėkite toliau vienas nuo kito" else "") }
                 4 -> "▣ Bokštas: kryželį ant bokšto kvadrato kampo ir ＋, tada ant priešingo (įstrižai) kampo (${pts.size}/2)"
                 3 -> "⟷ Du taškai: pvz. krano ašis ir strėlės galas, mastelio liniuotės ar matmens galai (${pts.size}/2)"
+                5 -> "🎯 Suderinimas: vilk GELTONĄ tašką – kranas juda · MĖLYNĄ – strėlė sukasi · ŽALIĄ – bokšto kvadratas sukasi (geltonas kvadratas turi sutapti su brėžinio) · ＋ – naujas kranas ties kryželiu · du pirštai – mastelis"
                 else -> "${ObjectStore.activeName(this) ?: PhotoPlan.name} · " + (if (PhotoPlan.mpp.isNaN()) "mastelis nenustatytas (◯)" else "1 px = %.1f cm".format(Locale.US, PhotoPlan.mpp * 100)) +
                     (if (PhotoPlan.anchored > 0) " · pririšta prie ${PhotoPlan.anchored} kr." else " · koordinatės tariamos (📍)") + " · dviem pirštais aukštyn – iš šono"
             }
@@ -11629,7 +11630,7 @@ class MainActivity : AppCompatActivity() {
             setOnClickListener { f() }
             // apačioje kairėje – su užrašu po mygtuku (kad būtų aišku, kuris kam)
             val cap = mapOf("\u26F6" to "Ištiesinti\nplaną", "\u25EF" to "Mastelis\n(apskritimas)", "\u27F7" to "Mastelis\n(atstumas)",
-                "\u25A3" to "Bokšto\nkampai", "\uD83C\uDFD7" to "Kranai", "\uD83D\uDCC2" to "Naujas\nprojektas", "\uD83D\uDCCD" to "Vieta\n(koordinatės)", "1:N" to "PDF\nmastelis", "3D" to "Lapas\niš šono", "\uD83E\uDDED" to "Derinti\nžemėlapyje")[t]
+                "\u25A3" to "Bokšto\nkampai", "\uD83C\uDFD7" to "Kranai", "\uD83D\uDCC2" to "Naujas\nprojektas", "\uD83D\uDCCD" to "Vieta\n(koordinatės)", "1:N" to "PDF\nmastelis", "3D" to "Lapas\niš šono", "\uD83C\uDFAF" to "Suderinti\nkranus")[t]
             val bottomStart = g == (Gravity.BOTTOM or Gravity.START)
             root.addView(this, android.widget.FrameLayout.LayoutParams((52 * dp).toInt(), (52 * dp).toInt(), g).apply { val mg = (14 * dp).toInt()
                 setMargins(mg + (dx * dp).toInt(), mg, mg, if (bottomStart && cap != null) (40 * dp).toInt() else mg) })
@@ -11639,7 +11640,9 @@ class MainActivity : AppCompatActivity() {
         }
         lateinit var plus: TextView
         lateinit var okBtn: TextView
-        fun setMode(m: Int) { mode = m; pts.clear(); pv.marks = emptyList(); pv.circle = null; plus.visibility = if (m == 0) View.GONE else View.VISIBLE; okBtn.visibility = View.GONE; status() }
+        fun setMode(m: Int) { mode = m; pts.clear(); pv.marks = emptyList(); pv.circle = null; plus.visibility = if (m == 0) View.GONE else View.VISIBLE; okBtn.visibility = View.GONE
+            if (m == 5 && !Crane3D.on) { Crane3D.on = true; Crane3D.save(this); sharePanel?.craneCb?.isChecked = true }
+            pv.alignMode = m == 5; status() }
         btn("\u2715", Gravity.TOP or Gravity.END) { dlg.dismiss() }
         btn("\u26F6", Gravity.BOTTOM or Gravity.START) { if (pv.tilt > 0.5f) Toast.makeText(this, "Pirma grąžinkite vaizdą iš viršaus (dviem pirštais žemyn)", Toast.LENGTH_SHORT).show() else setMode(if (mode == 1) 0 else 1) }.setOnLongClickListener {
             if (PhotoPlan.undoRectify(this)) { Toast.makeText(this, "Ištiesinimas atšauktas", Toast.LENGTH_SHORT).show(); dlg.dismiss(); openPhotoPlan() }
@@ -11652,10 +11655,10 @@ class MainActivity : AppCompatActivity() {
             showCrane3D() }
         btn("\uD83D\uDCC2", Gravity.BOTTOM or Gravity.START, 330) { dlg.dismiss(); askNewObject() }
         // 3D – lapas sklandžiai „nuverčiamas“ į pasvirusią padėtį su kranais (ir atgal); tas pats, kas dviem pirštais aukštyn
-        // 🧭 – planas rodomas ant palydovinio vaizdo; rodyklėmis pastumiamas, ⟲⟳ pasukamas, kol bokštai sutampa su tikrais
-        btn("\uD83E\uDDED", Gravity.BOTTOM or Gravity.START, 594) {
-            if (PhotoPlan.mpp.isNaN()) { Toast.makeText(this, "Pirma nustatykite mastelį (◯ arba ⟷)", Toast.LENGTH_LONG).show(); return@btn }
-            dlg.dismiss(); startPlanFit() }
+        // 🎯 – kranų suderinimas ant PDF vilkimu (nereikia palikti „Projektų“): kranas juda, strėlė ir bokšto kvadratas sukasi pirštu
+        btn("\uD83C\uDFAF", Gravity.BOTTOM or Gravity.START, 594) {
+            if (PhotoPlan.mpp.isNaN()) Toast.makeText(this, "Pirma nustatykite mastelį (◯ arba ⟷) – kranų dydis bus tikslus", Toast.LENGTH_LONG).show()
+            setMode(if (mode == 5) 0 else 5) }
         btn("3D", Gravity.BOTTOM or Gravity.START, 528) { if (mode != 0) setMode(0); pv.toggleTilt() }
         btn("\u27F7", Gravity.BOTTOM or Gravity.START, 132) { if (pv.tilt > 0.5f) Toast.makeText(this, "Pirma grąžinkite vaizdą iš viršaus (dviem pirštais žemyn)", Toast.LENGTH_SHORT).show() else setMode(if (mode == 3) 0 else 3) }
         // PDF: mastelis iš brėžinio užrašo (1:N) – pagal tikrą lapo dydį
@@ -11723,6 +11726,13 @@ class MainActivity : AppCompatActivity() {
                 .setNegativeButton("Atšaukti", null).show()
         }.apply { textSize = 13f }
         plus = btn("\uFF0B", Gravity.BOTTOM or Gravity.END) {
+            if (mode == 5) {   // suderinimas: naujas kranas ties kryželiu (toliau – vilkti į vietą)
+                val ll = pv.centreLatLon() ?: return@btn
+                if (!Crane3D.on) { Crane3D.on = true; sharePanel?.craneCb?.isChecked = true }
+                val nc = Crane3D.add(ll[0], ll[1]); Crane3D.save(this); pv.invalidate()
+                Toast.makeText(this, "Kranas ${nc.id} pridėtas ties kryželiu – vilk geltoną tašką į vietą", Toast.LENGTH_LONG).show()
+                return@btn
+            }
             val p = pv.centrePx() ?: return@btn
             pts.add(p); pv.marks = pts.toList()
             if (mode == 2) { pv.circle = PhotoPlan.circleLs(pts); okBtn.visibility = if (pts.size >= 3) View.VISIBLE else View.GONE }
@@ -11942,33 +11952,6 @@ class MainActivity : AppCompatActivity() {
 
     /** Krano valdymo pultas pagrindiniame lange (bakstelėjus bokštą) – apačioje per vidurį, virš įrankių juostos. */
     private var craneBar: CraneControlBar? = null
-    private var planFitBar: PlanFitBar? = null
-    /**
-     * Plano derinimas ant žemėlapio: planas (su kranais) rodomas ant palydovinio vaizdo, rodyklės jį stumia (ekrano kryptimis), ⟲ ⟳ sukioja
-     * apie ekrano kryželį. Paprasčiau nei 📍 (dviejų kranų koordinatės): matai rezultatą ir stumdai, kol bokštai sutampa su tikrais.
-     */
-    private fun startPlanFit() {
-        if (PhotoPlan.w == 0 || !::skyDome.isInitialized) return
-        showPhotoOnMap()
-        PhotoPlan.anchored.let { if (it < 1) PhotoPlan.anchored = 1 }
-        sharePanel?.minimize(); travelToPlan()   // kaip objektas žemėlapyje: laisvas gaublys, nuskrendama prie plano
-        planFitBar?.close()
-        fun upAz(): Double = -(skyDome.mapNorthScreenDeg() ?: 0.0)   // ekrano „aukštyn“ azimutas (°)
-        fun refresh() { PgdOverlay.setCorners(PhotoPlan.cornersLL()) }
-        val bar = PlanFitBar(this,
-            move = { dx, dy, m ->
-                val a = Math.toRadians(upAz()); val b = Math.toRadians(upAz() + 90.0)
-                PhotoPlan.shift((kotlin.math.sin(a) * dy + kotlin.math.sin(b) * dx) * m, (kotlin.math.cos(a) * dy + kotlin.math.cos(b) * dx) * m); refresh() },
-            rotate = { dir, deg ->
-                val ci = skyDome.centreInfo()
-                if (!ci[0].isNaN()) { PhotoPlan.rotateAbout(ci[0], ci[1], dir * deg); refresh() } },
-            commit = { PhotoPlan.commit(this); ObjectStore.saveCurrent(this) },
-            onClose = { planFitBar = null })
-        findViewById<android.view.ViewGroup>(android.R.id.content).addView(bar, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
-            android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL).apply { bottomMargin = (96 * resources.displayMetrics.density).toInt() })
-        planFitBar = bar
-        Toast.makeText(this, "Planas ant žemėlapio: stumk rodyklėmis, sukti ⟲⟳ (centras – ekrano kryželis). Kai bokštai sutaps – „Gatava“", Toast.LENGTH_LONG).show()
-    }
     private fun showCraneControl(id: Int) {
         val c = Crane3D.byId(id) ?: return
         craneBar?.close()

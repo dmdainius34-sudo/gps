@@ -38,7 +38,7 @@ class PlanFitBar(context: Context, private val move: (Int, Int, Double) -> Unit,
         addView(pad)
         val mid = LinearLayout(context).apply { orientation = VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; setPadding((10 * dp).toInt(), 0, (10 * dp).toInt(), 0); minimumWidth = (150 * dp).toInt() }
         mid.addView(TextView(context).apply { text = "Plano derinimas"; textSize = 12f; setTextColor(accent); typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER })
-        mid.addView(TextView(context).apply { text = "Sulygink bokštą su tikru\n(sukimo centras – ekrano kryželis)"; textSize = 10f; setTextColor(0xFFB8C0CC.toInt()); gravity = Gravity.CENTER })
+        mid.addView(TextView(context).apply { text = "Sulygink bokštą\nsu tikru. Sukimo\ncentras – kryželis"; textSize = 10f; setTextColor(0xFFB8C0CC.toInt()); gravity = Gravity.CENTER })
         val x = TextView(context).apply { text = "Gatava ✓"; textSize = 13f; gravity = Gravity.CENTER; setTextColor(0xFF1C2230.toInt()); typeface = Typeface.DEFAULT_BOLD
             setPadding((12 * dp).toInt(), 0, (12 * dp).toInt(), 0); background = GradientDrawable().apply { cornerRadius = 14 * dp; setColor(accent) }
             setOnClickListener { commit(); close() } }

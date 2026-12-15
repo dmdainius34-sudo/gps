@@ -230,8 +230,8 @@ def build(lod):
     # ---------- LX kabina (5'4" × 3'7" × 6'11" → gylis 1,63, plotis 1,09, aukštis 2,11), kairėje, žiūrint išilgai strėlės ----------
     # pagal Terex / Comedil kabinos nuotraukas: balti rėmai, viršutinis priekio kampas nuožulnus – stoglangis su apsaugos grotelėmis,
     # priekyje du stiklai (viršutinis ir apatinis), grindų langas, didelis šoninis langas, durys su langu gale, elektros spinta
-    cz=CAB0; X0=-Px-0.2-1.3; X1=-Px-0.2; YB=-0.7; YF=1.3; FT=cz+2.05; CT=cz+2.5; CH=0.45
-    W=X1-X0; L=YF-YB
+    cz=CAB0; X0=-Px-0.2-1.3; X1=-Px-0.2; YB=-0.7; YF=1.3; CT=cz+2.5
+    W=X1-X0; xc=(X0+X1)/2
     def rect_has(rs,u,v):
         for r in rs:
             if r[0]<=u<=r[2] and r[1]<=v<=r[3]: return r[4] if len(r)>4 else GLASS
@@ -245,48 +245,74 @@ def build(lod):
                 c=rect_has(glass,(u0+u1)/2,(v0+v1)/2) or col
                 P=[tuple(O[k]+U[k]*u+V[k]*v for k in range(3)) for (u,v) in ((u0,v0),(u1,v0),(u1,v1),(u0,v1))]
                 rot.append((c,1,[P[0],P[1],P[2]])); rot.append((c,1,[P[0],P[2],P[3]]))
-    # ---------- užapvalinta kabina (Terex Comedil / LOGA; vartotojo nuotraukos 2026-12-15) ----------
-    # stogas nuo galo plokščias, toliau lanku leidžiasi į priekį; priekyje ir šone – lenktas stiklinis „burbulas“, kampai užapvalinti.
-    # Korpusas – pjūviai (x, z apvalintas stačiakampis) išilgai y; stiklas – tų pačių pjūvių langeliai (nepersidengia su siena).
-    # užpakalinė siena (plokščia) su durimis ir langu
-    du0,du1,dv0,dv1,fw=0.12,1.05,0.05,2.3,0.04
-    wall((X0,YB,cz),(1,0,0),(0,0,1),W,CT-cz,[(0.26,1.15,0.95,2.15),(du0,dv0,du0+fw,dv1,DARK),(du1-fw,dv0,du1,dv1,DARK),(du0,dv1-fw,du1,dv1,DARK),(du0,dv0,du1,dv0+fw,DARK),(du1-0.17,1.05,du1-0.07,1.11,DARK)])
-    YR0=YB+0.8; ca=YF-YR0; zc=cz+0.6; cb=CT-zc; rr=0.12
-    st=[]   # (y, viršus, apačia, pasislinkimas į vidų)
-    NF=3 if not lod else 1; NA=9 if not lod else 5
-    for k in range(NF): st.append((YB+(YR0-YB)*k/NF,CT,cz,0.0))
-    def zbot(y):
-        y0=YF-0.25
-        return cz if y<=y0 else cz+0.25*(1-math.sqrt(max(0.0,1-((y-y0)/0.25)**2)))
-    for k in range(NA+1):
-        t=(math.pi/2)*k/NA; y=YR0+ca*math.sin(t); st.append((y,zc+cb*math.cos(t),zbot(y),0.30*math.sin(t)**3))
-    def sect(y,zt,zb,dl):
-        xl=X0+dl; xr=X1-dl; r=max(0.03,min(rr,(zt-zb)/2-0.02))
-        zs2=min(cz+1.9,zt-r-0.05); zs2=max(zs2,zb+0.06); zs1=max(zb+0.03,min(cz+0.95,zs2-0.04))
-        P=[(xl,y,zb),(xr,y,zb),(xr,y,zs1),(xr,y,zs2),(xr,y,zt-r)]
-        for a in (30,60): P.append((xr-r+r*math.cos(math.radians(a)),y,zt-r+r*math.sin(math.radians(a))))
-        P+=[(xr-r,y,zt),(xl+r,y,zt)]
-        for a in (120,150): P.append((xl+r+r*math.cos(math.radians(a)),y,zt-r+r*math.sin(math.radians(a))))
-        P+=[(xl,y,zt-r),(xl,y,zs2),(xl,y,zs1)]
-        return P
-    secs=[sect(*q) for q in st]; NP=len(secs[0])
-    YG=YR0+0.10*ca   # nuo čia viršutinis paviršius – stiklas
-    for k in range(len(secs)-1):
-        ym=(st[k][0]+st[k+1][0])/2
-        for j in range(NP):
-            j2=(j+1)%NP
-            c=CABW
-            if 4<=j<=10 and ym>=YG: c=GLASS                              # priekinis lenktas stiklas (per viršų ir kampus)
-            elif j==12 and YB+0.45<=ym<=YF-0.3: c=GLASS                   # didelis šoninis langas (kairė)
-            elif j==2 and YB+0.9<=ym<=YF-0.5: c=GLASS                     # langas bokšto pusėje
-            elif j==0: c=GREY                                             # grindys
-            A=secs[k][j]; B=secs[k][j2]; C=secs[k+1][j2]; D=secs[k+1][j]
-            rot.append((c,1,[A,B,C])); rot.append((c,1,[A,C,D]))
-    last=secs[-1]; cen=tuple(sum(q[i] for q in last)/NP for i in range(3))            # priekio dangtelis (siaura juosta po stiklu)
-    for j in range(NP): rot.append((CABW,1,[cen,last[j],last[(j+1)%NP]]))
-    boxaa(rot,(X0+0.25,YB+0.12,CT),(X1-0.25,YB+0.62,CT+0.05),WHITE,1)                  # stoglangis su grotelėmis
-    yh=YB+0.45                                                                         # LOGA šešiakampis ženklas (turkio) šone viršuje
-    rot.append((TEAL,1,[(X0-0.015,yh,CT-0.5),(X0-0.015,yh+0.3,CT-0.5),(X0-0.015,yh+0.3,CT-0.2)])); rot.append((TEAL,1,[(X0-0.015,yh,CT-0.5),(X0-0.015,yh+0.3,CT-0.2),(X0-0.015,yh,CT-0.2)]))
+    def poly(P,c):   # iškilas daugiakampis – vėduoklė
+        for i in range(1,len(P)-1): rot.append((c,1,[P[0],P[i],P[i+1]]))
+    GALV2=(0.72,0.73,0.74)
+    # ---------- kabina „Terex“ (vartotojo nuotraukos 2026-12-15: baltas kevalas, didelis lenktas stogo snapelis virš priekinio lenkto stiklo, ----------
+    # šone stiklo „pleištas“ ir įstrižas užrašas TEREX, durys šone gale (atidaromos į išorinę aikštelę), apačioje plienas / laiptelis)
+    zV=CT-0.55; ov=0.14; YV=YB+0.95; zb=cz+0.3; wd=0.7                     # snapelio apačia, iškyša, stogo lenkimo pradžia, stiklo apačia, pleišto gylis
+    aa=YF+ov-YV; bb=CT-zV; NA=8 if not lod else 4
+    arc=[(YV+aa*math.sin(t),CT-bb*(1-math.cos(t))) for t in [(math.pi/2)*k/NA for k in range(NA+1)]]    # snapelio išorinė linija (y, z)
+    # šoninės sienos: apačia – juostos (durys išorinėje), viršus – stogo / snapelio kontūras
+    for (xx,outer) in ((X0,True),(X1,False)):
+        yd1=YB+0.15; yd2=YB+0.95
+        ya=YB
+        if outer:
+            wall((xx,YB,cz),(0,1,0),(0,0,1),yd1-YB,zV-cz,[])
+            wall((xx,yd1,cz),(0,1,0),(0,0,1),yd2-yd1,zV-cz,[(0,0,0.04,1.9,DARK),(yd2-yd1-0.04,0,yd2-yd1,1.9,DARK),(0,1.86,yd2-yd1,1.9,DARK),(0,0,yd2-yd1,0.04,DARK),
+                (0.1,0.95,yd2-yd1-0.1,1.75),(0.62,0.9,0.68,0.97,DARK)])
+            ya=yd2
+        wall((xx,ya,cz),(0,1,0),(0,0,1),YF-wd-ya,zV-cz,[])
+        poly([(xx,YF-wd,cz),(xx,YF,cz),(xx,YF,zb),(xx,YF-wd,zV)],CABW)             # apatinė dalis po pleištu
+        poly([(xx,YF,zb),(xx,YF,zV),(xx,YF-wd,zV)],GLASS)                           # stiklo pleištas (lenktas stiklas užsisuka į šoną)
+        poly([(xx,YB,zV),(xx,YF+ov,zV)]+[(xx,y,z) for (y,z) in reversed(arc)]+[(xx,YB,CT)],CABW)   # stogo / snapelio šonas
+    # užpakalinė siena su langeliu
+    wall((X0,YB,cz),(1,0,0),(0,0,1),W,CT-cz,[(0.3,1.1,W-0.3,1.95)])
+    # stogas: plokščias iki YV, toliau lenkiasi žemyn į priekį (snapelis); apačia – įgaubta
+    poly([(X0,YB,CT),(X1,YB,CT),(X1,YV,CT),(X0,YV,CT)],CABW)
+    for i in range(NA):
+        (y0,z0),(y1,z1)=arc[i],arc[i+1]
+        poly([(X0,y0,z0),(X1,y0,z0),(X1,y1,z1),(X0,y1,z1)],CABW)
+    inn=[(YV+(aa-0.06)*math.sin(t),CT-0.06-(bb-0.06)*(1-math.cos(t))) for t in [(math.pi/2)*k/NA for k in range(NA+1)]]
+    for i in range(NA):
+        (y0,z0),(y1,z1)=inn[i],inn[i+1]
+        poly([(X0,y0,z0),(X1,y0,z0),(X1,y1,z1),(X0,y1,z1)],(0.86,0.86,0.83))
+    poly([(X0,arc[-1][0],zV),(X1,arc[-1][0],zV),(X1,inn[-1][0],zV),(X0,inn[-1][0],zV)],CABW)          # snapelio kraštas
+    # priekinis lenktas stiklas: kupolas (išgaubtas per aukštį ir plotį), šonuose sutampa su sienų kraštu
+    nx=8 if not lod else 4; nz=7 if not lod else 3
+    def wsp(i,j):
+        x=X0+W*i/nx; zz=zb+(zV-zb)*j/nz; u=(x-xc)/(W/2)
+        return (x,YF+0.14*math.sin(math.pi*j/nz)*(1-u*u),zz)
+    for i in range(nx):
+        for j in range(nz):
+            A=wsp(i,j); B=wsp(i+1,j); C=wsp(i+1,j+1); D=wsp(i,j+1)
+            rot.append((GLASS,1,[A,B,C])); rot.append((GLASS,1,[A,C,D]))
+    poly([(X0,YF,cz),(X1,YF,cz),(X1,YF,zb),(X0,YF,zb)],CABW)                    # apatinis priekinis skydas
+    # stoglangis (tamsus) ir stogo apvadas
+    boxaa(rot,(X0+0.3,YB+0.2,CT),(X1-0.3,YV-0.15,CT+0.04),GLASS,1)
+    boxaa(rot,(X0-0.03,YB-0.03,CT-0.04),(X0+0.02,YV,CT+0.05),WHITE,1); boxaa(rot,(X1-0.02,YB-0.03,CT-0.04),(X1+0.03,YV,CT+0.05),WHITE,1)
+    # apačia: grindys, plieniniai ilgiai ir laiptelis priekyje (galvanizuota)
+    boxaa(rot,(X0,YB,cz-0.1),(X1,YF,cz),GREY,1)
+    for x in (X0+0.15,X1-0.15): boxaa(rot,(x-0.06,YB-0.1,cz-0.24),(x+0.06,YF+0.55,cz-0.1),GALV2,1)
+    grate(rot,xc-0.45,xc+0.45,YF,YF+0.55,cz-0.1,1,lod)
+    # išorinė aikštelė su turėklais prie durų (šone, gale) ir elektros dėžė šone priekyje
+    grate(rot,X0-0.85,X0,YB-0.1,YB+1.0,cz-0.05,1,lod)
+    railing(rot,[(X0,YB-0.1),(X0-0.85,YB-0.1),(X0-0.85,YB+1.0),(X0,YB+1.0)],cz,WHITE,1,lod)
+    boxaa(rot,(X0-0.22,YF-0.75,cz+0.35),(X0,YF-0.45,cz+0.95),GREY,1)
+    boxaa(rot,(X0-0.26,YF-0.7,cz+0.4),(X0-0.22,YF-0.64,cz+0.46),(0.8,0.1,0.1),1); boxaa(rot,(X0-0.26,YF-0.7,cz+0.52),(X0-0.22,YF-0.64,cz+0.58),(0.95,0.5,0.1),1)
+    # įstrižas užrašas TEREX šone (lygiagretus stiklo pleištui), juodi brūkšniai
+    if not lod:
+        ln=math.hypot(wd,zV-zb); bw=(-wd/ln,(zV-zb)/ln); up=((zV-zb)/ln,wd/ln)         # (y, z) kryptys: išilgai užrašo ir raidės viršus
+        GL={'T':[((0,1),(1,1)),((0.5,1),(0.5,0))],'E':[((1,1),(0,1)),((0,1),(0,0)),((0,0),(1,0)),((0,0.5),(0.8,0.5))],
+            'R':[((0,0),(0,1)),((0,1),(0.85,1)),((0.85,1),(0.85,0.5)),((0.85,0.5),(0,0.5)),((0.3,0.5),(0.9,0))],'X':[((0,0),(1,1)),((0,1),(1,0))]}
+        o0=(YF-0.18,cz+0.5); hh=0.22; wl=0.15; adv=0.25
+        for k,ch in enumerate('TEREX'):
+            for (pa,pb) in GL[ch]:
+                P=[]
+                for (sx,tx) in (pa,pb):
+                    sA=k*adv+sx*wl; tA=tx*hh
+                    P.append((X0-0.0125,o0[0]+bw[0]*sA+up[0]*tA,o0[1]+bw[1]*sA+up[1]*tA))
+                beam(rot,P[0],P[1],0.025,DARK,1)
     # elektros dėžutė gale ir laidai į galvos rėmą
     boxaa(rot,(X1-0.36,YB-0.16,cz+0.95),(X1-0.08,YB-0.005,cz+1.4),GREY,1)
     for dx in (-0.04,0.04):

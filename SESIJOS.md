@@ -1,6 +1,10 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (be šešėlių; kranai stabilesni judinant žemėlapį)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (projekto lapas – 3D mygtukas)
+- Projekto plano peržiūroje (NLO → projektai) naujas mygtukas „3D“ (apačioje, po „PDF mastelis“): lapas sklandžiai (0,7 s)
+  „nuverčiamas“ į pasvirusią padėtį ≈ 58° su kranais ir žymekliu; paspaudus dar kartą – grįžta iš viršaus.
+
+## 2026-12-15 – planšetė (be šešėlių; kranai stabilesni judinant žemėlapį)
 - Šešėlis ant žemės išjungtas (Crane3D.SHADOWS = false); apšvietimas pagal Saulę lieka.
 - Judinant žemėlapį / projektą kranai „klibėjo“: CraneTexView rodo kadrą vienu kadru vėliau nei drobės planas. Dabar vaizdas
   pastumiamas per paskutinį pirmo krano pagrindo poslinkį ekrane (Gl.ref, ×0,9, ≤ 90 px); sustojus – poslinkis 0.

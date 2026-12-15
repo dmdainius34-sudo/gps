@@ -65,6 +65,18 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
     var tilt = 0f
         private set
     private var tS = 0.0; private var tC = 1.0
+    private var tiltAnim: android.animation.ValueAnimator? = null
+    /** Sklandžiai nuverčia lapą į pasvirusią padėtį (≈ 58°) arba grąžina iš viršaus. Grąžina true, jei dabar pasvirs. */
+    fun toggleTilt(): Boolean {
+        tiltAnim?.cancel()
+        val to = if (tilt > 5f) 0f else 58f; val from = tilt
+        tiltAnim = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 700; interpolator = android.view.animation.AccelerateDecelerateInterpolator()
+            addUpdateListener { a -> tilt = from + (to - from) * (a.animatedValue as Float)
+                val r = Math.toRadians(tilt.toDouble()); tS = kotlin.math.sin(r); tC = kotlin.math.cos(r); invalidate() }
+            start() }
+        return to > 0f
+    }
     private fun focal() = 1.4 * maxOf(width, height).toDouble()
     /** OpenGL sluoksnis kranams (virš plano); null – piešiama drobėje kaip anksčiau. */
     var craneTex: CraneTexView? = null

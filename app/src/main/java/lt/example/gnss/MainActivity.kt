@@ -11630,7 +11630,7 @@ class MainActivity : AppCompatActivity() {
             setOnClickListener { f() }
             // apačioje kairėje – su užrašu po mygtuku (kad būtų aišku, kuris kam)
             val cap = mapOf("\u26F6" to "Ištiesinti\nplaną", "\u25EF" to "Mastelis\n(apskritimas)", "\u27F7" to "Mastelis\n(atstumas)",
-                "\u25A3" to "Bokšto\nkampai", "\uD83C\uDFD7" to "Kranai", "\uD83D\uDCC2" to "Naujas\nprojektas", "\uD83D\uDCCD" to "Vieta\n(koordinatės)", "1:N" to "PDF\nmastelis")[t]
+                "\u25A3" to "Bokšto\nkampai", "\uD83C\uDFD7" to "Kranai", "\uD83D\uDCC2" to "Naujas\nprojektas", "\uD83D\uDCCD" to "Vieta\n(koordinatės)", "1:N" to "PDF\nmastelis", "3D" to "Lapas\niš šono")[t]
             val bottomStart = g == (Gravity.BOTTOM or Gravity.START)
             root.addView(this, android.widget.FrameLayout.LayoutParams((52 * dp).toInt(), (52 * dp).toInt(), g).apply { val mg = (14 * dp).toInt()
                 setMargins(mg + (dx * dp).toInt(), mg, mg, if (bottomStart && cap != null) (40 * dp).toInt() else mg) })
@@ -11652,6 +11652,8 @@ class MainActivity : AppCompatActivity() {
             if (PhotoPlan.mpp.isNaN()) Toast.makeText(this, "Mastelis dar nenustatytas (◯) – kranų dydis bus netikslus", Toast.LENGTH_LONG).show()
             showCrane3D() }
         btn("\uD83D\uDCC2", Gravity.BOTTOM or Gravity.START, 330) { dlg.dismiss(); askNewObject() }
+        // 3D – lapas sklandžiai „nuverčiamas“ į pasvirusią padėtį su kranais (ir atgal); tas pats, kas dviem pirštais aukštyn
+        btn("3D", Gravity.BOTTOM or Gravity.START, 528) { if (mode != 0) setMode(0); pv.toggleTilt() }
         btn("\u27F7", Gravity.BOTTOM or Gravity.START, 132) { if (pv.tilt > 0.5f) Toast.makeText(this, "Pirma grąžinkite vaizdą iš viršaus (dviem pirštais žemyn)", Toast.LENGTH_SHORT).show() else setMode(if (mode == 3) 0 else 3) }
         // PDF: mastelis iš brėžinio užrašo (1:N) – pagal tikrą lapo dydį
         // ▣ bokštas pagal du įstrižus kampus (artimiausias kranas): centras, pasukimas, pločio patikra

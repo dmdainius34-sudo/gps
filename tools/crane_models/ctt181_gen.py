@@ -88,6 +88,17 @@ def tube(out,ro,ri,z0,z1,col,kind,n=24):
             out.append((col,kind,[(a[0],a[1],z0),(b[0],b[1],z0),(b[0],b[1],z1)])); out.append((col,kind,[(a[0],a[1],z0),(b[0],b[1],z1),(a[0],a[1],z1)]))
         for z in (z0,z1):
             out.append((col,kind,[(i0[0],i0[1],z),(o0[0],o0[1],z),(o1[0],o1[1],z)])); out.append((col,kind,[(i0[0],i0[1],z),(o1[0],o1[1],z),(i1[0],i1[1],z)]))
+def ctube(out,r0,r1,ri,z0,z1,col,kind,n=32):
+    """Nupjautas kūgis su apvalia skyle: išorinis spindulys r0 (apačioje z0) → r1 (viršuje z1), vidinis ri."""
+    for i in range(n):
+        t0=2*math.pi*i/n; t1=2*math.pi*(i+1)/n; c0=math.cos(t0); s0=math.sin(t0); c1=math.cos(t1); s1=math.sin(t1)
+        A0=(r0*c0,r0*s0,z0); B0=(r0*c1,r0*s1,z0); A1=(r1*c0,r1*s0,z1); B1=(r1*c1,r1*s1,z1)
+        out.append((col,kind,[A0,B0,B1])); out.append((col,kind,[A0,B1,A1]))
+        for (z,r) in ((z0,r0),(z1,r1)):
+            I0=(ri*c0,ri*s0,z); I1=(ri*c1,ri*s1,z); O0=(r*c0,r*s0,z); O1=(r*c1,r*s1,z)
+            out.append((col,kind,[I0,O0,O1])); out.append((col,kind,[I0,O1,I1]))
+        J0=(ri*c0,ri*s0,z0); J1=(ri*c1,ri*s1,z0); K0=(ri*c0,ri*s0,z1); K1=(ri*c1,ri*s1,z1)
+        out.append((col,kind,[J0,J1,K1])); out.append((col,kind,[J0,K1,K0]))
 def prism(out,r,z0,z1,n,col,kind):
     cyl(out,(0,0,z0),(0,0,z1),r,n,col,kind)
 def beam(out,p,q,t,col,kind):
@@ -195,14 +206,14 @@ def build(lod):
         for k in range(1,14): zz=zf-4.0+(zr-zf+4.0)*k/14; beam(top,(0.45,0.95,zz),(0.75,0.95,zz),0.035,GALV,6)
     # apatinis masyvus kvadratinis žiedas (nesisuka): plati juosta ant bokšto sekcijos, siaurėja į viršų, padas guoliui
     HR=0.45   # apvali skylė per abu žiedus ir guolį – pro ją laipioja kranistas (vartotojas)
-    holed(top,zr,1.25,zr+0.2,1.25,HR,BLUE,6)
-    holed(top,zr+0.2,1.25,zr+0.5,1.05,HR,BLUE,6)
-    holed(top,-0.1,1.05,0.0,1.05,HR,BLUE,6)
+    tube(top,1.25,HR,zr,zr+0.2,BLUE,6,32)                                               # apatinis žiedas – apvalus (CTT 181)
+    ctube(top,1.25,1.05,HR,zr+0.2,zr+0.5,BLUE,6)
+    tube(top,1.05,HR,-0.1,0.0,BLUE,6,32)
     # ---------- sukasi (z nuo sukimosi lygio): guolis, viršutinis masyvus žiedas, pavaros, galvos rėmas ----------
     tube(rot,1.0,HR,0.0,0.08,DARK,1)                                                    # sukimo guolis (Ho – jo apačia)
-    holed(rot,0.08,1.1,0.16,1.1,HR,BLUE,1)                                              # apatinis flanšas
+    tube(rot,1.1,HR,0.08,0.16,BLUE,1,32)                                              # apatinis flanšas
     tube(rot,0.95,HR,0.16,0.52,BLUE,1)                                                  # būgnas
-    holed(rot,0.52,1.25,RU,1.25,HR,BLUE,1)                                            # viršutinis flanšas
+    tube(rot,1.25,HR,0.52,RU,BLUE,1,32)                                            # viršutinis flanšas
     if not lod:                                                                         # kopėčios pro skylę: nuo aikštelės su liuku į galvą
         for x in (-0.18,0.18): beam(rot,(x,0.3,zr-1.25),(x,0.3,RU+1.2),0.04,GALV,1)
         for k in range(1,9): zz=zr-1.25+(RU+1.2-zr+1.25)*k/9; beam(rot,(-0.18,0.3,zz),(0.18,0.3,zz),0.03,GALV,1)
@@ -211,12 +222,9 @@ def build(lod):
         cyl(rot,(x,y,RU),(x,y,RU+0.15),0.2,10,GREY,1); cyl(rot,(x,y,RU+0.15),(x,y,RU+0.5),0.16,10,MOTOR,1)
         cyl(rot,(x,y,RU+0.5),(x,y,RU+0.9),0.12,10,GREY,1); cyl(rot,(x,y,RU+0.9),(x,y,RU+1.0),0.08,8,DARK,1)
     # (CTT 181: elektros skydinės žiede nėra – vartotojas)
-    # krepšys priešingoje pusėje nei kabina (x+), šiek tiek aukščiau viršutinio žiedo
-    zk=RU+0.15; xa=1.25; xb=2.1
-    grate(rot,xa,xb,-0.9,0.9,zk,1,lod); railing(rot,[(xa,-0.9),(xb,-0.9),(xb,0.9),(xa,0.9)],zk,GALV,1,lod)
-    for y in (-0.7,0.7): beam(rot,(xa,y,zk-0.05),(1.0,y,RU-0.1),0.07,BLUE,1)
+    # (CTT 181: aikštelių žiede nėra – varikliai viduje, vartotojas)
     # Cab Tower Section (2,01 × 2,31 × 3,61): kampų stovai, rėmai apačioje / kabinos grindų lygyje / viršuje; viršuje X, apačioje V
-    Px=1.0; Py=1.25; C2=[(-Px,-Py),(Px,-Py),(Px,Py),(-Px,Py)]; zm=CAB0
+    Px=0.85; Py=0.85; C2=[(-Px,-Py),(Px,-Py),(Px,Py),(-Px,Py)]; zm=CAB0
     for (x,y) in C2: boxaa(rot,(x-0.085,y-0.085,RU),(x+0.085,y+0.085,JZ),BLUE,1)
     for zz in (RU+0.1,zm,JZ-0.1):
         for i in range(4): a_=C2[i]; b_=C2[(i+1)%4]; beam(rot,(a_[0],a_[1],zz),(b_[0],b_[1],zz),0.13,BLUE,1)
@@ -224,10 +232,9 @@ def build(lod):
         a_=C2[i]; b_=C2[(i+1)%4]; m_=((a_[0]+b_[0])/2,(a_[1]+b_[1])/2)
         beam(rot,(a_[0],a_[1],zm),(b_[0],b_[1],JZ-0.1),0.09,BLUE,1); beam(rot,(b_[0],b_[1],zm),(a_[0],a_[1],JZ-0.1),0.09,BLUE,1)
         beam(rot,(a_[0],a_[1],RU+0.1),(m_[0],m_[1],zm),0.09,BLUE,1); beam(rot,(b_[0],b_[1],RU+0.1),(m_[0],m_[1],zm),0.09,BLUE,1)
-    grate(rot,-0.95,Px,-1.2,0.3,zm,1,lod); grate(rot,-0.95,0.3,0.3,1.2,zm,1,lod)          # aikštelė kabinos grindų lygyje (anga kopėčioms)
     if not lod:
-        for x in (0.4,0.75): beam(rot,(x,1.15,RU+0.1),(x,1.15,JZ-0.1),0.05,GALV,1)
-        for k in range(1,12): zz=RU+0.1+(JZ-RU-0.2)*k/12; beam(rot,(0.4,1.15,zz),(0.75,1.15,zz),0.035,GALV,1)
+        for x in (0.3,0.6): beam(rot,(x,Py-0.1,RU+0.1),(x,Py-0.1,JZ-0.1),0.05,GALV,1)
+        for k in range(1,12): zz=RU+0.1+(JZ-RU-0.2)*k/12; beam(rot,(0.3,Py-0.1,zz),(0.6,Py-0.1,zz),0.035,GALV,1)
     # ---------- LX kabina (5'4" × 3'7" × 6'11" → gylis 1,63, plotis 1,09, aukštis 2,11), kairėje, žiūrint išilgai strėlės ----------
     # pagal Terex / Comedil kabinos nuotraukas: balti rėmai, viršutinis priekio kampas nuožulnus – stoglangis su apsaugos grotelėmis,
     # priekyje du stiklai (viršutinis ir apatinis), grindų langas, didelis šoninis langas, durys su langu gale, elektros spinta

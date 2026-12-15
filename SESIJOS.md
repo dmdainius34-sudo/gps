@@ -1,6 +1,11 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (CTT 181: stiklo viršus – apvali arka)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (CTT 181: apvalūs žiedai, siauresnė kabinos bokšto sekcija, be aikštelių žiede)
+- Abu žiedai (nesisukantis apatinis ir sukamas viršutinis) – apvalūs (cilindrai / nupjautas kūgis su apvalia anga), ne kvadratiniai.
+- Cab Tower Section siauresnė: 1,7 × 1,7 m (buvo 2,0 × 2,5); kabina artėja prie ašies.
+- Aikštelių žiede nebėra: pašalintas krepšys ant žiedo ir grindys sekcijos viduje (varikliai viduje, vartotojas); bokšto viršaus aikštelė su liuku lieka.
+
+## 2026-12-15 – planšetė (CTT 181: stiklo viršus – apvali arka)
 - Stiklo pleišto viršus (riba su kreminiu snapeliu) nebe tiesi horizontali – apvali arka (iki 0,22 m virš pagrindo, viršūnė ~40 % ilgio) pagal vartotojo žymę.
 
 ## 2026-12-15 – planšetė (CTT 181: tempikliai prasideda nuo šaknies sekcijos galinio viršutinės juostos galo)

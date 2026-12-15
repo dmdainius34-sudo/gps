@@ -224,11 +224,19 @@ def build(lod):
         cyl(rot,(x,y,RU+0.5),(x,y,RU+0.9),0.12,10,GREY,1); cyl(rot,(x,y,RU+0.9),(x,y,RU+1.0),0.08,8,DARK,1)
     # (CTT 181: elektros skydinės žiede nėra – vartotojas)
     # (CTT 181: aikštelių žiede nėra – varikliai viduje, vartotojas)
-    # maža pintinė vienam darbininkui prie viršutinio žiedo (sukasi kartu su juo): gale, priešingoje pusėje nei kabina – įstrižai (x+, y−)
-    bx0,bx1=0.85,1.75; by0,by1=-1.75,-0.85; zk=RU-0.35
-    grate(rot,bx0,bx1,by0,by1,zk,1,lod)
-    railing(rot,[(bx0,by1),(bx0,by0),(bx1,by0),(bx1,by1)],zk,GALV,1,lod,step=0.9,t=0.045)
-    for x in (bx0+0.15,bx1-0.15): beam(rot,(x,by1,zk-0.05),(x*0.7,-0.75,RU-0.15),0.07,BLUE,1)
+    # maža pintinė vienam darbininkui (vartotojo nuotraukos): galvanizuota, grindys ~0,8 m žemiau žiedo viršaus, dvi nuožulnios atramos nuo grindų į žiedą
+    # ir du horizontalūs laikikliai su įstrižainėmis; turėklai (viršus 1,1 m, vidurys 0,55 m) iš trijų pusių; sukasi kartu su viršutiniu žiedu;
+    # gale, priešingoje pusėje nei kabina – įstrižai (x+, y−)
+    def ry(r,t): return (0.7071*(r+t),0.7071*(-r+t))
+    zk=RU-0.8
+    cr=[ry(r,t) for (r,t) in ((1.2,-0.3),(1.9,-0.3),(1.9,0.3),(1.2,0.3))]
+    hexa(rot,[(*ry(r,t),z) for r in (1.2,1.9) for t in (-0.3,0.3) for z in (zk,zk+0.05)],GRATE,1)      # grindys
+    railing(rot,[ry(1.2,-0.3),ry(1.9,-0.3),ry(1.9,0.3),ry(1.2,0.3)],zk+0.05,GALV,1,lod,step=0.7,t=0.04)
+    for t in (-0.2,0.2):
+        beam(rot,(*ry(1.25,t),zk+0.05),(*ry(1.0,t),RU-0.05),0.06,GALV,1)                                   # nuožulni atramos į žiedą
+        beam(rot,(*ry(1.0,t),RU-0.05),(*ry(1.3,t),RU-0.05),0.05,GALV,1)                                    # viršutiniai horizontalūs laikikliai
+        beam(rot,(*ry(1.0,t),RU-0.3),(*ry(1.3,t),RU-0.3),0.05,GALV,1)
+        beam(rot,(*ry(1.3,t),RU-0.05),(*ry(1.0,t),RU-0.3),0.04,GALV,1)
     # Cab Tower Section (2,01 × 2,31 × 3,61): kampų stovai, rėmai apačioje / kabinos grindų lygyje / viršuje; viršuje X, apačioje V
     Px=0.85; Py=0.85; C2=[(-Px,-Py),(Px,-Py),(Px,Py),(-Px,Py)]; zm=CAB0
     for (x,y) in C2: boxaa(rot,(x-0.085,y-0.085,RU),(x+0.085,y+0.085,JZ),BLUE,1)

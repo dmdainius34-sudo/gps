@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (CTT 181: maža pintinė prie viršutinio žiedo)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (CTT 181: pintinė pagal artimas nuotraukas)
+- Pintinė perdaryta: galvanizuota, mažesnė (0,7 × 0,6 m), grindys 0,8 m žemiau žiedo viršaus, dvi nuožulnios atramos į žiedą ir horizontalūs laikikliai su įstrižainėmis, turėklai (viršus 1,1 m, vidurys 0,55 m) iš trijų pusių; įstrižai gale priešingoje pusėje nei kabina.
+
+## 2026-12-15 – planšetė (CTT 181: maža pintinė prie viršutinio žiedo)
 - Prie viršutinio (sukamo) žiedo – maža pintinė vienam darbininkui (0,9 × 0,9 m, turėklai), sukasi kartu; gale, priešingoje pusėje nei kabina (įstrižai), ant dviejų laikiklių.
 
 ## 2026-12-15 – planšetė (CTT 181: siauresnis viršutinis žiedas)

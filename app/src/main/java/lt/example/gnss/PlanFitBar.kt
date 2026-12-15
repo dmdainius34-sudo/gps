@@ -36,7 +36,7 @@ class PlanFitBar(context: Context, private val move: (Int, Int, Double) -> Unit,
         pad.addView(row(key("◀") { t, first -> move(-1, 0, step(t, first, 0.05, 0.3, 1.7, 4.0)) }, View(context), key("▶") { t, first -> move(1, 0, step(t, first, 0.05, 0.3, 1.7, 4.0)) }))
         pad.addView(row(View(context), key("▼") { t, first -> move(0, -1, step(t, first, 0.05, 0.3, 1.7, 4.0)) }, View(context)))
         addView(pad)
-        val mid = LinearLayout(context).apply { orientation = VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; setPadding((10 * dp).toInt(), 0, (10 * dp).toInt(), 0) }
+        val mid = LinearLayout(context).apply { orientation = VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; setPadding((10 * dp).toInt(), 0, (10 * dp).toInt(), 0); minimumWidth = (150 * dp).toInt() }
         mid.addView(TextView(context).apply { text = "Plano derinimas"; textSize = 12f; setTextColor(accent); typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER })
         mid.addView(TextView(context).apply { text = "Sulygink bokštą su tikru\n(sukimo centras – ekrano kryželis)"; textSize = 10f; setTextColor(0xFFB8C0CC.toInt()); gravity = Gravity.CENTER })
         val x = TextView(context).apply { text = "Gatava ✓"; textSize = 13f; gravity = Gravity.CENTER; setTextColor(0xFF1C2230.toInt()); typeface = Typeface.DEFAULT_BOLD

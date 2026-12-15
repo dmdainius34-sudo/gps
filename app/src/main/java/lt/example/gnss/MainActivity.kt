@@ -11951,7 +11951,7 @@ class MainActivity : AppCompatActivity() {
         if (PhotoPlan.w == 0 || !::skyDome.isInitialized) return
         showPhotoOnMap()
         PhotoPlan.anchored.let { if (it < 1) PhotoPlan.anchored = 1 }
-        skyDome.flyToLL(PhotoPlan.lat0, PhotoPlan.lon0)
+        sharePanel?.minimize(); travelToPlan()   // kaip objektas žemėlapyje: laisvas gaublys, nuskrendama prie plano
         planFitBar?.close()
         fun upAz(): Double = -(skyDome.mapNorthScreenDeg() ?: 0.0)   // ekrano „aukštyn“ azimutas (°)
         fun refresh() { PgdOverlay.setCorners(PhotoPlan.cornersLL()) }

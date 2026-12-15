@@ -208,7 +208,9 @@ object Crane3D {
      * ne koordinačių pradžioje – nuo jos skaičiuojama, į kurią pusę atsukta sienelė, ir blizgesys).
      */
     class Gl(val v: FloatArray, val nv: Int, val s: FloatArray, val ns: Int, val L: FloatArray, val up: FloatArray, val near: Float, val far: Float, val sun: Boolean,
-             val cam: FloatArray = FloatArray(3))
+             val cam: FloatArray = FloatArray(3), val ref: FloatArray? = null)
+    /** Šešėlis ant žemės (vartotojas: nereikia) – išjungtas. */
+    const val SHADOWS = false
     @Volatile var gl: Gl? = null
     /** Saulės kryptis ENU (rytai, šiaurė, aukštyn; vienetinė) – nustato MainActivity; null – numatyta šviesa. */
     @Volatile var sunEnu: DoubleArray? = null
@@ -402,6 +404,7 @@ object Crane3D {
         // OpenGL išvestis: trikampiai akies koordinatėmis su normale ir spalva + šešėlis ant žemės pagal Saulę
         val gv = if (glOut) FB(1 shl 18) else null; val gs = if (glOut) FB(1 shl 16) else null
         var gMin = Double.MAX_VALUE; var gMax = 0.0; var gMaxS = 0.0; var gScale = 0.0
+        var gRef: FloatArray? = null
         var kS = 1.0   // kirpimo / akies koordinatės GPU – metrais (1 / gScale)
         val sunV = sunEnu; val sunOk = sunV != null && sunV[2] > 0.06
         val gL = FloatArray(3); val gUp = FloatArray(3); var gFrameSet = false
@@ -454,6 +457,7 @@ object Crane3D {
             }
             for (j in 0 until 3) ey[j] = fr[j]
             val bOk = toScr(ey, tmp, 0)
+            if (glOut && bOk && gRef == null) gRef = floatArrayOf(tmp[0], tmp[1])   // pirmo krano pagrindas ekrane – vėlavimo kompensavimui
             for (j in 0 until 3) ey[j] = fr[j] + slew * fr[9 + j]
             val tOk = toScr(ey, tmp2, 0)
             if (bOk && tOk) hl.add(floatArrayOf(c.id.toFloat(), tmp[0], tmp[1], tmp2[0], tmp2[1]))
@@ -525,7 +529,7 @@ object Crane3D {
                     if (front < 3) continue   // kaip drobėje: viršūnė arčiau artimos ribos – trikampis praleidžiamas (kitaip išsitempdavo per ekraną)
                     val cc = if (hitMask != 0 && (hitMask shr partOf(kd, p[9 * i + 1].toDouble(), p[9 * i + 2].toDouble()) and 1) != 0) 0xFFFF2A2A.toInt() else m.col[i]
                     glTri(ev, cc)
-                    if (sunOk && gs != null && pj != null) {   // šešėlis: viršūnė nuleidžiama Saulės kryptimi ant žemės (z 0,03 m)
+                    if (SHADOWS && sunOk && gs != null && pj != null) {   // šešėlis: viršūnė nuleidžiama Saulės kryptimi ant žemės (z 0,03 m)
                         val sv0 = sunV!!
                         for (v in 0 until 3) {
                             val e2 = wE[v] - wU[v] * sv0[0] / sv0[2]; val n2 = wN[v] - wU[v] * sv0[1] / sv0[2]
@@ -650,7 +654,7 @@ object Crane3D {
                     cam[j] = (det(mj) / d0 * kS).toFloat()
                 }
             }
-            val res = if (g.n == 0) null else Gl(g.a, g.n / 13, sh.a, sh.n / 3, gL, gUp, near.toFloat(), far.toFloat(), sunOk, cam)
+            val res = if (g.n == 0) null else Gl(g.a, g.n / 13, sh.a, sh.n / 3, gL, gUp, near.toFloat(), far.toFloat(), sunOk, cam, gRef)
             if (publish) { gl = res; scr = null }
             glSink?.invoke(res)
             return Scr(FloatArray(0), IntArray(0), 0, hl)

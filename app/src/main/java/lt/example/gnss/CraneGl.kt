@@ -153,9 +153,24 @@ class CraneTexView(ctx: Context) : TextureView(ctx), TextureView.SurfaceTextureL
     }
     override fun onSurfaceTextureUpdated(st: SurfaceTexture) {}
 
+    private var prevRef: FloatArray? = null
+    /**
+     * TextureView rodo kadrą vienu kadru vėliau nei drobė (planas) – judinant žemėlapį kranai „kliba“. Kompensuojama: vaizdas
+     * pastumiamas per paskutinį pagrindo poslinkį ekrane (tolygiam judėjimui vėlavimas dingsta; sustojus – poslinkis 0).
+     */
+    private fun lagCompensate(g: Crane3D.Gl?) {
+        val r = g?.ref; val p = prevRef; prevRef = r
+        var dx = 0f; var dy = 0f
+        if (r != null && p != null) { dx = (r[0] - p[0]) * 0.9f; dy = (r[1] - p[1]) * 0.9f
+            val l = kotlin.math.hypot(dx, dy); if (l > 90f) { dx *= 90f / l; dy *= 90f / l } }
+        if (translationX != dx) translationX = dx
+        if (translationY != dy) translationY = dy
+    }
+
     /** Nupiešti kranus (g == null – išvalyti). */
     fun render(g: Crane3D.Gl?) {
         pending = g; hasPending = true
+        lagCompensate(g)
         if (surf == EGL14.EGL_NO_SURFACE || failed) return
         try {
             if (!EGL14.eglMakeCurrent(dpy, surf, surf, ectx)) return

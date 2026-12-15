@@ -1,6 +1,11 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (krano šešėlis ant žemės beveik nematomas)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (be šešėlių; kranai stabilesni judinant žemėlapį)
+- Šešėlis ant žemės išjungtas (Crane3D.SHADOWS = false); apšvietimas pagal Saulę lieka.
+- Judinant žemėlapį / projektą kranai „klibėjo“: CraneTexView rodo kadrą vienu kadru vėliau nei drobės planas. Dabar vaizdas
+  pastumiamas per paskutinį pirmo krano pagrindo poslinkį ekrane (Gl.ref, ×0,9, ≤ 90 px); sustojus – poslinkis 0.
+
+## 2026-12-15 – planšetė (krano šešėlis ant žemės beveik nematomas)
 - Dieną šešėlis vos matėsi: GL maišymas SRC_ALPHA / ONE_MINUS_SRC_ALPHA dauginamas ir alfa kanale (0,32² ≈ 0,10), o TextureView
   laukia premultiplied alfa. Dabar glBlendFuncSeparate – alfa kanalas ONE (šešėlis 0,36 – tikras permatomumas).
 

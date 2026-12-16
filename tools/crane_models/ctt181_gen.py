@@ -476,9 +476,14 @@ def build(lod):
     dl=math.hypot(1,sl); dy,dz=-1/dl,-sl/dl               # nusileidimo kryptis (nuo galvos link uodegos: y mažėja)
     Q0=(yc+0.6,APX); Q1=(yc,APX); Q2=(yc+dy*0.6,APX+dz*0.6)
     arc=[((1-t)**2*Q0[0]+2*(1-t)*t*Q1[0]+t*t*Q2[0],(1-t)**2*Q0[1]+2*(1-t)*t*Q1[1]+t*t*Q2[1]) for t in [k/8 for k in range(9)]]   # glotnus perlenkimas
+    XA=0.15                                                   # viršuje (galvos viršuje) juostos beveik susijungia – „gulinti A“ plane: prie uodegos išsiskiria iki sijų ±TW
+    def xb(y): return XA+(TW-XA)*max(0.0,min(1.0,(Q0[0]-y)/(Q0[0]-YP)))
+    pts=arc+[(YP,ZE)]
     for sx in (-1,1):
-        for a_,b_ in zip(arc,arc[1:]): beam(rot,(sx*TW,a_[0],a_[1]),(sx*TW,b_[0],b_[1]),0.09,WHITE,1)
-        beam(rot,(sx*TW,Q2[0],Q2[1]),(sx*TW,YP,ZE),0.09,WHITE,1)                                       # tiesus nusileidžiantis ruožas
+        for a_,b_ in zip(pts,pts[1:]): beam(rot,(sx*xb(a_[0]),a_[0],a_[1]),(sx*xb(b_[0]),b_[0],b_[1]),0.09,WHITE,1)
+    yb_=Q2[0]-1.3; zb_=Q2[1]+(yb_-Q2[0])*(ZE-Q2[1])/(YP-Q2[0])           # skersinė horizontali sija tarp juostų (A skersinis)
+    beam(rot,(-xb(yb_),yb_,zb_),(xb(yb_),yb_,zb_),0.1,WHITE,1)
+    for sx in (-1,1):
         cyl(rot,(sx*TW,YP+3.2,TZ),(sx*TW,YP+3.2,TZ-1.2),0.05,8,DARK,1)                                 # kojelė iš apačios
         boxaa(rot,(sx*TW-0.1,YP+3.1,TZ-0.04),(sx*TW+0.1,YP+3.3,TZ),DARK,1)
     # ---------- uodegos galas (rūšis 4 – pastumiama į uodegos galą): atsvarai, gervė, spintos ----------

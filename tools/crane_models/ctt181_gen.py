@@ -471,12 +471,14 @@ def build(lod):
     for sx in (-1,1): railing(rot,[(sx*TW,S14Y0),(sx*TW,TE+3.7)],DK+0.05,GALV,1,lod,step=1.5,t=0.045)
     # tempikliai (vartotojo nuotrauka): vienas baltas strypas kiekvienoje pusėje – nuo galvos viršaus (skersinis balkis) beveik horizontaliai iki
     # sąlinkio taško už galvos galo, ten perlenkiamas ir nusileidžia ~20° iki uodegos šoninės sijos ties atsvarų blokais (iki blokų)
-    YP=TE+2.0; YK=S14Y0-0.9; ZK=APX-0.15
-    beam(rot,(-TW,S14Y0+0.05,APX),(TW,S14Y0+0.05,APX),0.1,WHITE,1)
+    YP=TE+2.0; ZE=DK+0.05; sl=math.tan(math.radians(21))
+    yc=YP+(APX-ZE)/sl                                   # kampas: kur nusileidžianti tiesė kerta viršaus lygį
+    dl=math.hypot(1,sl); dy,dz=-1/dl,-sl/dl               # nusileidimo kryptis (nuo galvos link uodegos: y mažėja)
+    Q0=(yc+0.6,APX); Q1=(yc,APX); Q2=(yc+dy*0.6,APX+dz*0.6)
+    arc=[((1-t)**2*Q0[0]+2*(1-t)*t*Q1[0]+t*t*Q2[0],(1-t)**2*Q0[1]+2*(1-t)*t*Q1[1]+t*t*Q2[1]) for t in [k/8 for k in range(9)]]   # glotnus perlenkimas
     for sx in (-1,1):
-        beam(rot,(sx*TW,S14Y0+0.05,APX),(sx*TW,YK,ZK),0.09,WHITE,1)                                   # horizontalus trumpas ruožas
-        beam(rot,(sx*TW,YK,ZK),(sx*TW,YP,DK+0.05),0.09,WHITE,1)                                       # nusileidžiantis ruožas (perlenkimas ties YK)
-        boxaa(rot,(sx*TW-0.07,YK-0.07,ZK-0.07),(sx*TW+0.07,YK+0.07,ZK+0.07),WHITE,1)                   # sąlinkio mazgas
+        for a_,b_ in zip(arc,arc[1:]): beam(rot,(sx*TW,a_[0],a_[1]),(sx*TW,b_[0],b_[1]),0.09,WHITE,1)
+        beam(rot,(sx*TW,Q2[0],Q2[1]),(sx*TW,YP,ZE),0.09,WHITE,1)                                       # tiesus nusileidžiantis ruožas
         cyl(rot,(sx*TW,YP+3.2,TZ),(sx*TW,YP+3.2,TZ-1.2),0.05,8,DARK,1)                                 # kojelė iš apačios
         boxaa(rot,(sx*TW-0.1,YP+3.1,TZ-0.04),(sx*TW+0.1,YP+3.3,TZ),DARK,1)
     # ---------- uodegos galas (rūšis 4 – pastumiama į uodegos galą): atsvarai, gervė, spintos ----------

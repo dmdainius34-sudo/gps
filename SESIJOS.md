@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-16 – planšetė (CTT 181: kojelės perstumtos, storesni blokai rėme)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-16 – planšetė (CTT 181: tempiklių glotnus lenkimas)
+- Pašalinti skersinis balkis ir trumpi tiesūs ruožai galvos viršuje (pažymėti X); kiekvienas tempiklis dabar – vienas strypas, kuris nuo galvos viršaus lygio glotniai (Bezjė lankas, 0,6 m) perlenkiamas ir nusileidžia 21° iki uodegos šoninės sijos.
+
+## 2026-12-16 – planšetė (CTT 181: kojelės perstumtos, storesni blokai rėme)
 - Dvi uodegos kojelės perstumtos 2,4 m link galvos (YP+3,2); pašalintos dvi juodos siūlės blokuose; blokai rėme storesni (0,54 m, žingsnis 0,56 m).
 
 ## 2026-12-16 – planšetė (CTT 181: tempikliai su perlenkimu)

@@ -4,7 +4,7 @@ Android GNSS programa (`lt.example.gnss`), Kotlin, viena veikla `app/src/main/ja
 
 ## Repozitorija ir build
 
-- Moduliai: `:app` (Vault), `:north` (Šiaurė), `:craneplan` (Kranų planas – PDF/nuotraukos plane statomi kranai; modelių .bin kopijos `craneplan/src/main/assets`, matmenys `Models.kt`).
+- Moduliai: `:app` (Vault), `:north` (Šiaurė), `:projektai` (Projektai – atskira programa: Vault NLO „Projektai“ kopija; failai PlanView/PhotoPlan/Crane3D/CraneGl/CraneEditPanel/CraneControlBar/ObjectStore – kopijos iš `app`, taisyti abiejose; modelių .bin kopijos `projektai/src/main/assets`).
 
 - Darbo šaka `claude/screens-workflow-setup-9rqg9v`; GitHub `dmdainius34-sudo/gps` (paskyra atkurta) ir GitLab `gitlab.com/dmdainius34/gps` – ta pati šaka abiejose.
 - Įprastai push tik į GitHub. Į GitLab siųsti **tik kai vartotojas aiškiai paprašo** – taupyti GitLab CI minutes. GitLab rakto aplinkoje **nėra** (remote `gitlab` nesukonfigūruotas, projektas privatus).

@@ -1,6 +1,11 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-16 – planšetė (nauja programėlė „Kranų planas“, modulis craneplan)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-16 – planšetė (atskira programa „Projektai“, modulis projektai; pakeičia „Kranų planą“)
+- Vartotojas: reikia viso Vault NLO „Projektai“ funkcionalumo kaip atskiros programos (ne tik viduje) – modulis `craneplan` ištrintas.
+- `:projektai` (lt.example.projektai): kopijos iš `app`: PlanView (+PlanMeView), PhotoPlan, Crane3D, CraneGl, CraneEditPanel, CraneControlBar, ObjectStore; be GNSS (Stubs.kt: PosFilter, LiveRtk.ownPos() = null) ir be PGD. MainActivity – pagrindinis ekranas (projektų sąrašas, + Naujas projektas, ZIP importas/eksportas) ir iš Vault MainActivity perkelta `openPhotoPlan` (ištiesinimas ⛶, mastelis ◯/⟷/1:N, kranai 🏗, suderinimas 🎯, vieta 📍, 3D iš šono), krano redagavimas / valdymas. Projektų ZIP formatas tas pats kaip Vault (perkelti abiem kryptimis). „Atidaryti naudojant“ PDF / paveikslas / ZIP.
+- Taisyti reikia abiejose vietose (app ir projektai), kol bendra biblioteka neišskirta.
+
+## 2026-12-16 – planšetė (nauja programėlė „Kranų planas“, modulis craneplan)
 - Atskira programa `lt.example.craneplan` (be Vault objektų): atidaro PDF (PdfRenderer, puslapio pasirinkimas, mastelis 1:N) arba nuotrauką (EXIF pasukimas, iki 4096 px), mastelis – 1:N arba du taškai + žinomas atstumas; kranai statomi bakstelėjus, tempiami, strėlė sukama apskritimu gale ar slankikliu, modeliai CTT-331 / CTT-181 / LH 290 HC / Bėginis, strėlės ir uodegos ilgis, kabinos pusė, kopija, trynimas; siekio ir uodegos apskritimai (raudoni, jei strėlių apskritimai kertasi); eksportas PNG / PDF; projektas išsaugomas (plan.png + project.json). Atidaro ir per „Atidaryti naudojant“ (PDF / paveikslas).
 - Kranų vaizdas iš viršaus: tie patys `crane_*.bin` tinklai (kopijos `craneplan/src/main/assets`, atnaujinti kartu su `app/.../assets` po generatorių paleidimo) ir ta pati tempimo logika (kj, kt) kaip Vault `Crane3D`, tik ortografinė projekcija CPU (`Topdown.build`, apatinės dalys piešiamos pirmiau). Matmenys – `Models.kt` (kopija iš Crane3D.MODELS).
 - CI: `craneplan-debug` artifact; vienetų testas `TopdownTest` (galų ilgiai).

@@ -3,11 +3,11 @@ plugins {
 }
 
 android {
-    namespace = "lt.example.craneplan"
+    namespace = "lt.example.projektai"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "lt.example.craneplan"
+        applicationId = "lt.example.projektai"
         minSdk = 26
         targetSdk = 35
         val run = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
@@ -33,6 +33,7 @@ android {
 }
 
 dependencies {
+    implementation("androidx.appcompat:appcompat:1.7.0")
     testImplementation("junit:junit:4.13.2")
 }
 

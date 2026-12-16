@@ -189,5 +189,5 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: craneplan-debug
-          path: craneplan/build/outputs/apk/debug/craneplan-debug.apk
+          name: projektai-debug
+          path: projektai/build/outputs/apk/debug/projektai-debug.apk

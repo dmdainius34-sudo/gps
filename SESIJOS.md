@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-16 – planšetė (CTT 181: A detalė ruda tik iki skersinės sijos)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-16 – planšetė (CTT 181: tempikliai baigiasi ties blokais)
+- Priežastis: modelio tail0 buvo 14,4, o numatytas uodegos ilgis 15,4 → uodegos sijos (rūšis 1) išsitempdavo ×1,075, o atsvarų plokštės (rūšis 4) – ne, todėl tempikliai baigdavosi 0,84 m (dvi plokštės) už blokų. tail0 = 15,4 (Crane3D MODELS[2]); numatytame ilgyje joks tempimas.
+
+## 2026-12-16 – planšetė (CTT 181: A detalė ruda tik iki skersinės sijos)
 - Ruda tik A detalė (nuo jungties iki skersinės sijos); toliau tempiklių sijos iki uodegos šoninių sijų – baltos.
 
 ## 2026-12-16 – planšetė (CTT 181: A detalė ruda, prasideda ties jungtimi)

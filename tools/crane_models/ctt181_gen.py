@@ -639,4 +639,4 @@ if __name__=='__main__':
         pk+=[('t',c+(1.0,),[(p[0],p[1],p[2]+Ho) for p in t]) for (c,k,t) in tp]
         pk+=[('r',c+(1.0,),[(p[0],p[1],p[2]+Ho) for p in t]) for (c,k,t) in rt]
         pickle.dump(pk,open(sys.argv[2],'wb'))
-    print('PS',PS,'jib0',JIB,'jibOpt',[x[1] for x in JSECS if x[4]>1]); print('drumY',DRYG,'drumZ',DRZG,'tdY',TDY); print('Model: cab0',CAB0,'jibZ',JZ+JH/2,'tailZ',TZ+TGH/2,'apexH',APX,'ropeTop',ROPE_TOP,'hookTop',HOOK_TOP,'loadBot',HOOK_BOT,'cwOut',-TAIL-1.0,'mastTop',SUP,'tail0',TAIL,'trolley0',TR)
+    print('PS',PS,'jib0',JIB,'jibOpt',[x[1] for x in JSECS if x[4]>1]); print('drumY',DRYG,'drumZ',DRZG,'tdY',TDY); print('Model: cab0',CAB0,'jibZ',JZ+JH/2,'tailZ',TZ+TGH/2,'apexH',APX,'ropeTop',ROPE_TOP,'hookTop',HOOK_TOP,'loadBot',HOOK_BOT,'cwOut',-TAIL-1.0,'mastTop',SUP,'tail0',TAIL+1.0,'trolley0',TR)

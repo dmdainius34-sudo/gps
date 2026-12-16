@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-16 – planšetė (CTT 181: blokų rėmas uodegos gale išorėje; šviesesni kranai)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-16 – planšetė (CTT 181: išimta viena atsvarų plokštė)
+- Uodegoje išimta pirmoji didelė atsvarų plokštė (prie mažų blokų rėmo); lieka 0,4 m kiaurymė su kraštų sijomis. Plokščių liko 4.
+
+## 2026-12-16 – planšetė (CTT 181: blokų rėmas uodegos gale išorėje; šviesesni kranai)
 - Mažų blokų rėmas dabar kabo uodegos išorėje, prie jos galo (uodega baigiasi ties atsvarų plokštėmis, TE = -TAIL+2.3); pašalinta galinė aikštelė, turėklai ir konsolės už galo; tempikliai baigiasi ties galu.
 - Kranų apšvietimas (GL): ambientas 0,56+0,22·dangus, difuzinė 0,42 nepriklausomai nuo Saulės (žiemą ryte Saulė po horizontu → kranai atrodė pilki / tamsūs).
 

@@ -480,8 +480,9 @@ def build(lod):
     # atsvarai (CTT 181, vartotojo nuotraukos): aukštos siauros betono plokštės kabo uodegos viduryje tarp šoninių sijų; už jų – raudonas
     # atsvarų krepšys (1,2 × 0,75 × 2,7 m) su X sutvirtinimais ir Cranbalt ženklu
     ya=-TAIL+2.3; zb=DK+0.7; XW=0.5; NW=0.1; ND=0.25; TH=0.4
-    plates=[(2.7,CONC2),(2.7,CONC2),(2.7,CONC),(2.7,CONC2),(2.0,CONC2)]
-    y=ya
+    plates=[(2.7,CONC2),(2.7,CONC),(2.7,CONC2),(2.0,CONC2)]   # pirmoji plokštė (prie mažų blokų rėmo) išimta – uodegoje lieka kiaurymė (vartotojas)
+    y=ya+TH
+    for yy in (ya,ya+TH): beam(rot,(-TW,yy,DK-0.04),(TW,yy,DK-0.04),0.06,WHITE,4)                      # kiaurymės kraštai
     for (hh,c) in plates:
         y0=y+0.01; y1=y+TH-0.01; za=zb-hh
         boxaa(rot,(-XW,y0,za),(XW,y1,zb-ND),c,4)                         # plokštės kūnas

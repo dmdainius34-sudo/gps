@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-15 – planšetė (CTT 181: pintinė pagal artimas nuotraukas)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-16 – planšetė (kabinų stiklas juodas ir permatomas)
+- Abiejų modelių (CTT 331 ir 181) kabinų stiklas – juodas (0,04/0,05/0,07), piešiamas atskiru praėjimu po nepermatomų dalių (alfa 0,55, be gylio rašymo), todėl matosi kabinos vidus; atspindys (blizgesys) liko.
+
+## 2026-12-15 – planšetė (CTT 181: pintinė pagal artimas nuotraukas)
 - Pintinė perdaryta: galvanizuota, mažesnė (0,7 × 0,6 m), grindys 0,8 m žemiau žiedo viršaus, dvi nuožulnios atramos į žiedą ir horizontalūs laikikliai su įstrižainėmis, turėklai (viršus 1,1 m, vidurys 0,55 m) iš trijų pusių; įstrižai gale priešingoje pusėje nei kabina.
 
 ## 2026-12-15 – planšetė (CTT 181: maža pintinė prie viršutinio žiedo)

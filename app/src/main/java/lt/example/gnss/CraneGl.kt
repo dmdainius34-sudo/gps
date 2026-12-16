@@ -68,6 +68,12 @@ class CraneGlDraw {
         if (lc >= 0) { GLES20.glEnableVertexAttribArray(lc); b.position(9); GLES20.glVertexAttribPointer(lc, 4, GLES20.GL_FLOAT, false, 52, b) }
         b.position(0)
         GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, g.nv)
+        // 3) stiklas: juodas, permatomas (piešiamas po nepermatomų dalių, be gylio rašymo) – matosi kabinos vidus
+        GLES20.glUniform1f(uMode, 2f)
+        GLES20.glEnable(GLES20.GL_BLEND); GLES20.glBlendFuncSeparate(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA, GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA)
+        GLES20.glDepthMask(false)
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, g.nv)
+        GLES20.glDepthMask(true); GLES20.glDisable(GLES20.GL_BLEND)
         for (i in 0 until 5) GLES20.glDisableVertexAttribArray(i)
     }
 
@@ -91,6 +97,8 @@ class CraneGlDraw {
             varying vec3 vN; varying vec3 vP; varying vec4 vC;
             void main() {
                 if (uMode > 0.5) { gl_FragColor = vec4(0.0, 0.0, 0.0, 0.36); return; }
+                bool gls = vC.a > 0.85;
+                if (uMode > 1.5) { if (!gls) discard; } else if (gls) discard;
                 vec3 n = normalize(vN); vec3 v = normalize(uCam - vP);
                 if (dot(n, v) < 0.0) n = -n;
                 float d = max(dot(n, uL), 0.0);
@@ -99,7 +107,7 @@ class CraneGlDraw {
                 vec3 h = normalize(uL + v);
                 float sp = pow(max(dot(n, h), 0.0), 36.0) * vC.a * (d > 0.0 ? 1.0 : 0.0);
                 vec3 c = vC.rgb * (amb + (0.45 + 0.25 * uSun) * d) + vec3(1.0, 0.97, 0.9) * sp * (0.5 + 0.5 * uSun);
-                gl_FragColor = vec4(min(c, vec3(1.0)), 1.0);
+                gl_FragColor = uMode > 1.5 ? vec4(min(c, vec3(1.0)), 0.55) : vec4(min(c, vec3(1.0)), 1.0);
             }
         """
     }

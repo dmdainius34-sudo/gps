@@ -437,7 +437,7 @@ object Crane3D {
             val nl = sqrt(nx * nx + ny * ny + nz * nz); if (nl < 1e-300) return; nx /= nl; ny /= nl; nz /= nl
             val r = (cc shr 16 and 255) / 255f; val gg = (cc shr 8 and 255) / 255f; val b = (cc and 255) / 255f
             // blizgesys: stiklas (tamsiai mėlynas) – stiprus, betonas / pilki – silpnas, dažytas metalas – vidutinis
-            val glass = r < 0.3f && gg < 0.36f && b > 0.3f && b < 0.47f
+            val glass = r < 0.09f && gg < 0.10f && b > 0.04f && b < 0.13f
             val spec = if (glass) 0.9f else if (kotlin.math.abs(r - gg) < 0.06f && kotlin.math.abs(gg - b) < 0.06f && r > 0.55f) 0.08f else 0.3f
             for (v in 0 until 3) {
                 val d = clipAdd(g, ev[3 * v], ev[3 * v + 1], ev[3 * v + 2])

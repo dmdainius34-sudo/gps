@@ -1,6 +1,10 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-16 – planšetė (CTT-331 karučio būgnas, 3D labiau paguldytas, krano kortelė ir laikant viršų)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-16 – planšetė (CTT-331 gervė už strėlės šono be susidūrimų; valdymas ir per krano viršų; be koordinačių)
+- flat_top_gen.py: karučio gervė perdaryta – būgnas ilgesnis (DX 0,68), variklis už strėlės šono (x ≈ 1,18), ašis žemai (z JZ+0,40; sekcijos 14 įstrižainė ten ≥ 0,63, apatinė juosta ≤ 0,1 – tarpas laisvas), po būgnu plona skardos plokštė (2,5 cm) ir plonos skardos stovai. Naujas Model laukas `tdZ` (būgno ašies z; CTT-331 4,81) – būgno sukimosi ašis ir lyno taškas Crane3D.
+- PlanView: PDF / nuotraukos plane kryželis be koordinačių teksto (tik PGD planui); bakstelėjus krano viršų (galvą, strėlę, uodegą) atsidaro valdymo juosta kaip bokštą (anksčiau tik bokštas; ilgas palaikymas – kortelė – jau veikė). Abiejose kopijose.
+
+## 2026-12-16 – planšetė (CTT-331 karučio būgnas, 3D labiau paguldytas, krano kortelė ir laikant viršų)
 - flat_top_gen.py: karučio gervės būgnas pailgintas DX = 0,35 m (stovai, plokštė, vijos, reduktorius, variklis, gnybtų dėžutė, kabelis perstumti): variklis ties plokštės galu (ten, kur vartotojo kryžiukas). crane_ft.bin perkurtas (app ir projektai).
 - PlanView: 3D mygtukas pasvirimas 58° → 74°, gestu iki 82° (buvo 70°). Crane3D.project: nauji `Scr.ht` – krano viršaus atkarpos (galva, strėlė, uodega); ilgai palaikius galvą / strėlę / uodegą atsiranda krano kortelė (kaip bokštą). Bakstelėjimas (valdymo juosta) – kaip buvo, tik bokštas. Abiejose kopijose (app ir projektai).
 - Projektų režime koordinatės nereikalingos: kryželio skaičiai – tariamos plano centro koordinatės (pririšimui 📍 / perkėlimui į Vault žemėlapį); mastelis ir kranų dydžiai nuo jų nepriklauso.

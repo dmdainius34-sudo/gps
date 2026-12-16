@@ -131,7 +131,7 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
     private var crossHidden = ctx.getSharedPreferences("plan_view", Context.MODE_PRIVATE).getBoolean("cross_hidden", false)
     private val gd = android.view.GestureDetector(ctx, object : android.view.GestureDetector.SimpleOnGestureListener() {
         override fun onSingleTapUp(e: MotionEvent): Boolean {
-            craneScr?.let { k -> Crane3D.hit(e.x, e.y, 28f * dp, k.hl)?.let { id -> onCraneTap?.invoke(id); return true } }
+            craneScr?.let { k -> Crane3D.hit(e.x, e.y, 28f * dp, k.hl + k.ht)?.let { id -> onCraneTap?.invoke(id); return true } }
             if (crossHidden && kotlin.math.hypot(e.x - 26f * dp, e.y - height / 2f) < 26f * dp) {
                 crossHidden = false; context.getSharedPreferences("plan_view", Context.MODE_PRIVATE).edit().putBoolean("cross_hidden", false).apply()
                 invalidate(); return true
@@ -487,7 +487,7 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
                 c.drawLine(cx - r, cy, cx - 4 * dp, cy, pCross); c.drawLine(cx + 4 * dp, cy, cx + r, cy, pCross)
                 c.drawLine(cx, cy - r, cx, cy - 4 * dp, pCross); c.drawLine(cx, cy + 4 * dp, cx, cy + r, pCross)
                 val tw = pTxt.measureText(centreText)
-                c.drawText(centreText, cx - tw / 2, cy + r + 18 * dp, pTxt)
+                if (geo.isPgd) c.drawText(centreText, cx - tw / 2, cy + r + 18 * dp, pTxt)   // planui iš PDF / nuotraukos koordinatės nerodomos (tik kryželis)
                 // šiaurės kryptis ekrane (planą pasukus)
                 geo.uvOf(ll[0] + 0.0005, ll[1])?.let { uv ->
                     val q = floatArrayOf((uv[0] * bmp.width).toFloat(), (uv[1] * bmp.height).toFloat()); if (!mapP(q)) return@let

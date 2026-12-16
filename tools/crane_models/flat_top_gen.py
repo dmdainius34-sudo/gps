@@ -432,9 +432,10 @@ def build(lod):
     # ---------- karutis, lynai, kablys ----------
     # karučio gervė – strėlės viduje virš kabinos (vartotojo nuotraukos): ilgas būgnas skersai su lyno vijomis, vienoje pusėje
     # tame pačiame ašies tęsinyje cilindrinis variklis, kitoje – mažas ribotuvas su kabeliu; po jais rėmas su plokšte
-    gy=2.2; gz=JZ+0.55; DX=0.35   # būgnas pailgintas DX (vartotojas): variklis toliau į šoną, ten kur kryžiukas   # kaip tikrovėje – variklis išlenda iš konstrukcijų (vartotojas), tik dailesnis
-    boxaa(rot,(-0.75,gy-0.35,JZ+0.2),(0.85+DX,gy+0.35,JZ+0.26),WHITE,1)                               # plokštė
-    for x in (-0.62,0.37+DX): boxaa(rot,(x-0.04,gy-0.12,JZ+0.26),(x+0.04,gy+0.12,gz),WHITE,1)          # stovai
+    gy=2.2; gz=JZ+0.40; DX=0.68   # būgnas pailgintas DX (vartotojas): variklis už strėlės šono (x ≈ 1,18), ašis žemai (JZ+0,40, programoje tdZ 4,81) –
+    # tarp sekcijos 14 įstrižainės (z > 0,63) ir apatinės juostos (z < 0,1) laisvas tarpas; po būgnu – plona skardos plokštė (2,5 cm)
+    boxaa(rot,(-0.75,gy-0.35,JZ+0.10),(0.85+DX,gy+0.35,JZ+0.125),WHITE,1)                            # plokštė – plona skarda, guli ant apatinių juostų, išlenda už strėlės šono
+    for x in (-0.62,0.37+DX): boxaa(rot,(x-0.015,gy-0.25,JZ+0.125),(x+0.015,gy+0.25,gz),WHITE,1)       # stovai – plonos skardos
     nv=12 if not lod else 1
     for k in range(nv):
         xa=-0.58+(0.93+DX)*k/nv; xb=-0.58+(0.93+DX)*(k+1)/nv
@@ -453,7 +454,7 @@ def build(lod):
     cyl(rot,(0.5+DX,gy,gz+0.95),(0.5+DX,gy,gz+0.99),0.05,8,DARK,1)
     boxaa(rot,(0.6+DX,gy-0.1,gz+0.4),(0.73+DX,gy+0.1,gz+0.58),MOTOR2,1)                                 # gnybtų dėžutė
     boxaa(rot,(-0.76,gy-0.07,gz-0.06),(-0.62,gy+0.07,gz+0.08),LIMIT,1)                            # ribotuvas
-    chord(rot,[(-0.69,gy+0.07,gz),(-0.69,gy+0.25,JZ+0.27),(0.6+DX,gy+0.25,JZ+0.27),(0.66+DX,gy+0.1,gz+0.45)],0.02,DARK,1)   # kabelis
+    chord(rot,[(-0.69,gy+0.07,gz),(-0.69,gy+0.25,JZ+0.15),(0.6+DX,gy+0.25,JZ+0.15),(0.66+DX,gy+0.1,gz+0.45)],0.02,DARK,1)   # kabelis
     # trečias karučio lyno skridinys – strėlės viduje po viršutine juosta prie galvos (iš jo lynas leidžiasi į karučio gervę)
     cyl(rot,(0.13,3.2,JZ+1.95),(0.27,3.2,JZ+1.95),0.15,10 if not lod else 6,DARK,1)
     beam(rot,(0.2,3.2,JZ+1.95),(0.0,3.2,JZ+2.32),0.04,BLUE,1)

@@ -51,6 +51,8 @@ object Crane3D {
                 val drumTail: Boolean = true,
                 /** Karučio gervės būgno ašies y modelyje (CTT-331 – virš kabinos 2,2; CTT-181 – už kabinos). */
                 val tdY: Double = 2.2,
+                /** Karučio gervės būgno ašies z (m nuo sukimosi lygio); NaN – ropeTop + 1,0. */
+                val tdZ: Double = Double.NaN,
                 /** Strėlės galas už nominalaus siekio (c.jib), m: CTT-331 – 1,5; CTT-181 – 3,0 (66,5 + 1,5 m prie 65 m). */
                 val tipOff: Double = 1.5,
                 /** Kėlimo skridinių bloko poslinkis į priekį (m) lyginant su CTT-331 (2,6 / 1,6 / 3,2 m nuo ašies). */
@@ -65,7 +67,7 @@ object Crane3D {
         // nesisuka apatinis masyvus žiedas tiesiai ant bokšto sekcijos (0,85 m; vartotojo kranas be TSK 212), sukasi: viršutinis žiedas 0,8 + Cab Tower Section 3,61 m; kabinos grindys Ho + 2,25 m
         // DVP „Visorių g. 27“ (M ~1:500): CTT-331 (brėžinyje klaidingai „CTT-332“, vartotojas 2026-12-14) – Lstr 45 m, Ho 39,45 m, bokštas 1,76 m, uodega ~19,9 m;
         // CTT-181 – Lstr 45 / 40 m, Ho 32,9 / 21,1 m, bokštas 1,90 m, uodega ~15,4 m. Abu – „Flat Top“ modelis.
-        Model("CTT-331", "crane_ft.bin", 45.61, 17.0, 2.25, -18.0, -8.01, -6.0, 3.96, 25.0, true, 0.0, 1.0, 5.51, 4.16, 6.73, 39.45, 45.0, 19.9, false, 2.44, 1.76, 0.85, -15.98, 5.51, JIB_OPT),
+        Model("CTT-331", "crane_ft.bin", 45.61, 17.0, 2.25, -18.0, -8.01, -6.0, 3.96, 25.0, true, 0.0, 1.0, 5.51, 4.16, 6.73, 39.45, 45.0, 19.9, false, 2.44, 1.76, 0.85, -15.98, 5.51, JIB_OPT, tdZ = 4.81),
         Model("Bėginis", "crane_rail.bin", 31.14, 18.28, 1.4, -16.24, -3.35, -2.3, 0.8, 9.1, false, 3.92, 14.5, 2.2, 1.4, 7.9, 14.5, 31.1, 18.3, true, 2.99),
         // CTT-181/B-8 TS21 (Terex dalių sąrašas ir nuotraukos 2026-12-15; tools/crane_models/ctt181_gen.py): bokštas TS21 2,1 m (brėžinyje 1,90), strėlė 1,11 m pločio,
         // bazinė 35 m = sekcijos 22 + 23 + 24 + 25 + galas, papildomos 5…10 (+5 m iki 65 m), uodega 15,4 m, gervė prie bokšto
@@ -534,7 +536,7 @@ object Crane3D {
                         if (kd == 9 && !M.drumY.isNaN()) { val a = hd / 0.6; val cs = cos(a); val sn = sin(a); val dy = y0 - M.drumY; val dzz = z0 - M.drumZ
                             yb = M.drumY + dy * cs - dzz * sn; zb = M.drumZ + dy * sn + dzz * cs }
                         // 10 – karučio būgnas (strėlėje virš kabinos, ašis y 2,2, z ropeTop + 1,0; r 0,2): sukasi pagal karučio poslinkį
-                        if (kd == 10) { val gy = M.tdY; val gz = M.ropeTop + 1.0; val a = trD / 0.2; val cs = cos(a); val sn = sin(a)
+                        if (kd == 10) { val gy = M.tdY; val gz = if (M.tdZ.isNaN()) M.ropeTop + 1.0 else M.tdZ; val a = trD / 0.2; val cs = cos(a); val sn = sin(a)
                             val dy = y0 - gy; val dzz = z0 - gz; yb = gy + dy * cs - dzz * sn; zb = gz + dy * sn + dzz * cs }
                         val y = when (kd) {
                             4 -> yb - M.cwOut - c.tail
@@ -647,7 +649,7 @@ object Crane3D {
                 rope(-0.06, ty, zt, yA, jz - 0.02, 0.012 * (yA - ty), 0.022, dark)   // už karučio lynai persikryžiuoja (karučio skridiniai)
                 // karučio lynas (vartotojas): nuo karučio gervės strėlėje virš kabinos žemyn, po strėle pro karutį iki galo skridinio,
                 // apsuka skridinį ir grįžta strėlės viduje atgal į gervę
-                val yD = stretch(M.tdY, kj, kt); val zD = M.ropeTop + 0.45 + 0.55   // karučio būgno ašis (r 0,2)
+                val yD = stretch(M.tdY, kj, kt); val zD = if (M.tdZ.isNaN()) M.ropeTop + 0.45 + 0.55 else M.tdZ   // karučio būgno ašis (r 0,2)
                 rope(-0.06, yD, zD - 0.21, yS - 0.22, jz - 0.3, 0.0, 0.012, dark)                          // nuo gervės žemyn į mažą skridinį
                 rope(-0.06, yS, jz - 0.52, ty, zt, 0.012 * (ty - yS), 0.012, dark)
                 // ties galu lynas gula į skridinį: ateina iš apačios, apsuka jo priekį, grįžta iš viršaus į strėlės vidų

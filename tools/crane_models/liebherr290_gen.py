@@ -66,7 +66,13 @@ def build(lod):
     def head(z):
         t=(z-RU)/(APZ-RU); hx=0.82-0.50*t; y0=HY[0]+(APY-0.30-HY[0])*t; y1=HY[1]+(APY+0.30-HY[1])*t
         return [(-hx,y0),(hx,y0),(hx,y1),(-hx,y1)]
-    for i in range(4): beam(rot,(head(RU)[i][0],head(RU)[i][1],RU),(head(APZ)[i][0],head(APZ)[i][1],APZ),0.16,YEL,1)
+    HB=0.55                                                                                   # galvos rėmas pratęstas žemyn iki žiedo flanšo
+    for i in range(4): beam(rot,(head(HB)[i][0],head(HB)[i][1],HB),(head(APZ)[i][0],head(APZ)[i][1],APZ),0.16,YEL,1)
+    P0=head(HB); P1=head(RU)
+    for i in range(4):
+        beam(rot,(P0[i][0],P0[i][1],HB),(P0[(i+1)%4][0],P0[(i+1)%4][1],HB),0.10,YEL,1)
+        a=P0[i]; b=P0[(i+1)%4]; c_=P1[i]; d=P1[(i+1)%4]
+        beam(rot,(a[0],a[1],HB),(d[0],d[1],RU),0.09,YEL,1); beam(rot,(b[0],b[1],HB),(c_[0],c_[1],RU),0.09,YEL,1)
     for k in range(len(bz)):
         P=head(bz[k])
         for i in range(4): beam(rot,(P[i][0],P[i][1],bz[k]),(P[(i+1)%4][0],P[(i+1)%4][1],bz[k]),0.10,YEL,1)

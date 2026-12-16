@@ -57,8 +57,6 @@ def build(lod):
     # ---------- sukamoji platforma (Drehbühne) ----------
     tube(rot,1.45,1.0,0.0,0.45,STEEL,1,24)
     boxaa(rot,(-1.37,-2.1,0.35),(1.37,1.9,RU),YEL,1)                                         # platformos rėmas
-    grate(rot,-2.9,-1.37,-0.3,2.6,RU,1,lod)                                                  # kabinos aikštelė kairėje
-    railing(rot,[(-2.9,-0.3),(-2.9,2.6),(-1.37,2.6)],RU,GALV,1,lod)
     for sy in (-0.9,0.7): cyl(rot,(1.2,sy,RU),(1.2,sy,RU+0.8),0.25,10 if not lod else 6,BLACKM,1)   # posūkio varikliai
     boxaa(rot,(0.5,-1.9,RU),(1.3,-1.1,RU+1.5),G.CABW,1)                                       # elektros spinta
     # ---------- bokšto galva (Turmspitze): grotelinė, siaurėjanti į viršų ----------
@@ -147,7 +145,7 @@ def build(lod):
         if k<3: boxaa(rot,(-1.1,y0+0.05,DK+1.1),(1.1,y0+0.73,DK+2.1),c,4)
     for sx in (-1,1): beam(rot,(sx*1.25,-TAILE+0.05,DK),(sx*1.25,-TAILE+0.05,DK+2.1),0.08,YELD,4)    # galinis rėmas
     # ---------- kabina (2,0 × 1,3 × 2,5 m): kairėje po strėlės šaknimi, durys gale ----------
-    X0=-3.1; X1=-1.5; Y0=0.35; Y1=2.25; Z0=RU; Z1=RU+2.45
+    X0=-0.65; X1=0.65; Y0=-0.35; Y1=1.35; Z0=RU; Z1=RU+2.45   # kabina bokšto (galvos) viduje
     boxaa(rot,(X0,Y0,Z0-0.12),(X1,Y1,Z0),G.CABW,1)                                           # grindys
     boxaa(rot,(X0-0.06,Y0,Z1),(X1+0.06,Y1+0.06,Z1+0.1),G.CABW,1)                              # stogas
     for (x,y) in ((X0,Y0),(X1,Y0),(X0,Y1),(X1,Y1)): beam(rot,(x,y,Z0),(x,y,Z1),0.08,G.CABW,1)
@@ -172,8 +170,6 @@ def build(lod):
             xp=xc+sx*0.40; boxaa(rot,(xp-0.09,yc-0.02,fz+0.30),(xp+0.09,yc+0.50,fz+0.74),G.MESHD,1)
             if not lod: cyl(rot,(xp,yc+0.12,fz+0.74),(xp,yc+0.12,fz+0.93),0.016,6,C1,1); cyl(rot,(xp,yc+0.12,fz+0.93),(xp,yc+0.12,fz+0.98),0.032,8,(0.85,0.15,0.1),1)
     chair((X0+X1)/2,Y0+0.8,Z0)
-    # kabinos laikikliai prie platformos
-    for y in (Y0+0.2,Y1-0.2): beam(rot,(X1,y,Z0-0.12),(-1.37,y,RU-0.1),0.12,YEL,1)
     # ---------- kėlimo lynai: iš būgno į bokšto galvos skridinį ir strėle iki karučio ----------
     R0=(0.0,DRY,DRZ+DR+0.01); S1=(0.0,APY,APZ+0.5)
     beam(rot,R0,S1,0.035,DARK,8)

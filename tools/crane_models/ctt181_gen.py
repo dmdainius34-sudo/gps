@@ -494,18 +494,23 @@ def build(lod):
             for (sx,zz) in ((-1,za+hh*0.62),(1,za+hh*0.3)): cyl(rot,(sx*XW,(y0+y1)/2,zz),(sx*(XW+0.08),(y0+y1)/2,zz),0.035,6,DARK,4)
         y+=TH
     # krepšys uodegos gale: kampiniai stovai, viršutinis ir apatinis rėmas, X sutvirtinimai šonuose, ženklas gale
+    RED=(0.70,0.13,0.11)
     bx=0.68; by0=-TAIL-0.9; by1=-TAIL+0.3; bz0=DK-2.3; bz1=DK+0.5
-    for (x,yy) in ((-bx,by0),(bx,by0),(bx,by1),(-bx,by1)): boxaa(rot,(x-0.05,yy-0.05,bz0),(x+0.05,yy+0.05,bz1),BLUE,4)
+    for (x,yy) in ((-bx,by0),(bx,by0),(bx,by1),(-bx,by1)): boxaa(rot,(x-0.05,yy-0.05,bz0),(x+0.05,yy+0.05,bz1),RED,4)
     for z in (bz0,bz1,DK-0.9):
-        beam(rot,(-bx,by0,z),(bx,by0,z),0.08,BLUE,4); beam(rot,(-bx,by1,z),(bx,by1,z),0.08,BLUE,4)
-        beam(rot,(-bx,by0,z),(-bx,by1,z),0.08,BLUE,4); beam(rot,(bx,by0,z),(bx,by1,z),0.08,BLUE,4)
+        beam(rot,(-bx,by0,z),(bx,by0,z),0.08,RED,4); beam(rot,(-bx,by1,z),(bx,by1,z),0.08,RED,4)
+        beam(rot,(-bx,by0,z),(-bx,by1,z),0.08,RED,4); beam(rot,(bx,by0,z),(bx,by1,z),0.08,RED,4)
     for sx in (-1,1):
-        beam(rot,(sx*bx,by0,bz0),(sx*bx,by1,DK-0.9),0.06,BLUE,4); beam(rot,(sx*bx,by1,bz0),(sx*bx,by0,DK-0.9),0.06,BLUE,4)
-        beam(rot,(sx*bx,by0,DK-0.9),(sx*bx,by1,bz1),0.06,BLUE,4); beam(rot,(sx*bx,by1,DK-0.9),(sx*bx,by0,bz1),0.06,BLUE,4)
+        beam(rot,(sx*bx,by0,bz0),(sx*bx,by1,DK-0.9),0.06,RED,4); beam(rot,(sx*bx,by1,bz0),(sx*bx,by0,DK-0.9),0.06,RED,4)
+        beam(rot,(sx*bx,by0,DK-0.9),(sx*bx,by1,bz1),0.06,RED,4); beam(rot,(sx*bx,by1,DK-0.9),(sx*bx,by0,bz1),0.06,RED,4)
     boxaa(rot,(-0.45,by0-0.03,bz0+0.15),(0.45,by0,bz0+1.05),(0.10,0.14,0.30),4)                        # tamsiai mėlyna lenta
     for (a1,b1) in (((-0.2,0.0),(0.0,0.2)),((0.0,0.2),(0.2,0.0)),((0.2,0.0),(0.0,-0.2)),((0.0,-0.2),(-0.2,0.0))):
         beam(rot,(a1[0]*0.9,by0-0.04,bz0+0.6+a1[1]),(b1[0]*0.9,by0-0.04,bz0+0.6+b1[1]),0.035,(0.85,0.65,0.15),4)   # Cranbalt rombas (geltonas)
-    boxaa(rot,(-0.62,by0+0.1,bz0+0.1),(0.62,by1-0.1,bz0+0.3),CONC2,4)                                   # blokas krepšio apačioje
+    # atsvarų blokai krepšio viduje (nuotrauka): 4 gulsčios betono plokštės viena ant kitos, viršus – tuščias rėmas su turėklu
+    for k in range(4):
+        za=bz0+0.12+0.46*k
+        boxaa(rot,(-0.60,by0+0.1,za),(0.60,by1-0.1,za+0.44),CONC2 if k%2==0 else CONC,4)
+        if not lod: boxaa(rot,(-0.62,by0+0.1,za+0.2),(-0.58,by1-0.1,za+0.24),DARK,4)                  # siūlė
     # kėlimo gervė 30 AFC 40 (1,5 × 0,88 × 1,8 m): sekcijos 22 gale prie bokšto – grindys su turėklais, rėmas, būgnas, reduktorius ir variklis
     DRY=DRYG; DRZ=DRZG; DR=0.45
     grate(rot,-1.0,1.0,DRY-0.95,TDY+1.0,DK,1,lod)                                                       # bendra grindų aikštelė abiem gervėm

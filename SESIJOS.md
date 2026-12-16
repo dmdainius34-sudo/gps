@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-16 – planšetė (kranisto kėdė kabinose)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-16 – planšetė (CTT 181: atsvarų krepšys raudonas su blokais)
+- Uodegos galo atsvarų krepšys (CTT 181) perdažytas raudonai (pagal nuotrauką), viduje – 4 gulsčios betono plokštės viena ant kitos (viršuje tuščias rėmas), dalinai matosi pro X sutvirtinimus; Cranbalt ženklas ant durų liko.
+
+## 2026-12-16 – planšetė (kranisto kėdė kabinose)
 - Abiejų modelių (CTT 331 ir 181) kabinose – kranisto kėdė (sėdynė, atlošas, galvos atrama, porankiai), abipus pultai su svirtimis ir mygtukais, pedalai; matosi pro permatomą stiklą. Generatoriai: funkcija `chair` ctt181_gen.py ir flat_top_gen.py.
 
 ## 2026-12-16 – planšetė (kabinų stiklas juodas ir permatomas)

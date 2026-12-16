@@ -70,9 +70,12 @@ object Crane3D {
         // CTT-181/B-8 TS21 (Terex dalių sąrašas ir nuotraukos 2026-12-15; tools/crane_models/ctt181_gen.py): bokštas TS21 2,1 m (brėžinyje 1,90), strėlė 1,11 m pločio,
         // bazinė 35 m = sekcijos 22 + 23 + 24 + 25 + galas, papildomos 5…10 (+5 m iki 65 m), uodega 15,4 m, gervė prie bokšto
         Model("CTT-181", "crane_181.bin", 38.2, 15.4, 1.15, -15.4, -8.01, -6.0, 3.25, 20.0, true, 0.0, 1.0, 4.8, 3.45, 5.93, 32.9, 45.0, 15.4, false, 2.10, 1.90, 0.6, -5.2, 4.4, JIB_OPT_181,
-            jibBase = 35.0, tipSwitch = 3, tipHi = 1.63, tipLo = 1.13, tipLen = 1.5, tipEnd = 0.93, drumTail = false, tdY = -3.2, tipOff = 3.0, pulShift = 1.8))
+            jibBase = 35.0, tipSwitch = 3, tipHi = 1.63, tipLo = 1.13, tipLen = 1.5, tipEnd = 0.93, drumTail = false, tdY = -3.2, tipOff = 3.0, pulShift = 1.8,
+        // Liebherr 290 HC (1983 m. lankstinukas, vartotojo PDF 2026-12-16; tools/crane_models/liebherr290_gen.py): bokštas 2,3 m, strėlė 31,7…70 m, uodega 22,7 m
+        Model("LH 290 HC", "crane_290.bin", 55.39, 22.7, 0.9, -22.7, -8.01, -6.0, 2.85, 25.0, true, 0.0, 1.0, 4.235, 3.01, 12.1, 30.0, 48.3, 22.7, false, 2.30, 2.30, 0.6, -15.8, 4.47,
+            tipOff = 0.0, drumTail = true))
     /** Mygtukų tvarka kortelėje. */
-    val MODEL_ORDER = intArrayOf(0, 2, 1)
+    val MODEL_ORDER = intArrayOf(0, 2, 3, 1)
     fun md(c: C) = MODELS[c.model.coerceIn(0, MODELS.size - 1)]
     const val DEF_LAT = 54.7400170; const val DEF_LON = 25.2545162      // išmatuotas bokšto centras (ETRS89, 2026-12-10)
 

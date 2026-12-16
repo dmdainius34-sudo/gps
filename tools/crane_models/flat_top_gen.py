@@ -278,6 +278,27 @@ def build(lod):
     for y in (-0.3,0.8):
         beam(rot,(-Px,y,cz-0.08),(X0+0.05,y,cz-0.08),0.14,BLUE,1)
         beam(rot,(-Px,y,cz-0.75),(X0+0.4,y,cz-0.1),0.1,BLUE,1)
+    # kranisto kėdė su valdymo svirtimis (matoma pro permatomą stiklą): kėdė žiūri į priekį (+y), po šonais pultai su svirtimis
+    def chair(xc,yc,fz):
+        CH_=(0.10,0.10,0.12); CH2=(0.20,0.20,0.22)
+        cyl(rot,(xc,yc,fz),(xc,yc,fz+0.06),0.28,16 if not lod else 8,CH_,1)                      # pagrindas
+        cyl(rot,(xc,yc,fz+0.06),(xc,yc,fz+0.46),0.045,8,CH2,1)                                    # kolona
+        boxaa(rot,(xc-0.24,yc-0.22,fz+0.46),(xc+0.24,yc+0.24,fz+0.54),CH_,1)                    # sėdynė
+        boxaa(rot,(xc-0.23,yc-0.31,fz+0.54),(xc+0.23,yc-0.21,fz+1.12),CH_,1)                     # atlošas
+        boxaa(rot,(xc-0.15,yc-0.31,fz+1.12),(xc+0.15,yc-0.23,fz+1.38),CH_,1)                     # galvos atrama
+        for sx in (-1,1):
+            xa=xc+sx*0.28
+            boxaa(rot,(xa-0.04,yc-0.18,fz+0.62),(xa+0.04,yc+0.26,fz+0.67),CH2,1)                 # porankis
+            boxaa(rot,(xa-0.04,yc-0.12,fz+0.54),(xa+0.04,yc-0.08,fz+0.62),CH2,1)
+            xp=xc+sx*0.40                                                                       # pultas su svirtimi
+            boxaa(rot,(xp-0.09,yc-0.02,fz+0.30),(xp+0.09,yc+0.50,fz+0.74),MESHD,1)
+            boxaa(rot,(xp-0.09,yc+0.30,fz+0.74),(xp+0.09,yc+0.50,fz+0.80),CH2,1)
+            if not lod:
+                cyl(rot,(xp,yc+0.12,fz+0.74),(xp,yc+0.12,fz+0.93),0.016,6,CH_,1)               # svirtis
+                cyl(rot,(xp,yc+0.12,fz+0.93),(xp,yc+0.12,fz+0.98),0.032,8,(0.85,0.15,0.1),1)    # rankenėlė
+                boxaa(rot,(xp-0.05,yc+0.34,fz+0.80),(xp+0.05,yc+0.46,fz+0.83),(0.7,0.7,0.2),1)  # mygtukai
+        for sx in (-1,1): boxaa(rot,(xc+sx*0.12-0.07,yc+0.62,fz),(xc+sx*0.12+0.07,yc+0.80,fz+0.10),CH_,1)   # pedalai
+    chair((X0+X1)/2,YB+0.75,cz)
     # takas prie kabinos durų (iš galvos aikštelės) su turėklais
     grate(rot,X0-0.05,-Px,YB-0.7,YB-0.04,cz-0.05,1,lod)
     railing(rot,[(X0-0.05,YB-0.08),(X0-0.05,YB-0.7),(-Px,YB-0.7)],cz,WHITE,1,lod)

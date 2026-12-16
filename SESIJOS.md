@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-16 – planšetė (kabinų stiklas juodas ir permatomas)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-16 – planšetė (kranisto kėdė kabinose)
+- Abiejų modelių (CTT 331 ir 181) kabinose – kranisto kėdė (sėdynė, atlošas, galvos atrama, porankiai), abipus pultai su svirtimis ir mygtukais, pedalai; matosi pro permatomą stiklą. Generatoriai: funkcija `chair` ctt181_gen.py ir flat_top_gen.py.
+
+## 2026-12-16 – planšetė (kabinų stiklas juodas ir permatomas)
 - Abiejų modelių (CTT 331 ir 181) kabinų stiklas – juodas (0,04/0,05/0,07), piešiamas atskiru praėjimu po nepermatomų dalių (alfa 0,55, be gylio rašymo), todėl matosi kabinos vidus; atspindys (blizgesys) liko.
 
 ## 2026-12-15 – planšetė (CTT 181: pintinė pagal artimas nuotraukas)

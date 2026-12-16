@@ -10,20 +10,20 @@ sys.path.insert(0,__file__.rsplit('/',1)[0] if '/' in __file__ else '.')
 import ctt181_gen as G
 from ctt181_gen import beam,boxaa,cyl,tube,hexa,grate,railing,chord,nodes,frustum,pack
 H0=36.0
-SUP=1.2
+SUP=1.9
 MW=2.30; MC=MW/2-0.1
-RU=1.2              # sukamoji platforma (Drehbühne): viršus virš sukimosi lygio
+RU=2.6              # bokšto galvos grotelių pradžia (virš kabinos stogo)
 JZ=3.3              # strėlės apatinės juostos (karučio bėgiai) z
 JH=1.87; JW=0.70    # strėlės aukštis ir apatinių juostų ašys ±0,70 (plotis 1,63 su juostomis)
 ZT=JZ+JH-0.17       # viršutinė juosta
 TZ=2.55             # kontrastrėlės apatinės juostos
 TH=0.92             # kontrastrėlės aukštis
 DK=TZ+TH            # kontrastrėlės takas (viršutinių juostų lygis)
-HY=[-0.45,1.40]     # bokšto galva (nesisukanti dalis nuo strėlės pasukimo): y ribos apačioje
+HY=[-0.45,1.60]     # bokšto galva (nesisukanti dalis nuo strėlės pasukimo): y ribos apačioje
 APZ=JZ+8.8          # bokšto galvos viršus
 APY=0.55
 TAILE=22.7          # uodegos galas nuo ašies
-Y0J=1.4             # strėlės šaknis
+Y0J=1.6             # strėlės šaknis
 # strėlės sekcijos (ilgis, aukštis m): šaknis 12,02 (1,96), 12,02 ×2, 10,36, 5,36, galas
 JS=[(12.02,1.96),(12.02,1.87),(12.02,1.87),(10.36,1.87),(5.36,1.87)]
 TIPL=2.21
@@ -47,23 +47,64 @@ def build(lod):
                 z1=H0*(k+1)/n; s,e=(a,b) if (k+i)%2==0 else (b,a)
                 beam(fixed,(s[0],s[1],z0),(e[0],e[1],z1),0.09 if not lod else 0.13,YEL,0)
     for (x,y) in cs: boxaa(fixed,(x-0.3,y-0.3,0),(x+0.3,y+0.3,0.2),GREY,0)
-    # ---------- nesisukanti viršaus dalis: atraminė rėmo dėžė ir aikštelė su turėklais ----------
+    # ---------- nesisukanti viršaus dalis: bokšto viršaus kūginė atrama (nuotrauka) ir aikštelė su turėklais ----------
     zr=-SUP
-    tube(top,1.30,1.05,zr,zr+0.01,STEEL,6,24)
-    boxaa(top,(-MW/2-0.05,-MW/2-0.05,zr-0.12),(MW/2+0.05,MW/2+0.05,zr),STEEL,6)
+    frustum(top,zr,1.15,zr+0.8,1.5,YEL,6)                                                       # išsiplečianti atrama (dažyta, nuožulnios sienos)
     zf=zr-1.25
     grate(top,-MW/2-0.9,MW/2+0.9,-MW/2-0.9,MW/2+0.9,zf,6,lod)
     railing(top,[(-MW/2-0.9,-MW/2-0.9),(MW/2+0.9,-MW/2-0.9),(MW/2+0.9,MW/2+0.9),(-MW/2-0.9,MW/2+0.9),(-MW/2-0.9,-MW/2-0.9)],zf,GALV,6,lod)
-    # ---------- sukamoji platforma (Drehbühne) ----------
-    tube(rot,1.55,1.15,-SUP,-0.7,STEEL,1,28)                                                 # sukimosi guolio žiedas (apatinis)
-    tube(rot,1.50,1.15,-0.7,-0.55,GREY,1,28)                                                 # flanšas
-    G.ctube(rot,1.50,1.30,1.10,-0.55,-0.45,YEL,1,28)                                          # viršutinis žiedas – ant jo stovi bokšto galvos rėmas su kabina
-    boxaa(rot,(-1.37,-2.1,RU-0.2),(1.37,1.9,RU),YEL,1)                                       # platformos plokštė
-    for sy in (-0.9,0.7): cyl(rot,(1.2,sy,RU),(1.2,sy,RU+0.8),0.25,10 if not lod else 6,BLACKM,1)   # posūkio varikliai
-    boxaa(rot,(0.5,-1.9,RU),(1.3,-1.1,RU+1.5),G.CABW,1)                                       # elektros spinta
+    # ---------- sukamoji dalis (vartotojo nuotrauka): guolis, plokščias žiedas, atraminis rėmas su trikampėmis kniedėmis, kabina, jungčių sija ----------
+    tube(rot,1.55,1.30,zr+0.8,zr+0.95,BLACKM,1,28)                                              # sukimosi guolis (juodas)
+    tube(rot,1.55,1.30,zr+0.95,-0.45,YEL,1,16)                                                   # plokščias žiedas (aštuonkampis)
+    cyl(rot,(0,0,-0.5),(0,0,-0.45),1.5,16,YELD,1)
+    def tri(P,Q,R,c): rot.append((c,1,[P,Q,R]))
+    for (xl,yl) in ((-0.5,-0.35),(0.5,-0.35),(-0.5,1.35),(0.5,1.35)): boxaa(rot,(xl-0.15,yl-0.15,-0.45),(xl+0.15,yl+0.15,0.6),YEL,1)   # kampiniai stulpai
+    for sx in (-1,1):                                                                            # trikampės kniedės šonuose (V)
+        x=sx*0.65
+        tri((x,-0.2,-0.45),(x,-0.2,0.6),(x,0.5,-0.45),YEL); tri((x,1.2,-0.45),(x,1.2,0.6),(x,0.5,-0.45),YEL)
+    for sy in (-0.5,1.5):
+        tri((-0.5,sy,-0.45),(-0.5,sy,0.6),(0.0,sy,-0.45),YEL); tri((0.5,sy,-0.45),(0.5,sy,0.6),(0.0,sy,-0.45),YEL)
+    for yy in (0.05,0.95):                                                                       # du vertikalūs posūkio variklių reduktoriai
+        cyl(rot,(0.35,yy,-0.45),(0.35,yy,0.3),0.2,12 if not lod else 6,YELD,1); cyl(rot,(0.35,yy,0.3),(0.35,yy,0.5),0.13,10,YEL,1)
+    boxaa(rot,(-0.7,-0.55,0.45),(0.7,1.55,0.6),YELD,1)                                           # kabinos grindų rėmas
+    # ---------- kabina (2,0 × 1,3 m, aukštis 1,9): balta dėžė su dideliu apvaliu šoniniu langu, priekyje du stiklai; ant atraminio rėmo ----------
+    X0=-0.65; X1=0.65; Y0=-0.5; Y1=1.5; Z0=0.6; Z1=2.5
+    def qd(P,c): rot.append((c,1,[P[0],P[1],P[2]])); rot.append((c,1,[P[0],P[2],P[3]]))
+    def panelx(x,y0,y1,z0,z1,w,c=G.CABW):                       # siena x=const (y,z): w=(y0,y1,z0,z1) – langas
+        wy0,wy1,wz0,wz1=w
+        qd([(x,y0,z0),(x,y1,z0),(x,y1,wz0),(x,y0,wz0)],c); qd([(x,y0,wz1),(x,y1,wz1),(x,y1,z1),(x,y0,z1)],c)
+        qd([(x,y0,wz0),(x,wy0,wz0),(x,wy0,wz1),(x,y0,wz1)],c); qd([(x,wy1,wz0),(x,y1,wz0),(x,y1,wz1),(x,wy1,wz1)],c)
+        qd([(x,wy0,wz0),(x,wy1,wz0),(x,wy1,wz1),(x,wy0,wz1)],GLASS)
+    def panely(y,x0,x1,z0,z1,w,c=G.CABW):
+        wx0,wx1,wz0,wz1=w
+        qd([(x0,y,z0),(x1,y,z0),(x1,y,wz0),(x0,y,wz0)],c); qd([(x0,y,wz1),(x1,y,wz1),(x1,y,z1),(x0,y,z1)],c)
+        qd([(x0,y,wz0),(wx0,y,wz0),(wx0,y,wz1),(x0,y,wz1)],c); qd([(wx1,y,wz0),(x1,y,wz0),(x1,y,wz1),(wx1,y,wz1)],c)
+        qd([(wx0,y,wz0),(wx1,y,wz0),(wx1,y,wz1),(wx0,y,wz1)],GLASS)
+    for x in (X0,X1): panelx(x,Y0,Y1,Z0,Z1,(-0.3,0.95,1.2,2.2))                                    # šoniniai langai
+    panely(Y1,X0,X1,Z0,Z1,(-0.55,0.55,1.15,2.3))                                                  # priekinis stiklas
+    qd([(X0,Y1+0.0,Z0),(X1,Y1,Z0),(X1,Y1,1.05),(X0,Y1,1.05)],GLASS) if False else None
+    panely(Y0,X0,X1,Z0,Z1,(0.0,0.6,0.7,2.0))                                                    # galinė siena (durys / langas)
+    boxaa(rot,(X0-0.04,Y0-0.04,Z1),(X1+0.04,Y1+0.04,Z1+0.1),G.CABW,1)                            # stogas
+    boxaa(rot,(X1,Y0+0.2,1.7),(X1+0.02,Y0+0.45,1.95),(0.1,0.1,0.1),1)                           # juodas Liebherr ženklas
+    def chair(xc,yc,fz):
+        C1=(0.10,0.10,0.12); C2=(0.20,0.20,0.22)
+        cyl(rot,(xc,yc,fz),(xc,yc,fz+0.06),0.26,12,C1,1); cyl(rot,(xc,yc,fz+0.06),(xc,yc,fz+0.46),0.045,8,C2,1)
+        boxaa(rot,(xc-0.22,yc-0.22,fz+0.46),(xc+0.22,yc+0.24,fz+0.54),C1,1)
+        boxaa(rot,(xc-0.21,yc-0.31,fz+0.54),(xc+0.21,yc-0.21,fz+1.12),C1,1)
+        boxaa(rot,(xc-0.14,yc-0.31,fz+1.12),(xc+0.14,yc-0.23,fz+1.38),C1,1)
+        for sx in (-1,1):
+            xa=xc+sx*0.26; boxaa(rot,(xa-0.04,yc-0.18,fz+0.62),(xa+0.04,yc+0.26,fz+0.67),C2,1)
+            xp=xc+sx*0.38; boxaa(rot,(xp-0.08,yc-0.02,fz+0.30),(xp+0.08,yc+0.45,fz+0.74),G.MESHD,1)
+            if not lod: cyl(rot,(xp,yc+0.12,fz+0.74),(xp,yc+0.12,fz+0.93),0.016,6,C1,1); cyl(rot,(xp,yc+0.12,fz+0.93),(xp,yc+0.12,fz+0.98),0.032,8,(0.85,0.15,0.1),1)
+    chair((X0+X1)/2,Y0+0.8,Z0)
+    # ---------- jungčių sija virš kabinos: skersinė sija su dviem šarnyrų ritinėliais galuose (strėlės / kontrastrėlės šarnyrai) ----------
+    for sx in (-1,1):
+        beam(rot,(sx*0.6,-0.3,Z1+0.1),(sx*0.55,0.5,RU+0.3),0.16,YEL,1); beam(rot,(sx*0.6,1.3,Z1+0.1),(sx*0.55,0.8,RU+0.3),0.16,YEL,1)
+        cyl(rot,(sx*0.95,0.8,RU+0.25),(sx*0.95,1.7,RU+0.25),0.2,10 if not lod else 6,YELD,1)
+    beam(rot,(-1.0,0.8,RU+0.25),(1.0,0.8,RU+0.25),0.2,YEL,1)
     # ---------- bokšto galva (Turmspitze): grotelinė, siaurėjanti į viršų ----------
-    HB=-0.45                                                                                 # rėmas pratęstas žemyn iki žiedo (brėžinys: ~3,75 m žemiau strėlės apačios)
-    bz=[HB,0.6,RU]+[RU+(APZ-RU)*k/(5 if not lod else 3) for k in range(1,(6 if not lod else 4))]
+    HB=RU
+    bz=[RU+(APZ-RU)*k/(5 if not lod else 3) for k in range((6 if not lod else 4))]
     def head(z):
         t=(z-RU)/(APZ-RU); hx=0.82-0.50*t; y0=HY[0]+(APY-0.30-HY[0])*t; y1=HY[1]+(APY+0.30-HY[1])*t
         return [(-hx,y0),(hx,y0),(hx,y1),(-hx,y1)]
@@ -72,18 +113,15 @@ def build(lod):
         P=head(bz[k])
         for i in range(4): beam(rot,(P[i][0],P[i][1],bz[k]),(P[(i+1)%4][0],P[(i+1)%4][1],bz[k]),0.10,YEL,1)
         if k+1<len(bz):
-            Q=head(bz[k+1]); lowbay=bz[k+1]<=RU+1e-6
+            Q=head(bz[k+1])
             for i in range(4):
                 a=P[i]; b=P[(i+1)%4]; c=Q[i]; d=Q[(i+1)%4]
-                if lowbay:                                                                    # apatiniai skyriai – abi įstrižainės (X)
-                    beam(rot,(a[0],a[1],bz[k]),(d[0],d[1],bz[k+1]),0.09,YEL,1); beam(rot,(b[0],b[1],bz[k]),(c[0],c[1],bz[k+1]),0.09,YEL,1)
-                elif (k+i)%2==0: beam(rot,(a[0],a[1],bz[k]),(d[0],d[1],bz[k+1]),0.09,YEL,1)
+                if (k+i)%2==0: beam(rot,(a[0],a[1],bz[k]),(d[0],d[1],bz[k+1]),0.09,YEL,1)
                 else: beam(rot,(b[0],b[1],bz[k]),(c[0],c[1],bz[k+1]),0.09,YEL,1)
     boxaa(rot,(-0.45,APY-0.55,APZ),(0.45,APY+0.55,APZ+0.35),YEL,1)                             # galvos viršus
     cyl(rot,(-0.35,APY,APZ+0.2),(0.35,APY,APZ+0.2),0.3,12 if not lod else 6,DARK,1)             # skridinys
-    # kopėčios ir aikštelė bokšto galvoje
     if not lod:
-        for k in range(1,16): zz=RU+0.5*k; beam(rot,(-0.3,HY[0]-0.05,zz),(0.3,HY[0]-0.05,zz),0.04,GALV,1)
+        for k in range(1,12): zz=RU+0.5*k; beam(rot,(-0.3,HY[0]-0.05,zz),(0.3,HY[0]-0.05,zz),0.04,GALV,1)
     # ---------- strėlė: trikampė santvara, sekcijos pagal lankstinuką ----------
     y=Y0J; prevH=None; k=0
     for (ln,hh) in JS:
@@ -149,32 +187,6 @@ def build(lod):
         boxaa(rot,(-1.1,y0,DK+0.04),(1.1,y0+0.78,DK+1.1),c,4)
         if k<3: boxaa(rot,(-1.1,y0+0.05,DK+1.1),(1.1,y0+0.73,DK+2.1),c,4)
     for sx in (-1,1): beam(rot,(sx*1.25,-TAILE+0.05,DK),(sx*1.25,-TAILE+0.05,DK+2.1),0.08,YELD,4)    # galinis rėmas
-    # ---------- kabina (2,0 × 1,3 × 2,5 m): kairėje po strėlės šaknimi, durys gale ----------
-    X0=-0.65; X1=0.65; Y0=-0.35; Y1=1.35; Z0=RU; Z1=RU+2.1   # kabina bokšto (galvos) viduje
-    boxaa(rot,(X0,Y0,Z0-0.12),(X1,Y1,Z0),G.CABW,1)                                           # grindys
-    boxaa(rot,(X0-0.06,Y0,Z1),(X1+0.06,Y1+0.06,Z1+0.1),G.CABW,1)                              # stogas
-    for (x,y) in ((X0,Y0),(X1,Y0),(X0,Y1),(X1,Y1)): beam(rot,(x,y,Z0),(x,y,Z1),0.08,G.CABW,1)
-    def qd(P,c): rot.append((c,1,[P[0],P[1],P[2]])); rot.append((c,1,[P[0],P[2],P[3]]))
-    qd([(X0,Y1,Z0+0.9),(X1,Y1,Z0+0.9),(X1,Y1,Z1),(X0,Y1,Z1)],GLASS)                          # priekinis stiklas
-    qd([(X0,Y1,Z0),(X1,Y1,Z0),(X1,Y1,Z0+0.9),(X0,Y1,Z0+0.9)],G.CABW)
-    qd([(X0,Y0,Z0+0.9),(X0,Y1,Z0+0.9),(X0,Y1,Z1),(X0,Y0,Z1)],GLASS)                          # kairė siena (stiklas)
-    qd([(X0,Y0,Z0),(X0,Y1,Z0),(X0,Y1,Z0+0.9),(X0,Y0,Z0+0.9)],G.CABW)
-    qd([(X1,Y0,Z0+0.9),(X1,Y1,Z0+0.9),(X1,Y1,Z1),(X1,Y0,Z1)],GLASS)                          # dešinė siena
-    qd([(X1,Y0,Z0),(X1,Y1,Z0),(X1,Y1,Z0+0.9),(X1,Y0,Z0+0.9)],G.CABW)
-    qd([(X0,Y0,Z0),(X1,Y0,Z0),(X1,Y0,Z1),(X0,Y0,Z1)],G.CABW)                                 # galinė siena su durimis
-    boxaa(rot,(X0+0.3,Y0-0.03,Z0+0.05),(X0+1.1,Y0,Z0+2.0),G.CABW,1)
-    # kranisto kėdė su pultais
-    def chair(xc,yc,fz):
-        C1=(0.10,0.10,0.12); C2=(0.20,0.20,0.22)
-        cyl(rot,(xc,yc,fz),(xc,yc,fz+0.06),0.28,12,C1,1); cyl(rot,(xc,yc,fz+0.06),(xc,yc,fz+0.46),0.045,8,C2,1)
-        boxaa(rot,(xc-0.24,yc-0.22,fz+0.46),(xc+0.24,yc+0.24,fz+0.54),C1,1)
-        boxaa(rot,(xc-0.23,yc-0.31,fz+0.54),(xc+0.23,yc-0.21,fz+1.12),C1,1)
-        boxaa(rot,(xc-0.15,yc-0.31,fz+1.12),(xc+0.15,yc-0.23,fz+1.38),C1,1)
-        for sx in (-1,1):
-            xa=xc+sx*0.28; boxaa(rot,(xa-0.04,yc-0.18,fz+0.62),(xa+0.04,yc+0.26,fz+0.67),C2,1)
-            xp=xc+sx*0.40; boxaa(rot,(xp-0.09,yc-0.02,fz+0.30),(xp+0.09,yc+0.50,fz+0.74),G.MESHD,1)
-            if not lod: cyl(rot,(xp,yc+0.12,fz+0.74),(xp,yc+0.12,fz+0.93),0.016,6,C1,1); cyl(rot,(xp,yc+0.12,fz+0.93),(xp,yc+0.12,fz+0.98),0.032,8,(0.85,0.15,0.1),1)
-    chair((X0+X1)/2,Y0+0.8,Z0)
     # ---------- kėlimo lynai: iš būgno į bokšto galvos skridinį ir strėle iki karučio ----------
     R0=(0.0,DRY,DRZ+DR+0.01); S1=(0.0,APY,APZ+0.5)
     beam(rot,R0,S1,0.035,DARK,8)

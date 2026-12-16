@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-16 – planšetė (naujas modelis: Liebherr 290 HC)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-16 – planšetė (LH 290 HC: kabina ir atraminė konstrukcija pagal nuotrauką)
+- Perdaryta pagal vartotojo nuotrauką: išsiplečianti bokšto viršaus atrama (SUP 1,9), juodas guolis, plokščias aštuonkampis žiedas, atraminis rėmas su kampiniais stulpais ir trikampėmis kniedėmis, du vertikalūs posūkio varikliai, balta kabina (2,0 × 1,3 × 1,9 m) su dideliu šoniniu langu virš rėmo (grindys 0,6), virš kabinos – jungčių sija su šarnyrų ritinėliais; bokšto galvos grotelės prasideda ties z 2,6. Seni „po kabina“ X skyriai pašalinti. jib0 55,59; mastTop 1,9; cab0 0,6.
+
+## 2026-12-16 – planšetė (naujas modelis: Liebherr 290 HC)
 - Pagal vartotojo PDF (Liebherr 290 HC lankstinukas 1983): tools/crane_models/liebherr290_gen.py → assets/crane_290.bin; Crane3D.MODELS[3] „LH 290 HC“ (MODEL_ORDER 0,2,3,1): geltona grotelinė strėlė 1,63 × 1,87 (sekcijos 12,02 / 10,36 / 5,36 + galas 2,21), bokšto galva 8,8 m su pakabomis, kontrastrėlė 22,7 m su kėlimo gerve ir betono atsvarais, bokštas 2,3 m, kabina su kėdė, karutis, kablys; kabina – bokšto galvos viduje po strėle (grindys 1,2 m virš sukimosi lygio), bokšto galvos rėmas pratęstas žemyn iki žiedo (z −0,45, ~3,75 m po strėle pagal brėžinį; du apatiniai skyriai su X įstrižainėmis), po juo plonas sukimosi žiedas ir flanšas (SUP = 1,2 m; mastTop 1,2) (guolis + kūginė atrama). Strėlė tempiama tolygiai (31,7…70 m), be papildomų sekcijų. Bėginio važiuoklės (bogies) nėra.
 
 ## 2026-12-16 – planšetė (CTT 181: tempikliai baigiasi ties blokais)

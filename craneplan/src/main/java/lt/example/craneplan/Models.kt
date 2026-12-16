@@ -1,7 +1,7 @@
 package lt.example.craneplan
 
 /**
- * Bokštinių kranų modeliai (matmenys – kaip Vault `Crane3D.MODELS`; tinklai – `assets/crane_*.bin`, generuoja `tools/crane_models/*.py`).
+ * Bokštinių kranų modeliai (matmenys – kaip Vault `Crane3D.MODELS`; tinklai – assets kataloge crane_XXX.bin, generuoja tools/crane_models skriptai).
  * Vietinė sistema: x – skersai strėlės, y – išilgai (+ strėlė, − uodega), m.
  */
 class CModel(

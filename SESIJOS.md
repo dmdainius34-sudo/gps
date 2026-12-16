@@ -1,6 +1,10 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-16 – planšetė (CTT 181: išimta viena atsvarų plokštė)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-16 – planšetė (CTT 181: uodegos tempikliai pagal nuotraukas, kojelės)
+- Tempikliai: viršuje skersinis balkis (galvos viršuje), į jo galus iš šonų tvirtinasi dvi baltos juostos kiekvienoje pusėje (viršutinė ir žemesnė); apačioje baigiasi prie uodegos tako ties atsvarų plokščių galvos pusės riba (YP = -TAIL+4,3) ant stovo – iki blokų.
+- Iš apačios uodegos – dvi kojelės (po vieną po šonine sija, 1,2 m, ties YP+0,8).
+
+## 2026-12-16 – planšetė (CTT 181: išimta viena atsvarų plokštė)
 - Uodegoje išimta pirmoji didelė atsvarų plokštė (prie mažų blokų rėmo); lieka 0,4 m kiaurymė su kraštų sijomis. Plokščių liko 4.
 
 ## 2026-12-16 – planšetė (CTT 181: blokų rėmas uodegos gale išorėje; šviesesni kranai)

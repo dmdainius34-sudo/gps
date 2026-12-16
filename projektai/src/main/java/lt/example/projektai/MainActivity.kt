@@ -14,7 +14,6 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.FileProvider
@@ -258,6 +257,7 @@ class MainActivity : ComponentActivity() {
         PlanMeView(this, pv).also { mv -> root.addView(mv, android.widget.FrameLayout.LayoutParams(-1, -1)); pv.meView = mv }   // žymeklis – virš kranų
         val info = TextView(this).apply { textSize = 14f; setTextColor(0xFFFFFFFF.toInt()); setShadowLayer(4f, 0f, 0f, 0xFF000000.toInt())
             setPadding((14 * dp).toInt(), (10 * dp).toInt(), (80 * dp).toInt(), 0) }
+        info.visibility = View.GONE   // viršutinės informacijos nereikia
         root.addView(info, android.widget.FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
         var mode = 0   // 0 – nieko, 1 – ištiesinimas (4 taškai), 2 – mastelis (3 taškai), 3 – du taškai ir atstumas
         val pts = ArrayList<FloatArray>()
@@ -273,19 +273,15 @@ class MainActivity : ComponentActivity() {
                     (if (PhotoPlan.anchored > 0) " · pririšta prie ${PhotoPlan.anchored} kr." else " · koordinatės tariamos (📍)") + " · dviem pirštais aukštyn – iš šono"
             }
         }
+        val barItems = ArrayList<Pair<Int, View>>()
         fun btn(t: String, g: Int, dx: Int = 0, f: () -> Unit) = TextView(this).apply {
             text = t; textSize = 20f; gravity = Gravity.CENTER; setTextColor(0xFFFFFFFF.toInt())
             background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(0x88000000.toInt()) }
             setOnClickListener { f() }
-            // apačioje kairėje – su užrašu po mygtuku (kad būtų aišku, kuris kam)
-            val cap = mapOf("\u26F6" to "Ištiesinti\nplaną", "\u25EF" to "Mastelis\n(apskritimas)", "\u27F7" to "Mastelis\n(atstumas)",
-                "\uD83C\uDFD7" to "Kranai", "\uD83D\uDCC2" to "Naujas\nprojektas", "\uD83D\uDCCD" to "Vieta\n(koordinatės)", "1:N" to "PDF\nmastelis", "3D" to "Lapas\niš šono", "\uD83C\uDFAF" to "Suderinti\nkranus")[t]
             val bottomStart = g == (Gravity.BOTTOM or Gravity.START)
-            root.addView(this, android.widget.FrameLayout.LayoutParams((52 * dp).toInt(), (52 * dp).toInt(), g).apply { val mg = (14 * dp).toInt()
-                setMargins(mg + (dx * dp).toInt(), mg, mg, if (bottomStart && cap != null) (40 * dp).toInt() else mg) })
-            if (bottomStart && cap != null) root.addView(TextView(this@MainActivity).apply { text = cap; textSize = 10f; gravity = Gravity.CENTER
-                setTextColor(0xFFFFFFFF.toInt()); setShadowLayer(3f, 0f, 0f, 0xFF000000.toInt()) },
-                android.widget.FrameLayout.LayoutParams((66 * dp).toInt(), -2, g).apply { setMargins(((14 - 7 + dx) * dp).toInt(), 0, 0, (6 * dp).toInt()) })
+            if (bottomStart) barItems.add(Pair(dx, this))   // apatinė juosta (slenkama, telefone netelpa visi) – be užrašų
+            else root.addView(this, android.widget.FrameLayout.LayoutParams((52 * dp).toInt(), (52 * dp).toInt(), g).apply { val mg = (14 * dp).toInt()
+                setMargins(mg + (dx * dp).toInt(), mg, mg, mg) })
         }
         lateinit var plus: TextView
         lateinit var okBtn: TextView
@@ -437,6 +433,15 @@ class MainActivity : ComponentActivity() {
         }
         (okBtn.layoutParams as android.widget.FrameLayout.LayoutParams).bottomMargin = (80 * dp).toInt()
         okBtn.setTextColor(0xFFFFD600.toInt())
+        run {
+            val row = LinearLayout(this)
+            row.orientation = LinearLayout.HORIZONTAL
+            for ((_, v) in barItems.sortedBy { it.first }) row.addView(v, LinearLayout.LayoutParams((48 * dp).toInt(), (48 * dp).toInt()).apply { setMargins((4 * dp).toInt(), 0, (4 * dp).toInt(), 0) })
+            val sv = android.widget.HorizontalScrollView(this)
+            sv.isHorizontalScrollBarEnabled = false
+            sv.addView(row)
+            root.addView(sv, android.widget.FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM or Gravity.START).apply { setMargins((10 * dp).toInt(), 0, (80 * dp).toInt(), (14 * dp).toInt()) })
+        }
         setMode(0)
         pv.headProvider = { Double.NaN }
         pv.onCraneLong = { id -> showCraneEdit(id) }

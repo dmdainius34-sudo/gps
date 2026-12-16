@@ -149,7 +149,6 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
             (context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager)
                 .setPrimaryClip(android.content.ClipData.newPlainText("koordinatės", centreText))
             performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
-            android.widget.Toast.makeText(context, "Nukopijuota: $centreText", android.widget.Toast.LENGTH_SHORT).show()
         }
     })
     private val pCraneP = Paint().apply { isAntiAlias = false }

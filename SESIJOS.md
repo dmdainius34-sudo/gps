@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-16 – planšetė (CTT-331 gervė už strėlės šono be susidūrimų; valdymas ir per krano viršų; be koordinačių)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-16 – planšetė (Projektai: telefono maketas, be užrašų ir iššokančių paaiškinimų)
+- projektai: apatiniai mygtukai – vienoje slenkamoje juostoje (48 dp), be užrašų po jais; viršutinis informacijos užrašas paslėptas; visi Toast paaiškinimai išjungti (Stubs.kt `Toast` pakaitalas rodo tik klaidas), pašalintas „Nukopijuota“. Vault (app) nekeistas.
+
+## 2026-12-16 – planšetė (CTT-331 gervė už strėlės šono be susidūrimų; valdymas ir per krano viršų; be koordinačių)
 - flat_top_gen.py: karučio gervė perdaryta – būgnas ilgesnis (DX 0,68), variklis už strėlės šono (x ≈ 1,18), ašis žemai (z JZ+0,40; sekcijos 14 įstrižainė ten ≥ 0,63, apatinė juosta ≤ 0,1 – tarpas laisvas), po būgnu plona skardos plokštė (2,5 cm) ir plonos skardos stovai. Naujas Model laukas `tdZ` (būgno ašies z; CTT-331 4,81) – būgno sukimosi ašis ir lyno taškas Crane3D.
 - PlanView: PDF / nuotraukos plane kryželis be koordinačių teksto (tik PGD planui); bakstelėjus krano viršų (galvą, strėlę, uodegą) atsidaro valdymo juosta kaip bokštą (anksčiau tik bokštas; ilgas palaikymas – kortelė – jau veikė). Abiejose kopijose.
 

@@ -13,3 +13,17 @@ object LiveRtk {
     /** Dabartinė vieta (lat, lon, tikslumas m) – čia visada nėra. */
     fun ownPos(): DoubleArray? = null
 }
+
+/** Iššokančių paaiškinimų nereikia (vartotojas): rodomos tik klaidos. Pakeičia android.widget.Toast šiame pakete. */
+class ToastShim(private val c: android.content.Context, private val t: CharSequence) {
+    fun show() {
+        val s = t.toString()
+        if (listOf("neįkeltas", "epavyko", "neatsidar", "nepasiekiamas", "neperskaitytas", "Neteisingos", "Taškai", "Importas").any { s.contains(it) })
+            android.widget.Toast.makeText(c, s, android.widget.Toast.LENGTH_LONG).show()
+    }
+}
+object Toast {
+    const val LENGTH_SHORT = 0
+    const val LENGTH_LONG = 1
+    fun makeText(c: android.content.Context, t: CharSequence, d: Int) = ToastShim(c, t)
+}

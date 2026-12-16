@@ -4,6 +4,8 @@ Android GNSS programa (`lt.example.gnss`), Kotlin, viena veikla `app/src/main/ja
 
 ## Repozitorija ir build
 
+- Moduliai: `:app` (Vault), `:north` (Šiaurė), `:craneplan` (Kranų planas – PDF/nuotraukos plane statomi kranai; modelių .bin kopijos `craneplan/src/main/assets`, matmenys `Models.kt`).
+
 - Darbo šaka `claude/screens-workflow-setup-9rqg9v`; GitHub `dmdainius34-sudo/gps` (paskyra atkurta) ir GitLab `gitlab.com/dmdainius34/gps` – ta pati šaka abiejose.
 - Įprastai push tik į GitHub. Į GitLab siųsti **tik kai vartotojas aiškiai paprašo** – taupyti GitLab CI minutes. GitLab rakto aplinkoje **nėra** (remote `gitlab` nesukonfigūruotas, projektas privatus).
 - Build: GitHub `.github/workflows/build.yml` ir GitLab `.gitlab-ci.yml` – vienetų testai ir `app-debug` APK artifact. Vietoje (Termux/proot) Android SDK ir Gradle nėra – kompiliuojama tik CI.

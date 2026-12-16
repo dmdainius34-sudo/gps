@@ -186,3 +186,8 @@ jobs:
         with:
           name: north-debug
           path: north/build/outputs/apk/debug/north-debug.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: craneplan-debug
+          path: craneplan/build/outputs/apk/debug/craneplan-debug.apk

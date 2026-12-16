@@ -1,6 +1,11 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-16 – planšetė (LH 290 HC: kabina ir atraminė konstrukcija pagal nuotrauką)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-16 – planšetė (nauja programėlė „Kranų planas“, modulis craneplan)
+- Atskira programa `lt.example.craneplan` (be Vault objektų): atidaro PDF (PdfRenderer, puslapio pasirinkimas, mastelis 1:N) arba nuotrauką (EXIF pasukimas, iki 4096 px), mastelis – 1:N arba du taškai + žinomas atstumas; kranai statomi bakstelėjus, tempiami, strėlė sukama apskritimu gale ar slankikliu, modeliai CTT-331 / CTT-181 / LH 290 HC / Bėginis, strėlės ir uodegos ilgis, kabinos pusė, kopija, trynimas; siekio ir uodegos apskritimai (raudoni, jei strėlių apskritimai kertasi); eksportas PNG / PDF; projektas išsaugomas (plan.png + project.json). Atidaro ir per „Atidaryti naudojant“ (PDF / paveikslas).
+- Kranų vaizdas iš viršaus: tie patys `crane_*.bin` tinklai (kopijos `craneplan/src/main/assets`, atnaujinti kartu su `app/.../assets` po generatorių paleidimo) ir ta pati tempimo logika (kj, kt) kaip Vault `Crane3D`, tik ortografinė projekcija CPU (`Topdown.build`, apatinės dalys piešiamos pirmiau). Matmenys – `Models.kt` (kopija iš Crane3D.MODELS).
+- CI: `craneplan-debug` artifact; vienetų testas `TopdownTest` (galų ilgiai).
+
+## 2026-12-16 – planšetė (LH 290 HC: kabina ir atraminė konstrukcija pagal nuotrauką)
 - Perdaryta pagal vartotojo nuotrauką: išsiplečianti bokšto viršaus atrama (SUP 1,9), juodas guolis, plokščias aštuonkampis žiedas, atraminis rėmas su kampiniais stulpais ir trikampėmis kniedėmis, du vertikalūs posūkio varikliai, balta kabina (2,0 × 1,3 × 1,9 m) su dideliu šoniniu langu virš rėmo (grindys 0,6), virš kabinos – jungčių sija su šarnyrų ritinėliais; bokšto galvos grotelės prasideda ties z 2,6. Seni „po kabina“ X skyriai pašalinti. jib0 55,59; mastTop 1,9; cab0 0,6.
 
 ## 2026-12-16 – planšetė (naujas modelis: Liebherr 290 HC)

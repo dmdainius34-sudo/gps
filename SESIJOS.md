@@ -1,6 +1,10 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-16 – planšetė (CTT 181: siaura uodega be išorinių takų)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-16 – planšetė (CTT 181: blokų rėmas uodegos gale išorėje; šviesesni kranai)
+- Mažų blokų rėmas dabar kabo uodegos išorėje, prie jos galo (uodega baigiasi ties atsvarų plokštėmis, TE = -TAIL+2.3); pašalinta galinė aikštelė, turėklai ir konsolės už galo; tempikliai baigiasi ties galu.
+- Kranų apšvietimas (GL): ambientas 0,56+0,22·dangus, difuzinė 0,42 nepriklausomai nuo Saulės (žiemą ryte Saulė po horizontu → kranai atrodė pilki / tamsūs).
+
+## 2026-12-16 – planšetė (CTT 181: siaura uodega be išorinių takų)
 - CTT 181 uodega nebepraplatėja prie atsvarų: pašalinti šoniniai tilteliai ir turėklų išlinkimas (WO=TW); lieka tik vidinė ėjimo aikštelė tarp šoninių sijų, uodega siaura per visą ilgį.
 
 ## 2026-12-16 – planšetė (CTT 181: atsvarų krepšys raudonas su blokais)

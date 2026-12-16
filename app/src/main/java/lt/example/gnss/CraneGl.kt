@@ -103,10 +103,10 @@ class CraneGlDraw {
                 if (dot(n, v) < 0.0) n = -n;
                 float d = max(dot(n, uL), 0.0);
                 float sky = 0.5 + 0.5 * dot(n, uUp);
-                float amb = 0.30 + 0.22 * sky;
+                float amb = 0.56 + 0.22 * sky;
                 vec3 h = normalize(uL + v);
                 float sp = pow(max(dot(n, h), 0.0), 36.0) * vC.a * (d > 0.0 ? 1.0 : 0.0);
-                vec3 c = vC.rgb * (amb + (0.45 + 0.25 * uSun) * d) + vec3(1.0, 0.97, 0.9) * sp * (0.5 + 0.5 * uSun);
+                vec3 c = vC.rgb * (amb + 0.42 * d) + vec3(1.0, 0.97, 0.9) * sp * (0.5 + 0.5 * uSun);
                 gl_FragColor = uMode > 1.5 ? vec4(min(c, vec3(1.0)), 0.55) : vec4(min(c, vec3(1.0)), 1.0);
             }
         """

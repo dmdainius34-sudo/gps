@@ -452,11 +452,11 @@ def build(lod):
     # ---------- uodega (atsvarų strėlė) ----------
     # dvi šoninės santvaros (apačia TZ, viršus TZ+TGH) su stovais ir įstrižainėmis, skersiniai, takas su grotelėmis,
     # turėklai abiejose pusėse, lenta; viršuje nuo galvos – santvara (iki −YT), nuo jos – du tempikliai iki uodegos galo.
-    ty=-1.2; td=TZ+TGH
+    ty=-1.2; td=TZ+TGH; TE=-TAIL+2.3   # uodegos galas (prie atsvarų plokščių); už jo išorėje kabo mažų blokų rėmas (vartotojas)
     tstep=2.0 if not lod else 4.0
-    yt=nodes(S14Y0,-TAIL,tstep)   # uodega tvirtinama sekcijos 14 gale (vartotojo žymė), ne prie galvos
+    yt=nodes(S14Y0,TE,tstep)   # uodega tvirtinama sekcijos 14 gale (vartotojo žymė), ne prie galvos
     for sx in (-1,1):   # šoninės sijos – vientisos (dvitėjis / dėžė), ne santvaros (vartotojas)
-        boxaa(rot,(sx*TW-0.09,-TAIL,TZ),(sx*TW+0.09,S14Y0,td),WHITE,1)
+        boxaa(rot,(sx*TW-0.09,TE,TZ),(sx*TW+0.09,S14Y0,td),WHITE,1)
     DK=TZ+TGH   # (= JZ − 0,1; sijų viršus) takas – sekcijos 14 apatinių juostų lygyje: per jos vidurį ir toliau uodegos viduryje tarp šoninių sijų (vartotojo nuotraukos)
     for y in yt:
         beam(rot,(-TW,y,DK-0.1),(TW,y,DK-0.1),0.08,WHITE,1)                                    # tako sijos – po grotelėmis
@@ -469,17 +469,14 @@ def build(lod):
     railing(rot,[(-0.65,ty),(-0.65,S14Y0)],DK+0.05,GALV,1,lod,step=1.5,t=0.045)
     railing(rot,[(0.65,ty),(0.65,S14Y0)],DK+0.05,GALV,1,lod,step=1.5,t=0.045)
     for sx in (-1,1): railing(rot,[(sx*TW,S14Y0),(sx*TW,-TAIL+5.0)],DK+0.05,GALV,1,lod,step=1.5,t=0.045)
-    for sx in (-1,1): beam(rot,(sx*0.06,S14Y0+0.05,APX),(sx*0.5,-TAIL+0.4,td+0.55),0.08,WHITE,1)   # tempikliai: nuo galvos viršaus iki atsvarų krepšio (kranas CTT 181 – du balti)
+    for sx in (-1,1): beam(rot,(sx*0.06,S14Y0+0.05,APX),(sx*0.5,TE-0.3,td+0.55),0.08,WHITE,1)   # tempikliai: nuo galvos viršaus iki atsvarų krepšio (kranas CTT 181 – du balti)
     # ---------- uodegos galas (rūšis 4 – pastumiama į uodegos galą): atsvarai, gervė, spintos ----------
     # iš tako pusės: atsvarų blokas viduryje (viršus ~1,1 m virš tako), už jo galinė aikštelė su gerve ir spintomis
     # atsvarai – takų viduje: prie atsvarų takas praplatėja, šoniniai tilteliai apeina bloką iš abiejų pusių (vartotojo nuotrauka)
     WO=TW   # CTT 181: išorinių darbo takų nėra – tik vidinė ėjimo aikštelė, uodega siaura (vartotojas)
     for sx in (-1,1):
-        railing(rot,[(sx*TW,-TAIL+5.0),(sx*WO,-TAIL-1.0)],DK+0.05,GALV,4,lod,step=1.2,t=0.045)
-    grate(rot,-WO,WO,-TAIL-1.0,-TAIL+1.95,DK,4,lod)                                          # galinė aikštelė (gervė, spintos)
-    railing(rot,[(-WO,-TAIL-1.0),(WO,-TAIL-1.0)],DK+0.05,GALV,4,lod,step=1.2,t=0.045)
-    for y in (-TAIL-0.95,-TAIL-0.4): beam(rot,(-WO,y,DK-0.1),(WO,y,DK-0.1),0.08,WHITE,4)   # praplatinto galo konsolės
-    for y in (-TAIL+0.3,-TAIL+1.9,-TAIL+3.2,-TAIL+4.4): beam(rot,(-WO,y,DK-0.1),(WO,y,DK-0.1),0.08,WHITE,4)   # konsolės
+        railing(rot,[(sx*TW,-TAIL+5.0),(sx*WO,TE)],DK+0.05,GALV,4,lod,step=1.2,t=0.045)
+        for y in (-TAIL+2.3,-TAIL+3.2,-TAIL+4.4): beam(rot,(-WO,y,DK-0.1),(WO,y,DK-0.1),0.08,WHITE,4)   # konsolės
     # atsvarai (CTT 181, vartotojo nuotraukos): aukštos siauros betono plokštės kabo uodegos viduryje tarp šoninių sijų; už jų – raudonas
     # atsvarų krepšys (1,2 × 0,75 × 2,7 m) su X sutvirtinimais ir Cranbalt ženklu
     ya=-TAIL+2.3; zb=DK+0.7; XW=0.5; NW=0.1; ND=0.25; TH=0.4
@@ -494,7 +491,7 @@ def build(lod):
         y+=TH
     # krepšys uodegos gale: kampiniai stovai, viršutinis ir apatinis rėmas, X sutvirtinimai šonuose, ženklas gale
     RED=(0.70,0.13,0.11)
-    bx=0.68; by0=-TAIL-0.9; by1=-TAIL+0.3; bz0=DK-2.3; bz1=DK+0.5
+    bx=0.68; by1=TE; by0=TE-1.2; bz0=DK-2.3; bz1=DK+0.5
     for (x,yy) in ((-bx,by0),(bx,by0),(bx,by1),(-bx,by1)): boxaa(rot,(x-0.05,yy-0.05,bz0),(x+0.05,yy+0.05,bz1),RED,4)
     for z in (bz0,bz1,DK-0.9):
         beam(rot,(-bx,by0,z),(bx,by0,z),0.08,RED,4); beam(rot,(-bx,by1,z),(bx,by1,z),0.08,RED,4)

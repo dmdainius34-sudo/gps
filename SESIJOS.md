@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-16 – planšetė (CTT 181: tempikliai su perlenkimu)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-16 – planšetė (CTT 181: kojelės perstumtos, storesni blokai rėme)
+- Dvi uodegos kojelės perstumtos 2,4 m link galvos (YP+3,2); pašalintos dvi juodos siūlės blokuose; blokai rėme storesni (0,54 m, žingsnis 0,56 m).
+
+## 2026-12-16 – planšetė (CTT 181: tempikliai su perlenkimu)
 - Tempikliai perdaryti pagal nuotrauką: vienas baltas strypas kiekvienoje pusėje (buvo du), nuo galvos viršaus beveik horizontalus ruožas iki sąlinkio taško už galvos galo (YK = S14Y0-0,9), ten perlenkiamas ir nusileidžia ~20° iki uodegos šoninės sijos ties atsvarų blokais; stovas pašalintas.
 
 ## 2026-12-16 – planšetė (CTT 181: uodega prailginta iki 15,4 m nuo ašies)

@@ -477,8 +477,8 @@ def build(lod):
         beam(rot,(sx*TW,S14Y0+0.05,APX),(sx*TW,YK,ZK),0.09,WHITE,1)                                   # horizontalus trumpas ruožas
         beam(rot,(sx*TW,YK,ZK),(sx*TW,YP,DK+0.05),0.09,WHITE,1)                                       # nusileidžiantis ruožas (perlenkimas ties YK)
         boxaa(rot,(sx*TW-0.07,YK-0.07,ZK-0.07),(sx*TW+0.07,YK+0.07,ZK+0.07),WHITE,1)                   # sąlinkio mazgas
-        cyl(rot,(sx*TW,YP+0.8,TZ),(sx*TW,YP+0.8,TZ-1.2),0.05,8,DARK,1)                                 # kojelė iš apačios
-        boxaa(rot,(sx*TW-0.1,YP+0.7,TZ-0.04),(sx*TW+0.1,YP+0.9,TZ),DARK,1)
+        cyl(rot,(sx*TW,YP+3.2,TZ),(sx*TW,YP+3.2,TZ-1.2),0.05,8,DARK,1)                                 # kojelė iš apačios
+        boxaa(rot,(sx*TW-0.1,YP+3.1,TZ-0.04),(sx*TW+0.1,YP+3.3,TZ),DARK,1)
     # ---------- uodegos galas (rūšis 4 – pastumiama į uodegos galą): atsvarai, gervė, spintos ----------
     # iš tako pusės: atsvarų blokas viduryje (viršus ~1,1 m virš tako), už jo galinė aikštelė su gerve ir spintomis
     # atsvarai – takų viduje: prie atsvarų takas praplatėja, šoniniai tilteliai apeina bloką iš abiejų pusių (vartotojo nuotrauka)
@@ -514,9 +514,8 @@ def build(lod):
         beam(rot,(a1[0]*0.9,by0-0.04,bz0+0.6+a1[1]),(b1[0]*0.9,by0-0.04,bz0+0.6+b1[1]),0.035,(0.85,0.65,0.15),4)   # Cranbalt rombas (geltonas)
     # atsvarų blokai krepšio viduje (nuotrauka): 4 gulsčios betono plokštės viena ant kitos, viršus – tuščias rėmas su turėklu
     for k in range(4):
-        za=bz0+0.12+0.46*k
-        boxaa(rot,(-0.60,by0+0.1,za),(0.60,by1-0.1,za+0.44),CONC2 if k%2==0 else CONC,4)
-        if not lod: boxaa(rot,(-0.62,by0+0.1,za+0.2),(-0.58,by1-0.1,za+0.24),DARK,4)                  # siūlė
+        za=bz0+0.12+0.56*k
+        boxaa(rot,(-0.60,by0+0.1,za),(0.60,by1-0.1,za+0.54),CONC2 if k%2==0 else CONC,4)
     # kėlimo gervė 30 AFC 40 (1,5 × 0,88 × 1,8 m): sekcijos 22 gale prie bokšto – grindys su turėklais, rėmas, būgnas, reduktorius ir variklis
     DRY=DRYG; DRZ=DRZG; DR=0.45
     grate(rot,-1.0,1.0,DRY-0.95,TDY+1.0,DK,1,lod)                                                       # bendra grindų aikštelė abiem gervėm

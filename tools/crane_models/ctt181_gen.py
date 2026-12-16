@@ -469,14 +469,14 @@ def build(lod):
     railing(rot,[(-0.65,ty),(-0.65,S14Y0)],DK+0.05,GALV,1,lod,step=1.5,t=0.045)
     railing(rot,[(0.65,ty),(0.65,S14Y0)],DK+0.05,GALV,1,lod,step=1.5,t=0.045)
     for sx in (-1,1): railing(rot,[(sx*TW,S14Y0),(sx*TW,TE+3.7)],DK+0.05,GALV,1,lod,step=1.5,t=0.045)
-    # tempikliai (vartotojo žymė): nuo galvos viršaus (skersinis balkis, į jo galus iš šonų) dvi juostos per pusę žemyn iki uodegos tako vietos,
-    # kur prasideda atsvarų blokai (iki blokų – galinė plokščių riba, galvos pusėje)
-    YP=TE+2.0
+    # tempikliai (vartotojo nuotrauka): vienas baltas strypas kiekvienoje pusėje – nuo galvos viršaus (skersinis balkis) beveik horizontaliai iki
+    # sąlinkio taško už galvos galo, ten perlenkiamas ir nusileidžia ~20° iki uodegos šoninės sijos ties atsvarų blokais (iki blokų)
+    YP=TE+2.0; YK=S14Y0-0.9; ZK=APX-0.15
     beam(rot,(-TW,S14Y0+0.05,APX),(TW,S14Y0+0.05,APX),0.1,WHITE,1)
     for sx in (-1,1):
-        beam(rot,(sx*TW,S14Y0+0.05,APX),(sx*TW,YP,DK+1.0),0.08,WHITE,1)
-        beam(rot,(sx*TW,S14Y0+0.05,APX-0.8),(sx*TW,YP,DK+0.1),0.08,WHITE,1)
-        boxaa(rot,(sx*TW-0.06,YP-0.06,DK),(sx*TW+0.06,YP+0.06,DK+1.0),WHITE,1)                         # stovas tako lygyje
+        beam(rot,(sx*TW,S14Y0+0.05,APX),(sx*TW,YK,ZK),0.09,WHITE,1)                                   # horizontalus trumpas ruožas
+        beam(rot,(sx*TW,YK,ZK),(sx*TW,YP,DK+0.05),0.09,WHITE,1)                                       # nusileidžiantis ruožas (perlenkimas ties YK)
+        boxaa(rot,(sx*TW-0.07,YK-0.07,ZK-0.07),(sx*TW+0.07,YK+0.07,ZK+0.07),WHITE,1)                   # sąlinkio mazgas
         cyl(rot,(sx*TW,YP+0.8,TZ),(sx*TW,YP+0.8,TZ-1.2),0.05,8,DARK,1)                                 # kojelė iš apačios
         boxaa(rot,(sx*TW-0.1,YP+0.7,TZ-0.04),(sx*TW+0.1,YP+0.9,TZ),DARK,1)
     # ---------- uodegos galas (rūšis 4 – pastumiama į uodegos galą): atsvarai, gervė, spintos ----------

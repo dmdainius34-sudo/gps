@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-16 – planšetė (CTT 181: uodega prailginta iki 15,4 m nuo ašies)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-16 – planšetė (CTT 181: tempikliai su perlenkimu)
+- Tempikliai perdaryti pagal nuotrauką: vienas baltas strypas kiekvienoje pusėje (buvo du), nuo galvos viršaus beveik horizontalus ruožas iki sąlinkio taško už galvos galo (YK = S14Y0-0,9), ten perlenkiamas ir nusileidžia ~20° iki uodegos šoninės sijos ties atsvarų blokais; stovas pašalintas.
+
+## 2026-12-16 – planšetė (CTT 181: uodega prailginta iki 15,4 m nuo ašies)
 - Uodega buvo per trumpa (galinio rėmo išorė -13,3 m): TE = -TAIL+0,2, rėmo išorė dabar -15,4 m nuo ašies (pagal vartotojo pateiktus uodegos matmenis); atsvarų plokštės, tempiklių stovas (YP), takas, turėklai, konsolės, kojelės perstumti su TE. Gemini pateikti matmenys (9,7 m uodega ir kt.) nenaudoti.
 
 ## 2026-12-16 – planšetė (CTT 181: uodegos tempikliai pagal nuotraukas, kojelės)

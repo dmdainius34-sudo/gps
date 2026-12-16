@@ -473,10 +473,9 @@ def build(lod):
     # ---------- uodegos galas (rūšis 4 – pastumiama į uodegos galą): atsvarai, gervė, spintos ----------
     # iš tako pusės: atsvarų blokas viduryje (viršus ~1,1 m virš tako), už jo galinė aikštelė su gerve ir spintomis
     # atsvarai – takų viduje: prie atsvarų takas praplatėja, šoniniai tilteliai apeina bloką iš abiejų pusių (vartotojo nuotrauka)
-    WO=0.95
+    WO=TW   # CTT 181: išorinių darbo takų nėra – tik vidinė ėjimo aikštelė, uodega siaura (vartotojas)
     for sx in (-1,1):
-        railing(rot,[(sx*TW,-TAIL+5.0),(sx*WO,-TAIL+4.5),(sx*WO,-TAIL-1.0)],DK+0.05,GALV,4,lod,step=1.2,t=0.045)
-        grate(rot,min(sx*0.62,sx*WO),max(sx*0.62,sx*WO),-TAIL+1.95,-TAIL+4.5,DK,4,lod)       # šoniniai tilteliai pro atsvarus
+        railing(rot,[(sx*TW,-TAIL+5.0),(sx*WO,-TAIL-1.0)],DK+0.05,GALV,4,lod,step=1.2,t=0.045)
     grate(rot,-WO,WO,-TAIL-1.0,-TAIL+1.95,DK,4,lod)                                          # galinė aikštelė (gervė, spintos)
     railing(rot,[(-WO,-TAIL-1.0),(WO,-TAIL-1.0)],DK+0.05,GALV,4,lod,step=1.2,t=0.045)
     for y in (-TAIL-0.95,-TAIL-0.4): beam(rot,(-WO,y,DK-0.1),(WO,y,DK-0.1),0.08,WHITE,4)   # praplatinto galo konsolės

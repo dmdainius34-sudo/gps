@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-16 – planšetė (CTT 181: atsvarų krepšys raudonas su blokais)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-16 – planšetė (CTT 181: siaura uodega be išorinių takų)
+- CTT 181 uodega nebepraplatėja prie atsvarų: pašalinti šoniniai tilteliai ir turėklų išlinkimas (WO=TW); lieka tik vidinė ėjimo aikštelė tarp šoninių sijų, uodega siaura per visą ilgį.
+
+## 2026-12-16 – planšetė (CTT 181: atsvarų krepšys raudonas su blokais)
 - Uodegos galo atsvarų krepšys (CTT 181) perdažytas raudonai (pagal nuotrauką), viduje – 4 gulsčios betono plokštės viena ant kitos (viršuje tuščias rėmas), dalinai matosi pro X sutvirtinimus; Cranbalt ženklas ant durų liko.
 
 ## 2026-12-16 – planšetė (kranisto kėdė kabinose)

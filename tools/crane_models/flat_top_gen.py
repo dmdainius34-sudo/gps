@@ -432,28 +432,28 @@ def build(lod):
     # ---------- karutis, lynai, kablys ----------
     # karučio gervė – strėlės viduje virš kabinos (vartotojo nuotraukos): ilgas būgnas skersai su lyno vijomis, vienoje pusėje
     # tame pačiame ašies tęsinyje cilindrinis variklis, kitoje – mažas ribotuvas su kabeliu; po jais rėmas su plokšte
-    gy=2.2; gz=JZ+0.55   # kaip tikrovėje – variklis išlenda iš konstrukcijų (vartotojas), tik dailesnis
-    boxaa(rot,(-0.75,gy-0.35,JZ+0.2),(0.85,gy+0.35,JZ+0.26),WHITE,1)                               # plokštė
-    for x in (-0.62,0.37): boxaa(rot,(x-0.04,gy-0.12,JZ+0.26),(x+0.04,gy+0.12,gz),WHITE,1)          # stovai
+    gy=2.2; gz=JZ+0.55; DX=0.35   # būgnas pailgintas DX (vartotojas): variklis toliau į šoną, ten kur kryžiukas   # kaip tikrovėje – variklis išlenda iš konstrukcijų (vartotojas), tik dailesnis
+    boxaa(rot,(-0.75,gy-0.35,JZ+0.2),(0.85+DX,gy+0.35,JZ+0.26),WHITE,1)                               # plokštė
+    for x in (-0.62,0.37+DX): boxaa(rot,(x-0.04,gy-0.12,JZ+0.26),(x+0.04,gy+0.12,gz),WHITE,1)          # stovai
     nv=12 if not lod else 1
     for k in range(nv):
-        xa=-0.58+0.93*k/nv; xb=-0.58+0.93*(k+1)/nv
+        xa=-0.58+(0.93+DX)*k/nv; xb=-0.58+(0.93+DX)*(k+1)/nv
         cyl(rot,(xa,gy,gz),(xb,gy,gz),0.2,12 if not lod else 6,ROPE1 if k%2==0 else ROPE2,10)
     # karučio būgnas – rūšis 10: sukasi apie ašį (gy, gz) pagal karučio poslinkį (r 0,2); tamsios juostos išilgai – matytųsi sukimasis
     for an in (0.0,math.pi):
-        beam(rot,(-0.58,gy+0.2*math.sin(an),gz+0.2*math.cos(an)),(0.35,gy+0.2*math.sin(an),gz+0.2*math.cos(an)),0.05,DARK,10)
-    for x in (-0.6,0.36): cyl(rot,(x-0.02,gy,gz),(x+0.02,gy,gz),0.26,12 if not lod else 6,GREY,1)
-    boxaa(rot,(0.38,gy-0.17,gz-0.17),(0.62,gy+0.17,gz+0.17),MOTOR,1)                             # reduktorius būgno gale
-    cyl(rot,(0.5,gy,gz+0.17),(0.5,gy,gz+0.22),0.21,12 if not lod else 6,MOTOR2,1)                 # flanšas
+        beam(rot,(-0.58,gy+0.2*math.sin(an),gz+0.2*math.cos(an)),(0.35+DX,gy+0.2*math.sin(an),gz+0.2*math.cos(an)),0.05,DARK,10)
+    for x in (-0.6,0.36+DX): cyl(rot,(x-0.02,gy,gz),(x+0.02,gy,gz),0.26,12 if not lod else 6,GREY,1)
+    boxaa(rot,(0.38+DX,gy-0.17,gz-0.17),(0.62+DX,gy+0.17,gz+0.17),MOTOR,1)                             # reduktorius būgno gale
+    cyl(rot,(0.5+DX,gy,gz+0.17),(0.5+DX,gy,gz+0.22),0.21,12 if not lod else 6,MOTOR2,1)                 # flanšas
     nf=6 if not lod else 1                                                                         # variklis stačias – su aušinimo briaunomis
     for k in range(nf):
         za=gz+0.22+0.6*k/nf; zb=gz+0.22+0.6*(k+1)/nf
-        cyl(rot,(0.5,gy,za),(0.5,gy,zb),0.18 if k%2==0 else 0.165,12 if not lod else 6,MOTOR if k%2==0 else MOTOR2,1)
-    cyl(rot,(0.5,gy,gz+0.82),(0.5,gy,gz+0.95),0.15,12 if not lod else 6,MOTOR2,1)                 # ventiliatoriaus gaubtas
-    cyl(rot,(0.5,gy,gz+0.95),(0.5,gy,gz+0.99),0.05,8,DARK,1)
-    boxaa(rot,(0.6,gy-0.1,gz+0.4),(0.73,gy+0.1,gz+0.58),MOTOR2,1)                                 # gnybtų dėžutė
+        cyl(rot,(0.5+DX,gy,za),(0.5+DX,gy,zb),0.18 if k%2==0 else 0.165,12 if not lod else 6,MOTOR if k%2==0 else MOTOR2,1)
+    cyl(rot,(0.5+DX,gy,gz+0.82),(0.5+DX,gy,gz+0.95),0.15,12 if not lod else 6,MOTOR2,1)                 # ventiliatoriaus gaubtas
+    cyl(rot,(0.5+DX,gy,gz+0.95),(0.5+DX,gy,gz+0.99),0.05,8,DARK,1)
+    boxaa(rot,(0.6+DX,gy-0.1,gz+0.4),(0.73+DX,gy+0.1,gz+0.58),MOTOR2,1)                                 # gnybtų dėžutė
     boxaa(rot,(-0.76,gy-0.07,gz-0.06),(-0.62,gy+0.07,gz+0.08),LIMIT,1)                            # ribotuvas
-    chord(rot,[(-0.69,gy+0.07,gz),(-0.69,gy+0.25,JZ+0.27),(0.6,gy+0.25,JZ+0.27),(0.66,gy+0.1,gz+0.45)],0.02,DARK,1)   # kabelis
+    chord(rot,[(-0.69,gy+0.07,gz),(-0.69,gy+0.25,JZ+0.27),(0.6+DX,gy+0.25,JZ+0.27),(0.66+DX,gy+0.1,gz+0.45)],0.02,DARK,1)   # kabelis
     # trečias karučio lyno skridinys – strėlės viduje po viršutine juosta prie galvos (iš jo lynas leidžiasi į karučio gervę)
     cyl(rot,(0.13,3.2,JZ+1.95),(0.27,3.2,JZ+1.95),0.15,10 if not lod else 6,DARK,1)
     beam(rot,(0.2,3.2,JZ+1.95),(0.0,3.2,JZ+2.32),0.04,BLUE,1)

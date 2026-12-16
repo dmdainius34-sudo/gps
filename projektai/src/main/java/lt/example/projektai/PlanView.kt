@@ -61,7 +61,7 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
     private var tS = 0.0; private var tC = 1.0
     private var tiltAnim: android.animation.ValueAnimator? = null
     /** Sklandžiai nuverčia lapą į pasvirusią padėtį (≈ 58°) arba grąžina iš viršaus. Grąžina true, jei dabar pasvirs. */
-    fun toggleTilt(): Boolean { val to = if (tilt > 5f) 0f else 58f; tiltTo(to); return to > 0f }
+    fun toggleTilt(): Boolean { val to = if (tilt > 5f) 0f else 74f; tiltTo(to); return to > 0f }
     /** Sklandžiai pakreipti iki `to`° (0 – iš viršaus). */
     fun tiltTo(to: Float) {
         tiltAnim?.cancel()
@@ -139,7 +139,7 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
             return false
         }
         override fun onLongPress(e: MotionEvent) {
-            craneScr?.let { k -> Crane3D.hit(e.x, e.y, 28f * dp, k.hl)?.let { id -> performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); onCraneLong?.invoke(id); return } }
+            craneScr?.let { k -> Crane3D.hit(e.x, e.y, 28f * dp, k.hl + k.ht)?.let { id -> performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); onCraneLong?.invoke(id); return } }
             // ilgai palaikius prie kryželio – jis supakuojamas į šoną (mažas ženklas kairėje; paspaudus – grąžinamas)
             if (!crossHidden && kotlin.math.hypot(e.x - width / 2f, e.y - height / 2f) < 40f * dp) {
                 crossHidden = true; context.getSharedPreferences("plan_view", Context.MODE_PRIVATE).edit().putBoolean("cross_hidden", true).apply()
@@ -167,7 +167,7 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
             if (!tiltMode && !alignMode) { if (d0 * d1 > 0f) tAcc += (d0 + d1) / 2
                 if (kotlin.math.abs(tAcc) > 24f * dp && kotlin.math.abs(pd(e) - tD0) < 0.5f * kotlin.math.abs(tAcc)) tiltMode = true }
             if (tiltMode) {
-                if (d0 * d1 > 0f) { tilt = (tilt - (d0 + d1) / 2 / height.coerceAtLeast(1) * 110f).coerceIn(0f, 70f)
+                if (d0 * d1 > 0f) { tilt = (tilt - (d0 + d1) / 2 / height.coerceAtLeast(1) * 110f).coerceIn(0f, 82f)
                     val r = Math.toRadians(tilt.toDouble()); tS = kotlin.math.sin(r); tC = kotlin.math.cos(r); invalidate() }
                 lastAng = Float.NaN; return true
             }

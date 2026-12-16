@@ -215,7 +215,7 @@ object Crane3D {
     /** kind: 0 – bokštas, 1 – sukasi, 2 – kablys su kroviniu (juda aukštyn / žemyn), 3 – lynas (tempiasi). */
     class Mesh(val n: Int, val pos: FloatArray, val col: IntArray, val kind: ByteArray)
 
-    class Scr(val v: FloatArray, val c: IntArray, val cnt: Int, val hl: List<FloatArray> = emptyList())
+    class Scr(val v: FloatArray, val c: IntArray, val cnt: Int, val hl: List<FloatArray> = emptyList(), val ht: List<FloatArray> = emptyList())
     @Volatile var scr: Scr? = null
 
     /**
@@ -456,6 +456,7 @@ object Crane3D {
         var total = 0
         val parts = ArrayList<Triple<FloatArray, FloatArray, IntArray>>()   // (ekrano viršūnės 6/trik., gylis, spalva)
         val hl = ArrayList<FloatArray>()
+        val ht = ArrayList<FloatArray>()   // krano viršaus atkarpos (galva, strėlė, uodega) – ilgam palaikymui
         try { updateActive(devHead) } catch (_: Exception) {}
         try { findHits(devHead) } catch (_: Exception) {}
         for (c in list) {
@@ -480,6 +481,17 @@ object Crane3D {
             for (j in 0 until 3) ey[j] = fr[j] + slew * fr[9 + j]
             val tOk = toScr(ey, tmp2, 0)
             if (bOk && tOk) hl.add(floatArrayOf(c.id.toFloat(), tmp[0], tmp[1], tmp2[0], tmp2[1]))
+            run {   // krano viršus: ilgai palaikant galvą, strėlę ar uodegą atsiranda krano kortelė
+                val ta = Math.toRadians(azOf(c, devHead)); val ts = sin(ta); val tc = cos(ta)
+                val pa = FloatArray(2); val pb = FloatArray(2)
+                fun sg(y0: Double, z0: Double, y1: Double, z1: Double) {
+                    for (j in 0 until 3) ey[j] = fr[j] + y0 * ts * fr[3 + j] + y0 * tc * fr[6 + j] + (slew + z0) * fr[9 + j]
+                    val ok0 = toScr(ey, pa, 0)
+                    for (j in 0 until 3) ey[j] = fr[j] + y1 * ts * fr[3 + j] + y1 * tc * fr[6 + j] + (slew + z1) * fr[9 + j]
+                    if (ok0 && toScr(ey, pb, 0)) ht.add(floatArrayOf(c.id.toFloat(), pa[0], pa[1], pb[0], pb[1]))
+                }
+                sg(0.0, 0.0, 0.0, M.apexH); sg(0.0, M.jibZ, c.jib, M.jibZ); sg(0.0, M.tailZ, -c.tail, M.tailZ)
+            }
             for (j in 0 until 3) ey[j] = fr[j] + 10.0 * fr[3 + j]
             val t3 = FloatArray(2); val eOk = toScr(ey, t3, 0)
             val pxm = if (bOk && eOk) hypot((t3[0] - tmp[0]).toDouble(), (t3[1] - tmp[1]).toDouble()) / 10.0 else Double.POSITIVE_INFINITY
@@ -677,9 +689,9 @@ object Crane3D {
             val res = if (g.n == 0) null else Gl(g.a, g.n / 13, sh.a, sh.n / 3, gL, gUp, near.toFloat(), far.toFloat(), sunOk, cam, gRef)
             if (publish) { gl = res; scr = null }
             glSink?.invoke(res)
-            return Scr(FloatArray(0), IntArray(0), 0, hl)
+            return Scr(FloatArray(0), IntArray(0), 0, hl, ht)
         }
-        if (total == 0) { if (publish) scr = null; return Scr(FloatArray(0), IntArray(0), 0, hl) }
+        if (total == 0) { if (publish) scr = null; return Scr(FloatArray(0), IntArray(0), 0, hl, ht) }
         // visų kranų trikampiai kartu: tolimesni (labiau neigiamas z) – pirmiau
         val src = IntArray(total); val loc = IntArray(total); val dAll = FloatArray(total); var q = 0
         for ((pi, pt) in parts.withIndex()) for (i in pt.third.indices) { src[q] = pi; loc[q] = i; dAll[q] = pt.second[i]; q++ }
@@ -690,7 +702,7 @@ object Crane3D {
             System.arraycopy(pt.first, 6 * i, outV, 6 * o, 6)
             val cc = pt.third[i]; outC[3 * o] = cc; outC[3 * o + 1] = cc; outC[3 * o + 2] = cc; o++
         }
-        val res = Scr(outV, outC, o * 3, hl)
+        val res = Scr(outV, outC, o * 3, hl, ht)
         if (publish) scr = res
         return res
     }

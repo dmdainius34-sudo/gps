@@ -1,6 +1,11 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-16 – planšetė (atskira programa „Projektai“, modulis projektai; pakeičia „Kranų planą“)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-16 – planšetė (CTT-331 karučio būgnas, 3D labiau paguldytas, krano kortelė ir laikant viršų)
+- flat_top_gen.py: karučio gervės būgnas pailgintas DX = 0,35 m (stovai, plokštė, vijos, reduktorius, variklis, gnybtų dėžutė, kabelis perstumti): variklis ties plokštės galu (ten, kur vartotojo kryžiukas). crane_ft.bin perkurtas (app ir projektai).
+- PlanView: 3D mygtukas pasvirimas 58° → 74°, gestu iki 82° (buvo 70°). Crane3D.project: nauji `Scr.ht` – krano viršaus atkarpos (galva, strėlė, uodega); ilgai palaikius galvą / strėlę / uodegą atsiranda krano kortelė (kaip bokštą). Bakstelėjimas (valdymo juosta) – kaip buvo, tik bokštas. Abiejose kopijose (app ir projektai).
+- Projektų režime koordinatės nereikalingos: kryželio skaičiai – tariamos plano centro koordinatės (pririšimui 📍 / perkėlimui į Vault žemėlapį); mastelis ir kranų dydžiai nuo jų nepriklauso.
+
+## 2026-12-16 – planšetė (atskira programa „Projektai“, modulis projektai; pakeičia „Kranų planą“)
 - Vartotojas: reikia viso Vault NLO „Projektai“ funkcionalumo kaip atskiros programos (ne tik viduje) – modulis `craneplan` ištrintas.
 - `:projektai` (lt.example.projektai): kopijos iš `app`: PlanView (+PlanMeView), PhotoPlan, Crane3D, CraneGl, CraneEditPanel, CraneControlBar, ObjectStore; be GNSS (Stubs.kt: PosFilter, LiveRtk.ownPos() = null) ir be PGD. MainActivity – pagrindinis ekranas (projektų sąrašas, + Naujas projektas, ZIP importas/eksportas) ir iš Vault MainActivity perkelta `openPhotoPlan` (ištiesinimas ⛶, mastelis ◯/⟷/1:N, kranai 🏗, suderinimas 🎯, vieta 📍, 3D iš šono), krano redagavimas / valdymas. Projektų ZIP formatas tas pats kaip Vault (perkelti abiem kryptimis). „Atidaryti naudojant“ PDF / paveikslas / ZIP.
 - Taisyti reikia abiejose vietose (app ir projektai), kol bendra biblioteka neišskirta.

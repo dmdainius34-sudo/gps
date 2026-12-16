@@ -478,10 +478,10 @@ def build(lod):
     arc=[((1-t)**2*Q0[0]+2*(1-t)*t*Q1[0]+t*t*Q2[0],(1-t)**2*Q0[1]+2*(1-t)*t*Q1[1]+t*t*Q2[1]) for t in [k/8 for k in range(9)]]   # glotnus perlenkimas
     XA=0.15                                                   # viršuje (galvos viršuje) juostos beveik susijungia – „gulinti A“ plane: prie uodegos išsiskiria iki sijų ±TW
     def xb(y): return XA+(TW-XA)*max(0.0,min(1.0,(Q0[0]-y)/(Q0[0]-YP)))
-    pts=arc+[(YP,ZE)]
-    for sx in (-1,1):
-        for a_,b_ in zip(pts,pts[1:]): beam(rot,(sx*xb(a_[0]),a_[0],a_[1]),(sx*xb(b_[0]),b_[0],b_[1]),0.09,RUST,1)
     yb_=Q2[0]-1.3; zb_=Q2[1]+(yb_-Q2[0])*(ZE-Q2[1])/(YP-Q2[0])           # skersinė horizontali sija tarp juostų (A skersinis)
+    pts=arc+[(yb_,zb_),(YP,ZE)]
+    for sx in (-1,1):   # A detalė (ruda) iki skersinės sijos, toliau – baltos sijos iki uodegos šoninių sijų (vartotojas)
+        for a_,b_ in zip(pts,pts[1:]): beam(rot,(sx*xb(a_[0]),a_[0],a_[1]),(sx*xb(b_[0]),b_[0],b_[1]),0.09,RUST if b_[0]>=yb_-1e-9 else WHITE,1)
     beam(rot,(-xb(yb_),yb_,zb_),(xb(yb_),yb_,zb_),0.1,RUST,1)
     for sx in (-1,1):
         cyl(rot,(sx*TW,YP+3.2,TZ),(sx*TW,YP+3.2,TZ-1.2),0.05,8,DARK,1)                                 # kojelė iš apačios

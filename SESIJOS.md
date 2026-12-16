@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-16 – planšetė (CTT 181: A detalė ruda, prasideda ties jungtimi)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-16 – planšetė (CTT 181: A detalė ruda tik iki skersinės sijos)
+- Ruda tik A detalė (nuo jungties iki skersinės sijos); toliau tempiklių sijos iki uodegos šoninių sijų – baltos.
+
+## 2026-12-16 – planšetė (CTT 181: A detalė ruda, prasideda ties jungtimi)
 - A detalė (tempikliai + skersinė sija) – rudos spalvos (RUST); viršūnė prasideda tiksliai ties jungtimi galvos galo viršuje (be pratęsimo virš galvos, lanko pradžia 0,25 m), kojos baigiasi ties dviem uodegos šoninėmis sijomis.
 
 ## 2026-12-16 – planšetė (CTT 181: tempikliai „gulinti A“ su skersine sija)

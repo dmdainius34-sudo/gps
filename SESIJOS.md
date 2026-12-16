@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-16 – planšetė (CTT 181: tempikliai „gulinti A“ su skersine sija)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-16 – planšetė (CTT 181: A detalė ruda, prasideda ties jungtimi)
+- A detalė (tempikliai + skersinė sija) – rudos spalvos (RUST); viršūnė prasideda tiksliai ties jungtimi galvos galo viršuje (be pratęsimo virš galvos, lanko pradžia 0,25 m), kojos baigiasi ties dviem uodegos šoninėmis sijomis.
+
+## 2026-12-16 – planšetė (CTT 181: tempikliai „gulinti A“ su skersine sija)
 - Tempikliai plane sudaro gulintį A: viršuje (galvos viršuje) juostos beveik susijungia (x=±0,15), prie uodegos išsiskiria iki šoninių sijų (±TW); tarp jų horizontali skersinė sija (1,3 m už lenkimo). Lenkimas išlaikytas.
 
 ## 2026-12-16 – planšetė (CTT 181: tempiklių glotnus lenkimas)

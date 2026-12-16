@@ -452,7 +452,7 @@ def build(lod):
     # ---------- uodega (atsvarų strėlė) ----------
     # dvi šoninės santvaros (apačia TZ, viršus TZ+TGH) su stovais ir įstrižainėmis, skersiniai, takas su grotelėmis,
     # turėklai abiejose pusėse, lenta; viršuje nuo galvos – santvara (iki −YT), nuo jos – du tempikliai iki uodegos galo.
-    ty=-1.2; td=TZ+TGH; TE=-TAIL+2.3   # uodegos galas (prie atsvarų plokščių); už jo išorėje kabo mažų blokų rėmas (vartotojas)
+    ty=-1.2; td=TZ+TGH; TE=-TAIL+0.2   # (galinio rėmo išorė = -TAIL-1.0 = -15,4 m nuo ašies pagal specifikaciją) uodegos galas (prie atsvarų plokščių); už jo išorėje kabo mažų blokų rėmas (vartotojas)
     tstep=2.0 if not lod else 4.0
     yt=nodes(S14Y0,TE,tstep)   # uodega tvirtinama sekcijos 14 gale (vartotojo žymė), ne prie galvos
     for sx in (-1,1):   # šoninės sijos – vientisos (dvitėjis / dėžė), ne santvaros (vartotojas)
@@ -461,17 +461,17 @@ def build(lod):
     for y in yt:
         beam(rot,(-TW,y,DK-0.1),(TW,y,DK-0.1),0.08,WHITE,1)                                    # tako sijos – po grotelėmis
         if not lod: beam(rot,(-TW,y,TZ),(TW,y,TZ),0.07,WHITE,1)
-    grate(rot,-TW+0.08,TW-0.08,-TAIL+6.0,S14Y0,DK,1,lod)                                   # uodegos takas (tinklinės grotelės)
+    grate(rot,-TW+0.08,TW-0.08,TE+3.7,S14Y0,DK,1,lod)                                   # uodegos takas (tinklinės grotelės)
     # tako galas prie atsvarų juda kartu su jais (rūšis 4): prie išimto bloko vietos (-TAIL+3,7…4,02) – skylė (vartotojas)
-    grate(rot,-TW+0.08,TW-0.08,-TAIL+4.04,-TAIL+6.0,DK,4,lod)
-    for yy in (-TAIL+3.68,-TAIL+4.04): beam(rot,(-TW,yy,DK-0.04),(TW,yy,DK-0.04),0.06,WHITE,4)   # skylės kraštai                                   # uodegos takas (tinklinės grotelės) – iki atsvarų
+    grate(rot,-TW+0.08,TW-0.08,TE+1.74,TE+3.7,DK,4,lod)
+    for yy in (TE+1.38,TE+1.74): beam(rot,(-TW,yy,DK-0.04),(TW,yy,DK-0.04),0.06,WHITE,4)   # skylės kraštai                                   # uodegos takas (tinklinės grotelės) – iki atsvarų
     grate(rot,-0.6,0.6,S14Y0,ty,DK,1,lod)                                                  # takas sekcijos 14 viduje
     railing(rot,[(-0.65,ty),(-0.65,S14Y0)],DK+0.05,GALV,1,lod,step=1.5,t=0.045)
     railing(rot,[(0.65,ty),(0.65,S14Y0)],DK+0.05,GALV,1,lod,step=1.5,t=0.045)
-    for sx in (-1,1): railing(rot,[(sx*TW,S14Y0),(sx*TW,-TAIL+5.0)],DK+0.05,GALV,1,lod,step=1.5,t=0.045)
+    for sx in (-1,1): railing(rot,[(sx*TW,S14Y0),(sx*TW,TE+3.7)],DK+0.05,GALV,1,lod,step=1.5,t=0.045)
     # tempikliai (vartotojo žymė): nuo galvos viršaus (skersinis balkis, į jo galus iš šonų) dvi juostos per pusę žemyn iki uodegos tako vietos,
     # kur prasideda atsvarų blokai (iki blokų – galinė plokščių riba, galvos pusėje)
-    YP=-TAIL+4.3
+    YP=TE+2.0
     beam(rot,(-TW,S14Y0+0.05,APX),(TW,S14Y0+0.05,APX),0.1,WHITE,1)
     for sx in (-1,1):
         beam(rot,(sx*TW,S14Y0+0.05,APX),(sx*TW,YP,DK+1.0),0.08,WHITE,1)
@@ -484,11 +484,11 @@ def build(lod):
     # atsvarai – takų viduje: prie atsvarų takas praplatėja, šoniniai tilteliai apeina bloką iš abiejų pusių (vartotojo nuotrauka)
     WO=TW   # CTT 181: išorinių darbo takų nėra – tik vidinė ėjimo aikštelė, uodega siaura (vartotojas)
     for sx in (-1,1):
-        railing(rot,[(sx*TW,-TAIL+5.0),(sx*WO,TE)],DK+0.05,GALV,4,lod,step=1.2,t=0.045)
-        for y in (-TAIL+2.3,-TAIL+3.2,-TAIL+4.4): beam(rot,(-WO,y,DK-0.1),(WO,y,DK-0.1),0.08,WHITE,4)   # konsolės
+        railing(rot,[(sx*TW,TE+3.7),(sx*WO,TE)],DK+0.05,GALV,4,lod,step=1.2,t=0.045)
+        for y in (TE,TE+0.9,TE+2.1): beam(rot,(-WO,y,DK-0.1),(WO,y,DK-0.1),0.08,WHITE,4)   # konsolės
     # atsvarai (CTT 181, vartotojo nuotraukos): aukštos siauros betono plokštės kabo uodegos viduryje tarp šoninių sijų; už jų – raudonas
     # atsvarų krepšys (1,2 × 0,75 × 2,7 m) su X sutvirtinimais ir Cranbalt ženklu
-    ya=-TAIL+2.3; zb=DK+0.7; XW=0.5; NW=0.1; ND=0.25; TH=0.4
+    ya=TE; zb=DK+0.7; XW=0.5; NW=0.1; ND=0.25; TH=0.4
     plates=[(2.7,CONC2),(2.7,CONC),(2.7,CONC2),(2.0,CONC2)]   # pirmoji plokštė (prie mažų blokų rėmo) išimta – uodegoje lieka kiaurymė (vartotojas)
     y=ya+TH
     for yy in (ya,ya+TH): beam(rot,(-TW,yy,DK-0.04),(TW,yy,DK-0.04),0.06,WHITE,4)                      # kiaurymės kraštai

@@ -12,7 +12,7 @@ from ctt181_gen import beam,boxaa,cyl,tube,hexa,grate,railing,chord,nodes,frustu
 H0=36.0
 SUP=0.6
 MW=2.30; MC=MW/2-0.1
-RU=0.9              # sukamoji platforma (Drehbühne): viršus virš sukimosi lygio
+RU=1.2              # sukamoji platforma (Drehbühne): viršus virš sukimosi lygio
 JZ=3.3              # strėlės apatinės juostos (karučio bėgiai) z
 JH=1.87; JW=0.70    # strėlės aukštis ir apatinių juostų ašys ±0,70 (plotis 1,63 su juostomis)
 ZT=JZ+JH-0.17       # viršutinė juosta
@@ -55,8 +55,10 @@ def build(lod):
     grate(top,-MW/2-0.9,MW/2+0.9,-MW/2-0.9,MW/2+0.9,zf,6,lod)
     railing(top,[(-MW/2-0.9,-MW/2-0.9),(MW/2+0.9,-MW/2-0.9),(MW/2+0.9,MW/2+0.9),(-MW/2-0.9,MW/2+0.9),(-MW/2-0.9,-MW/2-0.9)],zf,GALV,6,lod)
     # ---------- sukamoji platforma (Drehbühne) ----------
-    tube(rot,1.45,1.0,0.0,0.45,STEEL,1,24)
-    boxaa(rot,(-1.37,-2.1,0.35),(1.37,1.9,RU),YEL,1)                                         # platformos rėmas
+    tube(rot,1.55,1.15,-SUP,0.4,STEEL,1,28)                                                   # sukimosi guolio žiedas (apatinis)
+    tube(rot,1.50,1.15,0.4,0.55,GREY,1,28)                                                   # flanšas
+    G.ctube(rot,1.50,1.30,1.10,0.55,RU-0.2,YEL,1,28)                                          # posūkio žiedo atrama (viršutinis žiedas, kabinos apačioje)
+    boxaa(rot,(-1.37,-2.1,RU-0.2),(1.37,1.9,RU),YEL,1)                                       # platformos plokštė
     for sy in (-0.9,0.7): cyl(rot,(1.2,sy,RU),(1.2,sy,RU+0.8),0.25,10 if not lod else 6,BLACKM,1)   # posūkio varikliai
     boxaa(rot,(0.5,-1.9,RU),(1.3,-1.1,RU+1.5),G.CABW,1)                                       # elektros spinta
     # ---------- bokšto galva (Turmspitze): grotelinė, siaurėjanti į viršų ----------
@@ -145,7 +147,7 @@ def build(lod):
         if k<3: boxaa(rot,(-1.1,y0+0.05,DK+1.1),(1.1,y0+0.73,DK+2.1),c,4)
     for sx in (-1,1): beam(rot,(sx*1.25,-TAILE+0.05,DK),(sx*1.25,-TAILE+0.05,DK+2.1),0.08,YELD,4)    # galinis rėmas
     # ---------- kabina (2,0 × 1,3 × 2,5 m): kairėje po strėlės šaknimi, durys gale ----------
-    X0=-0.65; X1=0.65; Y0=-0.35; Y1=1.35; Z0=RU; Z1=RU+2.45   # kabina bokšto (galvos) viduje
+    X0=-0.65; X1=0.65; Y0=-0.35; Y1=1.35; Z0=RU; Z1=RU+2.1   # kabina bokšto (galvos) viduje
     boxaa(rot,(X0,Y0,Z0-0.12),(X1,Y1,Z0),G.CABW,1)                                           # grindys
     boxaa(rot,(X0-0.06,Y0,Z1),(X1+0.06,Y1+0.06,Z1+0.1),G.CABW,1)                              # stogas
     for (x,y) in ((X0,Y0),(X1,Y0),(X0,Y1),(X1,Y1)): beam(rot,(x,y,Z0),(x,y,Z1),0.08,G.CABW,1)

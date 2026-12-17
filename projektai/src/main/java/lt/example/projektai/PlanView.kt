@@ -487,8 +487,8 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
                 c.drawLine(cx, cy - r, cx, cy - 4 * dp, pCross); c.drawLine(cx, cy + 4 * dp, cx, cy + r, pCross)
                 val tw = pTxt.measureText(centreText)
                 if (geo.isPgd) c.drawText(centreText, cx - tw / 2, cy + r + 18 * dp, pTxt)   // planui iš PDF / nuotraukos koordinatės nerodomos (tik kryželis)
-                // šiaurės kryptis ekrane (planą pasukus)
-                geo.uvOf(ll[0] + 0.0005, ll[1])?.let { uv ->
+                // šiaurės kryptis ekrane (planą pasukus) – tik kai planas pririštas dviem kranais
+                if (PhotoPlan.anchored >= 2) geo.uvOf(ll[0] + 0.0005, ll[1])?.let { uv ->   // šiaurė žinoma tik pririšus dviem kranais
                     val q = floatArrayOf((uv[0] * bmp.width).toFloat(), (uv[1] * bmp.height).toFloat()); if (!mapP(q)) return@let
                     val dx = q[0] - cx; val dy = q[1] - cy; val dl = kotlin.math.hypot(dx, dy)
                     if (dl > 1e-3f) {

@@ -1,4 +1,7 @@
 ## 2026-12-17 – planšetė
+- Projektai: šiaurės rodyklė rodoma tik kai planas pririštas dviem kranais (kitaip šiaurė nežinoma).
+
+## 2026-12-17 – planšetė
 - Projektai: pašalinta mastelio liniuotė su užrašu (m / plano taškas cm); apatinė mygtukų juosta užima visą ekrano plotį (＋ ir ✓ pakelti virš jos).
 
 ## 2026-12-17 – planšetė

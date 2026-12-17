@@ -1,4 +1,7 @@
 ## 2026-12-17 – planšetė
+- Projektai: šiaurės raidė „N“ (ne „Š“).
+
+## 2026-12-17 – planšetė
 - Projektai: šiaurės rodyklė rodoma tik kai planas pririštas dviem kranais (kitaip šiaurė nežinoma).
 
 ## 2026-12-17 – planšetė

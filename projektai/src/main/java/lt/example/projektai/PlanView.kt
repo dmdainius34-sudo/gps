@@ -494,7 +494,7 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
                     if (dl > 1e-3f) {
                         val nx = 40f * dp; val ny = 90f * dp; val len = 22f * dp
                         c.drawLine(nx, ny, nx + dx / dl * len, ny + dy / dl * len, pNorth.apply { strokeWidth = 3f * dp })
-                        c.drawText("Š", nx + dx / dl * (len + 12 * dp) - 6 * dp, ny + dy / dl * (len + 12 * dp) + 6 * dp, pNorth)
+                        c.drawText("N", nx + dx / dl * (len + 12 * dp) - 6 * dp, ny + dy / dl * (len + 12 * dp) + 6 * dp, pNorth)
                     }
                 }
             }

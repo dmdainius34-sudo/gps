@@ -64,17 +64,17 @@ def build(lod):
     tube(rot,1.55,1.30,zr+0.95,-0.45,YEL,1,28)                                                   # plokščias žiedas (aštuonkampis)
     cyl(rot,(0,0,-0.5),(0,0,-0.45),1.5,16,YELD,1)
     def tri(P,Q,R,c): rot.append((c,1,[P,Q,R]))
-    for (xl,yl) in ((-0.5,-0.35),(0.5,-0.35),(-0.5,1.35),(0.5,1.35)): boxaa(rot,(xl-0.15,yl-0.15,-0.45),(xl+0.15,yl+0.15,0.6),YEL,1)   # kampiniai stulpai
+    for (xl,yl) in ((-0.5,-0.85),(0.5,-0.85),(-0.5,0.85),(0.5,0.85)): boxaa(rot,(xl-0.15,yl-0.15,-0.45),(xl+0.15,yl+0.15,0.6),YEL,1)   # kampiniai stulpai
     for sx in (-1,1):                                                                            # trikampės kniedės šonuose (V)
         x=sx*0.65
-        tri((x,-0.2,-0.45),(x,-0.2,0.6),(x,0.5,-0.45),YEL); tri((x,1.2,-0.45),(x,1.2,0.6),(x,0.5,-0.45),YEL)
-    for sy in (-0.5,1.5):
+        tri((x,-0.7,-0.45),(x,-0.7,0.6),(x,0.0,-0.45),YEL); tri((x,0.7,-0.45),(x,0.7,0.6),(x,0.0,-0.45),YEL)
+    for sy in (-1.0,1.0):
         tri((-0.5,sy,-0.45),(-0.5,sy,0.6),(0.0,sy,-0.45),YEL); tri((0.5,sy,-0.45),(0.5,sy,0.6),(0.0,sy,-0.45),YEL)
-    for yy in (0.05,0.95):                                                                       # du vertikalūs posūkio variklių reduktoriai
+    for yy in (-0.45,0.45):                                                                       # du vertikalūs posūkio variklių reduktoriai
         cyl(rot,(0.35,yy,-0.45),(0.35,yy,0.3),0.2,12 if not lod else 6,YELD,1); cyl(rot,(0.35,yy,0.3),(0.35,yy,0.5),0.13,10,YEL,1)
-    boxaa(rot,(-0.7,-0.55,0.45),(0.7,1.55,0.6),YELD,1)                                           # kabinos grindų rėmas
+    boxaa(rot,(-0.7,-1.05,0.45),(0.7,1.05,0.6),YELD,1)                                           # kabinos grindų rėmas
     # ---------- kabina (2,0 × 1,3 m, aukštis 1,9): balta dėžė su dideliu apvaliu šoniniu langu, priekyje du stiklai; ant atraminio rėmo ----------
-    X0=-0.65; X1=0.65; Y0=-0.5; Y1=1.5; Z0=0.6; Z1=2.5
+    X0=-0.65; X1=0.65; Y0=-1.0; Y1=1.0; Z0=0.6; Z1=2.5
     def qd(P,c): rot.append((c,1,[P[0],P[1],P[2]])); rot.append((c,1,[P[0],P[2],P[3]]))
     def panelx(x,y0,y1,z0,z1,w,c=G.CABW):                       # siena x=const (y,z): w=(y0,y1,z0,z1) – langas
         wy0,wy1,wz0,wz1=w
@@ -105,7 +105,7 @@ def build(lod):
     chair((X0+X1)/2,Y0+0.8,Z0)
     # ---------- jungčių sija virš kabinos: skersinė sija su dviem šarnyrų ritinėliais galuose (strėlės / kontrastrėlės šarnyrai) ----------
     for sx in (-1,1):
-        beam(rot,(sx*0.6,-0.3,Z1+0.1),(sx*0.55,0.5,RU+0.3),0.16,YEL,1); beam(rot,(sx*0.6,1.3,Z1+0.1),(sx*0.55,0.8,RU+0.3),0.16,YEL,1)
+        beam(rot,(sx*0.6,-0.8,Z1+0.1),(sx*0.55,0.5,RU+0.3),0.16,YEL,1); beam(rot,(sx*0.6,0.8,Z1+0.1),(sx*0.55,0.8,RU+0.3),0.16,YEL,1)
         cyl(rot,(sx*0.95,0.8,RU+0.25),(sx*0.95,1.7,RU+0.25),0.2,10 if not lod else 6,YELD,1)
     beam(rot,(-1.0,0.8,RU+0.25),(1.0,0.8,RU+0.25),0.2,YEL,1)
     # ---------- bokšto galva (Turmspitze): grotelinė, siaurėjanti į viršų ----------

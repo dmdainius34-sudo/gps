@@ -1,4 +1,7 @@
 ## 2026-12-17 – planšetė
+- Liebherr 290 HC: kabina, atraminis rėmas, reduktoriai ir grindų rėmas perkelti 0,5 m ant žiedo ašies (buvo pastumti į šoną nuo žiedo).
+
+## 2026-12-17 – planšetė
 - Liebherr 290 HC: bokšto viršaus atrama buvo kvadratinė piramidė po apvaliu žiedu (kampai kyšojo) – dabar apvali nupjauta atrama, žiedas ir guolis 28 kampų.
 
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas

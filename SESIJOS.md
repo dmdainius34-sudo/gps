@@ -1,4 +1,7 @@
 ## 2026-12-17 – planšetė
+- Valdymo juostoje ir redagavimo skydelyje: „karutis nuo bokšto centro N m“ (nuvažiuoti metrai strėle nuo bokšto ašies, sveikais).
+
+## 2026-12-17 – planšetė
 - Krano posūkis dar 2× greitesnis (12→24 °/s); karučio nuvažiuoti metrai rodomi sveikais (be dešimtainių) valdymo juostoje ir redagavimo skydelyje.
 
 ## 2026-12-17 – planšetė

@@ -22,7 +22,7 @@ class CraneControlBar(context: Context, private val c: Crane3D.C, private val he
     private val dp = resources.displayMetrics.density
     private val accent = 0xFFFFD600.toInt()
     private val info = TextView(context).apply { textSize = 11f; setTextColor(0xFFB8C0CC.toInt()); gravity = Gravity.CENTER }
-    private fun infoText() { info.text = "Krovinys %.1f m\nkarutis %.0f m".format(Locale.US, Crane3D.loadAgl(c), Crane3D.trolleyY(c)) +
+    private fun infoText() { info.text = "Krovinys %.1f m\nkarutis nuo bokšto centro %.0f m".format(Locale.US, Crane3D.loadAgl(c), Crane3D.trolleyY(c)) +
         (if (c.rail) "\nbėgiais %+.1f m".format(Locale.US, c.railPos) else "") }
 
     init {

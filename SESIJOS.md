@@ -1,7 +1,7 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
 Naujausi įrašai viršuje. Formatas: `## 2026-12-17 – planšetė (CTT-331: kaiščiai sekcijų sandūrose, skridiniai ant rėmo šono, gervė vidun)
-- flat_top_gen.py: kiekvienoje strėlės sekcijų sandūroje (nuo bokšto ašies: 7,18 / 17,39 / 22,77 / 33,06 / 43,35 m) – ausys ir masyvus apvalus kaištis (r 7,5 cm, ilgis 40 cm) viršutinėje ir abiejose apatinėse juostose.
+- flat_top_gen.py: kiekvienoje strėlės sekcijų sandūroje (nuo bokšto ašies: 7,18 / 17,39 / 22,77 / 33,06 / 43,35 m) – ausys ir masyvus apvalus kaištis (r 7,5 cm, ilgis 40 cm) tik viršutinėje juostoje (paguldytos ausys, stačias kaištis, −90°; apatinių nėra).
 - Karučio lyno skridiniai (prie galvos y 3,2 ir gale ye−1,0) perkelti iš po viršutine juosta į strėlės rėmo ŠONĄ (+x, išorėje) ant plonos skardos plokštės.
 - Karučio gervė vėl VIDUJE rėmo (vartotojas: šonai nekyšo): visi elementai |x| ≤ 0,74 (apatinės juostos vidinis kraštas 0,755); variklis siauresnis (r 0,12, x 0,60), būgnas −0,58…0,38, plona skardos plokštė, stovai. tdZ 4,81 lieka.
 

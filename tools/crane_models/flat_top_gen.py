@@ -319,10 +319,9 @@ def build(lod):
             L0=(-JW,y0,JZ); R0=(JW,y0,JZ); T0=(0,y0,za); L1=(-JW,y1,JZ); R1=(JW,y1,JZ); T1=(0,y1,zb)
             beam(rot,L0,L1,0.17,col,kk); beam(rot,R0,R1,0.17,col,kk); beam(rot,T0,T1,0.15,col,kk)
             tj=0.12 if i==0 else 0.07                                                          # sandūros rėmas storesnis
-            if i==0:   # sekcijų sandūra: masyvūs ąsų-kaiščių jungimai – viršutinė ir dvi apatinės juostos pervertos apvaliu kaiščiu
-                for (px,pz) in ((0.0,za),(-JW,JZ),(JW,JZ)):
-                    boxaa(rot,(px-0.11,y0-0.15,pz-0.15),(px+0.11,y0+0.15,pz+0.15),GREY,kk)            # ausys
-                    cyl(rot,(px-0.20,y0,pz),(px+0.20,y0,pz),0.075,12 if not lod else 6,DARK,kk)         # kaištis
+            if i==0:   # sekcijų sandūra: tik viršutinė juosta – paguldytos ausys ir stačias (pasuktas −90°) masyvus apvalus kaištis; apatinių nėra (vartotojas)
+                boxaa(rot,(-0.15,y0-0.15,za-0.04),(0.15,y0+0.15,za+0.04),GREY,kk)                      # paguldytos ausys
+                cyl(rot,(0.0,y0,za-0.20),(0.0,y0,za+0.20),0.075,12 if not lod else 6,DARK,kk)           # stačias kaištis
             beam(rot,L0,R0,tj+0.01,col,kk); beam(rot,L0,T0,tj,col,kk); beam(rot,R0,T0,tj,col,kk)
             beam(rot,T0,L1,0.065,col,kk); beam(rot,T0,R1,0.065,col,kk)
             if not lod: beam(rot,L0 if k%2==0 else R0,R1 if k%2==0 else L1,0.05,col,kk)

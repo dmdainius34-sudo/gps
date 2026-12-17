@@ -187,16 +187,18 @@ def build(lod):
     boxaa(rot,(-1.15,DRY-0.5,DRZ-0.35),(-0.95,DRY+0.5,DRZ+0.35),GREY,4)                      # reduktorius
     cyl(rot,(-1.9,DRY,DRZ),(-1.15,DRY,DRZ),0.35,12 if not lod else 6,G.MOTOR,4)                # variklis
     boxaa(rot,(0.7,DRY+1.0,DK+0.3),(1.15,DRY+1.9,DK+1.6),G.CABW,4)                            # elektros spinta
-    slabs=5
-    for k in range(slabs):                                                                    # atsvarai: betono plokštės kaba po uodegos galu
-        y0=-TAILE+0.1+0.82*k; c=CONC if k%2==0 else CONC2
-        boxaa(rot,(-1.1,y0,TZ-1.05),(1.1,y0+0.78,TZ-0.04),c,4)
-        if k<3: boxaa(rot,(-1.1,y0+0.05,TZ-2.05),(1.1,y0+0.73,TZ-1.05),c,4)
-    for sx in (-1,1):                                                                         # kabyklos: rėmas žemyn aplink blokus
-        beam(rot,(sx*1.15,-TAILE+0.05,TZ),(sx*1.15,-TAILE+0.05,TZ-2.1),0.08,YELD,4)
-        beam(rot,(sx*1.15,-TAILE+0.1+0.82*5,TZ),(sx*1.15,-TAILE+0.1+0.82*5,TZ-2.1),0.08,YELD,4)
-    beam(rot,(-1.15,-TAILE+0.05,TZ-2.1),(1.15,-TAILE+0.05,TZ-2.1),0.08,YELD,4)
-    beam(rot,(-1.15,-TAILE+0.1+0.82*5,TZ-2.1),(1.15,-TAILE+0.1+0.82*5,TZ-2.1),0.08,YELD,4)
+    # atsvarai kaip CTT-331: aukštos siauros betono plokštės (1,22 m pločio, 0,32 m storio) kaba nuo tako žemyn tarp šoninių sijų,
+    # viršuje kėlimo išpjova ir šoniniai kaiščiai
+    ya=-TAILE+0.45; zb=DK+1.1; XW=0.61; NW=0.13; ND=0.3; TT=0.32
+    y=ya
+    for k in range(8):
+        hh=4.0 if k%3 else 3.2; c=CONC2 if k%2 else CONC
+        y0=y+0.01; y1=y+TT-0.01; za=zb-hh
+        boxaa(rot,(-XW,y0,za),(XW,y1,zb-ND),c,4)
+        for sx in (-1,1): boxaa(rot,(min(sx*NW,sx*XW),y0,zb-ND),(max(sx*NW,sx*XW),y1,zb),c,4)
+        if not lod:
+            for (sx,zz) in ((-1,za+hh*0.62),(1,za+hh*0.3)): cyl(rot,(sx*XW,(y0+y1)/2,zz),(sx*(XW+0.08),(y0+y1)/2,zz),0.035,6,DARK,4)
+        y+=TT
     for sx in (-1,1): beam(rot,(sx*1.25,-TAILE+0.05,DK),(sx*1.25,-TAILE+0.05,DK+2.1),0.08,YELD,4)    # galinis rėmas
     # ---------- kėlimo lynai: iš būgno į bokšto galvos skridinį ir strėle iki karučio ----------
     R0=(0.0,DRY,DRZ+DR+0.01); S1=(0.0,APY,APZ+0.5)

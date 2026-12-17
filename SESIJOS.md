@@ -1,4 +1,7 @@
 ## 2026-12-17 – planšetė
+- Liebherr 290 HC: atsvarai kaip CTT-331 – aukštos siauros betono plokštės kaba nuo tako žemyn (8 vnt., su išpjova ir kaiščiais).
+
+## 2026-12-17 – planšetė
 - Liebherr 290 HC: betono atsvarai perkelti po kontrastrėle (kaba žemyn, ne ant viršaus), pridėtos kabyklos.
 
 ## 2026-12-17 – planšetė

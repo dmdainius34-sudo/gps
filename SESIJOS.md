@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-17 – planšetė (CTT-331: karučio gervė perkelta į kryžiuko vietą – trikampė sekcijos 14 dalis)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-17 – planšetė (CTT-331: gervė išplėsta iki strėlės korpuso – kur vartotojas pažymėjo)
+- flat_top_gen.py: skardos plokštė x ±0,77 (iki apatinių juostų vidinio krašto 0,755), būgnas −0,58…0,10, stovai −0,64 / 0,13, reduktorius 0,15…0,27, variklis dabar GULI būgno ašyje (x 0,27…0,64, r 0,11; viršus JZ+0,52 → trikampio pusplotis 0,66) – pasiekia rėmo korpusą abiejose pusėse, nekyšo.
+
+## 2026-12-17 – planšetė (CTT-331: karučio gervė perkelta į kryžiuko vietą – trikampė sekcijos 14 dalis)
 - flat_top_gen.py: gervė gy = 5,8 m (bokšto posūkio sekcijos 14 trikampė dalis 5,1…7,18, vidurys – vartotojo kryžiukas / apvestas langas); siauresnė: būgnas x −0,46…0,16, variklis x 0,29 (r 0,12, aukštis ≤ JZ+1,2 – pusplotis ten ≥ 0,41), plokštė −0,60…0,50. Visa gervė trikampio viduje, šonai nekyšo. Model CTT-331: tdY 5,8 (būgno sukimosi ašis), tdZ 4,81 – abiejose kopijose.
 
 ## 2026-12-17 – planšetė (CTT-331: kaiščiai sekcijų sandūrose, skridiniai ant rėmo šono, gervė vidun)

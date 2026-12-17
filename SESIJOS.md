@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-17 – planšetė (ryškesni kranai: mažiau tamsių šešėlių modelyje)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-17 – planšetė (balti kranų segmentai tikrai balti)
+- CraneGl: ambient 0,90 + 0,10·dangus, difuzinė 0,18; balti segmentai (visi kanalai ≥ 0,84) papildomai 50 % link baltos – nebesiūdytų pilkai (vartotojas: tikrovėje kranas baltas). CPU kelias: 0,90 + 0,10. Abiejose kopijose.
+
+## 2026-12-17 – planšetė (ryškesni kranai: mažiau tamsių šešėlių modelyje)
 - Šešėlių ant žemės nėra (SHADOWS = false); pilkumą darė modelio pačio apšvietimas (tamsesnės nuo šviesos nukreiptos plokštumos, balti segmentai atrodė pilki). CraneGl: ambient 0,56 → 0,80 (+0,22·dangus), difuzinė 0,42 → 0,30; CPU kelias (Crane3D.project): 0,55 + 0,45 → 0,80 + 0,20. Abiejose kopijose.
 
 ## 2026-12-17 – planšetė (programėlė „Prijungti“ – vienas paspaudimas sujungia įrenginius)

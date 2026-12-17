@@ -103,10 +103,12 @@ class CraneGlDraw {
                 if (dot(n, v) < 0.0) n = -n;
                 float d = max(dot(n, uL), 0.0);
                 float sky = 0.5 + 0.5 * dot(n, uUp);
-                float amb = 0.80 + 0.22 * sky;
+                float amb = 0.90 + 0.10 * sky;
                 vec3 h = normalize(uL + v);
                 float sp = pow(max(dot(n, h), 0.0), 36.0) * vC.a * (d > 0.0 ? 1.0 : 0.0);
-                vec3 c = vC.rgb * (amb + 0.30 * d) + vec3(1.0, 0.97, 0.9) * sp * (0.5 + 0.5 * uSun);
+                vec3 c = vC.rgb * (amb + 0.18 * d) + vec3(1.0, 0.97, 0.9) * sp * (0.5 + 0.5 * uSun);
+                float wh = step(0.84, min(vC.r, min(vC.g, vC.b)));   // balti segmentai – tikrai balti (be pilkumo šešėlyje)
+                c = mix(c, vec3(1.0), 0.5 * wh);
                 gl_FragColor = uMode > 1.5 ? vec4(min(c, vec3(1.0)), 0.55) : vec4(min(c, vec3(1.0)), 1.0);
             }
         """

@@ -591,7 +591,7 @@ object Crane3D {
                 val vx = wE[2] - wE[0]; val vy = wN[2] - wN[0]; val vz = wU[2] - wU[0]
                 val nx = uy * vz - uz * vy; val ny = uz * vx - ux * vz; val nz = ux * vy - uy * vx
                 val nl = sqrt(nx * nx + ny * ny + nz * nz)
-                val s = if (nl < 1e-12) 0.9 else 0.80 + 0.20 * abs((nx * lx + ny * ly + nz * lz) / nl)
+                val s = if (nl < 1e-12) 0.95 else 0.90 + 0.10 * abs((nx * lx + ny * ly + nz * lz) / nl)
                 val cc = if (hitMask != 0 && (hitMask shr partOf(kd, p[9 * i + 1].toDouble(), p[9 * i + 2].toDouble()) and 1) != 0) 0xFFFF2A2A.toInt() else m.col[i]
                 val rr = ((cc shr 16 and 255) * s).toInt().coerceIn(0, 255); val gg = ((cc shr 8 and 255) * s).toInt().coerceIn(0, 255); val bb = ((cc and 255) * s).toInt().coerceIn(0, 255)
                 val col = (0xFF shl 24) or (rr shl 16) or (gg shl 8) or bb

@@ -112,11 +112,11 @@ object Crane3D {
         @Volatile var rail = false; @Volatile var railAz = 0.0; @Volatile var railPos = 0.0
     }
     /** Sukimo greitis ▶ režime, °/s (apsisukimas per 60 s). */
-    const val SPIN_DPS = 6.0
+    const val SPIN_DPS = 12.0
     // krovinys modelyje (m nuo sukimosi aukščio): apačia, kablio viršus, lyno viršus (vežimėlio blokas)
     /** Atsvarų išorinis kraštas modelyje (m); piešiant pastumiami, kad baigtųsi uodegos gale (ne ištempiami). */
     /** Kablio greitis animacijoje, m/s. */
-    const val HOOK_MPS = 3.0
+    const val HOOK_MPS = 6.0
     /** Pakeisti modelį: matmenys – naujo modelio numatytieji, bėginis – ant bėgių. */
     fun setModel(c: C, m: Int) {
         if (c.model == m) return

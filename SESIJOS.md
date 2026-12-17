@@ -1,4 +1,7 @@
 ## 2026-12-17 – planšetė
+- Kranų valdymas 2× greitesnis: posūkis 6→12 °/s, karutis 2→4 m/s, kablys 3→6 m/s (Vault ir Projektai).
+
+## 2026-12-17 – planšetė
 - Projektai: šiaurės raidė „N“ (ne „Š“).
 
 ## 2026-12-17 – planšetė

@@ -31,7 +31,7 @@ class CraneControlBar(context: Context, private val c: Crane3D.C, private val he
         background = GradientDrawable().apply { cornerRadius = 16 * dp; setColor(0xE01C2230.toInt()); setStroke((1 * dp).toInt(), 0x66FFD600) }
         elevation = 14 * dp
         addView(dpad("Karutis / posūkis") { dx, dy, dt ->
-            if (dy != 0) Crane3D.moveTrolley(c, dy * 2.0 * dt)
+            if (dy != 0) Crane3D.moveTrolley(c, dy * 4.0 * dt)
             if (dx != 0) Crane3D.slew(c, dx * Crane3D.SPIN_DPS * dt, head())
         })
         val mid = LinearLayout(context).apply { orientation = VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; setPadding((8 * dp).toInt(), 0, (8 * dp).toInt(), 0) }

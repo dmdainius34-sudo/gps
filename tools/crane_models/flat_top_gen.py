@@ -253,7 +253,7 @@ def build(lod):
     fh=FT-cz
     wall((X0,YF,cz),(1,0,0),(0,0,1),W,fh,[(0.07,0.12,W-0.07,0.85),(0.07,1.0,W-0.07,fh-0.07)])
     wall((X0,YB,cz),(1,0,0),(0,1,0),W,L,[(0.12,L-0.7,W-0.12,L-0.08)])
-    wall((X0,YB,cz),(0,1,0),(0,0,1),L,fh,[(L-1.0,0.12,L-0.08,0.85),(L-1.0,1.0,L-0.08,fh-0.1),(0.1,fh-0.5,0.5,fh-0.1)])
+    wall((X0,YB,cz),(0,1,0),(0,0,1),L,fh,[(L-1.0,0.12,L-0.08,0.85),(L-1.0,1.0,L-0.08,fh-0.1)])   # mažas viršutinis langelis gale pašalintas (vartotojas)
     quad([(X0,YB,FT),(X0,YF,FT),(X0,YF-CH,CT),(X0,YB,CT)],CABW)
     wall((X1,YB,cz),(0,1,0),(0,0,1),L,fh,[(L-0.9,0.12,L-0.08,0.85),(L-0.9,1.0,L-0.08,fh-0.1)])
     quad([(X1,YB,FT),(X1,YF,FT),(X1,YF-CH,CT),(X1,YB,CT)],CABW)

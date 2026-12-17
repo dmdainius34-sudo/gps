@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-17 – planšetė (CTT-331: būgno lyno skridinys viršuje viduje strėlės, be plokštelių)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-17 – planšetė (CTT-331 kabina: pašalintas mažas šoninis langelis)
+- flat_top_gen.py: kabinos šoninėje sienoje (X0, gale) pašalintas mažas viršutinis langelis (0,1…0,5 × fh−0,5…fh−0,1); dideli langai ir durys nepakeisti.
+
+## 2026-12-17 – planšetė (CTT-331: būgno lyno skridinys viršuje viduje strėlės, be plokštelių)
 - flat_top_gen.py: šoninės plokštelės su skridiniais pašalintos; būgno lyno skridinys – viršuje strėlės viduje po viršutine juosta (y = gervė + 0,9; ant dviejų plonų kabyklų, be baltos plokštelės); galo vidinis skridinys grąžintas į ankstesnę vietą (po viršutine juosta).
 
 ## 2026-12-17 – planšetė (CTT-331: variklis vėl stačias, pilno aukščio)

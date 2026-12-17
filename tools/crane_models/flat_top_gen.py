@@ -306,6 +306,26 @@ def build(lod):
     # trikampis pjūvis, apatinės juostos x=±JW (karučio bėgiai, lygios), viršutinė x=0 – aukštis pagal sekciją (perėjimas – pirmame
     # žemesnės sekcijos skyde); stovai kiekviename mazge, šonų įstrižainės viena kryptimi (N), sekcijų sandūros – stipresni rėmai
     zt=JZ+JSECS[-1][2]-0.17
+    def top_sheave(y,zc,kind,hc):
+        """Karučio / būgno lyno skridinys prie viršutinės juostos (vartotojo nuotraukos): ant juostos viršaus tamsi plokštė su 4 varžtais, per ją
+        du U formos kabliai (plokščios juostos abiejuose juostos šonuose), po juosta – jungiamoji plokštė, joje ant ašies pakabintas skridinys
+        (r 0,15; storis 7 cm) tarp dviejų skruostų; zc – juostos ašies z, hc – pusė jos storio."""
+        zb=zc-hc
+        boxaa(rot,(-0.13,y-0.13,zc+hc),(0.13,y+0.13,zc+hc+0.015),DARK,kind)                                   # plokštė ant juostos
+        if not lod:
+            for bx in (-0.09,0.09):
+                for by in (-0.09,0.09): cyl(rot,(bx,y+by,zc+hc+0.015),(bx,y+by,zc+hc+0.035),0.02,8,GREY,kind)   # varžtai
+        for yy in (y-0.075,y+0.075):
+            for sx in (-1,1):
+                xa,xb=sorted((sx*hc,sx*(hc+0.024)))
+                boxaa(rot,(xa,yy-0.025,zb-0.14),(xb,yy+0.025,zc+hc+0.015),DARK,kind)                             # kablio šonas
+        boxaa(rot,(-hc-0.024,y-0.12,zb-0.035),(hc+0.024,y+0.12,zb),DARK,kind)                                   # jungiamoji plokštė po juosta
+        zs=zb-0.28
+        for sx in (-1,1):
+            xa,xb=sorted((sx*0.045,sx*0.06))
+            boxaa(rot,(xa,y-0.09,zs-0.17),(xb,y+0.09,zb-0.035),DARK,kind)                                        # skruostai
+        cyl(rot,(-0.035,y,zs),(0.035,y,zs),0.15,12 if not lod else 6,DARK,kind)                                  # skridinys
+        cyl(rot,(-0.07,y,zs),(0.07,y,zs),0.035,8,GREY,kind)                                                      # ašis
     y=1.2; prevH=None; k=0
     y40=None
     for (nm,ln,hh,cc,kk) in JSECS:
@@ -342,8 +362,7 @@ def build(lod):
         for x in (-0.04,0.16): boxaa(rot,(x-0.02,ye+0.05,JZ-0.45),(x+0.02,ye+0.45,JZ),WHITE,kk)   # skridinio laikikliai
         cyl(rot,(-0.01,ye+0.3,JZ-0.25),(0.13,ye+0.3,JZ-0.25),0.18,10 if not lod else 6,DARK,kk)          # karučio lyno skridinys (x −0,2)
         zTop=zl+(ze-zl)*(JTIP-1.0)/JTIP; zI=zTop-0.32                                                     # vidinis galo skridinys po viršutine juosta
-        cyl(rot,(0.13,ye-1.0,zI),(0.27,ye-1.0,zI),0.15,10 if not lod else 6,DARK,kk)
-        beam(rot,(0.2,ye-1.0,zI),(0.0,ye-1.0,zTop),0.04,WHITE,kk)
+        top_sheave(ye-1.0,zTop,kk,0.075)                                                                    # vidinis galo skridinys (kaip nuotraukoje)
         boxaa(rot,(-0.12,ye-0.36,JZ-0.08),(0.0,ye-0.22,JZ+0.04),DARK,kk)                                  # kėlimo lyno galo tvirtinimas (mažas, juodas, apačioje viduje)
         boxaa(rot,(-0.1,ye-0.23,JZ-0.07),(-0.02,ye-0.05,JZ+0.03),WHITE,kk)                                # jo laikiklis – privirintas prie galinio skersinio ir atramos (vartotojas)
     # ---------- uodega (atsvarų strėlė) ----------
@@ -462,9 +481,7 @@ def build(lod):
     boxaa(rot,(-0.70,gy-0.07,gz-0.06),(-0.64,gy+0.07,gz+0.08),LIMIT,1)                            # ribotuvas
     chord(rot,[(-0.67,gy+0.07,gz),(-0.67,gy+0.25,JZ+0.15),(0.26,gy+0.25,JZ+0.15),(0.26,gy+0.20,gz+0.46)],0.02,DARK,1)   # kabelis
     # būgno lyno skridinys – VIRŠUJE strėlės viduje, po viršutine juosta, priekyje už būgno (vartotojas): be plokštelių, ant dviejų plonų kabyklų
-    sy=gy+0.9; sz=JZ+2.10
-    cyl(rot,(-0.07,sy,sz),(0.07,sy,sz),0.15,10 if not lod else 6,DARK,1)
-    for sx in (-0.075,0.075): beam(rot,(sx,sy,sz),(sx*0.3,sy,JZ+2.30),0.03,BLUE,1)
+    top_sheave(gy+0.9,JZ+2.32,1,0.09)
     # karutis (2,44 × 2,16 × 1,17 m; vartotojo nuotrauka): ratų vežimėliai ant apatinių juostų, po jais rėmas iš šoninių sijų ir
     # skersinių, nuožulnūs statramsčiai, kampuose trumpos kojos, viduryje skridinių blokas – pro jį eina lynai
     for sx in (-1,1):

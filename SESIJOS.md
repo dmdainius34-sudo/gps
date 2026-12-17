@@ -1,6 +1,10 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-17 – planšetė (CTT-331 kabina: pašalintas mažas šoninis langelis)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-17 – planšetė (CTT-331: karučio lyno skridinio tvirtinimas pagal nuotraukas)
+- Pagal vartotojo nuotraukas: skridinys kabo po viršutine juosta (kvadratinis vamzdis): ant juostos viršaus tamsi plokštė su 4 varžtais (~20 × 20 cm), per ją du U formos kabliai (plokščios juostos abiejuose juostos šonuose, ~14 cm vienas nuo kito), po juosta – jungiamoji plokštė ir du skruostai, tarp jų ant ašies skridinys (skersmuo ~30 cm, storis ~7 cm, tamsus, su ašies kakliuku), lynai eina pro jo šonus.
+- flat_top_gen.py: funkcija top_sheave(y, zc, kind, hc) – ta pati forma būgno lyno skridiniui (y = gervė + 0,9) ir vidiniam galo skridiniui; baltos plokštelės ir šoniniai skridiniai pašalinti.
+
+## 2026-12-17 – planšetė (CTT-331 kabina: pašalintas mažas šoninis langelis)
 - flat_top_gen.py: kabinos šoninėje sienoje (X0, gale) pašalintas mažas viršutinis langelis (0,1…0,5 × fh−0,5…fh−0,1); dideli langai ir durys nepakeisti.
 
 ## 2026-12-17 – planšetė (CTT-331: būgno lyno skridinys viršuje viduje strėlės, be plokštelių)

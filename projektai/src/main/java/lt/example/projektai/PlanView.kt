@@ -73,6 +73,15 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
             start() }
     }
     private fun focal() = 1.4 * maxOf(width, height).toDouble()
+    /** Ekrano taškas → plokščio vaizdo (iš viršaus) taškas, kuriam tame pačiame ekrane dabar yra pasvirusi žemė: pirštas ir žemė juda kartu. */
+    private fun unp(x: Float, y: Float): FloatArray {
+        if (tilt <= 0.01f) return floatArrayOf(x, y)
+        val cx = width / 2.0; val cy = height / 2.0; val F = focal()
+        val v = y - cy; val den = maxOf(tC * F + v * tS, 0.15 * F)
+        val dy = v * F / den; val d = F - dy * tS
+        val dx = (x - cx) * d / F
+        return floatArrayOf((cx + dx).toFloat(), (cy + dy).toFloat())
+    }
     /** Kranai: GL → bitmap tame pačiame kadre (be vėlavimo); nepavykus – piešiama drobėje kaip anksčiau. */
     private val craneR = CraneBitmapRenderer()
     private var craneBmp: android.graphics.Bitmap? = null
@@ -120,7 +129,7 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
         override fun onScale(d: ScaleGestureDetector): Boolean {
             val s = scale(); val f = d.scaleFactor.coerceIn(0.5f, 2f)
             val nf = (s * f).coerceIn(0.05f, 200f) / s
-            m.postScale(nf, nf, d.focusX, d.focusY); invalidate(); return true
+            val fp = unp(d.focusX, d.focusY); m.postScale(nf, nf, fp[0], fp[1]); invalidate(); return true
         }
     })
     private var lx = 0f; private var ly = 0f; private var pid = -1
@@ -176,10 +185,11 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
         sg.onTouchEvent(e); gd.onTouchEvent(e)
         // sukimas dviem pirštais
         if (e.pointerCount >= 2 && e.actionMasked == MotionEvent.ACTION_MOVE) {
-            val a = ang(e)
+            val q0 = unp(e.getX(0), e.getY(0)); val q1 = unp(e.getX(1), e.getY(1))
+            val a = Math.toDegrees(kotlin.math.atan2((q1[1] - q0[1]).toDouble(), (q1[0] - q0[0]).toDouble())).toFloat()
             if (!lastAng.isNaN()) {
                 var d = a - lastAng; if (d > 180) d -= 360f; if (d < -180) d += 360f
-                m.postRotate(d, (e.getX(0) + e.getX(1)) / 2, (e.getY(0) + e.getY(1)) / 2)
+                m.postRotate(d, (q0[0] + q1[0]) / 2, (q0[1] + q1[1]) / 2)
             }
             lastAng = a
         } else if (e.pointerCount < 2) lastAng = Float.NaN
@@ -192,8 +202,9 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
             }
             MotionEvent.ACTION_MOVE -> {
                 val i = e.findPointerIndex(pid); if (i < 0) return true
-                if (!sg.isInProgress || e.pointerCount == 1) m.postTranslate(e.getX(i) - lx, e.getY(i) - ly)
-                else m.postTranslate(e.getX(i) - lx, e.getY(i) - ly)
+                // pirštas – žemėje: stumiama tiek, kad žemės taškas po pirštu liktų po pirštu (ir pasvirus)
+                val u0 = unp(lx, ly); val u1 = unp(e.getX(i), e.getY(i))
+                m.postTranslate(u1[0] - u0[0], u1[1] - u0[1])
                 lx = e.getX(i); ly = e.getY(i); invalidate()
             }
         }

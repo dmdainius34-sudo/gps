@@ -1,6 +1,10 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-17 – planšetė (CTT-331: karučio lyno skridinio tvirtinimas pagal nuotraukas)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-17 – planšetė (karučio lynas viduje strėlės; 3D valdymas – žemė seka pirštą)
+- Crane3D.project: viršutinio (būgno lyno) skridinio vieta – Model laukai `tsY`, `tsZ`, `tsX1`, `tsX2` (CTT-331: y 6,7, lynai x −0,05, ta pati vieta kaip modelyje) – lynas nuo galo vidinio skridinio eina strėlės viduje po viršutine juosta į viršutinį skridinį ir iš jo žemyn į būgną (anksčiau – į seną vietą y 3,2, per vamzdžius).
+- PlanView (app ir projektai): pasvirusiame (3D) vaizde stūmimas, didinimas ir sukimas skaičiuojami žemės plokštumoje (`unp` – atvirkštinė projekcija): žemės taškas po pirštu lieka po pirštu (anksčiau poslinkis buvo plokščio vaizdo pikseliais ir atsilikdavo / „reversavo“).
+
+## 2026-12-17 – planšetė (CTT-331: karučio lyno skridinio tvirtinimas pagal nuotraukas)
 - Pagal vartotojo nuotraukas: skridinys kabo po viršutine juosta (kvadratinis vamzdis): ant juostos viršaus tamsi plokštė su 4 varžtais (~20 × 20 cm), per ją du U formos kabliai (plokščios juostos abiejuose juostos šonuose, ~14 cm vienas nuo kito), po juosta – jungiamoji plokštė ir du skruostai, tarp jų ant ašies skridinys (skersmuo ~30 cm, storis ~7 cm, tamsus, su ašies kakliuku), lynai eina pro jo šonus.
 - flat_top_gen.py: funkcija top_sheave(y, zc, kind, hc) – ta pati forma būgno lyno skridiniui (y = gervė + 0,9) ir vidiniam galo skridiniui; baltos plokštelės ir šoniniai skridiniai pašalinti.
 

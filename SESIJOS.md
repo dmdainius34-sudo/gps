@@ -1,4 +1,7 @@
 ## 2026-12-17 – planšetė
+- Liebherr 290 HC: betono atsvarai perkelti po kontrastrėle (kaba žemyn, ne ant viršaus), pridėtos kabyklos.
+
+## 2026-12-17 – planšetė
 - Liebherr 290 HC: kabina, atraminis rėmas, reduktoriai ir grindų rėmas perkelti 0,5 m ant žiedo ašies (buvo pastumti į šoną nuo žiedo).
 
 ## 2026-12-17 – planšetė

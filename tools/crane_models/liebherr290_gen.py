@@ -188,10 +188,15 @@ def build(lod):
     cyl(rot,(-1.9,DRY,DRZ),(-1.15,DRY,DRZ),0.35,12 if not lod else 6,G.MOTOR,4)                # variklis
     boxaa(rot,(0.7,DRY+1.0,DK+0.3),(1.15,DRY+1.9,DK+1.6),G.CABW,4)                            # elektros spinta
     slabs=5
-    for k in range(slabs):                                                                    # atsvarai: betono plokštės ant uodegos galo
+    for k in range(slabs):                                                                    # atsvarai: betono plokštės kaba po uodegos galu
         y0=-TAILE+0.1+0.82*k; c=CONC if k%2==0 else CONC2
-        boxaa(rot,(-1.1,y0,DK+0.04),(1.1,y0+0.78,DK+1.1),c,4)
-        if k<3: boxaa(rot,(-1.1,y0+0.05,DK+1.1),(1.1,y0+0.73,DK+2.1),c,4)
+        boxaa(rot,(-1.1,y0,TZ-1.05),(1.1,y0+0.78,TZ-0.04),c,4)
+        if k<3: boxaa(rot,(-1.1,y0+0.05,TZ-2.05),(1.1,y0+0.73,TZ-1.05),c,4)
+    for sx in (-1,1):                                                                         # kabyklos: rėmas žemyn aplink blokus
+        beam(rot,(sx*1.15,-TAILE+0.05,TZ),(sx*1.15,-TAILE+0.05,TZ-2.1),0.08,YELD,4)
+        beam(rot,(sx*1.15,-TAILE+0.1+0.82*5,TZ),(sx*1.15,-TAILE+0.1+0.82*5,TZ-2.1),0.08,YELD,4)
+    beam(rot,(-1.15,-TAILE+0.05,TZ-2.1),(1.15,-TAILE+0.05,TZ-2.1),0.08,YELD,4)
+    beam(rot,(-1.15,-TAILE+0.1+0.82*5,TZ-2.1),(1.15,-TAILE+0.1+0.82*5,TZ-2.1),0.08,YELD,4)
     for sx in (-1,1): beam(rot,(sx*1.25,-TAILE+0.05,DK),(sx*1.25,-TAILE+0.05,DK+2.1),0.08,YELD,4)    # galinis rėmas
     # ---------- kėlimo lynai: iš būgno į bokšto galvos skridinį ir strėle iki karučio ----------
     R0=(0.0,DRY,DRZ+DR+0.01); S1=(0.0,APY,APZ+0.5)

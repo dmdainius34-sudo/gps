@@ -1,4 +1,7 @@
 ## 2026-12-17 – planšetė
+- Valdymo juosta: viduje „Karutis N m“ (nuo bokšto centro) ir „Krovinys N m“ dviem trumpomis eilutėmis (ilgas užrašas nesitilpo).
+
+## 2026-12-17 – planšetė
 - Valdymo juostoje ir redagavimo skydelyje: „karutis nuo bokšto centro N m“ (nuvažiuoti metrai strėle nuo bokšto ašies, sveikais).
 
 ## 2026-12-17 – planšetė

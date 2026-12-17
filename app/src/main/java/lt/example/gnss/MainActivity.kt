@@ -11933,7 +11933,7 @@ class MainActivity : AppCompatActivity() {
         val (_, head) = craneCtx()
         craneEdit?.close()
         val root = craneParent ?: findViewById<android.view.ViewGroup>(android.R.id.content)
-        val pnl = CraneEditPanel(this, c, head, onMore = { cr -> showCraneMore(cr) }, onClose = { craneEdit = null })
+        val pnl = CraneEditPanel(this, c, head, onMore = { cr -> showCraneMore(cr) }, onClose = { craneEdit = null }, headNow = { craneCtx().second })
         pnl.elevation = 30 * resources.displayMetrics.density
         root.addView(pnl, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         craneEdit = pnl

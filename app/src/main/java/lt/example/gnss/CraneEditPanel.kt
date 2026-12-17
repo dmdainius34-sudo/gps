@@ -31,7 +31,9 @@ class CraneEditPanel(
     head: Double,
     /** „Daugiau…“ veiksmai (pavadinimas, pavojingas, veiksmas) – sudaromi paspaudus, kad atstumai būtų švieži. */
     private val onMore: (Crane3D.C) -> List<Triple<String, Boolean, () -> Unit>>,
-    private val onClose: () -> Unit
+    private val onClose: () -> Unit,
+    /** Dabartinė planšetės kompaso kryptis (kalibravimui). */
+    private val headNow: () -> Double = { head }
 ) : FrameLayout(context) {
     private val dp = resources.displayMetrics.density
     private val prefs = context.getSharedPreferences("crane3d", Context.MODE_PRIVATE)
@@ -250,6 +252,24 @@ class CraneEditPanel(
             if (!Crane3D.spinning(c)) { eA.setText("%.1f".format(Locale.US, c.az)); Crane3D.save(context) } }
         btns.addView(play, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (34 * dp).toInt()))
         btns.addView(android.view.View(context), LinearLayout.LayoutParams(0, 1, 1f))
+        // Kalibruoti strėlę: planšetės kryptis → tikra strėlės kryptis (poslinkis įrašomas; planšetę galima laikyti bet kaip)
+        btns.addView(btn("Kalibruoti", false) {
+            val h = headNow()
+            if (h.isNaN()) { android.widget.Toast.makeText(context, "Nėra planšetės krypties (kompaso)", android.widget.Toast.LENGTH_LONG).show(); return@btn }
+            val e = EditText(context).apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL or android.text.InputType.TYPE_NUMBER_FLAG_SIGNED
+                setText("%.0f".format(Locale.US, h)); setSelectAllOnFocus(true) }
+            android.app.AlertDialog.Builder(context).setTitle("Kalibruoti strėlę")
+                .setMessage("Strėlė dabar rodo į azimutą (°, 0 = N, 90 = R). Pagal numatytą – planšetės kryptis ${"%.0f".format(Locale.US, h)}° (planšetė išilgai strėlės).")
+                .setView(e).setPositiveButton("Kalibruoti") { _, _ ->
+                    val az = e.text.toString().replace(',', '.').toDoubleOrNull() ?: return@setPositiveButton
+                    val hh = headNow().takeUnless { it.isNaN() } ?: h
+                    val off = (((az - hh) % 360) + 360) % 360
+                    c.off = off; Crane3D.offset = off; Crane3D.calibrated = true
+                    c.az = ((az % 360) + 360) % 360; if (c.id == Crane3D.activeId) Crane3D.lastAz = c.az
+                    eA.setText("%.1f".format(Locale.US, c.az)); Crane3D.save(context)
+                    android.widget.Toast.makeText(context, "Kalibruota: poslinkis %.0f°".format(Locale.US, off), android.widget.Toast.LENGTH_LONG).show() }
+                .setNegativeButton("Atšaukti", null).show()
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (34 * dp).toInt()).apply { marginEnd = (8 * dp).toInt() })
         btns.addView(btn("Daugiau…", false) { apply(); showMore() }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (34 * dp).toInt()))
         btns.addView(btn("Gerai", true) { apply(); close() }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (34 * dp).toInt()).apply { marginStart = (8 * dp).toInt() })
         page.addView(btns, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = (4 * dp).toInt() })

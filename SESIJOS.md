@@ -1,4 +1,7 @@
 ## 2026-12-17 – planšetė
+- Vault: krano kortelėje mygtukas „Kalibruoti“ – nurodoma tikra strėlės kryptis (pagal numatytą – planšetės kompaso), įrašomas poslinkis krano `off`.
+
+## 2026-12-17 – planšetė
 - Bakstelėjimas į bet kurią krano dalį (bokštas, kabina, strėlė, uodega, atsvarai, karutis, kablys su kroviniu) atidaro valdymą; paspaudimo tolerancija 28→40 dp (Vault ir Projektai).
 
 ## 2026-12-17 – planšetė

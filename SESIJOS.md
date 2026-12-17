@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-17 – planšetė (programėlė „Prijungti“ – vienas paspaudimas sujungia įrenginius)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-17 – planšetė (ryškesni kranai: mažiau tamsių šešėlių modelyje)
+- Šešėlių ant žemės nėra (SHADOWS = false); pilkumą darė modelio pačio apšvietimas (tamsesnės nuo šviesos nukreiptos plokštumos, balti segmentai atrodė pilki). CraneGl: ambient 0,56 → 0,80 (+0,22·dangus), difuzinė 0,42 → 0,30; CPU kelias (Crane3D.project): 0,55 + 0,45 → 0,80 + 0,20. Abiejose kopijose.
+
+## 2026-12-17 – planšetė (programėlė „Prijungti“ – vienas paspaudimas sujungia įrenginius)
 - Naujas modulis `:prijungti` (lt.example.prijungti): piktograma ant ekrano; paspaudus per Termux RUN_COMMAND paleidžia Termux namų kataloge `~/prijungti.sh` ir parodo rezultatą. Planšetėje `~/prijungti.sh` = `proot-distro login debian -- /root/tools/adball.sh`; `~/.termux/termux.properties`: allow-external-apps=true (reikia Termux perkrauti / vieną kartą leisti „Run commands in Termux“ programėlei).
 - CI artifact: prijungti-debug.
 

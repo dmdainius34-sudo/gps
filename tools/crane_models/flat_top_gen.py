@@ -319,6 +319,10 @@ def build(lod):
             L0=(-JW,y0,JZ); R0=(JW,y0,JZ); T0=(0,y0,za); L1=(-JW,y1,JZ); R1=(JW,y1,JZ); T1=(0,y1,zb)
             beam(rot,L0,L1,0.17,col,kk); beam(rot,R0,R1,0.17,col,kk); beam(rot,T0,T1,0.15,col,kk)
             tj=0.12 if i==0 else 0.07                                                          # sandūros rėmas storesnis
+            if i==0:   # sekcijų sandūra: masyvūs ąsų-kaiščių jungimai – viršutinė ir dvi apatinės juostos pervertos apvaliu kaiščiu
+                for (px,pz) in ((0.0,za),(-JW,JZ),(JW,JZ)):
+                    boxaa(rot,(px-0.11,y0-0.15,pz-0.15),(px+0.11,y0+0.15,pz+0.15),GREY,kk)            # ausys
+                    cyl(rot,(px-0.20,y0,pz),(px+0.20,y0,pz),0.075,12 if not lod else 6,DARK,kk)         # kaištis
             beam(rot,L0,R0,tj+0.01,col,kk); beam(rot,L0,T0,tj,col,kk); beam(rot,R0,T0,tj,col,kk)
             beam(rot,T0,L1,0.065,col,kk); beam(rot,T0,R1,0.065,col,kk)
             if not lod: beam(rot,L0 if k%2==0 else R0,R1 if k%2==0 else L1,0.05,col,kk)
@@ -339,8 +343,11 @@ def build(lod):
         for x in (-0.04,0.16): boxaa(rot,(x-0.02,ye+0.05,JZ-0.45),(x+0.02,ye+0.45,JZ),WHITE,kk)   # skridinio laikikliai
         cyl(rot,(-0.01,ye+0.3,JZ-0.25),(0.13,ye+0.3,JZ-0.25),0.18,10 if not lod else 6,DARK,kk)          # karučio lyno skridinys (x −0,2)
         zTop=zl+(ze-zl)*(JTIP-1.0)/JTIP; zI=zTop-0.32                                                     # vidinis galo skridinys po viršutine juosta
-        cyl(rot,(0.13,ye-1.0,zI),(0.27,ye-1.0,zI),0.15,10 if not lod else 6,DARK,kk)
-        beam(rot,(0.2,ye-1.0,zI),(0.0,ye-1.0,zTop),0.04,WHITE,kk)
+        # vidinis galo skridinys perkeltas į rėmo šoną (išorėje), kaip prie galvos
+        boxaa(rot,(0.955,ye-1.17,JZ-0.06),(1.00,ye-0.83,JZ+0.0),WHITE,kk)
+        boxaa(rot,(0.985,ye-1.17,JZ-0.06),(1.005,ye-0.83,JZ+0.67),WHITE,kk)
+        cyl(rot,(1.005,ye-1.0,JZ+0.45),(1.12,ye-1.0,JZ+0.45),0.15,10 if not lod else 6,DARK,kk)
+        cyl(rot,(0.99,ye-1.0,JZ+0.45),(1.14,ye-1.0,JZ+0.45),0.03,8,GREY,kk)
         boxaa(rot,(-0.12,ye-0.36,JZ-0.08),(0.0,ye-0.22,JZ+0.04),DARK,kk)                                  # kėlimo lyno galo tvirtinimas (mažas, juodas, apačioje viduje)
         boxaa(rot,(-0.1,ye-0.23,JZ-0.07),(-0.02,ye-0.05,JZ+0.03),WHITE,kk)                                # jo laikiklis – privirintas prie galinio skersinio ir atramos (vartotojas)
     # ---------- uodega (atsvarų strėlė) ----------
@@ -432,32 +439,38 @@ def build(lod):
     # ---------- karutis, lynai, kablys ----------
     # karučio gervė – strėlės viduje virš kabinos (vartotojo nuotraukos): ilgas būgnas skersai su lyno vijomis, vienoje pusėje
     # tame pačiame ašies tęsinyje cilindrinis variklis, kitoje – mažas ribotuvas su kabeliu; po jais rėmas su plokšte
-    gy=2.2; gz=JZ+0.40; DX=0.68   # būgnas pailgintas DX (vartotojas): variklis už strėlės šono (x ≈ 1,18), ašis žemai (JZ+0,40, programoje tdZ 4,81) –
-    # tarp sekcijos 14 įstrižainės (z > 0,63) ir apatinės juostos (z < 0,1) laisvas tarpas; po būgnu – plona skardos plokštė (2,5 cm)
-    boxaa(rot,(-0.75,gy-0.35,JZ+0.10),(0.85+DX,gy+0.35,JZ+0.125),WHITE,1)                            # plokštė – plona skarda, guli ant apatinių juostų, išlenda už strėlės šono
-    for x in (-0.62,0.37+DX): boxaa(rot,(x-0.015,gy-0.25,JZ+0.125),(x+0.015,gy+0.25,gz),WHITE,1)       # stovai – plonos skardos
+    gy=2.2; gz=JZ+0.40   # gervė VIDUJE strėlės rėmo (vartotojas: šonai nekyšo): visi elementai |x| ≤ 0,74 < apatinės juostos vidinis kraštas 0,755;
+    # ašis žema (JZ+0,40, programoje tdZ 4,81) – po šonine įstrižaine (z ≥ 0,63), plona skardos plokštė (2,5 cm) ant apatinių juostų
+    boxaa(rot,(-0.74,gy-0.30,JZ+0.10),(0.74,gy+0.30,JZ+0.125),WHITE,1)                               # plokštė – plona skarda
+    for x in (-0.62,0.40): boxaa(rot,(x-0.015,gy-0.25,JZ+0.125),(x+0.015,gy+0.25,gz),WHITE,1)          # stovai – plonos skardos
     nv=12 if not lod else 1
     for k in range(nv):
-        xa=-0.58+(0.93+DX)*k/nv; xb=-0.58+(0.93+DX)*(k+1)/nv
+        xa=-0.58+0.96*k/nv; xb=-0.58+0.96*(k+1)/nv
         cyl(rot,(xa,gy,gz),(xb,gy,gz),0.2,12 if not lod else 6,ROPE1 if k%2==0 else ROPE2,10)
     # karučio būgnas – rūšis 10: sukasi apie ašį (gy, gz) pagal karučio poslinkį (r 0,2); tamsios juostos išilgai – matytųsi sukimasis
     for an in (0.0,math.pi):
-        beam(rot,(-0.58,gy+0.2*math.sin(an),gz+0.2*math.cos(an)),(0.35+DX,gy+0.2*math.sin(an),gz+0.2*math.cos(an)),0.05,DARK,10)
-    for x in (-0.6,0.36+DX): cyl(rot,(x-0.02,gy,gz),(x+0.02,gy,gz),0.26,12 if not lod else 6,GREY,1)
-    boxaa(rot,(0.38+DX,gy-0.17,gz-0.17),(0.62+DX,gy+0.17,gz+0.17),MOTOR,1)                             # reduktorius būgno gale
-    cyl(rot,(0.5+DX,gy,gz+0.17),(0.5+DX,gy,gz+0.22),0.21,12 if not lod else 6,MOTOR2,1)                 # flanšas
-    nf=6 if not lod else 1                                                                         # variklis stačias – su aušinimo briaunomis
+        beam(rot,(-0.58,gy+0.2*math.sin(an),gz+0.2*math.cos(an)),(0.38,gy+0.2*math.sin(an),gz+0.2*math.cos(an)),0.05,DARK,10)
+    for x in (-0.6,0.38): cyl(rot,(x-0.02,gy,gz),(x+0.02,gy,gz),0.26,12 if not lod else 6,GREY,1)
+    boxaa(rot,(0.42,gy-0.12,gz-0.12),(0.58,gy+0.12,gz+0.12),MOTOR,1)                                 # reduktorius būgno gale
+    MX=0.60                                                                                         # variklis stačias (r 0,12 – siauras), kraštas x = 0,72
+    cyl(rot,(MX,gy,gz+0.12),(MX,gy,gz+0.17),0.14,12 if not lod else 6,MOTOR2,1)                      # flanšas
+    nf=6 if not lod else 1                                                                         # su aušinimo briaunomis
     for k in range(nf):
-        za=gz+0.22+0.6*k/nf; zb=gz+0.22+0.6*(k+1)/nf
-        cyl(rot,(0.5+DX,gy,za),(0.5+DX,gy,zb),0.18 if k%2==0 else 0.165,12 if not lod else 6,MOTOR if k%2==0 else MOTOR2,1)
-    cyl(rot,(0.5+DX,gy,gz+0.82),(0.5+DX,gy,gz+0.95),0.15,12 if not lod else 6,MOTOR2,1)                 # ventiliatoriaus gaubtas
-    cyl(rot,(0.5+DX,gy,gz+0.95),(0.5+DX,gy,gz+0.99),0.05,8,DARK,1)
-    boxaa(rot,(0.6+DX,gy-0.1,gz+0.4),(0.73+DX,gy+0.1,gz+0.58),MOTOR2,1)                                 # gnybtų dėžutė
-    boxaa(rot,(-0.76,gy-0.07,gz-0.06),(-0.62,gy+0.07,gz+0.08),LIMIT,1)                            # ribotuvas
-    chord(rot,[(-0.69,gy+0.07,gz),(-0.69,gy+0.25,JZ+0.15),(0.6+DX,gy+0.25,JZ+0.15),(0.66+DX,gy+0.1,gz+0.45)],0.02,DARK,1)   # kabelis
-    # trečias karučio lyno skridinys – strėlės viduje po viršutine juosta prie galvos (iš jo lynas leidžiasi į karučio gervę)
-    cyl(rot,(0.13,3.2,JZ+1.95),(0.27,3.2,JZ+1.95),0.15,10 if not lod else 6,DARK,1)
-    beam(rot,(0.2,3.2,JZ+1.95),(0.0,3.2,JZ+2.32),0.04,BLUE,1)
+        za=gz+0.17+0.6*k/nf; zb=gz+0.17+0.6*(k+1)/nf
+        cyl(rot,(MX,gy,za),(MX,gy,zb),0.12 if k%2==0 else 0.105,12 if not lod else 6,MOTOR if k%2==0 else MOTOR2,1)
+    cyl(rot,(MX,gy,gz+0.77),(MX,gy,gz+0.90),0.10,12 if not lod else 6,MOTOR2,1)                     # ventiliatoriaus gaubtas
+    cyl(rot,(MX,gy,gz+0.90),(MX,gy,gz+0.94),0.04,8,DARK,1)
+    boxaa(rot,(0.52,gy+0.12,gz+0.35),(0.64,gy+0.20,gz+0.52),MOTOR2,1)                                # gnybtų dėžutė (į šoną išilgai strėlės, ne skersai)
+    boxaa(rot,(-0.74,gy-0.07,gz-0.06),(-0.62,gy+0.07,gz+0.08),LIMIT,1)                            # ribotuvas
+    chord(rot,[(-0.69,gy+0.07,gz),(-0.69,gy+0.25,JZ+0.15),(0.58,gy+0.25,JZ+0.15),(0.58,gy+0.18,gz+0.40)],0.02,DARK,1)   # kabelis
+    # karučio lyno skridiniai – ant strėlės rėmo ŠONO (išorėje, vartotojas), ne po viršutine juosta: prie galvos (y 3,2) ir gale (žr. galą);
+    # ratas vertikalioje plokštumoje (ašis skersai x), laiko plona skardos plokštė, privirinta prie apatinės juostos išorinio krašto
+    def side_sheave(y,z0=JZ+0.45):
+        boxaa(rot,(0.955,y-0.17,JZ-0.06),(1.00,y+0.17,JZ+0.0),WHITE,1)                           # kampuotis prie juostos
+        boxaa(rot,(0.985,y-0.17,JZ-0.06),(1.005,y+0.17,z0+0.22),WHITE,1)                          # plokštė
+        cyl(rot,(1.005,y,z0),(1.12,y,z0),0.15,10 if not lod else 6,DARK,1)                         # skridinys
+        cyl(rot,(0.99,y,z0),(1.14,y,z0),0.03,8,GREY,1)                                             # ašis
+    side_sheave(3.2)
     # karutis (2,44 × 2,16 × 1,17 m; vartotojo nuotrauka): ratų vežimėliai ant apatinių juostų, po jais rėmas iš šoninių sijų ir
     # skersinių, nuožulnūs statramsčiai, kampuose trumpos kojos, viduryje skridinių blokas – pro jį eina lynai
     for sx in (-1,1):

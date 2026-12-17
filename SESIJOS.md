@@ -1,4 +1,7 @@
 ## 2026-12-17 – planšetė
+- Vault: šiaurės raidė „N“ (ne „Š“); PDF/nuotraukos planui rodoma tik pririšus dviem kranais (kaip Projektai).
+
+## 2026-12-17 – planšetė
 - Valdymo juosta: viduje „Karutis N m“ (nuo bokšto centro) ir „Krovinys N m“ dviem trumpomis eilutėmis (ilgas užrašas nesitilpo).
 
 ## 2026-12-17 – planšetė

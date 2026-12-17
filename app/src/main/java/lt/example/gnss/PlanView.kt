@@ -518,13 +518,13 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
                 val tw = pTxt.measureText(centreText)
                 if (geo.isPgd) c.drawText(centreText, cx - tw / 2, cy + r + 18 * dp, pTxt)   // planui iš PDF / nuotraukos koordinatės nerodomos (tik kryželis)
                 // šiaurės kryptis ekrane (planą pasukus)
-                geo.uvOf(ll[0] + 0.0005, ll[1])?.let { uv ->
+                if (geo !== PhotoPlan || PhotoPlan.anchored >= 2) geo.uvOf(ll[0] + 0.0005, ll[1])?.let { uv ->   // nuotraukos / PDF planui šiaurė žinoma tik pririšus dviem kranais
                     val q = floatArrayOf((uv[0] * bmp.width).toFloat(), (uv[1] * bmp.height).toFloat()); if (!mapP(q)) return@let
                     val dx = q[0] - cx; val dy = q[1] - cy; val dl = kotlin.math.hypot(dx, dy)
                     if (dl > 1e-3f) {
                         val nx = 40f * dp; val ny = 90f * dp; val len = 22f * dp
                         c.drawLine(nx, ny, nx + dx / dl * len, ny + dy / dl * len, pNorth.apply { strokeWidth = 3f * dp })
-                        c.drawText("Š", nx + dx / dl * (len + 12 * dp) - 6 * dp, ny + dy / dl * (len + 12 * dp) + 6 * dp, pNorth)
+                        c.drawText("N", nx + dx / dl * (len + 12 * dp) - 6 * dp, ny + dy / dl * (len + 12 * dp) + 6 * dp, pNorth)
                     }
                 }
             }

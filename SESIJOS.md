@@ -1,4 +1,7 @@
 ## 2026-12-17 – planšetė
+- Krano posūkis dar 2× greitesnis (12→24 °/s); karučio nuvažiuoti metrai rodomi sveikais (be dešimtainių) valdymo juostoje ir redagavimo skydelyje.
+
+## 2026-12-17 – planšetė
 - Kranų valdymas 2× greitesnis: posūkis 6→12 °/s, karutis 2→4 m/s, kablys 3→6 m/s (Vault ir Projektai).
 
 ## 2026-12-17 – planšetė

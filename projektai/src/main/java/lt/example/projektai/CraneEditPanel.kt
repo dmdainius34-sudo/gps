@@ -155,7 +155,7 @@ class CraneEditPanel(
 
         // valdymas kryžiukais (laikant pirštą – juda): krovinys ▲▼, karutis ◀▶; ant bėgių – važiavimas ▲▼, sukimas ◀▶
         val info = lbl("", 11f, 0xFFB8C0CC.toInt())
-        fun infoText() { info.text = "Krovinys %.1f m · karutis %.1f m".format(Locale.US, Crane3D.loadAgl(c), Crane3D.trolleyY(c)) +
+        fun infoText() { info.text = "Krovinys %.1f m · karutis %.0f m".format(Locale.US, Crane3D.loadAgl(c), Crane3D.trolleyY(c)) +
             (if (c.rail) " · bėgiais %+.1f m".format(Locale.US, c.railPos) else "") }
         infoText()
         fun dpad(title: String, sub: String, f: (Int, Int, Double) -> Unit): LinearLayout {

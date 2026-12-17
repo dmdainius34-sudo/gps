@@ -1,4 +1,7 @@
 ## 2026-12-17 – planšetė
+- Kranistas sėdi kabinos kėdėje visuose trijuose kranuose (CTT-331, CTT-181, Liebherr 290): oranžinė liemenė su atspindinčiomis juostomis, geltonas šalmas.
+
+## 2026-12-17 – planšetė
 - Liebherr 290 HC: atsvarai kaip CTT-331 – aukštos siauros betono plokštės kaba nuo tako žemyn (8 vnt., su išpjova ir kaiščiais).
 
 ## 2026-12-17 – planšetė

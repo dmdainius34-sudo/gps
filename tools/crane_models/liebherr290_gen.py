@@ -103,6 +103,25 @@ def build(lod):
             xp=xc+sx*0.38; boxaa(rot,(xp-0.08,yc-0.02,fz+0.30),(xp+0.08,yc+0.45,fz+0.74),G.MESHD,1)
             if not lod: cyl(rot,(xp,yc+0.12,fz+0.74),(xp,yc+0.12,fz+0.93),0.016,6,C1,1); cyl(rot,(xp,yc+0.12,fz+0.93),(xp,yc+0.12,fz+0.98),0.032,8,(0.85,0.15,0.1),1)
     chair((X0+X1)/2,Y0+0.8,Z0)
+    def operator(xc,yc,fz):                                                                   # kranistas sėdi kėdėje: oranžinė liemenė, geltonas šalmas
+        SK=(0.85,0.65,0.52); VEST=(1.0,0.42,0.04); SIL=(0.80,0.82,0.80); PNT=(0.14,0.15,0.20); BOOT=(0.09,0.09,0.09); HEL=(1.0,0.82,0.02)
+        s=fz+0.54; yb=yc-0.02
+        for sx in (-1,1):
+            x0=xc+sx*0.13
+            boxaa(rot,(x0-0.07,yb-0.18,s),(x0+0.07,yb+0.32,s+0.15),PNT,1)                         # šlaunys
+            boxaa(rot,(x0-0.065,yb+0.26,fz+0.10),(x0+0.065,yb+0.40,s+0.15),PNT,1)                 # blauzdos
+            boxaa(rot,(x0-0.07,yb+0.25,fz),(x0+0.07,yb+0.55,fz+0.10),BOOT,1)                      # batai
+            xa=xc+sx*0.255
+            boxaa(rot,(xa-0.04,yb-0.14,s+0.40),(xa+0.04,yb+0.02,s+0.66),VEST,1)                   # žastas
+            boxaa(rot,(xa-0.035,yb+0.02,s+0.22),(xa+0.035,yb+0.36,s+0.34),PNT,1)                   # dilbis ant porankio
+            boxaa(rot,(xa-0.04,yb+0.36,s+0.20),(xa+0.04,yb+0.44,s+0.34),SK,1)                      # plaštaka
+        boxaa(rot,(xc-0.21,yb-0.17,s+0.15),(xc+0.21,yb+0.13,s+0.70),VEST,1)                        # liemuo
+        for zz in (0.30,0.48): boxaa(rot,(xc-0.215,yb-0.175,s+zz),(xc+0.215,yb+0.135,s+zz+0.05),SIL,1)   # šviesą atspindinčios juostos
+        boxaa(rot,(xc-0.045,yb-0.05,s+0.70),(xc+0.045,yb+0.03,s+0.78),SK,1)                        # kaklas
+        cyl(rot,(xc,yb-0.01,s+0.78),(xc,yb-0.01,s+0.98),0.095,10,SK,1)                             # galva
+        cyl(rot,(xc,yb-0.01,s+0.90),(xc,yb-0.01,s+1.00),0.112,10,HEL,1)                            # šalmas
+        boxaa(rot,(xc-0.10,yb+0.05,s+0.90),(xc+0.10,yb+0.17,s+0.93),HEL,1)                         # snapelis
+    operator((X0+X1)/2,Y0+0.8,Z0)
     # ---------- jungčių sija virš kabinos: skersinė sija su dviem šarnyrų ritinėliais galuose (strėlės / kontrastrėlės šarnyrai) ----------
     for sx in (-1,1):
         beam(rot,(sx*0.6,-0.8,Z1+0.1),(sx*0.55,0.5,RU+0.3),0.16,YEL,1); beam(rot,(sx*0.6,0.8,Z1+0.1),(sx*0.55,0.8,RU+0.3),0.16,YEL,1)

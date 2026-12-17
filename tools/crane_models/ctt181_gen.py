@@ -406,6 +406,25 @@ def build(lod):
                 boxaa(rot,(xp-0.05,yc+0.34,fz+0.80),(xp+0.05,yc+0.46,fz+0.83),(0.7,0.7,0.2),1)  # mygtukai
         for sx in (-1,1): boxaa(rot,(xc+sx*0.12-0.07,yc+0.62,fz),(xc+sx*0.12+0.07,yc+0.80,fz+0.10),CH_,1)   # pedalai
     chair((X0+X1)/2,YB+0.75,cz)
+    def operator(xc,yc,fz):                                                                   # kranistas sėdi kėdėje: oranžinė liemenė, geltonas šalmas
+        SK=(0.85,0.65,0.52); VEST=(1.0,0.42,0.04); SIL=(0.80,0.82,0.80); PNT=(0.14,0.15,0.20); BOOT=(0.09,0.09,0.09); HEL=(1.0,0.82,0.02)
+        s=fz+0.54; yb=yc-0.02
+        for sx in (-1,1):
+            x0=xc+sx*0.13
+            boxaa(rot,(x0-0.07,yb-0.18,s),(x0+0.07,yb+0.32,s+0.15),PNT,1)                         # šlaunys
+            boxaa(rot,(x0-0.065,yb+0.26,fz+0.10),(x0+0.065,yb+0.40,s+0.15),PNT,1)                 # blauzdos
+            boxaa(rot,(x0-0.07,yb+0.25,fz),(x0+0.07,yb+0.55,fz+0.10),BOOT,1)                      # batai
+            xa=xc+sx*0.255
+            boxaa(rot,(xa-0.04,yb-0.14,s+0.40),(xa+0.04,yb+0.02,s+0.66),VEST,1)                   # žastas
+            boxaa(rot,(xa-0.035,yb+0.02,s+0.22),(xa+0.035,yb+0.36,s+0.34),PNT,1)                   # dilbis ant porankio
+            boxaa(rot,(xa-0.04,yb+0.36,s+0.20),(xa+0.04,yb+0.44,s+0.34),SK,1)                      # plaštaka
+        boxaa(rot,(xc-0.21,yb-0.17,s+0.15),(xc+0.21,yb+0.13,s+0.70),VEST,1)                        # liemuo
+        for zz in (0.30,0.48): boxaa(rot,(xc-0.215,yb-0.175,s+zz),(xc+0.215,yb+0.135,s+zz+0.05),SIL,1)   # šviesą atspindinčios juostos
+        boxaa(rot,(xc-0.045,yb-0.05,s+0.70),(xc+0.045,yb+0.03,s+0.78),SK,1)                        # kaklas
+        cyl(rot,(xc,yb-0.01,s+0.78),(xc,yb-0.01,s+0.98),0.095,10,SK,1)                             # galva
+        cyl(rot,(xc,yb-0.01,s+0.90),(xc,yb-0.01,s+1.00),0.112,10,HEL,1)                            # šalmas
+        boxaa(rot,(xc-0.10,yb+0.05,s+0.90),(xc+0.10,yb+0.17,s+0.93),HEL,1)                         # snapelis
+    operator((X0+X1)/2,YB+0.75,cz)
     # takas prie kabinos durų (iš galvos aikštelės) su turėklais
     grate(rot,X0-0.05,-Px,YB-0.95,YB-0.04,cz-0.05,1,lod)
     railing(rot,[(X0-0.05,YB-0.08),(X0-0.05,YB-0.95),(-Px,YB-0.95)],cz,WHITE,1,lod)

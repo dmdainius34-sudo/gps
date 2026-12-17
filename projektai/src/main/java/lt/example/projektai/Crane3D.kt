@@ -495,6 +495,10 @@ object Crane3D {
                     if (ok0 && toScr(ey, pb, 0)) ht.add(floatArrayOf(c.id.toFloat(), pa[0], pa[1], pb[0], pb[1]))
                 }
                 sg(0.0, 0.0, 0.0, M.apexH); sg(0.0, M.jibZ, c.jib, M.jibZ); sg(0.0, M.tailZ, -c.tail, M.tailZ)
+                val ty = trolleyY(c)
+                sg(ty, M.jibZ, ty, M.loadBot0 + hookDz(c)); sg(ty - 1.0, M.jibZ, ty + 1.0, M.jibZ)   // karutis ir kablys su kroviniu
+                sg(-c.tail, M.tailZ, -c.tail, M.tailZ - 2.7)                                        // atsvarai uodegos gale
+                sg(0.0, M.tailZ, 0.0, M.jibZ); sg(-2.0, M.jibZ - 1.0, 2.0, M.jibZ + 1.5)             // kabina ir galva
             }
             for (j in 0 until 3) ey[j] = fr[j] + 10.0 * fr[3 + j]
             val t3 = FloatArray(2); val eOk = toScr(ey, t3, 0)

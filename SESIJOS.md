@@ -1,4 +1,7 @@
 ## 2026-12-17 – planšetė
+- Bakstelėjimas į bet kurią krano dalį (bokštas, kabina, strėlė, uodega, atsvarai, karutis, kablys su kroviniu) atidaro valdymą; paspaudimo tolerancija 28→40 dp (Vault ir Projektai).
+
+## 2026-12-17 – planšetė
 - Vault: šiaurės raidė „N“ (ne „Š“); PDF/nuotraukos planui rodoma tik pririšus dviem kranais (kaip Projektai).
 
 ## 2026-12-17 – planšetė

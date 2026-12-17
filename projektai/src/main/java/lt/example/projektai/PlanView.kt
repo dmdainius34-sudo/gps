@@ -140,7 +140,7 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
     private var crossHidden = ctx.getSharedPreferences("plan_view", Context.MODE_PRIVATE).getBoolean("cross_hidden", false)
     private val gd = android.view.GestureDetector(ctx, object : android.view.GestureDetector.SimpleOnGestureListener() {
         override fun onSingleTapUp(e: MotionEvent): Boolean {
-            craneScr?.let { k -> Crane3D.hit(e.x, e.y, 28f * dp, k.hl + k.ht)?.let { id -> onCraneTap?.invoke(id); return true } }
+            craneScr?.let { k -> Crane3D.hit(e.x, e.y, 40f * dp, k.hl + k.ht)?.let { id -> onCraneTap?.invoke(id); return true } }
             if (crossHidden && kotlin.math.hypot(e.x - 26f * dp, e.y - height / 2f) < 26f * dp) {
                 crossHidden = false; context.getSharedPreferences("plan_view", Context.MODE_PRIVATE).edit().putBoolean("cross_hidden", false).apply()
                 invalidate(); return true
@@ -148,7 +148,7 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
             return false
         }
         override fun onLongPress(e: MotionEvent) {
-            craneScr?.let { k -> Crane3D.hit(e.x, e.y, 28f * dp, k.hl + k.ht)?.let { id -> performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); onCraneLong?.invoke(id); return } }
+            craneScr?.let { k -> Crane3D.hit(e.x, e.y, 40f * dp, k.hl + k.ht)?.let { id -> performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); onCraneLong?.invoke(id); return } }
             // ilgai palaikius prie kryželio – jis supakuojamas į šoną (mažas ženklas kairėje; paspaudus – grąžinamas)
             if (!crossHidden && kotlin.math.hypot(e.x - width / 2f, e.y - height / 2f) < 40f * dp) {
                 crossHidden = true; context.getSharedPreferences("plan_view", Context.MODE_PRIVATE).edit().putBoolean("cross_hidden", true).apply()

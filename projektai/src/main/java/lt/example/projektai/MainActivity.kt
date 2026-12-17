@@ -431,7 +431,8 @@ class MainActivity : ComponentActivity() {
                     }.setNegativeButton("Atšaukti") { _, _ -> setMode(0) }.show()
             }
         }
-        (okBtn.layoutParams as android.widget.FrameLayout.LayoutParams).bottomMargin = (80 * dp).toInt()
+        (okBtn.layoutParams as android.widget.FrameLayout.LayoutParams).bottomMargin = (140 * dp).toInt()
+        (plus.layoutParams as android.widget.FrameLayout.LayoutParams).bottomMargin = (80 * dp).toInt()   // virš apatinės juostos – juosta užima visą plotį
         okBtn.setTextColor(0xFFFFD600.toInt())
         run {
             val row = LinearLayout(this)
@@ -440,7 +441,7 @@ class MainActivity : ComponentActivity() {
             val sv = android.widget.HorizontalScrollView(this)
             sv.isHorizontalScrollBarEnabled = false
             sv.addView(row)
-            root.addView(sv, android.widget.FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM or Gravity.START).apply { setMargins((10 * dp).toInt(), 0, (80 * dp).toInt(), (14 * dp).toInt()) })
+            root.addView(sv, android.widget.FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM or Gravity.START).apply { setMargins((10 * dp).toInt(), 0, (10 * dp).toInt(), (14 * dp).toInt()) })
         }
         setMode(0)
         pv.headProvider = { Double.NaN }

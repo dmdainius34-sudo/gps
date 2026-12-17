@@ -469,18 +469,7 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
         } catch (_: Exception) {}
         craneBmp?.let { c.drawBitmap(it, 0f, 0f, if (alignMode) pGhost else null) }
         if (alignMode && tilt <= 0.01f) drawHandles(c)
-        // mastelio liniuotė: 1–2–5 × 10ⁿ m, ~100 dp ilgio
-        if (!mPerPx.isNaN()) {
-            val mPerScr = mPerPx / s
-            val target = 100 * dp * mPerScr
-            val e = kotlin.math.floor(kotlin.math.log10(target)); var v = Math.pow(10.0, e)
-            for (k in doubleArrayOf(2.0, 5.0, 10.0)) if (v * k <= target) v = Math.pow(10.0, e) * k
-            val len = (v / mPerScr).toFloat()
-            val x0 = 16 * dp; val y0 = height - 24 * dp
-            c.drawLine(x0, y0, x0 + len, y0, pBar)
-            val lbl = if (v >= 1.0) "%.0f m".format(java.util.Locale.US, v) else if (v >= 0.01) "%.0f cm".format(java.util.Locale.US, v * 100) else "%.0f mm".format(java.util.Locale.US, v * 1000)
-            c.drawText(lbl + "   (plano taškas %.1f cm)".format(java.util.Locale.US, mPerPx * 100), x0, y0 - 8 * dp, pTxt)
-        }
+        // mastelio liniuotė ir užrašas („Projektai“: nereikia – užstoja apatinę juostą)
         // ekrano centro kryželis ir koordinatės (kaip gaublyje)
         val cx = width / 2f; val cy = height / 2f
         if (m.invert(inv)) {

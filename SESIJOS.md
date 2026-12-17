@@ -1,4 +1,7 @@
 ## 2026-12-17 – planšetė
+- Projektai: pašalinta mastelio liniuotė su užrašu (m / plano taškas cm); apatinė mygtukų juosta užima visą ekrano plotį (＋ ir ✓ pakelti virš jos).
+
+## 2026-12-17 – planšetė
 - Kranistas sėdi kabinos kėdėje visuose trijuose kranuose (CTT-331, CTT-181, Liebherr 290): oranžinė liemenė su atspindinčiomis juostomis, geltonas šalmas.
 
 ## 2026-12-17 – planšetė

@@ -49,13 +49,19 @@ def build(lod):
     for (x,y) in cs: boxaa(fixed,(x-0.3,y-0.3,0),(x+0.3,y+0.3,0.2),GREY,0)
     # ---------- nesisukanti viršaus dalis: bokšto viršaus kūginė atrama (nuotrauka) ir aikštelė su turėklais ----------
     zr=-SUP
-    frustum(top,zr,1.15,zr+0.8,1.5,YEL,6)                                                       # išsiplečianti atrama (dažyta, nuožulnios sienos)
+    def rcone(z0,r0,z1,r1,n,col):                                                                # apvali nupjauta atrama (tas pats n kaip guolio)
+        for i in range(n):
+            a0=2*math.pi*i/n; a1=2*math.pi*(i+1)/n
+            P0=(r0*math.cos(a0),r0*math.sin(a0),z0); P1=(r0*math.cos(a1),r0*math.sin(a1),z0)
+            Q0=(r1*math.cos(a0),r1*math.sin(a0),z1); Q1=(r1*math.cos(a1),r1*math.sin(a1),z1)
+            top.append((col,6,[P0,P1,Q1])); top.append((col,6,[P0,Q1,Q0]))
+    rcone(zr,1.45,zr+0.8,1.55,28,YEL)                                                           # išsiplečianti atrama, apvali kaip žiedas
     zf=zr-1.25
     grate(top,-MW/2-0.9,MW/2+0.9,-MW/2-0.9,MW/2+0.9,zf,6,lod)
     railing(top,[(-MW/2-0.9,-MW/2-0.9),(MW/2+0.9,-MW/2-0.9),(MW/2+0.9,MW/2+0.9),(-MW/2-0.9,MW/2+0.9),(-MW/2-0.9,-MW/2-0.9)],zf,GALV,6,lod)
     # ---------- sukamoji dalis (vartotojo nuotrauka): guolis, plokščias žiedas, atraminis rėmas su trikampėmis kniedėmis, kabina, jungčių sija ----------
     tube(rot,1.55,1.30,zr+0.8,zr+0.95,BLACKM,1,28)                                              # sukimosi guolis (juodas)
-    tube(rot,1.55,1.30,zr+0.95,-0.45,YEL,1,16)                                                   # plokščias žiedas (aštuonkampis)
+    tube(rot,1.55,1.30,zr+0.95,-0.45,YEL,1,28)                                                   # plokščias žiedas (aštuonkampis)
     cyl(rot,(0,0,-0.5),(0,0,-0.45),1.5,16,YELD,1)
     def tri(P,Q,R,c): rot.append((c,1,[P,Q,R]))
     for (xl,yl) in ((-0.5,-0.35),(0.5,-0.35),(-0.5,1.35),(0.5,1.35)): boxaa(rot,(xl-0.15,yl-0.15,-0.45),(xl+0.15,yl+0.15,0.6),YEL,1)   # kampiniai stulpai

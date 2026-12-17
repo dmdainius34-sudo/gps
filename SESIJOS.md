@@ -1,3 +1,6 @@
+## 2026-12-17 – planšetė
+- Liebherr 290 HC: bokšto viršaus atrama buvo kvadratinė piramidė po apvaliu žiedu (kampai kyšojo) – dabar apvali nupjauta atrama, žiedas ir guolis 28 kampų.
+
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
 Naujausi įrašai viršuje. Formatas: `## 2026-12-17 – planšetė (karučio lynas viduje strėlės; 3D valdymas – žemė seka pirštą)

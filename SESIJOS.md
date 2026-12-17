@@ -1,6 +1,9 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-17 – planšetė (CTT-331: variklis vėl stačias, pilno aukščio)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-17 – planšetė (CTT-331: būgno lyno skridinys viršuje viduje strėlės, be plokštelių)
+- flat_top_gen.py: šoninės plokštelės su skridiniais pašalintos; būgno lyno skridinys – viršuje strėlės viduje po viršutine juosta (y = gervė + 0,9; ant dviejų plonų kabyklų, be baltos plokštelės); galo vidinis skridinys grąžintas į ankstesnę vietą (po viršutine juosta).
+
+## 2026-12-17 – planšetė (CTT-331: variklis vėl stačias, pilno aukščio)
 - flat_top_gen.py: variklis stačias (nekirptas, aukštis kaip pradžioje, viršus JZ+1,36), siauras (r 0,12) ir arti vidurio x 0,20 (rėmo pusplotis viršuje 0,355); būgnas −0,58…0,02 (kairėn iki rėmo), plokštė ±0,77 (iki korpuso abiejose pusėse). Guli variklis atšauktas.
 
 ## 2026-12-17 – planšetė (CTT-331: gervė išplėsta iki strėlės korpuso – kur vartotojas pažymėjo)

@@ -1,6 +1,10 @@
 # SESIJOS.md – bendras telefono ir planšetės sesijų žurnalas
 
-Naujausi įrašai viršuje. Formatas: `## 2026-12-16 – planšetė (Projektai: telefono maketas, be užrašų ir iššokančių paaiškinimų)
+Naujausi įrašai viršuje. Formatas: `## 2026-12-17 – planšetė (programėlė „Prijungti“ – vienas paspaudimas sujungia įrenginius)
+- Naujas modulis `:prijungti` (lt.example.prijungti): piktograma ant ekrano; paspaudus per Termux RUN_COMMAND paleidžia Termux namų kataloge `~/prijungti.sh` ir parodo rezultatą. Planšetėje `~/prijungti.sh` = `proot-distro login debian -- /root/tools/adball.sh`; `~/.termux/termux.properties`: allow-external-apps=true (reikia Termux perkrauti / vieną kartą leisti „Run commands in Termux“ programėlei).
+- CI artifact: prijungti-debug.
+
+## 2026-12-16 – planšetė (Projektai: telefono maketas, be užrašų ir iššokančių paaiškinimų)
 - projektai: apatiniai mygtukai – vienoje slenkamoje juostoje (48 dp), be užrašų po jais; viršutinis informacijos užrašas paslėptas; visi Toast paaiškinimai išjungti (Stubs.kt `Toast` pakaitalas rodo tik klaidas), pašalintas „Nukopijuota“. Vault (app) nekeistas.
 
 ## 2026-12-16 – planšetė (CTT-331 gervė už strėlės šono be susidūrimų; valdymas ir per krano viršų; be koordinačių)

@@ -60,7 +60,7 @@ class MainActivity : ComponentActivity() {
         homeHead.setPadding(0, pad / 2, 0, pad / 2)
         homeHead.addView(homeBtn("+ Naujas projektas") { askNewObject() }.apply { textSize = 13f; maxLines = 2 }, LinearLayout.LayoutParams(0, -2, 1f))
         homeHead.addView(homeBtn("Import zip") { pickObjectsZip() }.apply { textSize = 13f; maxLines = 2 }, LinearLayout.LayoutParams(0, -2, 1f))
-        homeHead.addView(homeBtn("Eksportuoti ZIP") { shareObjectsZip() }.apply { textSize = 13f; maxLines = 2 }, LinearLayout.LayoutParams(0, -2, 1f))
+        homeHead.addView(homeBtn("Export zip") { shareObjectsZip() }.apply { textSize = 13f; maxLines = 2 }, LinearLayout.LayoutParams(0, -2, 1f))
         root.addView(homeHead)
         homeList = LinearLayout(this)
         homeList.orientation = LinearLayout.VERTICAL

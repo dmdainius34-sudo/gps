@@ -1,4 +1,7 @@
 ## 2026-12-18 – planšetė
+- Projektai: avarija atidarant projektą (IllegalStateException: registerForActivityResult po STARTED – `northLauncher` buvo `openPhotoPlan` viduje) – perkeltas į klasės lygį.
+
+## 2026-12-18 – planšetė
 - Projektai 🧭: siena pasirenkama pirštu (ne kryželiu); tikra kryptis gaunama iš „Šiaurė“ (nauja intent veiksena PICK_HEADING + mygtukas „Siųsti kryptį į Projektai“, kalibruota giroskopu). Kompaso kodas Projektai pašalintas.
 
 ## 2026-12-18 – planšetė

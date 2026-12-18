@@ -194,6 +194,11 @@ class MainActivity : ComponentActivity() {
     private var planCentre: (() -> DoubleArray?)? = null
     private var craneParent: android.view.ViewGroup? = null
 
+    /** „Šiaurė“ programos atsakymas (kryptis, ° arba NaN). Launcheris registruojamas čia: registerForActivityResult po STARTED (pvz. atidarius projektą) meta klaidą. */
+    private var northResult: ((Double) -> Unit)? = null
+    private val northLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        northResult?.invoke(if (r.resultCode == RESULT_OK) r.data?.getDoubleExtra("heading", Double.NaN) ?: Double.NaN else Double.NaN)
+    }
     private val photoPickLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@registerForActivityResult
         importPlan(uri)
@@ -397,13 +402,11 @@ class MainActivity : ComponentActivity() {
             else android.app.AlertDialog.Builder(this).setTitle("Kuris kranas pririštas prie tikrų koordinačių?")
                 .setItems(cs.map { "Kranas ${it.first.id}" }.toTypedArray()) { _, w -> go(cs[w].first, cs[w].second) }.setNegativeButton("Atšaukti", null).show()
         }
-        var pendingTheta = 0.0
-        val northLauncher = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { r ->
-            val h = if (r.resultCode == RESULT_OK) r.data?.getDoubleExtra("heading", Double.NaN) ?: Double.NaN else Double.NaN
-            if (h.isNaN()) { say("Kryptis iš „Šiaurė“ negauta"); finishNorth(null) } else applyNorth(((h - pendingTheta) % 360 + 360) % 360)
-        }
         fun confirmHeading(thetaDir: Double) {
-            pendingTheta = thetaDir
+            northResult = { h ->
+                northResult = null
+                if (h.isNaN()) { say("Kryptis iš „Šiaurė“ negauta"); finishNorth(null) } else applyNorth(((h - thetaDir) % 360 + 360) % 360)
+            }
             val i = android.content.Intent("lt.example.north.PICK_HEADING").setClassName("lt.example.north", "lt.example.north.MainActivity")
             try { northLauncher.launch(i); say("Prigludinkite telefoną prie sienos ir „Šiaurė“ programoje spauskite „Siųsti kryptį“ (pirma ją sukalibruokite pagal sieną)") }
             catch (e: Exception) { say("Programa „Šiaurė“ neįdiegta – įdiekite ją (reikia tikros krypties)"); finishNorth(null) }

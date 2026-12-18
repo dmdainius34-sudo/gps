@@ -357,25 +357,30 @@ class MainActivity : ComponentActivity() {
             }
             pickCrane("Pirmas kranas su žinomomis koordinatėmis", null) { c1, uv1 ->
                 askCoords("Krano ${c1.id} bokšto centro koordinatės") { ll1 ->
-                    android.app.AlertDialog.Builder(this).setTitle("Antras kranas?")
-                        .setMessage("Su vienu kranu planas tik pastumiamas (plano viršus – šiaurė). Su dviem – ir pasukamas, patikrinamas mastelis.")
-                        .setPositiveButton("Pridėti antrą") { _, _ ->
-                            pickCrane("Antras kranas", c1.id) { c2, uv2 ->
-                                askCoords("Krano ${c2.id} bokšto centro koordinatės") { ll2 ->
-                                    val ratio = PhotoPlan.anchorTwo(this, uv1, ll1, uv2, ll2); pv.invalidate(); status()
-                                    val dPlan = kotlin.math.hypot((uv2[0] - uv1[0]) * PhotoPlan.w, (uv2[1] - uv1[1]) * PhotoPlan.h) * PhotoPlan.mpp
-                                    android.app.AlertDialog.Builder(this).setTitle("Planas pririštas prie 2 kranų")
-                                        .setMessage("Plano pasukimas %.1f°.\nAtstumas tarp kranų: plane %.2f m, tikras %.2f m – mastelio skirtumas %+.2f %%.".format(Locale.US,
-                                            PhotoPlan.rot, dPlan, dPlan * ratio, (ratio - 1) * 100) +
-                                            (if (kotlin.math.abs(ratio - 1) > 0.01) "\n\nSkirtumas > 1 % – plano mastelis (ar kranų vieta plane) netikslus." else ""))
-                                        .setPositiveButton("Pataisyti mastelį pagal tikrą atstumą") { _, _ ->
-                                            PhotoPlan.setScale(this, PhotoPlan.mpp * ratio); PhotoPlan.anchorTwo(this, uv1, ll1, uv2, ll2); pv.invalidate(); status()
-                                            Toast.makeText(this, "Mastelis pataisytas", Toast.LENGTH_SHORT).show() }
-                                        .setNegativeButton("Palikti", null).show()
-                                }
-                            }
+                    fun two(uv2: DoubleArray, ll2: DoubleArray, what: String) {
+                        val ratio = PhotoPlan.anchorTwo(this, uv1, ll1, uv2, ll2); pv.invalidate(); status()
+                        val dPlan = kotlin.math.hypot((uv2[0] - uv1[0]) * PhotoPlan.w, (uv2[1] - uv1[1]) * PhotoPlan.h) * PhotoPlan.mpp
+                        android.app.AlertDialog.Builder(this).setTitle("Planas pririštas: kranas ${c1.id} + $what")
+                            .setMessage("Plano pasukimas %.1f°.\nAtstumas tarp taškų: plane %.2f m, tikras %.2f m – mastelio skirtumas %+.2f %%.".format(Locale.US,
+                                PhotoPlan.rot, dPlan, dPlan * ratio, (ratio - 1) * 100) +
+                                (if (kotlin.math.abs(ratio - 1) > 0.01) "\n\nSkirtumas > 1 % – plano mastelis (ar taškų vieta plane) netikslus." else ""))
+                            .setPositiveButton("Pataisyti mastelį pagal tikrą atstumą") { _, _ ->
+                                PhotoPlan.setScale(this, PhotoPlan.mpp * ratio); PhotoPlan.anchorTwo(this, uv1, ll1, uv2, ll2); pv.invalidate(); status()
+                                Toast.makeText(this, "Mastelis pataisytas", Toast.LENGTH_SHORT).show() }
+                            .setNegativeButton("Palikti", null).show()
+                    }
+                    android.app.AlertDialog.Builder(this).setTitle("Antras taškas?")
+                        .setMessage("Su vienu tašku planas tik pastumiamas (šiaurė nežinoma). Antras taškas – kitas kranas arba bet kuris taškas su koordinatėmis ties kryželiu (pvz. ašių sankirta, kampas) – planas ir pasukamas.")
+                        .setPositiveButton("Kitas kranas") { _, _ ->
+                            if (cs.size < 2) { Toast.makeText(this, "Plane nėra kito krano – rinkitės „Taškas ties kryželiu“", Toast.LENGTH_LONG).show(); return@setPositiveButton }
+                            pickCrane("Antras kranas", c1.id) { c2, uv2 -> askCoords("Krano ${c2.id} bokšto centro koordinatės") { ll2 -> two(uv2, ll2, "kranas ${c2.id}") } }
                         }
-                        .setNegativeButton("Užtenka vieno") { _, _ ->
+                        .setNeutralButton("Taškas ties kryželiu") { _, _ ->
+                            val p = pv.centrePx() ?: return@setNeutralButton
+                            val uv2 = doubleArrayOf(p[0].toDouble() / img.width, p[1].toDouble() / img.height)
+                            askCoords("Taško ties kryželiu koordinatės") { ll2 -> two(uv2, ll2, "taškas") }
+                        }
+                        .setNegativeButton("Tik vienas") { _, _ ->
                             PhotoPlan.anchorOne(this, uv1, ll1[0], ll1[1]); pv.invalidate(); status()
                             Toast.makeText(this, "Planas pastumtas į vietą pagal kraną ${c1.id}", Toast.LENGTH_LONG).show() }
                         .show()
@@ -392,7 +397,8 @@ class MainActivity : ComponentActivity() {
         // 🧭 krypties (N) kalibravimas pagal plano sieną – kaip Vault: siena (geltona) → „Palei sieną“ / „Statmenai“ → oranžinė rodyklė, į kurią pusę žiūri telefonas → „Kalibruoti“.
         // Plano siena turi tikrą azimutą (plano pasukimas + sienos kampas plane), todėl planas turi būti pririštas dviem kranais (📍). Prieiti prie sienos nereikia.
         var northStep = 0
-        var cornerMode = false; var cornerFirst: FloatArray? = null   // „Kampas–kampas“: pirmas kampas (plano px)
+        var cornerMode = false; var cornerFirst: FloatArray? = null
+        var nArrowMode = false; var nArrowFirst: FloatArray? = null   // plano šiaurė pagal brėžinio N rodyklę (uodega → smaigalys)   // „Kampas–kampas“: pirmas kampas (plano px)
         var northArrows: DoubleArray? = null   // plano kryptys (° nuo plano viršaus pagal laikrodį) rodyklėms: [pirmoji, priešinga]
         var northLn: DoubleArray? = null; var northTh = 0.0   // siena (u1, v1, u2, v2 plano px) ir jos kryptis plane (nuo 1 galo į 2)
         fun say(t: String) = android.widget.Toast.makeText(this, t, android.widget.Toast.LENGTH_LONG).show()
@@ -405,7 +411,7 @@ class MainActivity : ComponentActivity() {
         northPanel.addView(northHint)
         northPanel.addView(northRow, LinearLayout.LayoutParams(-2, -2).apply { topMargin = (6 * dp).toInt() })
         root.addView(northPanel, android.widget.FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { bottomMargin = (74 * dp).toInt() })
-        fun finishNorth(msg: String?) { northStep = 0; cornerMode = false; cornerFirst = null; northArrows = null; northLn = null; pv.wallArrows = null; pv.wallLine = null; pv.tapHook = null; northPanel.visibility = View.GONE
+        fun finishNorth(msg: String?) { northStep = 0; cornerMode = false; cornerFirst = null; nArrowMode = false; nArrowFirst = null; northArrows = null; northLn = null; pv.wallArrows = null; pv.wallLine = null; pv.tapHook = null; northPanel.visibility = View.GONE
             pv.marks = emptyList(); setMode(0); pv.invalidate(); status(); if (msg != null) say(msg) }
         fun confirmWall(planAng: Double) {
             val az = ((PhotoPlan.rot + planAng) % 360 + 360) % 360   // rodyklės tikrasis azimutas = plano viršaus azimutas + kryptis plane
@@ -440,6 +446,20 @@ class MainActivity : ComponentActivity() {
             northHint.text = "Bakstelėkite oranžinę rodyklę, į kurią pusę žiūri telefono kamera (gulinčio – viršus)"
         }
         fun northTap(x: Float, y: Float) {
+            if (nArrowMode) {   // brėžinio šiaurės rodyklė: 1 – uodega, 2 – smaigalys
+                val q = pv.planPxAt(x, y) ?: return
+                val f0 = nArrowFirst
+                if (f0 == null) { nArrowFirst = q; pv.marks = listOf(q); pv.invalidate(); northHint.text = "Bakstelėkite rodyklės SMAIGALĮ (N galą)"; return }
+                if (kotlin.math.hypot((q[0] - f0[0]).toDouble(), (q[1] - f0[1]).toDouble()) < 8.0) { say("Taškai per arti"); return }
+                val th = Math.toDegrees(kotlin.math.atan2((q[0] - f0[0]).toDouble(), -(q[1] - f0[1]).toDouble()))   // rodyklės kryptis plane nuo viršaus pagal laikrodį
+                val newRot = ((-th) % 360 + 360) % 360
+                // sukama apie pririštą kraną (jei yra), kitaip – apie plano centrą
+                val cs = PhotoPlan.cranesOnPlan()
+                if (PhotoPlan.anchored >= 1 && cs.isNotEmpty()) { val (c, uv) = cs[0]; PhotoPlan.rotateAround(this, newRot, uv, c.lat, c.lon) }
+                else { val ll = PhotoPlan.latLonOf(0.5, 0.5) ?: return; PhotoPlan.rotateAround(this, newRot, doubleArrayOf(0.5, 0.5), ll[0], ll[1]) }
+                finishNorth("Plano šiaurė nustatyta pagal brėžinio rodyklę: plano viršus – %.1f° (%s). Dabar 🧭 – kalibruoti kryptį pagal sieną".format(Locale.US, PhotoPlan.rot, Geo.compassName(PhotoPlan.rot)))
+                return
+            }
             northArrows?.let { ar ->   // rodyklės parodytos – parenkama pusė (iki patvirtinimo rodyklės lieka)
                 val i = pv.pickWallArrow(x, y) ?: return
                 confirmWall(ar[i]); return
@@ -463,7 +483,18 @@ class MainActivity : ComponentActivity() {
         }
         btn("\uD83E\uDDED", Gravity.BOTTOM or Gravity.START, 462) {
             if (northStep != 0) { finishNorth("Krypties kalibravimas atšauktas"); return@btn }   // 🧭 dar kartą – atšaukti
-            if (PhotoPlan.anchored < 2) { say("Pirma pririškite planą dviem kranais (📍): reikia žinoti plano šiaurę – tada kiekviena siena turi tikrą kryptį"); return@btn }
+            if (PhotoPlan.anchored < 2) {   // plano šiaurė nežinoma – pirma ją nustatyti
+                android.app.AlertDialog.Builder(this).setTitle("Plano šiaurė nežinoma")
+                    .setItems(arrayOf("Pagal brėžinio šiaurės rodyklę (2 bakstelėjimai)", "Pririšti dviem taškais (📍: kranas + kitas kranas ar taškas su koordinatėmis)")) { _, w ->
+                        if (w == 1) { say("Spauskite 📍 apačioje"); return@setItems }
+                        if (pv.tilt > 0.5f) { say("Pirma grąžinkite vaizdą iš viršaus"); return@setItems }
+                        setMode(0); northStep = 1; nArrowMode = true; nArrowFirst = null
+                        pv.tapHook = { x, y -> if (northStep == 1) { northTap(x, y); true } else false }
+                        northRow.removeAllViews(); northRow.addView(nbtn("✕") { finishNorth("Atšaukta") })
+                        northHint.text = "Brėžinio šiaurės rodyklė: bakstelėkite jos UODEGĄ"; northPanel.visibility = View.VISIBLE
+                    }.setNegativeButton("Atšaukti", null).show()
+                return@btn
+            }
             if (pv.tilt > 0.5f) { say("Pirma grąžinkite vaizdą iš viršaus"); return@btn }
             Heading.start(this)
             setMode(0); northStep = 1

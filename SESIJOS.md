@@ -1,4 +1,7 @@
 ## 2026-12-18 – planšetė
+- Projektai: plano šiaurė be dviejų kranų – 📍 antras taškas gali būti bet kuris taškas ties kryželiu su koordinatėmis; 🧭 kai N nežinoma – „Pagal brėžinio šiaurės rodyklę“ (uodega → smaigalys, `rotateAround` apie pririštą kraną ar plano centrą).
+
+## 2026-12-18 – planšetė
 - Projektai 🧭: „Kampas–kampas“ – du bakstelėjimai prie pastato kampų (Shi–Tomasi prisegimas `snapCorner`), linija tarp jų (pvz. įstrižai per pastatą), rodyklės palei ją; telefonas nutaikomas iš vieno kampo į kitą.
 
 ## 2026-12-18 – planšetė

@@ -38,6 +38,7 @@ class MainActivity : ComponentActivity() {
         Crane3D.load(this)
         Crane3D.on = true
         PhotoPlan.load(this)
+        Crane3D.followMode = true   // kranas sukasi su planšete pagal varnelę (be GNSS vietos)
 
         val root = LinearLayout(this)
         root.orientation = LinearLayout.VERTICAL
@@ -196,8 +197,6 @@ class MainActivity : ComponentActivity() {
     private var planCentre: (() -> DoubleArray?)? = null
     private var craneParent: android.view.ViewGroup? = null
 
-    /** Vietos leidimas (planšetės vieta – kranas sukasi su planšete, kai ji prie bokšto). Registruojama čia – po STARTED registruoti negalima. */
-    private val locPermLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { OwnPos.start(this) }
     private val photoPickLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@registerForActivityResult
         importPlan(uri)
@@ -272,10 +271,9 @@ class MainActivity : ComponentActivity() {
     private fun openPhotoPlan(hint: Int = 0) {
         PhotoPlan.load(this)
         Heading.start(this)   // giroskopo kryptis (kalibruojama 🧭)
-        if (OwnPos.granted(this)) OwnPos.start(this) else locPermLauncher.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION))
         val img = PhotoPlan.bitmap(this) ?: run { pickPhotoPlan(); return }
         val dp = resources.displayMetrics.density
-        val pv = PlanView(this, img, { OwnPos.get() }, PhotoPlan)
+        val pv = PlanView(this, img, { LiveRtk.ownPos() }, PhotoPlan)
         val dlg = android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
         val root = android.widget.FrameLayout(this)
         root.addView(pv, android.widget.FrameLayout.LayoutParams(-1, -1))

@@ -94,6 +94,8 @@ object Crane3D {
             var off: Double = Double.NaN) {
         /** Modelis (MODELS indeksas). */
         @Volatile var model = 0
+        /** „Projektai“ (followMode): kranas sukasi su planšetės kryptimi (varnelė) – be vietos sąlygos; vienu metu – vienas. Vault nenaudoja. */
+        @Volatile var follow = false
         /** Bokšto plotis, m (NaN – modelio). */
         @Volatile var tw = Double.NaN
         /** Bokšto (stiebo kvadrato) pasukimas, ° nuo šiaurės (pagal laikrodžio rodyklę); 0..90. */
@@ -186,7 +188,19 @@ object Crane3D {
         private set
     fun distTo(c: C, la: Double, lo: Double) = hypot((lo - c.lon) * 111_320.0 * cos(Math.toRadians(c.lat)), (la - c.lat) * 111_320.0)
     /** Atnaujina, kuris kranas sukasi su planšete (pagal Vault vietą). */
+    /** true („Projektai“): sukasi kranas su varnele (C.follow) – planšetės vietos nereikia; false (Vault): artimiausias ≤ NEAR m pagal vietą. */
+    @Volatile var followMode = false
     fun updateActive(devHead: Double) {
+        if (followMode) {
+            val t = if (devHead.isNaN()) null else list.firstOrNull { it.follow }
+            if (t?.id != activeId) {
+                // išeinantis kranas lieka paskutinėje kryptyje
+                activeId?.let { byId(it) }?.let { c -> if (!devHead.isNaN()) c.az = (((devHead + offOf(c)) % 360) + 360) % 360 }
+                activeId = t?.id
+            }
+            activeDist = if (t != null) 0.0 else Double.NaN
+            return
+        }
         val p = LiveRtk.ownPos()
         if (p == null) return   // vietos nėra – paliekama, kaip buvo
         var best: C? = null; var bd = Double.MAX_VALUE
@@ -256,7 +270,7 @@ object Crane3D {
             (0 until a.length()).map { i -> val o = a.getJSONObject(i)
                 C(o.getInt("id"), o.getDouble("lat"), o.getDouble("lon"), o.optDouble("h", 19.5), o.optDouble("jib", 40.0),
                     o.optDouble("tail", 17.0), o.optDouble("az", 0.0), o.optBoolean("own", false), o.optDouble("off", Double.NaN)).apply { model = o.optInt("model", 0).let { mo -> if (mv2) mo else if (mo == 1) 1 else 0 }; tw = o.optDouble("tw", Double.NaN); trot = o.optDouble("trot", 0.0); cabR = o.optBoolean("cab_r", true); hook = o.optDouble("hook", 0.0); tr = o.optDouble("tr", Double.NaN)
-                        rail = MODELS[model.coerceIn(0, MODELS.size - 1)].rail; railAz = o.optDouble("rail_az", 0.0); railPos = o.optDouble("rail_pos", 0.0) } }
+                        follow = o.optBoolean("fol", false); rail = MODELS[model.coerceIn(0, MODELS.size - 1)].rail; railAz = o.optDouble("rail_az", 0.0); railPos = o.optDouble("rail_pos", 0.0) } }
         } catch (_: Exception) { emptyList() } else {
             // ankstesnė versija – vienas kranas (vieta dviem float dalimis)
             val la = p.getFloat("lat_hi", 0f).toDouble().let { if (it == 0.0) DEF_LAT else it + p.getFloat("lat_lo", 0f) }
@@ -277,7 +291,7 @@ object Crane3D {
         val a = JSONArray()
         for (c in list) a.put(JSONObject().put("id", c.id).put("lat", c.lat).put("lon", c.lon).put("h", c.h).put("jib", c.jib)
             .put("tail", c.tail).put("az", c.az).put("own", c.own).put("model", c.model).apply { if (!c.tw.isNaN()) put("tw", c.tw); if (c.trot != 0.0) put("trot", c.trot); put("cab_r", c.cabR) }.put("hook", hookDz(c)).put("rail", c.rail).put("rail_az", c.railAz).put("rail_pos", c.railPos)
-            .apply { if (!c.off.isNaN()) put("off", c.off); if (!c.tr.isNaN()) put("tr", c.tr) })
+            .apply { if (!c.off.isNaN()) put("off", c.off); if (!c.tr.isNaN()) put("tr", c.tr); if (c.follow) put("fol", true) })
         ctx.getSharedPreferences("crane3d", Context.MODE_PRIVATE).edit().putBoolean("on", on).putString("list", a.toString())
             .putBoolean("models_v2", true).putFloat("offset", offset.toFloat()).putBoolean("cal", calibrated)
             .apply { if (PosFilter.yTo > 0L) putString("yel", "${PosFilter.yLat},${PosFilter.yLon},${PosFilter.yFrom},${PosFilter.yTo}") }.apply()

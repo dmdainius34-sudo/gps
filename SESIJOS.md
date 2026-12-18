@@ -1,4 +1,7 @@
 ## 2026-12-18 – planšetė
+- Projektai: kranas sukasi su planšetės kryptimi pagal VARNELĘ, be GNSS vietos (vartotojas: GPS rodo toli): `Crane3D.followMode` + `C.follow` (JSON „fol“; Vault nenaudoja), vienu metu vienas kranas; GNSS / vietos leidimas / „Aš prie šio bokšto“ pašalinti.
+
+## 2026-12-18 – planšetė
 - Projektai: kranas sukasi su planšetės kryptimi (varnelė „Sukasi su planšete, kai ji prie šio bokšto“): nauja `OwnPos` (Android GNSS + vietos leidimas; ranka – mygtukas kranų kortelėje „Aš prie šio bokšto (bandymui)“), `headProvider` / `craneCtx` = `Heading.trueHeading()`, `LiveRtk.ownPos()` null kol kryptis nekalibruota (kad kranas nešoktų į šiaurę). Kortelėje – priežastis, kodėl nesisuka. Plane – „mano vieta“ žymeklis su kryptimi.
 
 ## 2026-12-18 – planšetė

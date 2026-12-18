@@ -142,32 +142,29 @@ class CraneEditPanel(
         eW = row("Bokšto plotis", Crane3D.towerW(c), "m").apply { setText("%.2f".format(Locale.US, Crane3D.towerW(c))) }
         eA = row("Strėlės kryptis", Crane3D.azOf(c, head), "°")
         page.addView(grid)
-        own = CheckBox(context).apply { text = "Sukasi su planšete, kai ji prie šio bokšto (≤ ${Crane3D.NEAR.toInt()} m)"; textSize = 12f; setTextColor(0xFFDDE3EA.toInt())
-            buttonTintList = android.content.res.ColorStateList.valueOf(accent); isChecked = c.own }
+        own = CheckBox(context).apply { text = "Sukasi su planšete (strėlė – ten, kur nukreipta planšetė)"; textSize = 12f; setTextColor(0xFFDDE3EA.toInt())
+            buttonTintList = android.content.res.ColorStateList.valueOf(accent); isChecked = c.follow }
         page.addView(own)
         page.addView(CheckBox(context).apply { text = "Kabina dešinėje (žiūrint išilgai strėlės)"; textSize = 12f; setTextColor(0xFFDDE3EA.toInt())
             buttonTintList = android.content.res.ColorStateList.valueOf(accent); isChecked = c.cabR
             setOnCheckedChangeListener { _, v -> c.cabR = v; Crane3D.save(context) } })
-        // būsena: kodėl kranas sukasi / nesisuka su planšete (atnaujinama kas 0,5 s); bandymui prie stalo – „Aš prie šio bokšto“ (vieta ranka)
+        // būsena (atnaujinama kas 0,5 s): sukasi kranas su varnele; vienu metu – vienas (pažymėjus kitą, ankstesnis lieka paskutinėje kryptyje)
         val status = lbl("", 11f, 0xFF8A93A0.toInt()); page.addView(status)
-        val manualBtn = TextView(context).apply { textSize = 12f; setTextColor(accent); setPadding(0, (4 * dp).toInt(), 0, (4 * dp).toInt()) }
-        page.addView(manualBtn)
         fun refreshStatus() {
             val act = c.id == Crane3D.activeId
-            val hd = Heading.trueHeading(); val p = OwnPos.get()
+            val hd = Heading.trueHeading()
             status.setTextColor(if (act) accent else 0xFF8A93A0.toInt())
             status.text = when {
-                act -> "● Dabar sukasi su planšete (planšetė ${"%.0f".format(Locale.US, Crane3D.activeDist)} m nuo bokšto)"
-                hd == null -> "Nesisuka – planšetės kryptis nežinoma: kalibruokite 🧭 pagal plano sieną"
-                p == null -> "Nesisuka – planšetės vietos nėra (GNSS / vietos leidimas). Bandymui: „Aš prie šio bokšto“"
-                else -> "Nesisuka – planšetė ne prie šio bokšto (%.0f m, reikia ≤ %d m)".format(Locale.US, Crane3D.distTo(c, p[0], p[1]), Crane3D.NEAR.toInt())
+                act && hd != null -> "● Dabar sukasi su planšete (kryptis %.0f° %s)".format(Locale.US, hd, Geo.compassName(hd))
+                c.follow -> "Pažymėta, bet planšetės kryptis nežinoma: kalibruokite 🧭 pagal plano sieną"
+                else -> "Nesisuka – uždėkite varnelę, kad kranas suktųsi su planšete"
             }
             eA.isEnabled = !act; eA.alpha = if (act) 0.45f else 1f
-            manualBtn.text = if (OwnPos.manual != null) "📍 Naudoti tikrą GNSS vietą (dabar vieta nustatyta ranka)" else "📍 Aš prie šio bokšto (bandymui)"
         }
-        manualBtn.setOnClickListener {
-            OwnPos.manual = if (OwnPos.manual != null) null else Crane3D.posOf(c).let { doubleArrayOf(it[0], it[1]) }
-            c.own = true; own.isChecked = true; refreshStatus()
+        own.setOnCheckedChangeListener { _, v ->
+            c.follow = v
+            if (v) for (o in Crane3D.list) if (o !== c && o.follow) { val h = Heading.trueHeading(); if (h != null) o.az = (((h + Crane3D.offOf(o)) % 360) + 360) % 360; o.follow = false }
+            Crane3D.save(context); refreshStatus()
         }
         val statusTick = object : Runnable { override fun run() { refreshStatus(); if (isAttachedToWindow) postDelayed(this, 500L) } }
         post(statusTick)
@@ -309,7 +306,7 @@ class CraneEditPanel(
     private fun apply(save: Boolean = true) {
         num(eH, 2.0, 120.0)?.let { c.h = it }; num(eJ, 5.0, 90.0)?.let { c.jib = it }; num(eT, 3.0, 40.0)?.let { c.tail = it }
         num(eW, 0.8, 6.0)?.let { c.tw = if (kotlin.math.abs(it - Crane3D.md(c).defTw) < 0.005) Double.NaN else it }
-        c.own = own.isChecked
+        c.follow = own.isChecked
         if (c.id != Crane3D.activeId) num(eA, -360.0, 720.0)?.let { c.az = (it % 360 + 360) % 360 }
         if (save) Crane3D.save(context)
     }

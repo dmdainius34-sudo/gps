@@ -1,4 +1,8 @@
 ## 2026-12-18 – planšetė
+- Projektai 🧭: šiaurė kaip „Šiaurė“ programoje – telefonas prigludęs prie sienos: kryželis ant sienos plane → ＋ → pasirenkama, į kurį sienos galą žiūri telefonas → kompasas (rotation vector + deklinacija) → plano N. OSM variantas pašalintas (be INTERNET).
+- Projektai ikona: geltona (adaptyvi): lapas, kranas ilga strėle, mėlynas tušinukas su parašu (res/mipmap-anydpi-v26/ic_projektai.xml + drawable/ic_projektai_fg.xml).
+
+## 2026-12-18 – planšetė
 - Projektai: 🧭 „Šiaurė pagal sieną“ – kryželis ant plano sienos (PgdEdge) → ＋, tada ant tos pačios sienos žydro OSM kontūro (Overpass, Buildings/Geo iš „Šiaurė“) → ＋; pasirenkamas plano viršaus azimutas (±180°), planas sukamas apie pririštą kraną (`PhotoPlan.rotateAround`). Reikia INTERNET.
 
 ## 2026-12-18 – planšetė

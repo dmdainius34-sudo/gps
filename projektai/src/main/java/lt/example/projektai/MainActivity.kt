@@ -572,6 +572,19 @@ class MainActivity : ComponentActivity() {
         dlg.setOnDismissListener { craneEdit?.close(); craneBar?.close(); planCentre = null; craneParent = null; ObjectStore.saveCurrent(this); refreshHome() }
         dlg.setContentView(root)
         dlg.show()
+        // apačios naršymo (gestų) juosta paslepiama – planas per visą ekraną; braukus nuo krašto juosta trumpam atsiranda
+        dlg.window?.let { w ->
+            w.navigationBarColor = Color.BLACK
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                w.setDecorFitsSystemWindows(false)
+                w.insetsController?.let { c -> c.hide(android.view.WindowInsets.Type.navigationBars() or android.view.WindowInsets.Type.statusBars())
+                    c.systemBarsBehavior = android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE }
+            } else {
+                @Suppress("DEPRECATION")
+                w.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                    or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_LAYOUT_STABLE)
+            }
+        }
         when (hint) {
             1 -> Toast.makeText(this, "Planas įkeltas. Jei fotografuotas kampu – ⛶ ištiesinkite (4 kampai), tada ◯ mastelis pagal krano apskritimą", Toast.LENGTH_LONG).show()
             2 -> Toast.makeText(this, "Ištiesinta. Dabar ◯ – mastelis pagal krano apskritimą", Toast.LENGTH_LONG).show()

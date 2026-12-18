@@ -1,4 +1,7 @@
 ## 2026-12-18 – planšetė
+- Projektai: plano lange paslėpta apatinė naršymo (gestų) juosta – per visą ekraną (braukus nuo krašto atsiranda trumpam).
+
+## 2026-12-18 – planšetė
 - Projektai: porinių mygtukų kampe – maža porinio mygtuko ikonėlė (foreground Drawable).
 
 ## 2026-12-18 – planšetė

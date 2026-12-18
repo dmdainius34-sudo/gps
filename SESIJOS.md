@@ -1,4 +1,7 @@
 ## 2026-12-18 – planšetė
+- Projektai: 🧭 (krypties kalibravimas pagal sieną) rodomas tik priartinus planą + planas pririštas 2 kranais (kaip Vault „Tinklelis“ ženklelis, atsirandantis tik priartinus).
+
+## 2026-12-18 – planšetė
 - Projektai 🧭 PERDARYTA kaip Vault (supratau neteisingai: reikia telefono krypties N kalibravimo pagal plano sieną, ne plano N per „Šiaurė“): nauja `Heading.kt` (giroskopas, kryptis = santykinė + pataisa); siena plane (PgdEdge, 800×800 langas, radiusai 40→6 px – prie sankryžų didesni nepavyksta; offline testas ant plano bitmap) → geltona linija → „Palei sieną“/„Statmenai“ → oranžinė rodyklė → „Kalibruoti“. Sienos tikras azimutas = `PhotoPlan.rot` + kampas plane, todėl reikia planą pririšti 2 kranais. Kryptis piešiama žydra rodykle prie N. Rankinis dviejų taškų būdas ir „Šiaurė“ / OSM integracija pašalinti.
 
 ## 2026-12-18 – planšetė

@@ -1,4 +1,7 @@
 ## 2026-12-18 – planšetė
+- Projektai: porinis mygtukas atsiranda toje pačioje vietoje (eilės raktai 1:N=1, ⟷=67, 📂=199).
+
+## 2026-12-18 – planšetė
 - Projektai: plano lange paslėpta apatinė naršymo (gestų) juosta – per visą ekraną (braukus nuo krašto atsiranda trumpam).
 
 ## 2026-12-18 – planšetė

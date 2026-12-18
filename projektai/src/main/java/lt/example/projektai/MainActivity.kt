@@ -322,16 +322,16 @@ class MainActivity : ComponentActivity() {
             if (!Crane3D.on) { Crane3D.on = true; Crane3D.save(this) }
             if (PhotoPlan.mpp.isNaN()) Toast.makeText(this, "Mastelis dar nenustatytas (◯) – kranų dydis bus netikslus", Toast.LENGTH_LONG).show()
             showCrane3D() }
-        val bFolder = btn("\uD83D\uDCC2", Gravity.BOTTOM or Gravity.START, 264) { dlg.dismiss(); askNewObject() }
+        val bFolder = btn("\uD83D\uDCC2", Gravity.BOTTOM or Gravity.START, 199) { dlg.dismiss(); askNewObject() }
         // 3D – lapas sklandžiai „nuverčiamas“ į pasvirusią padėtį su kranais (ir atgal); tas pats, kas dviem pirštais aukštyn
         // 🎯 – kranų suderinimas ant PDF vilkimu (nereikia palikti „Projektų“): kranas juda, strėlė ir bokšto kvadratas sukasi pirštu
         btn("\uD83C\uDFAF", Gravity.BOTTOM or Gravity.START, 528) {
             if (PhotoPlan.mpp.isNaN()) Toast.makeText(this, "Pirma nustatykite mastelį (◯ arba ⟷) – kranų dydis bus tikslus", Toast.LENGTH_LONG).show()
             setMode(if (mode == 5) 0 else 5) }
         val b3d = btn("3D", Gravity.BOTTOM or Gravity.START, 462) { if (mode != 0) setMode(0); pv.toggleTilt() }
-        val bLine = btn("\u27F7", Gravity.BOTTOM or Gravity.START, 132) { if (pv.tilt > 0.5f) Toast.makeText(this, "Pirma grąžinkite vaizdą iš viršaus (dviem pirštais žemyn)", Toast.LENGTH_SHORT).show() else setMode(if (mode == 3) 0 else 3) }
+        val bLine = btn("\u27F7", Gravity.BOTTOM or Gravity.START, 67) { if (pv.tilt > 0.5f) Toast.makeText(this, "Pirma grąžinkite vaizdą iš viršaus (dviem pirštais žemyn)", Toast.LENGTH_SHORT).show() else setMode(if (mode == 3) 0 else 3) }
         // PDF: mastelis iš brėžinio užrašo (1:N) – pagal tikrą lapo dydį
-        val b1N = if (PhotoPlan.paperMmPx.isNaN()) null else btn("1:N", Gravity.BOTTOM or Gravity.START, 396) {
+        val b1N = if (PhotoPlan.paperMmPx.isNaN()) null else btn("1:N", Gravity.BOTTOM or Gravity.START, 1) {
             val input = EditText(this).apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER; setText("500"); setSelectAllOnFocus(true) }
             android.app.AlertDialog.Builder(this).setTitle("Brėžinio mastelis 1 : N").setMessage("Įveskite N iš brėžinio užrašo (pvz. M 1:500 → 500). Tinka tik PDF, ne nuotraukai.")
                 .setView(input).setPositiveButton("Gerai") { _, _ ->

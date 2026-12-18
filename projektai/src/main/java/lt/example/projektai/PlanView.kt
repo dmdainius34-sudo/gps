@@ -59,6 +59,8 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
     var wallArrows: FloatArray? = null
     private val pArrO = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x99000000.toInt(); style = Paint.Style.STROKE; strokeWidth = 7f * ctx.resources.displayMetrics.density; strokeCap = Paint.Cap.ROUND }
     private val pArrY = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFF9800.toInt(); style = Paint.Style.STROKE; strokeWidth = 3.5f * ctx.resources.displayMetrics.density; strokeCap = Paint.Cap.ROUND }
+    private val pHead = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF00E5FF.toInt(); style = Paint.Style.STROKE; strokeWidth = 3f * ctx.resources.displayMetrics.density; strokeCap = Paint.Cap.ROUND }
+    private val pHeadT = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF00E5FF.toInt(); textSize = 13f * ctx.resources.displayMetrics.density; isFakeBoldText = true; setShadowLayer(3f * ctx.resources.displayMetrics.density, 0f, 0f, Color.BLACK) }
     /** Pažymėta siena (plano px: x1, y1, x2, y2) – geltona linija kaip Vault. */
     var wallLine: FloatArray? = null
     private val pWallO = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x99000000.toInt(); style = Paint.Style.STROKE; strokeWidth = 9f * ctx.resources.displayMetrics.density; strokeCap = Paint.Cap.ROUND }
@@ -76,13 +78,21 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
         if (!m.invert(inv)) return null
         val p = floatArrayOf(sx, sy); inv.mapPoints(p)
         val a = floatArrayOf(sx, sy, sx + 28f * dp, sy); inv.mapPoints(a)   // paieškos spindulys ~ piršto dydžio, bet ≤ 40 plano px (didesniame lange tankiame brėžinyje kryptis neaiški)
-        val r = kotlin.math.hypot((a[2] - a[0]).toDouble(), (a[3] - a[1]).toDouble()).coerceIn(6.0, 40.0).toInt()
-        val x0 = maxOf(0, p[0].toInt() - r - 4); val y0 = maxOf(0, p[1].toInt() - r - 4)
-        val x1 = minOf(bmp.width, p[0].toInt() + r + 5); val y1 = minOf(bmp.height, p[1].toInt() + r + 5)
-        if (x1 - x0 < 8 || y1 - y0 < 8) return null
-        val w = x1 - x0; val h = y1 - y0; val px = IntArray(w * h); bmp.getPixels(px, 0, w, x0, y0, w, h)
-        val ln = PgdEdge.detect(px, w, h, p[0] - x0.toDouble(), p[1] - y0.toDouble(), r) ?: return null
-        return doubleArrayOf(ln.u1 + x0, ln.v1 + y0, ln.u2 + x0, ln.v2 + y0)
+        val rMax = kotlin.math.hypot((a[2] - a[0]).toDouble(), (a[3] - a[1]).toDouble()).coerceIn(8.0, 40.0).toInt()
+        // 800×800 langas aplink tašką (kaip Vault) – siena sekama iki galo, linija tiesi pagal sienos kampą
+        val ww = minOf(bmp.width, 800); val wh = minOf(bmp.height, 800)
+        if (ww < 16 || wh < 16 || p[0] < 0f || p[1] < 0f || p[0] >= bmp.width || p[1] >= bmp.height) return null
+        val x0 = (p[0].toInt() - ww / 2).coerceIn(0, bmp.width - ww); val y0 = (p[1].toInt() - wh / 2).coerceIn(0, bmp.height - wh)
+        val px = IntArray(ww * wh)
+        try { bmp.getPixels(px, 0, ww, x0, y0, ww, wh) } catch (_: Throwable) { return null }
+        // spinduliai nuo didžiausio: didesnis – tikslesnė kryptis, bet prie sankryžų nepavyksta (tada bandomas mažesnis)
+        var r = rMax
+        while (true) {
+            val ln = PgdEdge.detect(px, ww, wh, p[0] - x0.toDouble(), p[1] - y0.toDouble(), r)
+            if (ln != null) return doubleArrayOf(ln.u1 + x0, ln.v1 + y0, ln.u2 + x0, ln.v2 + y0)
+            if (r <= 6) return null
+            r = maxOf(6, r * 6 / 10)
+        }
     }
     fun centrePx(): FloatArray? { if (!m.invert(inv)) return null; val pt = floatArrayOf(width / 2f, height / 2f); inv.mapPoints(pt); return pt }
 
@@ -562,6 +572,17 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
                         val nx = 40f * dp; val ny = 90f * dp; val len = 22f * dp
                         c.drawLine(nx, ny, nx + dx / dl * len, ny + dy / dl * len, pNorth.apply { strokeWidth = 3f * dp })
                         c.drawText("N", nx + dx / dl * (len + 12 * dp) - 6 * dp, ny + dy / dl * (len + 12 * dp) + 6 * dp, pNorth)
+                        // telefono / planšetės kryptis (po kalibravimo pagal sieną): ta pati pradžia, šiaurės rodyklė pasukta pagal laikrodį
+                        Heading.trueHeading()?.let { hd ->
+                            val ar = Math.toRadians(hd); val ca = kotlin.math.cos(ar).toFloat(); val sa = kotlin.math.sin(ar).toFloat()
+                            val ux = dx / dl; val uy = dy / dl
+                            val hx = ux * ca - uy * sa; val hy = ux * sa + uy * ca
+                            val hl = 38f * dp; val tx = nx + hx * hl; val ty = ny + hy * hl
+                            c.drawLine(nx, ny, tx, ty, pHead)
+                            for (ang in doubleArrayOf(2.6, -2.6)) { val cb = kotlin.math.cos(ang).toFloat(); val sb = kotlin.math.sin(ang).toFloat()
+                                c.drawLine(tx, ty, tx + (hx * cb - hy * sb) * 10 * dp, ty + (hx * sb + hy * cb) * 10 * dp, pHead) }
+                            c.drawText("%.0f° %s".format(java.util.Locale.US, hd, Geo.compassName(hd)), nx + 8 * dp, ny + 58 * dp, pHeadT)
+                        }
                     }
                 }
             }

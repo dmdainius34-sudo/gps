@@ -388,11 +388,6 @@ class MainActivity : ComponentActivity() {
         // 🧭 šiaurė pagal sieną (kaip „Šiaurė“ programoje): telefonas prigludęs prie sienos → siena plane + kryptis, į kurią jis žiūri → telefono kompasas duoda plano N
         var northStep = 0
         fun say(t: String) = android.widget.Toast.makeText(this, t, android.widget.Toast.LENGTH_LONG).show()
-        var pendingTheta = 0.0
-        val northLauncher = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { r ->
-            val h = if (r.resultCode == RESULT_OK) r.data?.getDoubleExtra("heading", Double.NaN) ?: Double.NaN else Double.NaN
-            if (h.isNaN()) { say("Kryptis iš „Šiaurė“ negauta"); finishNorth(null) } else applyNorth(((h - pendingTheta) % 360 + 360) % 360)
-        }
         fun finishNorth(msg: String?) { northStep = 0; pv.tapHook = null; pv.osmWalls = emptyList(); pv.marks = emptyList(); setMode(0); pv.invalidate(); status(); if (msg != null) say(msg) }
         fun applyNorth(rotNew: Double) {
             val cs = PhotoPlan.cranesOnPlan()
@@ -401,6 +396,11 @@ class MainActivity : ComponentActivity() {
             if (cs.size == 1) go(cs[0].first, cs[0].second)
             else android.app.AlertDialog.Builder(this).setTitle("Kuris kranas pririštas prie tikrų koordinačių?")
                 .setItems(cs.map { "Kranas ${it.first.id}" }.toTypedArray()) { _, w -> go(cs[w].first, cs[w].second) }.setNegativeButton("Atšaukti", null).show()
+        }
+        var pendingTheta = 0.0
+        val northLauncher = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { r ->
+            val h = if (r.resultCode == RESULT_OK) r.data?.getDoubleExtra("heading", Double.NaN) ?: Double.NaN else Double.NaN
+            if (h.isNaN()) { say("Kryptis iš „Šiaurė“ negauta"); finishNorth(null) } else applyNorth(((h - pendingTheta) % 360 + 360) % 360)
         }
         fun confirmHeading(thetaDir: Double) {
             pendingTheta = thetaDir

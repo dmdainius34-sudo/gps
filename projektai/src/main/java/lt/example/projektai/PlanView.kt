@@ -57,8 +57,12 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
     var tapHook: ((Float, Float) -> Boolean)? = null   // bakstelėjimas pirštu (ekrano px); true – sunaudotas
     /** Dvi rodyklės nuo sienos vidurio (plano px: x, y vidurio; x, y sienos 2 galo) – parenkama, į kurią pusę žiūri telefonas. */
     var wallArrows: FloatArray? = null
-    private val pArrO = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF000000.toInt(); style = Paint.Style.STROKE; strokeWidth = 10f * ctx.resources.displayMetrics.density; strokeCap = Paint.Cap.ROUND }
-    private val pArrY = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFD600.toInt(); style = Paint.Style.STROKE; strokeWidth = 5.5f * ctx.resources.displayMetrics.density; strokeCap = Paint.Cap.ROUND }
+    private val pArrO = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x99000000.toInt(); style = Paint.Style.STROKE; strokeWidth = 7f * ctx.resources.displayMetrics.density; strokeCap = Paint.Cap.ROUND }
+    private val pArrY = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFF9800.toInt(); style = Paint.Style.STROKE; strokeWidth = 3.5f * ctx.resources.displayMetrics.density; strokeCap = Paint.Cap.ROUND }
+    /** Pažymėta siena (plano px: x1, y1, x2, y2) – geltona linija kaip Vault. */
+    var wallLine: FloatArray? = null
+    private val pWallO = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x99000000.toInt(); style = Paint.Style.STROKE; strokeWidth = 9f * ctx.resources.displayMetrics.density; strokeCap = Paint.Cap.ROUND }
+    private val pWallY = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFD54F.toInt(); style = Paint.Style.STROKE; strokeWidth = 5f * ctx.resources.displayMetrics.density; strokeCap = Paint.Cap.ROUND }
     /** Bakstelėjimas: 0 – rodyklė link sienos 2 galo, 1 – link 1 galo (pagal tai, kurioje sienos vidurio pusėje paliesta). */
     fun pickWallArrow(sx: Float, sy: Float): Int? {
         val w = wallArrows ?: return null
@@ -501,12 +505,16 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
         craneBmp?.let { c.drawBitmap(it, 0f, 0f, if (alignMode) pGhost else null) }
         if (alignMode && tilt <= 0.01f) drawHandles(c)
         // mastelio liniuotė ir užrašas („Projektai“: nereikia – užstoja apatinę juostą)
+        wallLine?.let { w ->   // pažymėta siena (geltona)
+            val q = floatArrayOf(w[0], w[1], w[2], w[3])
+            if (mapP(q)) { c.drawLine(q[0], q[1], q[2], q[3], pWallO); c.drawLine(q[0], q[1], q[2], q[3], pWallY) }
+        }
         wallArrows?.let { w ->   // dvi rodyklės nuo sienos vidurio išilgai sienos (ekrane pastovaus ilgio)
             val q = floatArrayOf(w[0], w[1], w[2], w[3])
             if (mapP(q)) {
                 var ux = q[2] - q[0]; var uy = q[3] - q[1]; val ul = kotlin.math.hypot(ux.toDouble(), uy.toDouble()).toFloat()
                 if (ul > 1e-3f) { ux /= ul; uy /= ul
-                    val len = 80f * dp; val hl = 22f * dp
+                    val len = 90f * dp; val hl = 16f * dp
                     for (sg in intArrayOf(1, -1)) {
                         val dx = ux * sg; val dy = uy * sg; val ex = q[0] + dx * len; val ey = q[1] + dy * len
                         for (p in arrayOf(pArrO, pArrY)) {

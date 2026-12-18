@@ -390,12 +390,23 @@ class MainActivity : ComponentActivity() {
                     input.text.toString().toDoubleOrNull()?.takeIf { it > 0 }?.let { n -> PhotoPlan.setScale(this, PhotoPlan.paperMmPx * n / 1000.0); status(); pv.invalidate() } }
                 .setNegativeButton("Atšaukti", null).show()
         }.apply { textSize = 13f }
-        // 🧭 šiaurė pagal sieną (kaip „Šiaurė“ programoje): telefonas prigludęs prie sienos → siena plane + kryptis, į kurią jis žiūri → telefono kompasas duoda plano N
+        // 🧭 šiaurė pagal sieną (kaip Vault / „Šiaurė“): siena plane (geltona) → „Palei sieną“ / „Statmenai“ → oranžinė rodyklė, į kurią pusę žiūri telefonas → kryptis iš „Šiaurė“ → plano N
         var northStep = 0
-        var northArrows: DoubleArray? = null   // plano kryptys (°) rodyklėms: [link 2 galo, link 1 galo]
+        var northArrows: DoubleArray? = null   // plano kryptys (°) rodyklėms: [pirmoji, priešinga]
+        var northLn: DoubleArray? = null; var northTh = 0.0   // siena (u1, v1, u2, v2 plano px) ir jos kryptis plane (nuo 1 galo į 2, ° nuo viršaus pagal laikrodį)
         var northFirst: FloatArray? = null; var northFirstScr = floatArrayOf(0f, 0f)   // rankinis būdas: pirmas sienos taškas (plano px, ekrano px)
         fun say(t: String) = android.widget.Toast.makeText(this, t, android.widget.Toast.LENGTH_LONG).show()
-        fun finishNorth(msg: String?) { northStep = 0; northFirst = null; northArrows = null; pv.wallArrows = null; pv.tapHook = null; pv.osmWalls = emptyList(); pv.marks = emptyList(); setMode(0); pv.invalidate(); status(); if (msg != null) say(msg) }
+        val northHint = TextView(this).apply { textSize = 14f; setTextColor(0xFFD4FF1A.toInt()); setShadowLayer(5f, 0f, 0f, Color.BLACK); gravity = Gravity.CENTER }
+        fun nbtn(t: String, f: () -> Unit) = TextView(this).apply { text = t; textSize = 14f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+            val p = (10 * dp).toInt(); setPadding(p, p / 2, p, p / 2)
+            background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = 18 * dp; setColor(0xCC000000.toInt()) }; setOnClickListener { f() } }
+        val northRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        val northPanel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; visibility = View.GONE }
+        northPanel.addView(northHint)
+        northPanel.addView(northRow, LinearLayout.LayoutParams(-2, -2).apply { topMargin = (6 * dp).toInt() })
+        root.addView(northPanel, android.widget.FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { bottomMargin = (74 * dp).toInt() })
+        fun finishNorth(msg: String?) { northStep = 0; northFirst = null; northArrows = null; northLn = null; pv.wallArrows = null; pv.wallLine = null; pv.tapHook = null; northPanel.visibility = View.GONE
+            pv.osmWalls = emptyList(); pv.marks = emptyList(); setMode(0); pv.invalidate(); status(); if (msg != null) say(msg) }
         fun applyNorth(rotNew: Double) {
             val cs = PhotoPlan.cranesOnPlan()
             if (cs.isEmpty()) { finishNorth("Plane nėra kranų – planas nepasuktas"); return }
@@ -414,12 +425,23 @@ class MainActivity : ComponentActivity() {
             catch (e: Exception) { say("Programa „Šiaurė“ neįdiegta – įdiekite ją (reikia tikros krypties)"); finishNorth(null) }
         }
         fun northLine(ln: DoubleArray) {
-            val th = (((Math.toDegrees(kotlin.math.atan2(ln[2] - ln[0], -(ln[3] - ln[1]))) % 360) + 360) % 360)   // kryptis nuo 1 galo į 2 galą (nuo plano viršaus pagal laikrodį)
-            pv.marks = listOf(floatArrayOf(ln[0].toFloat(), ln[1].toFloat()), floatArrayOf(ln[2].toFloat(), ln[3].toFloat()))
-            northArrows = doubleArrayOf(th, (th + 180) % 360)
-            pv.wallArrows = floatArrayOf(((ln[0] + ln[2]) / 2).toFloat(), ((ln[1] + ln[3]) / 2).toFloat(), ln[2].toFloat(), ln[3].toFloat())
-            pv.invalidate()
-            say("Bakstelėkite rodyklę, į kurią pusę žiūri prigludęs telefonas")
+            northLn = ln
+            northTh = (((Math.toDegrees(kotlin.math.atan2(ln[2] - ln[0], -(ln[3] - ln[1]))) % 360) + 360) % 360)
+            northArrows = null; pv.wallArrows = null; pv.marks = emptyList()
+            pv.wallLine = floatArrayOf(ln[0].toFloat(), ln[1].toFloat(), ln[2].toFloat(), ln[3].toFloat()); pv.invalidate()
+            northHint.text = "Siena pažymėta – spauskite „Palei sieną“ arba „Statmenai“ (kaip prigludęs telefonas)"
+        }
+        fun northSide(perp: Boolean) {
+            val ln = northLn ?: run { say("Pirmiausia bakstelėkite sieną plane"); return }
+            val dx = ln[2] - ln[0]; val dy = ln[3] - ln[1]; val dl = kotlin.math.hypot(dx, dy)
+            if (dl < 1e-6) return
+            val ux = (dx / dl).toFloat(); val uy = (dy / dl).toFloat()
+            val vx = if (perp) -uy else ux; val vy = if (perp) ux else uy   // statmenai – pasukta 90° pagal laikrodį (plano px: x į dešinę, y žemyn)
+            val a = (northTh + (if (perp) 90.0 else 0.0)) % 360
+            northArrows = doubleArrayOf(a, (a + 180) % 360)
+            val mx = ((ln[0] + ln[2]) / 2).toFloat(); val my = ((ln[1] + ln[3]) / 2).toFloat()
+            pv.wallArrows = floatArrayOf(mx, my, mx + vx * 50f, my + vy * 50f); pv.invalidate()
+            northHint.text = "Bakstelėkite oranžinę rodyklę, į kurią pusę žiūri telefono kamera (gulinčio – viršus)"
         }
         fun northTap(x: Float, y: Float) {
             northArrows?.let { ar ->   // rodyklės parodytos – parenkama pusė
@@ -439,7 +461,7 @@ class MainActivity : ComponentActivity() {
             if (ln != null) { northLine(ln); return }
             val p = pv.planPxAt(x, y) ?: return
             northFirst = p; northFirstScr = floatArrayOf(x, y); pv.marks = listOf(p)
-            say("Sienos linijos automatiškai neradau. Bakstelėkite dar vieną tašką ANT TOS PAČIOS sienos (kuo toliau nuo pirmojo)")
+            northHint.text = "Sienos linijos automatiškai neradau – bakstelėkite dar vieną tašką ANT TOS PAČIOS sienos (kuo toliau nuo pirmojo)"
         }
         btn("\uD83E\uDDED", Gravity.BOTTOM or Gravity.START, 462) {
             if (northStep != 0) { finishNorth("Šiaurės nustatymas atšauktas"); return@btn }   // 🧭 dar kartą – atšaukti
@@ -447,7 +469,11 @@ class MainActivity : ComponentActivity() {
             if (pv.tilt > 0.5f) { say("Pirma grąžinkite vaizdą iš viršaus"); return@btn }
             setMode(0); northStep = 1
             pv.tapHook = { x, y -> if (northStep == 1) { northTap(x, y); true } else false }
-            say("Bakstelėkite pirštu sieną plane, prie kurios pridėsite telefoną")
+            northRow.removeAllViews()
+            for ((i, v) in listOf(nbtn("Palei sieną") { northSide(false) }, nbtn("Statmenai") { northSide(true) }, nbtn("✕") { finishNorth("Šiaurės nustatymas atšauktas") }).withIndex())
+                northRow.addView(v, LinearLayout.LayoutParams(-2, -2).apply { if (i > 0) marginStart = (6 * dp).toInt() })
+            northHint.text = "Bakstelėkite pirštu sieną plane, prie kurios prigludęs telefonas"
+            northPanel.visibility = View.VISIBLE
         }
         plus = btn("\uFF0B", Gravity.BOTTOM or Gravity.END) {
             if (mode == 5) {   // suderinimas: naujas kranas ties kryželiu (toliau – vilkti į vietą)

@@ -1,4 +1,7 @@
 ## 2026-12-18 – planšetė
+- Projektai 🧭 kaip Vault: pažymėta siena (geltona linija), apačioje „Palei sieną“ / „Statmenai“ / ✕ + užrašas, oranžinės rodyklės (palei ar statmenai sienai) – bakstelėjus pusę, kryptis imama iš „Šiaurė“.
+
+## 2026-12-18 – planšetė
 - Projektai 🧭: kryptis (į kurią pusę žiūri telefonas) parenkama bakstelint vieną iš dviejų RODYKLIŲ plane (kaip „Šiaurėje“), ne tekstiniu sąrašu su kampais. 🧭 dar kartą – atšaukti.
 
 ## 2026-12-18 – planšetė

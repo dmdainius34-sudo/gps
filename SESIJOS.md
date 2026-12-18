@@ -1,4 +1,7 @@
 ## 2026-12-18 – planšetė
+- Projektai: plano šiaurė pagal brėžinio N rodyklę – atskiras mygtukas „N↑“ poroje su 🧭 (palaikius kompasą); iš 🧭 lango pašalinta.
+
+## 2026-12-18 – planšetė
 - Projektai: mygtukas „1:N“ – mastelio liniuotės paveiksliukas (baltos / juodos dalys su brūkšneliais) be užrašų; tas pats ženklas ⛶ kampe.
 
 ## 2026-12-18 – planšetė

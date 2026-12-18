@@ -429,18 +429,10 @@ class MainActivity : ComponentActivity() {
             if (ln == null) { say("Sienos ar kampo čia nerasta – bakstelėkite tiesiai ant storos sienos linijos arba jos kampo (priartinus tiksliau)"); return }
             northLine(ln)
         }
-        btn("\uD83E\uDDED", Gravity.BOTTOM or Gravity.START, 462) {
+        val bCompass = btn("\uD83E\uDDED", Gravity.BOTTOM or Gravity.START, 462) {
             if (northStep != 0) { finishNorth("Krypties kalibravimas atšauktas"); return@btn }   // 🧭 dar kartą – atšaukti
             if (PhotoPlan.anchored < 2) {   // plano šiaurė nežinoma – pirma ją nustatyti
-                android.app.AlertDialog.Builder(this).setTitle("Plano šiaurė nežinoma")
-                    .setItems(arrayOf("Pagal brėžinio šiaurės rodyklę (2 bakstelėjimai)", "Pririšti dviem kranais koordinatėmis (krano kortelė → Daugiau… → Pririšti koordinatėmis)")) { _, w ->
-                        if (w == 1) { say("Ilgai palaikykite kraną → Daugiau… → Pririšti koordinatėmis"); return@setItems }
-                        if (pv.tilt > 0.5f) { say("Pirma grąžinkite vaizdą iš viršaus"); return@setItems }
-                        setMode(0); northStep = 1; nArrowMode = true; nArrowFirst = null
-                        pv.tapHook = { x, y -> if (northStep == 1) { northTap(x, y); true } else false }
-                        northRow.removeAllViews(); northRow.addView(nbtn("✕") { finishNorth("Atšaukta") })
-                        northHint.text = "Brėžinio šiaurės rodyklė: bakstelėkite jos UODEGĄ"; northPanel.visibility = View.VISIBLE
-                    }.setNeutralButton("Žurnalas") { _, _ -> NorthLog.show(this) }.setNegativeButton("Atšaukti", null).show()
+                say("Plano šiaurė nežinoma: palaikykite 🧭 – atsiras brėžinio N rodyklės mygtukas; arba pririškite du kranus (krano kortelė → Daugiau… → Pririšti koordinatėmis)")
                 return@btn
             }
             if (pv.tilt > 0.5f) { say("Pirma grąžinkite vaizdą iš viršaus"); return@btn }
@@ -454,6 +446,17 @@ class MainActivity : ComponentActivity() {
             northHint.text = "Bakstelėkite pirštu pastato sieną ar kampą plane (prieiti prie jos nereikia – tik atsukite telefoną palei sieną)"
             northPanel.visibility = View.VISIBLE
         }
+        // brėžinio šiaurės rodyklė: bakstelėjus – uodega, smaigalys → plano šiaurė (poroje su 🧭: palaikius kompasą)
+        val bNArrow = btn("N\u2191", Gravity.BOTTOM or Gravity.START, 463) {
+            if (northStep != 0) { finishNorth("Atšaukta"); return@btn }
+            if (pv.tilt > 0.5f) { say("Pirma grąžinkite vaizdą iš viršaus"); return@btn }
+            setMode(0); northStep = 1; nArrowMode = true; nArrowFirst = null
+            pv.tapHook = { x, y -> if (northStep == 1) { northTap(x, y); true } else false }
+            northRow.removeAllViews()
+            for ((i, v) in listOf(nbtn("Žurnalas") { NorthLog.show(this) }, nbtn("✕") { finishNorth("Atšaukta") }).withIndex())
+                northRow.addView(v, LinearLayout.LayoutParams(-2, -2).apply { if (i > 0) marginStart = (6 * dp).toInt() })
+            northHint.text = "Brėžinio šiaurės rodyklė: bakstelėkite jos UODEGĄ"; northPanel.visibility = View.VISIBLE
+        }.apply { textSize = 16f; setTypeface(null, android.graphics.Typeface.BOLD); setTextColor(0xFFFF5A4E.toInt()) }
         // mygtukas rodo, ką padarys: vaizdas iš viršaus – „3D“, pasuktas į 3D (mygtuku ar dviem pirštais) – „2D“
         val tick3d = object : Runnable { override fun run() {
             val t = if (pv.tilt > 5f) "2D" else "3D"
@@ -578,6 +581,7 @@ class MainActivity : ComponentActivity() {
         pair(bFit, b1N, "fit_1n", undoRect)   // ⛶ ↔ 1:N (nuotraukai – ⛶ ilgai: atšaukti ištiesinimą)
         pair(bCirc, bLine, "circ_line")       // ◯ ↔ ⟷
         pair(bCrane, bFolder, "crane_folder") // 🏗 ↔ 📂
+        pair(bCompass, bNArrow, "compass_narrow") // 🧭 ↔ brėžinio N rodyklė
         run {
             val row = LinearLayout(this)
             row.orientation = LinearLayout.HORIZONTAL

@@ -603,10 +603,11 @@ def build(lod):
     # trečias karučio lyno skridinys – strėlės viduje po viršutine juosta prie galvos (iš jo lynas leidžiasi į karučio gervę)
     cyl(rot,(0.13,3.2+PS,JZ+1.95),(0.27,3.2+PS,JZ+1.95),0.15,10 if not lod else 6,DARK,1)
     beam(rot,(0.2,3.2+PS,JZ+1.95),(0.0,3.2+PS,JZ+2.32),0.04,BLUE,1)
-    # karutis (CTT 181: 1,35 × 1,60 × 0,90 m): 4 balti ratai rėmo viršutiniuose taškuose, rėmas iš šoninių sijų ir skersinių, skridinių blokas
+    # karutis (CTT 181: 1,35 × 1,60 × 0,90 m): 4 balti ratai rėmo viršutiniuose taškuose, rėmas iš šoninių sijų ir skersinių, skridinių blokas;
+    # ratai 1,25 m vienas nuo kito (lankstinuko brėžinys, mastelis pagal 5,20 m sekcijas – vartotojas)
     for sx in (-1,1):
         wz=JZ+0.1+0.15
-        for y in (-0.5,0.5):
+        for y in (-0.625,0.625):
             cyl(rot,(sx*(JW+0.0),TR+y,wz),(sx*(JW+0.1),TR+y,wz),0.15,12 if not lod else 6,WHITE,5)         # ratas
             cyl(rot,(sx*(JW-0.05),TR+y,wz),(sx*0.72,TR+y,wz),0.045,8,DARK,5)                                # ašis – kiaurai ratą
             boxaa(rot,(min(sx*0.72,sx*0.77),TR+y-0.12,JZ-0.5),(max(sx*0.72,sx*0.77),TR+y+0.12,wz+0.06),BLUE,5)   # plokštė

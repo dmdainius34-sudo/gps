@@ -22,3 +22,4 @@ Specifikacijos lape: strėlė 35 … 65 m (+5 m žingsniais: 35 = 22 + 23 + 24 +
 uodega 15,4 m nuo ašies, galas už 65 m – 1,5 m, nuo bokšto viršaus iki strėlės apačios 4,3 m (žiedai 1,3 + Cab Tower Section 3 m).
 Strėlė savaime laikanti, trikampio pjūvio, apatinių juostų pločio 1,11 m; pirma sekcija iš dalies yra uodegos dalis (gervė, ribotuvai).
 Modelyje: SUP 0,6 + RU 0,7 (žiedai), CTH 3,0, jungiasi su Crane3D.Model („CTT-181“, crane_181.bin; jibBase 35, tipSwitch 3, drumTail false).
+Karutis lankstinuko brėžinyje (mastelis pagal 5,20 m sekcijas 5…10): tarp ratų centrų ≈ 1,25 m (modelyje ratai ±0,625).

@@ -662,6 +662,42 @@ class MainActivity : ComponentActivity() {
         Toast.makeText(this, "Kranas ${c.id} perkeltas $what (%.1f m)".format(Locale.US, d), Toast.LENGTH_SHORT).show()
         craneEdit?.showMain()
     }
+    /** Krano pririšimas koordinatėmis iš „Daugiau…“: įvedamos ar įklijuojamos (iškarpinė įrašoma pati); planas jau pririštas – galima kaip antras taškas (šiaurė). */
+    private fun pinCrane(c: Crane3D.C) {
+        fun say(t: String) = android.widget.Toast.makeText(this, t, android.widget.Toast.LENGTH_LONG).show()
+        if (PhotoPlan.mpp.isNaN()) { say("Pirma nustatykite mastelį (◯ / ⟷ / 1:N)"); return }
+        val uv = PhotoPlan.uvOf(c.lat, c.lon) ?: return
+        fun parse(t: String?): DoubleArray? {
+            val n = Regex("-?\\d+\\.\\d+").findAll(t ?: return null).map { it.value.toDouble() }.toList()
+            return if (n.size >= 2 && n[0] in -90.0..90.0 && n[1] in -180.0..180.0) doubleArrayOf(n[0], n[1]) else null
+        }
+        val clip = try { (getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).primaryClip?.getItemAt(0)?.coerceToText(this)?.toString() } catch (_: Exception) { null }
+        val e = EditText(this).apply { setHint("54.7400170, 25.2545162"); inputType = android.text.InputType.TYPE_CLASS_TEXT
+            parse(clip)?.let { setText("%.7f, %.7f".format(Locale.US, it[0], it[1])) } }
+        android.app.AlertDialog.Builder(this).setTitle("Krano ${c.id} bokšto centro koordinatės")
+            .setMessage("Platuma, ilguma (iškarpinėje esančios įrašytos pačios)").setView(e)
+            .setPositiveButton("Pririšti") { _, _ ->
+                val ll = parse(e.text.toString()) ?: run { say("Neteisingos koordinatės"); return@setPositiveButton }
+                val others = Crane3D.list.filter { it.id != c.id }
+                fun one() {
+                    PhotoPlan.anchorOne(this, uv, ll[0], ll[1]); craneEdit?.close()
+                    NorthLog.add(this, "Planas pririštas kranu ${c.id} (%.7f, %.7f)%s".format(Locale.US, ll[0], ll[1], if (PhotoPlan.anchored >= 2) "" else " – šiaurė nežinoma"))
+                    say("Kranas ${c.id} pririštas" + if (PhotoPlan.anchored >= 2) "" else ". Šiaurei: antras kranas / taškas (📍) arba 🧭 → brėžinio rodyklė")
+                }
+                if (!PhotoPlan.pinned || others.isEmpty()) { one(); return@setPositiveButton }
+                // planas jau pririštas – šis kranas gali būti antras taškas (planas pasukamas, nustatoma šiaurė)
+                val items = listOf("Tik pastumti planą prie šio krano") + others.map { "Antras taškas su kranu ${it.id} (nustatyti šiaurę)" }
+                android.app.AlertDialog.Builder(this).setTitle("Planas jau pririštas")
+                    .setItems(items.toTypedArray()) { _, w ->
+                        if (w == 0) { one(); return@setItems }
+                        val o = others[w - 1]; val uo = PhotoPlan.uvOf(o.lat, o.lon) ?: return@setItems
+                        val ratio = PhotoPlan.anchorTwo(this, uo, doubleArrayOf(o.lat, o.lon), uv, ll); craneEdit?.close()
+                        NorthLog.add(this, "Plano šiaurė: kranas ${o.id} + kranas ${c.id} (koordinatės) – plano viršus %.1f° (%s), mastelio skirtumas %+.2f %%".format(Locale.US, PhotoPlan.rot, Geo.compassName(PhotoPlan.rot), (ratio - 1) * 100))
+                        say("Pririšta dviem kranais: plano viršus %.1f° (%s), mastelio skirtumas %+.1f %%".format(Locale.US, PhotoPlan.rot, Geo.compassName(PhotoPlan.rot), (ratio - 1) * 100))
+                    }.setNegativeButton("Atšaukti", null).show()
+            }.setNegativeButton("Atšaukti", null).show()
+    }
+
     private fun showCraneMore(c: Crane3D.C): List<Triple<String, Boolean, () -> Unit>> {
         val (ci, _) = craneCtx()
         val l = ArrayList<Triple<String, Boolean, () -> Unit>>()
@@ -669,8 +705,8 @@ class MainActivity : ComponentActivity() {
         fun dist(la: Double, lo: Double) = "%.0f m nuo krano".format(Locale.US, Crane3D.distTo(c, la, lo))
         // krano (bokšto centro) koordinatės – kuriomis jis pririštas; bakstelėjus nukopijuojamos
         val pp = Crane3D.posOf(c); val coord = "%.7f, %.7f".format(Locale.US, pp[0], pp[1])
-        if (!PhotoPlan.pinned) l.add(Triple("Koordinačių nėra – planas nepririštas (📍)", false) {})
-        else l.add(Triple("Koordinatės: $coord (nukopijuoti)", false) {
+        l.add(Triple(if (PhotoPlan.pinned) "Pririšti iš naujo koordinatėmis…" else "Pririšti koordinatėmis (įvesti / įklijuoti)…", false) { pinCrane(c) })
+        if (PhotoPlan.pinned) l.add(Triple("Koordinatės: $coord (nukopijuoti)", false) {
             (getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("Kranas ${c.id}", coord))
             android.widget.Toast.makeText(this, "Nukopijuota: $coord", android.widget.Toast.LENGTH_SHORT).show() })
         if (!PosFilter.yLat.isNaN()) {

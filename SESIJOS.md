@@ -1,4 +1,7 @@
 ## 2026-12-18 – planšetė
+- Projektai: krano „Daugiau…“ – „Pririšti koordinatėmis (įvesti / įklijuoti)…“ (iškarpinė įrašoma pati); jei planas jau pririštas – pasirinkti „tik pastumti“ arba „antras taškas su kranu X“ (šiaurė, mastelio patikra), įrašas žurnale.
+
+## 2026-12-18 – planšetė
 - Projektai: `PhotoPlan.pinned` (tikra vieta tik po 📍; šiaurė pagal rodyklę jos nežymi) – „Daugiau…“ nepririštam planui rodo „Koordinačių nėra – planas nepririštas“ vietoj tariamų koordinačių.
 
 ## 2026-12-18 – planšetė

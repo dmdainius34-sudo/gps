@@ -1,4 +1,7 @@
 ## 2026-12-18 – planšetė
+- CTT-331: strėlė buvo suspausta ~9 % (bazė laikyta 40 m konfigūracija, galas Lstr+1,5): modelio bazinė strėlė (14+15+4+5+6+galas) = 45,61 m nuo ašies → jibBase 45, tipOff 0,61, tipSwitch 1. 45 m kranas – be tempimo, galas 45,6 m, karutis iki 45 m.
+
+## 2026-12-18 – planšetė
 - Kranų valdymo juosta (Vault ir Projektai): telpa telefone – mygtukų dydis pagal ekrano plotį (28–40 dp), tekstas dp (nedidėja nuo sistemos šrifto mastelio).
 
 ## 2026-12-18 – planšetė

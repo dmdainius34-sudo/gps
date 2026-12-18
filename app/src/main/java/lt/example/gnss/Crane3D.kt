@@ -69,7 +69,9 @@ object Crane3D {
         // nesisuka apatinis masyvus žiedas tiesiai ant bokšto sekcijos (0,85 m; vartotojo kranas be TSK 212), sukasi: viršutinis žiedas 0,8 + Cab Tower Section 3,61 m; kabinos grindys Ho + 2,25 m
         // DVP „Visorių g. 27“ (M ~1:500): CTT-331 (brėžinyje klaidingai „CTT-332“, vartotojas 2026-12-14) – Lstr 45 m, Ho 39,45 m, bokštas 1,76 m, uodega ~19,9 m;
         // CTT-181 – Lstr 45 / 40 m, Ho 32,9 / 21,1 m, bokštas 1,90 m, uodega ~15,4 m. Abu – „Flat Top“ modelis.
-        Model("CTT-331", "crane_ft.bin", 45.61, 17.0, 2.25, -18.0, -8.01, -6.0, 3.96, 25.0, true, 0.0, 1.0, 5.51, 4.16, 6.73, 39.45, 45.0, 19.9, false, 2.44, 2.44, 0.85, -15.98, 5.51, JIB_OPT, tdY = 5.8, tdZ = 4.81, tsY = 6.7, tsX1 = -0.05, tsX2 = -0.05),
+        Model("CTT-331", "crane_ft.bin", 45.61, 17.0, 2.25, -18.0, -8.01, -6.0, 3.96, 25.0, true, 0.0, 1.0, 5.51, 4.16, 6.73, 39.45, 45.0, 19.9, false, 2.44, 2.44, 0.85, -15.98, 5.51, JIB_OPT, tdY = 5.8, tdZ = 4.81, tsY = 6.7, tsX1 = -0.05, tsX2 = -0.05,
+            // bazinė strėlė (sekcijos 14+15+4+5+6 + galas) baigiasi 45,61 m nuo ašies = 45 m konfigūracija (kablys iki ribotuvo 45 m); +5 m – sekcijos 7…
+            jibBase = 45.0, tipOff = 0.61, tipSwitch = 1),
         Model("Bėginis", "crane_rail.bin", 31.14, 18.28, 1.4, -16.24, -3.35, -2.3, 0.8, 9.1, false, 3.92, 14.5, 2.2, 1.4, 7.9, 14.5, 31.1, 18.3, true, 2.99),
         // CTT-181/B-8 TS21 (Terex dalių sąrašas ir nuotraukos 2026-12-15; tools/crane_models/ctt181_gen.py): bokštas TS21 2,1 m (brėžinyje 1,90), strėlė 1,11 m pločio,
         // bazinė 35 m = sekcijos 22 + 23 + 24 + 25 + galas, papildomos 5…10 (+5 m iki 65 m), uodega 15,4 m, gervė prie bokšto

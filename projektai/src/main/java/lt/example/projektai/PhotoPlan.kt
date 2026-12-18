@@ -30,6 +30,8 @@ object PhotoPlan : PlanGeo {
     @Volatile var rot = 0.0
     /** Pririšta prie tikrų koordinačių (1 ar 2 kranais). */
     @Volatile var anchored = 0
+    /** Vieta tikra: planas pririštas 📍 koordinatėmis (ne tik šiaurė pagal brėžinio rodyklę). */
+    @Volatile var pinned = false
     private const val M = 111_320.0
     fun mppOr() = if (mpp.isNaN()) 0.02 else mpp
     private fun file(ctx: Context) = File(ctx.filesDir, "photoplan.png")
@@ -51,13 +53,13 @@ object PhotoPlan : PlanGeo {
         lat0 = java.lang.Double.longBitsToDouble(p.getLong("lat0", 0L)); lon0 = java.lang.Double.longBitsToDouble(p.getLong("lon0", 0L))
         name = p.getString("name", "") ?: ""
         paperMmPx = p.getFloat("paper_mm_px", Float.NaN).toDouble()
-        rot = p.getFloat("rot", 0f).toDouble(); anchored = p.getInt("anchored", 0)
+        rot = p.getFloat("rot", 0f).toDouble(); anchored = p.getInt("anchored", 0); pinned = if (p.contains("pinned")) p.getBoolean("pinned", false) else anchored >= 1
     }
     private fun save(ctx: Context) {
         ctx.getSharedPreferences("photoplan", Context.MODE_PRIVATE).edit().putInt("w", w).putInt("h", h).putFloat("mpp", mpp.toFloat())
             .putLong("lat0", java.lang.Double.doubleToRawLongBits(lat0)).putLong("lon0", java.lang.Double.doubleToRawLongBits(lon0))
             .putString("name", name).putFloat("paper_mm_px", paperMmPx.toFloat())
-            .putFloat("rot", rot.toFloat()).putInt("anchored", anchored).apply()
+            .putFloat("rot", rot.toFloat()).putInt("anchored", anchored).putBoolean("pinned", pinned).apply()
     }
     fun bitmap(ctx: Context): Bitmap? = try { BitmapFactory.decodeFile(file(ctx).path) } catch (_: Throwable) { null }
 
@@ -88,7 +90,7 @@ object PhotoPlan : PlanGeo {
             rotateExif(ctx, uri, b)
         }
         prev(ctx).delete()
-        store(ctx, bmp); mpp = Double.NaN; lat0 = lat; lon0 = lon; name = nm; paperMmPx = pmm; rot = 0.0; anchored = 0; save(ctx)
+        store(ctx, bmp); mpp = Double.NaN; lat0 = lat; lon0 = lon; name = nm; paperMmPx = pmm; rot = 0.0; anchored = 0; pinned = false; save(ctx)
         return null
     }
     private fun rotateExif(ctx: Context, uri: Uri, b: Bitmap): Bitmap = try {
@@ -170,12 +172,12 @@ object PhotoPlan : PlanGeo {
     /**
      * Pririšti prie vieno krano: (u, v) plane ↔ tikros koordinatės; pasukimas nekinta. Ant plano esantys kranai lieka savo plano vietose.
      */
-    fun anchorOne(ctx: Context, uv: DoubleArray, lat: Double, lon: Double) {
+    fun anchorOne(ctx: Context, uv: DoubleArray, lat: Double, lon: Double, pin: Boolean = true) {
         val keep = cranesOnPlan()
         val p = local(uv[0], uv[1]); val r = Math.toRadians(rot)
         val e = p[0] * kotlin.math.cos(r) + p[1] * kotlin.math.sin(r); val n = -p[0] * kotlin.math.sin(r) + p[1] * kotlin.math.cos(r)
         lat0 = lat - n / M; lon0 = lon - e / (M * cos(Math.toRadians(lat)))
-        anchored = maxOf(anchored, 1); save(ctx); restore(ctx, keep)
+        anchored = maxOf(anchored, 1); if (pin) pinned = true; save(ctx); restore(ctx, keep)
     }
     /** Pririšti prie dviejų kranų: poslinkis ir pasukimas; grąžina tikro ir plano atstumų santykį (mastelio patikrai). */
     fun anchorTwo(ctx: Context, a: DoubleArray, la: DoubleArray, b: DoubleArray, lb: DoubleArray): Double {
@@ -201,7 +203,7 @@ object PhotoPlan : PlanGeo {
         val d = rot - oldRot
         for ((c, _) in keep) { c.az = ((c.az + d) % 360 + 360) % 360; c.trot = ((c.trot + d) % 90 + 90) % 90 }
         restore(ctx, keep)
-        anchorOne(ctx, uv, lat, lon); anchored = maxOf(anchored, 2); save(ctx)
+        anchorOne(ctx, uv, lat, lon, pin = false); anchored = maxOf(anchored, 2); save(ctx)
     }
     /** Plano kampai (lat, lon): kairė viršus, dešinė viršus, dešinė apačia, kairė apačia. */
     fun cornersLL(): Array<DoubleArray> = arrayOf(latLonOf(0.0, 0.0)!!, latLonOf(1.0, 0.0)!!, latLonOf(1.0, 1.0)!!, latLonOf(0.0, 1.0)!!)

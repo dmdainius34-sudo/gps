@@ -669,7 +669,8 @@ class MainActivity : ComponentActivity() {
         fun dist(la: Double, lo: Double) = "%.0f m nuo krano".format(Locale.US, Crane3D.distTo(c, la, lo))
         // krano (bokšto centro) koordinatės – kuriomis jis pririštas; bakstelėjus nukopijuojamos
         val pp = Crane3D.posOf(c); val coord = "%.7f, %.7f".format(Locale.US, pp[0], pp[1])
-        l.add(Triple("Koordinatės: $coord (nukopijuoti)", false) {
+        if (!PhotoPlan.pinned) l.add(Triple("Koordinačių nėra – planas nepririštas (📍)", false) {})
+        else l.add(Triple("Koordinatės: $coord (nukopijuoti)", false) {
             (getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("Kranas ${c.id}", coord))
             android.widget.Toast.makeText(this, "Nukopijuota: $coord", android.widget.Toast.LENGTH_SHORT).show() })
         if (!PosFilter.yLat.isNaN()) {

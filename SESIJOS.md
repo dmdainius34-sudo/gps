@@ -1,4 +1,7 @@
 ## 2026-12-18 – planšetė
+- Projektai: `PhotoPlan.pinned` (tikra vieta tik po 📍; šiaurė pagal rodyklę jos nežymi) – „Daugiau…“ nepririštam planui rodo „Koordinačių nėra – planas nepririštas“ vietoj tariamų koordinačių.
+
+## 2026-12-18 – planšetė
 - Vault ir Projektai: krano „Daugiau…“ – vietoj „Perkelti ties kryželiu“ rodomos krano (bokšto centro) koordinatės, bakstelėjus nukopijuojamos.
 
 ## 2026-12-18 – planšetė

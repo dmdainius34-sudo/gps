@@ -1,4 +1,7 @@
 ## 2026-12-18 – planšetė
+- Projektai: mygtukas „3D“ pasvirus vaizdui virsta „2D“ (rodo, ką padarys).
+
+## 2026-12-18 – planšetė
 - Projektai 🧭: bakstelėjus pastato KAMPĄ ar sankryžą (kur viena sėkla nepavyksta) – `cornerLine`: sėklos 3 žiedais aplink tašką, renkama arčiausiai einanti ilgiausia siena (offline testas ant plano: kampe randa abi sienas 0,3° / 89,8°); „Palei sieną“ / „Statmenai“ duoda ir kitą kampo sieną.
 
 ## 2026-12-18 – planšetė

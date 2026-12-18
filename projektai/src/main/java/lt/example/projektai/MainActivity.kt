@@ -328,7 +328,7 @@ class MainActivity : ComponentActivity() {
         btn("\uD83C\uDFAF", Gravity.BOTTOM or Gravity.START, 528) {
             if (PhotoPlan.mpp.isNaN()) Toast.makeText(this, "Pirma nustatykite mastelį (◯ arba ⟷) – kranų dydis bus tikslus", Toast.LENGTH_LONG).show()
             setMode(if (mode == 5) 0 else 5) }
-        btn("3D", Gravity.BOTTOM or Gravity.START, 462) { if (mode != 0) setMode(0); pv.toggleTilt() }
+        val b3d = btn("3D", Gravity.BOTTOM or Gravity.START, 462) { if (mode != 0) setMode(0); pv.toggleTilt() }
         btn("\u27F7", Gravity.BOTTOM or Gravity.START, 132) { if (pv.tilt > 0.5f) Toast.makeText(this, "Pirma grąžinkite vaizdą iš viršaus (dviem pirštais žemyn)", Toast.LENGTH_SHORT).show() else setMode(if (mode == 3) 0 else 3) }
         // PDF: mastelis iš brėžinio užrašo (1:N) – pagal tikrą lapo dydį
         // 📍 pririšti planą su kranais prie tikrų koordinačių (1 kranas – poslinkis, 2 – ir pasukimas, mastelio patikra)
@@ -460,6 +460,13 @@ class MainActivity : ComponentActivity() {
             northHint.text = "Bakstelėkite pirštu pastato sieną ar kampą plane (prieiti prie jos nereikia – tik atsukite telefoną palei sieną)"
             northPanel.visibility = View.VISIBLE
         }
+        // mygtukas rodo, ką padarys: vaizdas iš viršaus – „3D“, pasuktas į 3D (mygtuku ar dviem pirštais) – „2D“
+        val tick3d = object : Runnable { override fun run() {
+            val t = if (pv.tilt > 5f) "2D" else "3D"
+            if (b3d.text.toString() != t) b3d.text = t
+            if (dlg.isShowing) pv.postDelayed(this, 200L)
+        } }
+        pv.post(tick3d)
         plus = btn("\uFF0B", Gravity.BOTTOM or Gravity.END) {
             if (mode == 5) {   // suderinimas: naujas kranas ties kryželiu (toliau – vilkti į vietą)
                 val ll = pv.centreLatLon() ?: return@btn

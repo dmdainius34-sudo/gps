@@ -1,4 +1,7 @@
 ## 2026-12-18 – planšetė
+- Projektai: šiaurės žurnale – ilgai palaikius įrašą jį ištrinti, „Ištrinti viską“ (su patvirtinimu; nustatymai nekeičiami).
+
+## 2026-12-18 – planšetė
 - Projektai: plano šiaurė pagal brėžinio N rodyklę – atskiras mygtukas „N↑“ poroje su 🧭 (palaikius kompasą); iš 🧭 lango pašalinta.
 
 ## 2026-12-18 – planšetė

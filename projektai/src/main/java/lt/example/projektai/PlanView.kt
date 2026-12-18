@@ -622,25 +622,26 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
                 c.drawLine(cx, cy - r, cx, cy - 4 * dp, pCross); c.drawLine(cx, cy + 4 * dp, cx, cy + r, pCross)
                 val tw = pTxt.measureText(centreText)
                 if (geo.isPgd) c.drawText(centreText, cx - tw / 2, cy + r + 18 * dp, pTxt)   // planui iš PDF / nuotraukos koordinatės nerodomos (tik kryželis)
-                // šiaurės kryptis ekrane (planą pasukus) – tik kai planas pririštas dviem kranais
-                if (PhotoPlan.anchored >= 2) geo.uvOf(ll[0] + 0.0005, ll[1])?.let { uv ->   // šiaurė žinoma tik pririšus dviem kranais
-                    val q = floatArrayOf((uv[0] * bmp.width).toFloat(), (uv[1] * bmp.height).toFloat()); if (!mapP(q)) return@let
-                    val dx = q[0] - cx; val dy = q[1] - cy; val dl = kotlin.math.hypot(dx, dy)
-                    if (dl > 1e-3f) {
-                        val nx = 40f * dp; val ny = 90f * dp; val len = 22f * dp
-                        c.drawLine(nx, ny, nx + dx / dl * len, ny + dy / dl * len, pNorth.apply { strokeWidth = 3f * dp })
-                        c.drawText("N", nx + dx / dl * (len + 12 * dp) - 6 * dp, ny + dy / dl * (len + 12 * dp) + 6 * dp, pNorth)
-                        // telefono / planšetės kryptis (po kalibravimo pagal sieną): ta pati pradžia, šiaurės rodyklė pasukta pagal laikrodį
-                        Heading.trueHeading()?.let { hd ->
-                            val ar = Math.toRadians(hd); val ca = kotlin.math.cos(ar).toFloat(); val sa = kotlin.math.sin(ar).toFloat()
-                            val ux = dx / dl; val uy = dy / dl
-                            val hx = ux * ca - uy * sa; val hy = ux * sa + uy * ca
-                            val hl = 38f * dp; val tx = nx + hx * hl; val ty = ny + hy * hl
-                            c.drawLine(nx, ny, tx, ty, pHead)
-                            for (ang in doubleArrayOf(2.6, -2.6)) { val cb = kotlin.math.cos(ang).toFloat(); val sb = kotlin.math.sin(ang).toFloat()
-                                c.drawLine(tx, ty, tx + (hx * cb - hy * sb) * 10 * dp, ty + (hx * sb + hy * cb) * 10 * dp, pHead) }
-                            c.drawText("%.0f° %s".format(java.util.Locale.US, hd, Geo.compassName(hd)), nx + 8 * dp, ny + 58 * dp, pHeadT)
-                        }
+            }
+            // šiaurės kryptis ekrane (planą pasukus) – tik kai planas pririštas dviem kranais
+            // N ir planšetės kryptis – ir tada, kai kryželis supakuotas
+            if (ll != null && PhotoPlan.anchored >= 2) geo.uvOf(ll[0] + 0.0005, ll[1])?.let { uv ->   // šiaurė žinoma tik pririšus dviem kranais
+                val q = floatArrayOf((uv[0] * bmp.width).toFloat(), (uv[1] * bmp.height).toFloat()); if (!mapP(q)) return@let
+                val dx = q[0] - cx; val dy = q[1] - cy; val dl = kotlin.math.hypot(dx, dy)
+                if (dl > 1e-3f) {
+                    val nx = 40f * dp; val ny = 90f * dp; val len = 22f * dp
+                    c.drawLine(nx, ny, nx + dx / dl * len, ny + dy / dl * len, pNorth.apply { strokeWidth = 3f * dp })
+                    c.drawText("N", nx + dx / dl * (len + 12 * dp) - 6 * dp, ny + dy / dl * (len + 12 * dp) + 6 * dp, pNorth)
+                    // telefono / planšetės kryptis (po kalibravimo pagal sieną): ta pati pradžia, šiaurės rodyklė pasukta pagal laikrodį
+                    Heading.trueHeading()?.let { hd ->
+                        val ar = Math.toRadians(hd); val ca = kotlin.math.cos(ar).toFloat(); val sa = kotlin.math.sin(ar).toFloat()
+                        val ux = dx / dl; val uy = dy / dl
+                        val hx = ux * ca - uy * sa; val hy = ux * sa + uy * ca
+                        val hl = 38f * dp; val tx = nx + hx * hl; val ty = ny + hy * hl
+                        c.drawLine(nx, ny, tx, ty, pHead)
+                        for (ang in doubleArrayOf(2.6, -2.6)) { val cb = kotlin.math.cos(ang).toFloat(); val sb = kotlin.math.sin(ang).toFloat()
+                            c.drawLine(tx, ty, tx + (hx * cb - hy * sb) * 10 * dp, ty + (hx * sb + hy * cb) * 10 * dp, pHead) }
+                        c.drawText("%.0f° %s".format(java.util.Locale.US, hd, Geo.compassName(hd)), nx + 8 * dp, ny + 58 * dp, pHeadT)
                     }
                 }
             }

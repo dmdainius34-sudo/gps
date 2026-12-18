@@ -1,4 +1,7 @@
 ## 2026-12-18 – planšetė
+- Projektai: N ir planšetės krypties rodyklės nesimatė, kai kryželis supakuotas (piešimas buvo kryželio šakoje) – dabar piešiama visada.
+
+## 2026-12-18 – planšetė
 - Kranai (Vault ir Projektai): detalus modelis beveik visada; grubus LOD tik kai < 1,5 px/m (anksčiau strėlė < 1400 px) – santvara nebesikeičia priartinant (cherry-pick b326e9e).
 
 ## 2026-12-18 – planšetė

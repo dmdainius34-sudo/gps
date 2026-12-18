@@ -1,4 +1,7 @@
 ## 2026-12-18 – planšetė
+- CTT-331: karutis atsitrenkdavo į strėlės galą (rėmas ±1,22 m, iki galo 1,30) – karučio rėmas sutrumpintas iki ±1,0 m (kojos / skersiniai ±0,94), tarpas ~0,3 m.
+
+## 2026-12-18 – planšetė
 - CTT-331: nuo karučio centro (prie ribotuvo) iki strėlės galo 1,30 m (vartotojas); kiti kranai – 1,5 m.
 
 ## 2026-12-18 – planšetė

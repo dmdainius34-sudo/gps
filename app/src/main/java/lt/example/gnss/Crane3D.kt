@@ -181,6 +181,8 @@ object Crane3D {
     /** Planšetė laikoma „šiame krane“, kai Vault vieta ≤ NEAR m nuo bokšto ašies (išeina > FAR m). */
     const val NEAR = 12.0
     const val FAR = 20.0
+    /** Grubus krano modelis piešiamas tik kai mastelis < LOD_PXM px/m (strėlė 45 m < ~68 px). */
+    const val LOD_PXM = 1.5
     /** Kranas, kuris dabar sukasi su planšete (artimiausias), arba null. */
     @Volatile var activeId: Int? = null
         private set
@@ -539,7 +541,10 @@ object Crane3D {
                 }
                 if (all && (l == 6 || r == 6 || t == 6 || b == 6)) null else Unit
             } ?: continue
-            val m = M.mesh[if (!pxm.isFinite() || c.jib * pxm > 1400 || M.mesh.size < 2) 0 else 1]
+            // Detalumo lygis: beveik visada detalus (programai reikia tikslumo). Grubus (santvaros sekcija 5,2 m vietoj 2,6 m,
+            // be plonų įstrižainių) – tik kai kranas toks mažas, kad skirtumas nematomas: 2,6 m sekcija < LOD_PXM·2,6 px (~4 px).
+            // Anksčiau riba buvo „strėlė < 1400 px“ – grubus modelis rodytas ir beveik per visą ekraną, santvara keitėsi priartinant.
+            val m = M.mesh[if (!pxm.isFinite() || pxm >= LOD_PXM || M.mesh.size < 2) 0 else 1]
             val rA = Math.toRadians((if (c.rail) c.railAz else 0.0) + c.trot); val rc = cos(rA); val rsn = sin(rA)
             val kj = kjOf(c); val kt = (c.tail - CORE) / (M.tail0 - CORE)
             val hd = hookDz(c)

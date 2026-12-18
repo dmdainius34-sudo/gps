@@ -343,9 +343,12 @@ object Crane3D {
     // spinduliai pagal tikrus matmenis (susiliečia – raudona): bokštas (plotis / 2), strėlė ±0,85, uodega ±0,95, viršūnė / kabina ±0,9,
     // lynas ±5 cm, kablys ±0,5, atsvarai ±1,1 (7-oji atkarpa, žymima kaip uodega)
     private val PR = doubleArrayOf(1.1, 0.85, 0.95, 0.9, 0.05, 0.5, 1.1)
+    const val RED_R = 2.2   // raudonos zonos spindulys aplink susidūrimo tašką, m
     private val PART = intArrayOf(P_TOWER, P_JIB, P_TAIL, P_TOP, P_ROPE, P_LOAD, P_TAIL)
     /** Kiekvieno krano susidūrusios dalys (bitai pagal P_*) – piešiamos raudonai. */
     @Volatile var hitParts: Map<Int, Int> = emptyMap()
+    /** Susidūrimo taškai (E, N, U m nuo krano pagrindo) – raudonai dažomos tik arti jų esančios detalės. */
+    @Volatile var hitPts: Map<Int, List<DoubleArray>> = emptyMap()
     /** Ar yra susidūrimų (kortelei / sąrašui). */
     val anyHit get() = hitParts.isNotEmpty()
     /** Krano dalių atkarpos (E, N, U nuo atskaitos taško; 6 skaičiai vienai daliai). */
@@ -363,6 +366,7 @@ object Crane3D {
             s(-c.tail + 1.1, slew + M.tailZ - 2.7, -c.tail + 1.1, slew + M.tailZ))                         // atsvarai (kabo uodegos gale)
     }
     /** Mažiausias atstumas tarp atkarpų p0–p1 ir q0–q1 (3D). */
+    private val cpA = DoubleArray(3); private val cpB = DoubleArray(3)   // artimiausi taškai (po segDist)
     private fun segDist(a: DoubleArray, b: DoubleArray): Double {
         val d1 = DoubleArray(3) { a[3 + it] - a[it] }; val d2 = DoubleArray(3) { b[3 + it] - b[it] }; val r = DoubleArray(3) { a[it] - b[it] }
         fun dot(x: DoubleArray, y: DoubleArray) = x[0] * y[0] + x[1] * y[1] + x[2] * y[2]
@@ -376,12 +380,12 @@ object Crane3D {
                 s = if (den > 1e-12) ((bb * f - c * ee) / den).coerceIn(0.0, 1.0) else 0.0
                 t = (bb * s + f) / ee
                 if (t < 0) { t = 0.0; s = (-c / aa).coerceIn(0.0, 1.0) } else if (t > 1) { t = 1.0; s = ((bb - c) / aa).coerceIn(0.0, 1.0) } } }
-        var d = 0.0; for (k in 0 until 3) { val q = (a[k] + d1[k] * s) - (b[k] + d2[k] * t); d += q * q }
+        var d = 0.0; for (k in 0 until 3) { cpA[k] = a[k] + d1[k] * s; cpB[k] = b[k] + d2[k] * t; val q = cpA[k] - cpB[k]; d += q * q }
         return sqrt(d)
     }
     private fun findHits(devHead: Double) {
-        val l = list; if (l.size < 2) { hitParts = emptyMap(); return }
-        val out = HashMap<Int, Int>()
+        val l = list; if (l.size < 2) { hitParts = emptyMap(); hitPts = emptyMap(); return }
+        val out = HashMap<Int, Int>(); val pts = HashMap<Int, ArrayList<DoubleArray>>()
         val pos = l.map { posOf(it) }
         for (i in l.indices) for (j in i + 1 until l.size) {
             // poros vietinė sistema – kranas i centre, platuma – poros (kitaip skirtingose vietose esantys kranai „suartėdavo“)
@@ -394,10 +398,13 @@ object Crane3D {
             val rp = if (p == P_TOWER) towerW(l[i]) / 2 else PR[p]; val rq = if (q == P_TOWER) towerW(l[j]) / 2 else PR[q]
             if (segDist(sg[ii][p], sg[jj][q]) < rp + rq) {
                 out[l[i].id] = (out[l[i].id] ?: 0) or (1 shl PART[p]); out[l[j].id] = (out[l[j].id] ?: 0) or (1 shl PART[q])
+                val oE = (pj[1] - pi[1]) * k; val oN = (pj[0] - pi[0]) * 111_320.0
+                pts.getOrPut(l[i].id) { ArrayList() }.add(doubleArrayOf(cpA[0], cpA[1], cpA[2]))
+                pts.getOrPut(l[j].id) { ArrayList() }.add(doubleArrayOf(cpB[0] - oE, cpB[1] - oN, cpB[2]))
             }
             }
         }
-        hitParts = out
+        hitParts = out; hitPts = pts
     }
     /** Trikampio dalis pagal rūšį ir padėtį modelyje. */
     private fun partOf(kd: Int, y0: Double, z0: Double) = when (kd) {
@@ -524,6 +531,13 @@ object Crane3D {
             val hd = hookDz(c)
             val twk = towerW(c) / M.mastW   // stiebo plotis pagal projektą
             val hitMask = hitParts[c.id] ?: 0
+            val hp = hitPts[c.id]
+            // raudona – tik susidūrusi dalis IR tik detalės ne toliau kaip RED_R nuo susidūrimo taško (ne visa strėlė / bokštas / kabina)
+            fun red(kd: Int, i: Int): Boolean {
+                if (hitMask == 0 || hp == null || (hitMask shr partOf(kd, p[9 * i + 1].toDouble(), p[9 * i + 2].toDouble()) and 1) == 0) return false
+                for (q in hp) for (v in 0 until 3) { val de = wE[v] - q[0]; val dn = wN[v] - q[1]; val du = wU[v] - q[2]; if (de * de + dn * dn + du * du < RED_R * RED_R) return true }
+                return false
+            }
             val k = m.n; val p = m.pos
             val mx = if (c.cabR) -1.0 else 1.0   // kabina kitoje pusėje
             val nO = nOpt(c); val oSh = optShift(c)   // strėlės sekcijos pagal siekį ir galo poslinkis
@@ -567,7 +581,7 @@ object Crane3D {
                 if (front == 0) continue
                 if (glOut) {
                     if (front < 3) continue   // kaip drobėje: viršūnė arčiau artimos ribos – trikampis praleidžiamas (kitaip išsitempdavo per ekraną)
-                    val cc = if (hitMask != 0 && (hitMask shr partOf(kd, p[9 * i + 1].toDouble(), p[9 * i + 2].toDouble()) and 1) != 0) 0xFFFF2A2A.toInt() else m.col[i]
+                    val cc = if (red(kd, i)) 0xFFFF2A2A.toInt() else m.col[i]
                     glTri(ev, cc)
                     if (SHADOWS && sunOk && gs != null && pj != null) {   // šešėlis: viršūnė nuleidžiama Saulės kryptimi ant žemės (z 0,03 m)
                         val sv0 = sunV!!
@@ -598,7 +612,7 @@ object Crane3D {
                 val nx = uy * vz - uz * vy; val ny = uz * vx - ux * vz; val nz = ux * vy - uy * vx
                 val nl = sqrt(nx * nx + ny * ny + nz * nz)
                 val s = if (nl < 1e-12) 0.95 else 0.90 + 0.10 * abs((nx * lx + ny * ly + nz * lz) / nl)
-                val cc = if (hitMask != 0 && (hitMask shr partOf(kd, p[9 * i + 1].toDouble(), p[9 * i + 2].toDouble()) and 1) != 0) 0xFFFF2A2A.toInt() else m.col[i]
+                val cc = if (red(kd, i)) 0xFFFF2A2A.toInt() else m.col[i]
                 val rr = ((cc shr 16 and 255) * s).toInt().coerceIn(0, 255); val gg = ((cc shr 8 and 255) * s).toInt().coerceIn(0, 255); val bb = ((cc and 255) * s).toInt().coerceIn(0, 255)
                 val col = (0xFF shl 24) or (rr shl 16) or (gg shl 8) or bb
                 for (f in 1 until pn - 1) {

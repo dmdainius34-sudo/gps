@@ -1,3 +1,6 @@
+## 2026-12-18 – planšetė
+- Susidūrimai: raudonai dažoma tik detalė ≤ 2,2 m nuo susidūrimo taško (anksčiau – visa strėlė / bokštas / kabina). Susidūrimo taškai skaičiuojami `findHits` (artimiausi atkarpų taškai).
+
 ## 2026-12-17 – planšetė
 - Vault: krano kortelėje mygtukas „Kalibruoti“ – nurodoma tikra strėlės kryptis (pagal numatytą – planšetės kompaso), įrašomas poslinkis krano `off`.
 

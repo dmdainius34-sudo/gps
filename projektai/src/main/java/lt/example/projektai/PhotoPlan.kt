@@ -194,6 +194,15 @@ object PhotoPlan : PlanGeo {
         anchorOne(ctx, a, la[0], la[1]); anchored = 2; save(ctx)
         return ratio
     }
+    /** Nauja šiaurė (plano viršaus azimutas newRot, pvz. pagal OSM sieną): planas sukamas apie plano tašką uv, kuris lieka ties (lat, lon); kranai sukasi kartu. */
+    fun rotateAround(ctx: Context, newRot: Double, uv: DoubleArray, lat: Double, lon: Double) {
+        val keep = cranesOnPlan(); val oldRot = rot
+        rot = ((newRot % 360) + 360) % 360
+        val d = rot - oldRot
+        for ((c, _) in keep) { c.az = ((c.az + d) % 360 + 360) % 360; c.trot = ((c.trot + d) % 90 + 90) % 90 }
+        restore(ctx, keep)
+        anchorOne(ctx, uv, lat, lon); anchored = maxOf(anchored, 2); save(ctx)
+    }
     /** Plano kampai (lat, lon): kairė viršus, dešinė viršus, dešinė apačia, kairė apačia. */
     fun cornersLL(): Array<DoubleArray> = arrayOf(latLonOf(0.0, 0.0)!!, latLonOf(1.0, 0.0)!!, latLonOf(1.0, 1.0)!!, latLonOf(0.0, 1.0)!!)
     fun cranesOnPlan() = Crane3D.list.mapNotNull { c -> uvOf(c.lat, c.lon)?.takeIf { it[0] in -0.3..1.3 && it[1] in -0.3..1.3 }?.let { c to it } }

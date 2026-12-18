@@ -385,7 +385,62 @@ class MainActivity : ComponentActivity() {
                     input.text.toString().toDoubleOrNull()?.takeIf { it > 0 }?.let { n -> PhotoPlan.setScale(this, PhotoPlan.paperMmPx * n / 1000.0); status(); pv.invalidate() } }
                 .setNegativeButton("Atšaukti", null).show()
         }.apply { textSize = 13f }
+        // 🧭 šiaurė pagal sieną: 1) kryželis ant plano sienos → ＋; 2) kryželis ant tos pačios sienos žydro OSM kontūro → ＋
+        var northStep = 0; var northTheta = 0.0
+        fun say(t: String) = android.widget.Toast.makeText(this, t, android.widget.Toast.LENGTH_LONG).show()
+        fun finishNorth(msg: String?) { northStep = 0; pv.osmWalls = emptyList(); pv.marks = emptyList(); setMode(0); pv.invalidate(); status(); if (msg != null) say(msg) }
+        fun applyNorth(rotNew: Double) {
+            val cs = PhotoPlan.cranesOnPlan()
+            if (cs.isEmpty()) { finishNorth("Plane nėra kranų – planas nepasuktas"); return }
+            fun go(c: Crane3D.C, uv: DoubleArray) { PhotoPlan.rotateAround(this, rotNew, uv, c.lat, c.lon); finishNorth("Šiaurė nustatyta: plano viršus – ${"%.1f".format(Locale.US, PhotoPlan.rot)}° (${Geo.compassName(PhotoPlan.rot)})") }
+            if (cs.size == 1) go(cs[0].first, cs[0].second)
+            else android.app.AlertDialog.Builder(this).setTitle("Kuris kranas pririštas prie tikrų koordinačių?")
+                .setItems(cs.map { "Kranas ${it.first.id}" }.toTypedArray()) { _, w -> go(cs[w].first, cs[w].second) }.setNegativeButton("Atšaukti", null).show()
+        }
+        fun northTap() {
+            if (northStep == 1) {
+                val ln = pv.detectWallAtCentre()
+                if (ln == null) { say("Sienos čia nerasta – kryželį ant ryškios sienos linijos ir bandykite dar kartą"); return }
+                northTheta = (((Math.toDegrees(kotlin.math.atan2(ln[2] - ln[0], -(ln[3] - ln[1]))) % 180) + 180) % 180)
+                pv.marks = listOf(floatArrayOf(ln[0].toFloat(), ln[1].toFloat()), floatArrayOf(ln[2].toFloat(), ln[3].toFloat()))
+                northStep = 2; say("2/2: kryželį ant TOS PAČIOS sienos žydro OSM kontūro, spauskite ＋")
+            } else {
+                val ll = pv.centreLatLon() ?: return
+                val e = Buildings.nearestEdge(ll[0], ll[1], 30.0)
+                if (e == null) { say("OSM sienos šalia kryželio nerasta (≤ 30 m)"); return }
+                val r0 = (((e.axis - northTheta) % 180) + 180) % 180
+                val opts = doubleArrayOf(r0, r0 + 180)
+                android.app.AlertDialog.Builder(this).setTitle("Kur nukreiptas plano viršus?")
+                    .setItems(opts.map { "%.0f° (%s)".format(Locale.US, it, Geo.compassName(it)) }.toTypedArray()) { _, w -> applyNorth(opts[w]) }
+                    .setNegativeButton("Atšaukti") { _, _ -> finishNorth(null) }.show()
+            }
+        }
+        btn("\uD83E\uDDED", Gravity.BOTTOM or Gravity.START, 462) {
+            if (PhotoPlan.anchored < 1 || PhotoPlan.mpp.isNaN()) { say("Pirma nustatykite mastelį (◯ / ⟷) ir pririškite planą prie krano (📍)"); return@btn }
+            if (pv.tilt > 0.5f) { say("Pirma grąžinkite vaizdą iš viršaus"); return@btn }
+            setMode(0); northStep = 1; plus.visibility = View.VISIBLE
+            say("1/2: kryželį ant plano SIENOS, spauskite ＋. Siunčiami OSM pastatai…")
+            val la = PhotoPlan.lat0; val lo = PhotoPlan.lon0
+            Thread {
+                val servers = listOf("https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://overpass.private.coffee/api/interpreter")
+                val body = ("data=" + java.net.URLEncoder.encode(Buildings.overpassQuery(la, lo, 300), "UTF-8")).toByteArray()
+                var res = "Nepavyko gauti OSM pastatų"
+                for (u in servers) {
+                    val r = try {
+                        val cn = java.net.URL(u).openConnection() as java.net.HttpURLConnection
+                        cn.requestMethod = "POST"; cn.doOutput = true; cn.connectTimeout = 15_000; cn.readTimeout = 60_000
+                        cn.setRequestProperty("User-Agent", "ProjektaiApp/1.0"); cn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
+                        cn.outputStream.use { it.write(body) }
+                        if (cn.responseCode != 200) { res = "OSM serveris užimtas (HTTP ${cn.responseCode})"; null } else {
+                            val n = Buildings.add(Buildings.parseOverpass(cn.inputStream.bufferedReader().readText())); "OSM pastatų: ${Buildings.list.size} (žydri kontūrai)" }
+                    } catch (e: Exception) { res = "Nepavyko: ${e.message}"; null }
+                    if (r != null) { res = r; break }
+                }
+                runOnUiThread { pv.osmWalls = Buildings.list.toList(); pv.invalidate(); say(res) }
+            }.start()
+        }
         plus = btn("\uFF0B", Gravity.BOTTOM or Gravity.END) {
+            if (northStep != 0) { northTap(); return@btn }
             if (mode == 5) {   // suderinimas: naujas kranas ties kryželiu (toliau – vilkti į vietą)
                 val ll = pv.centreLatLon() ?: return@btn
                 if (!Crane3D.on) { Crane3D.on = true }

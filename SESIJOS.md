@@ -1,4 +1,7 @@
 ## 2026-12-18 – planšetė
+- Projektai: 🧭 „Šiaurė pagal sieną“ – kryželis ant plano sienos (PgdEdge) → ＋, tada ant tos pačios sienos žydro OSM kontūro (Overpass, Buildings/Geo iš „Šiaurė“) → ＋; pasirenkamas plano viršaus azimutas (±180°), planas sukamas apie pririštą kraną (`PhotoPlan.rotateAround`). Reikia INTERNET.
+
+## 2026-12-18 – planšetė
 - 3D: kertantys artimą ribą trikampiai apkerpami (nebeišmetami) – kamerą judinant dalys nebedingsta; raudona pagal trikampio centrą + spindulį (nedingsta keičiantis LOD); aukšto LOD riba 900→1400.
 - Projektai: valdymo kortelė nuleista (58 dp nuo apačios), „Import zip“, pradžios ekrane – didelė aktyvaus projekto kortelė su plano miniatiūra „Tęsti“, supakuotas kryželis – dešinėje žemiau.
 

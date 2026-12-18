@@ -50,6 +50,21 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
     private val pCirc = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFD600.toInt(); style = Paint.Style.STROKE; strokeWidth = 3f * ctx.resources.displayMetrics.density
         pathEffect = android.graphics.DashPathEffect(floatArrayOf(18f, 10f), 0f) }
     /** Ekrano centro (kryželio) taškas vaizdo px. */
+    /** OSM pastatų kontūrai (lat, lon poros) – piešiami žydrai (šiaurės nustatymas pagal sieną). */
+    var osmWalls: List<DoubleArray> = emptyList()
+    private val pOsm = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF00E5FF.toInt(); style = Paint.Style.STROKE; strokeWidth = 2.5f * ctx.resources.displayMetrics.density }
+    /** Sienos linija plane ties ekrano centru: [u1, v1, u2, v2] plano pikseliais arba null. */
+    fun detectWallAtCentre(): DoubleArray? {
+        val p = centrePx() ?: return null
+        val a = floatArrayOf(width / 2f, height / 2f, width / 2f + 60f * dp, height / 2f); inv.mapPoints(a)
+        val r = kotlin.math.hypot((a[2] - a[0]).toDouble(), (a[3] - a[1]).toDouble()).coerceIn(15.0, 300.0).toInt()
+        val x0 = maxOf(0, p[0].toInt() - r - 4); val y0 = maxOf(0, p[1].toInt() - r - 4)
+        val x1 = minOf(bmp.width, p[0].toInt() + r + 5); val y1 = minOf(bmp.height, p[1].toInt() + r + 5)
+        if (x1 - x0 < 8 || y1 - y0 < 8) return null
+        val w = x1 - x0; val h = y1 - y0; val px = IntArray(w * h); bmp.getPixels(px, 0, w, x0, y0, w, h)
+        val ln = PgdEdge.detect(px, w, h, p[0] - x0.toDouble(), p[1] - y0.toDouble(), r) ?: return null
+        return doubleArrayOf(ln.u1 + x0, ln.v1 + y0, ln.u2 + x0, ln.v2 + y0)
+    }
     fun centrePx(): FloatArray? { if (!m.invert(inv)) return null; val pt = floatArrayOf(width / 2f, height / 2f); inv.mapPoints(pt); return pt }
 
     private fun scale(): Float { val v = FloatArray(9); m.getValues(v); return kotlin.math.hypot(v[0], v[3]) }
@@ -470,6 +485,15 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
         craneBmp?.let { c.drawBitmap(it, 0f, 0f, if (alignMode) pGhost else null) }
         if (alignMode && tilt <= 0.01f) drawHandles(c)
         // mastelio liniuotė ir užrašas („Projektai“: nereikia – užstoja apatinę juostą)
+        for (ring in osmWalls) {   // OSM pastatų kontūrai (žydri)
+            var prev: FloatArray? = null
+            for (i in 0 until ring.size / 2) {
+                val uv = geo.uvOf(ring[2 * i], ring[2 * i + 1]); if (uv == null) { prev = null; continue }
+                val q = floatArrayOf((uv[0] * bmp.width).toFloat(), (uv[1] * bmp.height).toFloat())
+                if (!mapP(q)) { prev = null; continue }
+                prev?.let { c.drawLine(it[0], it[1], q[0], q[1], pOsm) }; prev = q
+            }
+        }
         // ekrano centro kryželis ir koordinatės (kaip gaublyje)
         val cx = width / 2f; val cy = height / 2f
         if (m.invert(inv)) {

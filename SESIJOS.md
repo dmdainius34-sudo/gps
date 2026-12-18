@@ -1,4 +1,5 @@
 ## 2026-12-18 – planšetė
+- CTT-331 pataisa (vartotojas: „331 rodo 1,30 m, 181 – 1,5 m nuo strėlės galo“; CTT-181 lankstinuke strėlė 66,5 m = 65 + 1,5): strėlės galas = kablys + 1,3 m (`tipOff` 1,3), P1 modelyje 1,3 m (`JTIP`, `tipLen`; jib0 45,61 → 44,65) – karučio centras prie ribotuvo ties galo pradžia kaip CTT-181; karutis 2,0 m (±1,0), tarpas iki galo ~0,35 m. Ankstesnis R + 3,56 m (P1 2,26 už 1,3 m) – klaida, strėlė atrodė ilgesnė už CTT-181.
 - CTT-331 pagal lankstinuką CTT 331-16 HD23 (8 strėlės 40…75 m): 40 m = 14+15+4+5+6+P1, kiekviena +5 m – sekcija 7…13 → `jibBase` vėl 40; „1,3 m“ – nuo kablio (karučio centro prie ribotuvo) iki PASKUTINĖS SEKCIJOS galo, už jos strėlės galas P1 (2,26 m) → `tipOff` 3,56. Karutis grąžintas 2,44 m (±1,22) – prie ribotuvo jo priekis 0,08 m nuo sekcijos galo, į P1 nebevažiuoja.
 
 ## 2026-12-18 – planšetė

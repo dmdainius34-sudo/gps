@@ -30,7 +30,7 @@ YT=1.2+3*15.8/8  # uodegos viršutinė santvara (nuo galvos) iki y = −YT (šon
 JSECS=[('14',11.96,2.49,'B',1),('15',10.21,2.51,'W',1),('4',5.38,2.54,'W',1),('5',10.29,2.54,'W',1),('6',10.29,2.18,'W',1),
        ('7',5.28,2.18,'W',21),('8',5.26,1.85,'W',22),('9',5.23,1.85,'W',23),('10',5.18,1.85,'W',24),('11',5.16,1.85,'W',25),
        ('12',5.13,1.85,'W',26),('13',5.11,1.85,'W',27)]   # B – Terex raudona (modelyje mėlyna)
-JTIP=2.26
+JTIP=1.3   # galas P1: lankstinukai – kablys prie ribotuvo 1,3 m iki strėlės galo (CTT-181 – 1,5: 65 + 1,5 = 66,5 m); Arcomet 2,26 m – su jungtimi
 S14Y0=1.2-0.5*11.96   # sekcija 14: kvadratinė pusė – virš uodegos ir galvos (iki galvos priekio y = +1,2), tada susieina į trikampį
 JIB=S14Y0+sum(x[1] for x in JSECS if x[4]==1)+JTIP; TAIL=17.0; TR=25.0   # JIB – 40 m konfigūracijos galas
 CAB0=JZ-0.05-2.11   # LX kabinos (aukštis 2,11 m) grindys virš sukimosi lygio: stogas iki strėlės apačios (vartotojas)
@@ -367,7 +367,7 @@ def build(lod):
             k+=1
         y+=ln; prevH=hh
         if nm=='6': y40=y
-    # strėlės galas (Jib Tip, 2,26 m, aukštis 1,47 m): viršutinė juosta nusileidžia, galinis rėmas ir atrama
+    # strėlės galas (Jib Tip; modelyje 1,3 m – karučio centras prie ribotuvo ties galo pradžia, kaip CTT-181; galo aukštis 1,47 m): viršutinė juosta nusileidžia, galinis rėmas ir atrama
     # strėlės galas: du variantai pagal paskutinės sekcijos aukštį – 30 (po 6 / 7, 2,18 m), 31 (po 8…13, 1,85 m), kad nebūtų laiptelio;
     # gale išorėje – karučio lyno skridinys
     for (kk,hl) in ((30,2.18),(31,1.85)):
@@ -511,10 +511,10 @@ def build(lod):
             cyl(rot,(sx*(JW+0.0),TR+y,wz),(sx*(JW+0.1),TR+y,wz),0.15,12 if not lod else 6,WHITE,5)          # ratas be antbriaunio (vartotojas)
             cyl(rot,(sx*(JW-0.05),TR+y,wz),(sx*1.0,TR+y,wz),0.045,8,DARK,5)                                 # ašis – kiaurai ratą
             boxaa(rot,(min(sx*1.0,sx*1.05),TR+y-0.12,JZ-0.55),(max(sx*1.0,sx*1.05),TR+y+0.12,wz+0.06),BLUE,5)   # plokštė
-        # rėmas 2,44 m (Arcomet: 2/4 Part Combination Trolley 2,44 m); prie ribotuvo priekis 0,08 m iki paskutinės sekcijos galo (lankstinukas: 1,3 m nuo kablio)
-        boxaa(rot,(sx*1.08-0.07,TR-1.22,JZ-0.62),(sx*1.08+0.07,TR+1.22,JZ-0.48),BLUE,5)                       # šoninė sija
-        for y in (-1.15,1.15): boxaa(rot,(sx*1.08-0.05,TR+y-0.05,JZ-1.05),(sx*1.08+0.05,TR+y+0.05,JZ-0.5),BLUE,5)   # kojos
-    for y in (-1.15,0.0,1.15): boxaa(rot,(-1.08,TR+y-0.06,JZ-0.62),(1.08,TR+y+0.06,JZ-0.5),BLUE,5)            # skersiniai
+        # rėmas 2,0 m (lankstinuko brėžinyje ~2,1 m): prie ribotuvo (1,3 m iki strėlės galo) lieka tarpas, į galą neatsitrenkia (vartotojas)
+        boxaa(rot,(sx*1.08-0.07,TR-1.0,JZ-0.62),(sx*1.08+0.07,TR+1.0,JZ-0.48),BLUE,5)                       # šoninė sija
+        for y in (-0.94,0.94): boxaa(rot,(sx*1.08-0.05,TR+y-0.05,JZ-1.05),(sx*1.08+0.05,TR+y+0.05,JZ-0.5),BLUE,5)   # kojos
+    for y in (-0.94,0.0,0.94): boxaa(rot,(-1.08,TR+y-0.06,JZ-0.62),(1.08,TR+y+0.06,JZ-0.5),BLUE,5)            # skersiniai
     boxaa(rot,(-0.3,TR-0.3,JZ-0.75),(0.3,TR+0.3,JZ-0.45),BLUE,5)                                              # skridinių blokas
     for x in (-0.15,0.15): cyl(rot,(x-0.03,TR,JZ-0.6),(x+0.03,TR,JZ-0.6),0.2,8,DARK,5)
     # karučio aptarnavimo aikštelė (vartotojo nuotrauka): kabinos pusėje (strėlė į rytus – pietuose), aukštas narvas su turėklais

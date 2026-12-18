@@ -1,4 +1,7 @@
 ## 2026-12-18 – planšetė
+- Projektai: kranas sukasi su planšetės kryptimi (varnelė „Sukasi su planšete, kai ji prie šio bokšto“): nauja `OwnPos` (Android GNSS + vietos leidimas; ranka – mygtukas kranų kortelėje „Aš prie šio bokšto (bandymui)“), `headProvider` / `craneCtx` = `Heading.trueHeading()`, `LiveRtk.ownPos()` null kol kryptis nekalibruota (kad kranas nešoktų į šiaurę). Kortelėje – priežastis, kodėl nesisuka. Plane – „mano vieta“ žymeklis su kryptimi.
+
+## 2026-12-18 – planšetė
 - Projektai: 🧭 vėl rodomas VISADA (Vault „Tinklelis“ slepiamas tik todėl, kad 3D gaublyje būna aukštai; plokščiame plane to nėra). Be pririšimo dviem kranais ar pasvirus vaizdui paaiškina, ko trūksta.
 
 ## 2026-12-18 – planšetė

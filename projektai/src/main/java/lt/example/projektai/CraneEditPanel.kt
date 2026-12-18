@@ -148,10 +148,29 @@ class CraneEditPanel(
         page.addView(CheckBox(context).apply { text = "Kabina dešinėje (žiūrint išilgai strėlės)"; textSize = 12f; setTextColor(0xFFDDE3EA.toInt())
             buttonTintList = android.content.res.ColorStateList.valueOf(accent); isChecked = c.cabR
             setOnCheckedChangeListener { _, v -> c.cabR = v; Crane3D.save(context) } })
-        val act = c.id == Crane3D.activeId
-        page.addView(lbl(if (act) "● Dabar sukasi su planšete (planšetė ${"%.0f".format(Locale.US, Crane3D.activeDist)} m nuo bokšto)"
-            else "Dabar nesisuka – planšetė ne prie šio bokšto", 11f, if (act) accent else 0xFF8A93A0.toInt()))
-        eA.isEnabled = !act; eA.alpha = if (act) 0.45f else 1f
+        // būsena: kodėl kranas sukasi / nesisuka su planšete (atnaujinama kas 0,5 s); bandymui prie stalo – „Aš prie šio bokšto“ (vieta ranka)
+        val status = lbl("", 11f, 0xFF8A93A0.toInt()); page.addView(status)
+        val manualBtn = TextView(context).apply { textSize = 12f; setTextColor(accent); setPadding(0, (4 * dp).toInt(), 0, (4 * dp).toInt()) }
+        page.addView(manualBtn)
+        fun refreshStatus() {
+            val act = c.id == Crane3D.activeId
+            val hd = Heading.trueHeading(); val p = OwnPos.get()
+            status.setTextColor(if (act) accent else 0xFF8A93A0.toInt())
+            status.text = when {
+                act -> "● Dabar sukasi su planšete (planšetė ${"%.0f".format(Locale.US, Crane3D.activeDist)} m nuo bokšto)"
+                hd == null -> "Nesisuka – planšetės kryptis nežinoma: kalibruokite 🧭 pagal plano sieną"
+                p == null -> "Nesisuka – planšetės vietos nėra (GNSS / vietos leidimas). Bandymui: „Aš prie šio bokšto“"
+                else -> "Nesisuka – planšetė ne prie šio bokšto (%.0f m, reikia ≤ %d m)".format(Locale.US, Crane3D.distTo(c, p[0], p[1]), Crane3D.NEAR.toInt())
+            }
+            eA.isEnabled = !act; eA.alpha = if (act) 0.45f else 1f
+            manualBtn.text = if (OwnPos.manual != null) "📍 Naudoti tikrą GNSS vietą (dabar vieta nustatyta ranka)" else "📍 Aš prie šio bokšto (bandymui)"
+        }
+        manualBtn.setOnClickListener {
+            OwnPos.manual = if (OwnPos.manual != null) null else Crane3D.posOf(c).let { doubleArrayOf(it[0], it[1]) }
+            c.own = true; own.isChecked = true; refreshStatus()
+        }
+        val statusTick = object : Runnable { override fun run() { refreshStatus(); if (isAttachedToWindow) postDelayed(this, 500L) } }
+        post(statusTick)
 
         // valdymas kryžiukais (laikant pirštą – juda): krovinys ▲▼, karutis ◀▶; ant bėgių – važiavimas ▲▼, sukimas ◀▶
         val info = lbl("", 11f, 0xFFB8C0CC.toInt())

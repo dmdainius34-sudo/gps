@@ -1,4 +1,7 @@
 ## 2026-12-18 – planšetė
+- Projektai 🧭: kryptis (į kurią pusę žiūri telefonas) parenkama bakstelint vieną iš dviejų RODYKLIŲ plane (kaip „Šiaurėje“), ne tekstiniu sąrašu su kampais. 🧭 dar kartą – atšaukti.
+
+## 2026-12-18 – planšetė
 - Projektai 🧭: automatinė sienos paieška tankiame brėžinyje nepavyko (ir 28 dp spindulys per didelis plano px) – spindulys ≤ 40 plano px; jei siena neranda, du bakstelėjimai ant tos pačios sienos (rankinė kryptis).
 
 ## 2026-12-18 – planšetė

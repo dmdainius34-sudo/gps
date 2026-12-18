@@ -94,8 +94,6 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
             r = maxOf(6, r * 6 / 10)
         }
     }
-    /** Ar planas pakankamai priartintas sienai bakstelėti (kaip Vault „Tinklelis“: ženklelis atsiranda tik priartinus): ≥ ~16 dp piršto tikslumas, vaizdas iš viršaus. */
-    fun wallReady(): Boolean = tilt <= 0.5f && scale() >= 0.4f * dp
     fun centrePx(): FloatArray? { if (!m.invert(inv)) return null; val pt = floatArrayOf(width / 2f, height / 2f); inv.mapPoints(pt); return pt }
 
     private fun scale(): Float { val v = FloatArray(9); m.getValues(v); return kotlin.math.hypot(v[0], v[3]) }

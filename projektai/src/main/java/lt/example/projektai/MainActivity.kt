@@ -446,7 +446,7 @@ class MainActivity : ComponentActivity() {
             if (ln == null) { say("Sienos čia nerasta – bakstelėkite tiesiai ant sienos linijos, toliau nuo sankryžų (priartinus tiksliau)"); return }
             northLine(ln)
         }
-        val northBtn = btn("\uD83E\uDDED", Gravity.BOTTOM or Gravity.START, 462) {
+        btn("\uD83E\uDDED", Gravity.BOTTOM or Gravity.START, 462) {
             if (northStep != 0) { finishNorth("Krypties kalibravimas atšauktas"); return@btn }   // 🧭 dar kartą – atšaukti
             if (PhotoPlan.anchored < 2) { say("Pirma pririškite planą dviem kranais (📍): reikia žinoti plano šiaurę – tada kiekviena siena turi tikrą kryptį"); return@btn }
             if (pv.tilt > 0.5f) { say("Pirma grąžinkite vaizdą iš viršaus"); return@btn }
@@ -459,14 +459,6 @@ class MainActivity : ComponentActivity() {
             northHint.text = "Bakstelėkite pirštu pastato sieną plane (prieiti prie jos nereikia – tik atsukite telefoną palei sieną)"
             northPanel.visibility = View.VISIBLE
         }
-        // kaip Vault „Tinklelis“ ženklelis: 🧭 rodomas tik kai planas priartintas, vaizdas iš viršaus ir planas pririštas dviem kranais (arba kalibravimas jau vyksta)
-        northBtn.visibility = View.GONE
-        val northTick = object : Runnable { override fun run() {
-            val want = if (northStep != 0 || (PhotoPlan.anchored >= 2 && pv.wallReady())) View.VISIBLE else View.GONE
-            if (northBtn.visibility != want) northBtn.visibility = want
-            if (dlg.isShowing) pv.postDelayed(this, 300L)
-        } }
-        pv.post(northTick)
         plus = btn("\uFF0B", Gravity.BOTTOM or Gravity.END) {
             if (mode == 5) {   // suderinimas: naujas kranas ties kryželiu (toliau – vilkti į vietą)
                 val ll = pv.centreLatLon() ?: return@btn

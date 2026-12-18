@@ -1,4 +1,7 @@
 ## 2026-12-18 – planšetė
+- Projektai: 🧭 vėl rodomas VISADA (Vault „Tinklelis“ slepiamas tik todėl, kad 3D gaublyje būna aukštai; plokščiame plane to nėra). Be pririšimo dviem kranais ar pasvirus vaizdui paaiškina, ko trūksta.
+
+## 2026-12-18 – planšetė
 - Projektai: 🧭 (krypties kalibravimas pagal sieną) rodomas tik priartinus planą + planas pririštas 2 kranais (kaip Vault „Tinklelis“ ženklelis, atsirandantis tik priartinus).
 
 ## 2026-12-18 – planšetė

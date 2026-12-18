@@ -1,4 +1,7 @@
 ## 2026-12-18 – planšetė
+- Visi kranai: strėlės galas = Lstr + 1,5 m (Terex brėžinys: kablys ties ribotuvu 65 m, strėlės galas 66,5 m) – CTT-181 buvo 3,0, CTT-331 0,61, LH 290 0.
+
+## 2026-12-18 – planšetė
 - CTT-331: strėlė buvo suspausta ~9 % (bazė laikyta 40 m konfigūracija, galas Lstr+1,5): modelio bazinė strėlė (14+15+4+5+6+galas) = 45,61 m nuo ašies → jibBase 45, tipOff 0,61, tipSwitch 1. 45 m kranas – be tempimo, galas 45,6 m, karutis iki 45 m.
 
 ## 2026-12-18 – planšetė

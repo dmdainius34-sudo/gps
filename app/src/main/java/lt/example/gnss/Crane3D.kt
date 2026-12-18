@@ -55,7 +55,7 @@ object Crane3D {
                 val tdZ: Double = Double.NaN,
                 /** Viršutinis (būgno lyno) skridinys strėlės viduje: y (m), z virš strėlės apačios, lyno x prie jo (iš galo / į būgną). */
                 val tsY: Double = 3.2, val tsZ: Double = 1.95, val tsX1: Double = 0.2, val tsX2: Double = -0.1,
-                /** Strėlės galas už nominalaus siekio (c.jib), m: CTT-331 – 1,5; CTT-181 – 3,0 (66,5 + 1,5 m prie 65 m). */
+                /** Strėlės galas už nominalaus siekio (c.jib – kablys ties ribotuvu), m: visiems 1,5 (Terex brėžinys: kablys 65 m, strėlės galas 66,5 m). */
                 val tipOff: Double = 1.5,
                 /** Kėlimo skridinių bloko poslinkis į priekį (m) lyginant su CTT-331 (2,6 / 1,6 / 3,2 m nuo ašies). */
                 val pulShift: Double = 0.0) {
@@ -71,15 +71,15 @@ object Crane3D {
         // CTT-181 – Lstr 45 / 40 m, Ho 32,9 / 21,1 m, bokštas 1,90 m, uodega ~15,4 m. Abu – „Flat Top“ modelis.
         Model("CTT-331", "crane_ft.bin", 45.61, 17.0, 2.25, -18.0, -8.01, -6.0, 3.96, 25.0, true, 0.0, 1.0, 5.51, 4.16, 6.73, 39.45, 45.0, 19.9, false, 2.44, 2.44, 0.85, -15.98, 5.51, JIB_OPT, tdY = 5.8, tdZ = 4.81, tsY = 6.7, tsX1 = -0.05, tsX2 = -0.05,
             // bazinė strėlė (sekcijos 14+15+4+5+6 + galas) baigiasi 45,61 m nuo ašies = 45 m konfigūracija (kablys iki ribotuvo 45 m); +5 m – sekcijos 7…
-            jibBase = 45.0, tipOff = 0.61, tipSwitch = 1),
+            jibBase = 45.0, tipOff = 1.5, tipSwitch = 1),
         Model("Bėginis", "crane_rail.bin", 31.14, 18.28, 1.4, -16.24, -3.35, -2.3, 0.8, 9.1, false, 3.92, 14.5, 2.2, 1.4, 7.9, 14.5, 31.1, 18.3, true, 2.99),
         // CTT-181/B-8 TS21 (Terex dalių sąrašas ir nuotraukos 2026-12-15; tools/crane_models/ctt181_gen.py): bokštas TS21 2,1 m (brėžinyje 1,90), strėlė 1,11 m pločio,
         // bazinė 35 m = sekcijos 22 + 23 + 24 + 25 + galas, papildomos 5…10 (+5 m iki 65 m), uodega 15,4 m, gervė prie bokšto
         Model("CTT-181", "crane_181.bin", 38.2, 15.4, 1.15, -15.4, -8.01, -6.0, 3.25, 20.0, true, 0.0, 1.0, 4.8, 3.45, 5.93, 32.9, 45.0, 15.4, false, 2.10, 2.10, 0.6, -5.2, 4.4, JIB_OPT_181,
-            jibBase = 35.0, tipSwitch = 3, tipHi = 1.63, tipLo = 1.13, tipLen = 1.5, tipEnd = 0.93, drumTail = false, tdY = -3.2, tipOff = 3.0, pulShift = 1.8),
+            jibBase = 35.0, tipSwitch = 3, tipHi = 1.63, tipLo = 1.13, tipLen = 1.5, tipEnd = 0.93, drumTail = false, tdY = -3.2, tipOff = 1.5, pulShift = 1.8),
         // Liebherr 290 HC (1983 m. lankstinukas, vartotojo PDF 2026-12-16; tools/crane_models/liebherr290_gen.py): bokštas 2,3 m, strėlė 31,7…70 m, uodega 22,7 m
         Model("LH 290 HC", "crane_290.bin", 55.59, 22.7, 0.6, -22.7, -8.01, -6.0, 2.85, 25.0, true, 0.0, 1.0, 4.235, 3.01, 12.1, 30.0, 48.3, 22.7, false, 2.30, 2.30, 1.9, -15.8, 4.47,
-            tipOff = 0.0, drumTail = true))
+            tipOff = 1.5, drumTail = true))
     /** Mygtukų tvarka kortelėje. */
     val MODEL_ORDER = intArrayOf(0, 2, 3, 1)
     fun md(c: C) = MODELS[c.model.coerceIn(0, MODELS.size - 1)]

@@ -1,4 +1,7 @@
 ## 2026-12-18 – planšetė
+- Projektai: apatinės juostos mygtukų poros – ilgai palaikius (su vibracija) ⛶ ↔ 1:N, ◯ ↔ ⟷, 🏗 ↔ 📂; būsena įsimenama (prefs bar_pairs).
+
+## 2026-12-18 – planšetė
 - Vault ir Projektai: 📍 mygtukas pašalintas – pririšimas krano kortelėje „Daugiau… → Pririšti koordinatėmis“ (Vault įrašo iškarpinę / geltoną tašką / dabartinę vietą; antras kranas – šiaurė). Pranešimai su 📍 pakeisti.
 
 ## 2026-12-18 – planšetė

@@ -313,25 +313,25 @@ class MainActivity : ComponentActivity() {
             if (m == 5 && !Crane3D.on) { Crane3D.on = true; Crane3D.save(this) }
             pv.alignMode = m == 5; status() }
         btn("\u2715", Gravity.TOP or Gravity.END) { dlg.dismiss() }
-        btn("\u26F6", Gravity.BOTTOM or Gravity.START) { if (pv.tilt > 0.5f) Toast.makeText(this, "Pirma grąžinkite vaizdą iš viršaus (dviem pirštais žemyn)", Toast.LENGTH_SHORT).show() else setMode(if (mode == 1) 0 else 1) }.setOnLongClickListener {
-            if (PhotoPlan.undoRectify(this)) { Toast.makeText(this, "Ištiesinimas atšauktas", Toast.LENGTH_SHORT).show(); dlg.dismiss(); openPhotoPlan() }
-            else Toast.makeText(this, "Nėra ką atšaukti", Toast.LENGTH_SHORT).show(); true }
+        val bFit = btn("\u26F6", Gravity.BOTTOM or Gravity.START) { if (pv.tilt > 0.5f) Toast.makeText(this, "Pirma grąžinkite vaizdą iš viršaus (dviem pirštais žemyn)", Toast.LENGTH_SHORT).show() else setMode(if (mode == 1) 0 else 1) }
+        val undoRect = { if (PhotoPlan.undoRectify(this)) { Toast.makeText(this, "Ištiesinimas atšauktas", Toast.LENGTH_SHORT).show(); dlg.dismiss(); openPhotoPlan() }
+            else Toast.makeText(this, "Nėra ką atšaukti", Toast.LENGTH_SHORT).show() }
         if (PhotoPlan.canUndo(this)) Toast.makeText(this, "⛶ ilgai palaikius – atšaukti paskutinį ištiesinimą", Toast.LENGTH_SHORT).show()
-        btn("\u25EF", Gravity.BOTTOM or Gravity.START, 66) { if (pv.tilt > 0.5f) Toast.makeText(this, "Pirma grąžinkite vaizdą iš viršaus (dviem pirštais žemyn)", Toast.LENGTH_SHORT).show() else setMode(if (mode == 2) 0 else 2) }
-        btn("\uD83C\uDFD7", Gravity.BOTTOM or Gravity.START, 198) {
+        val bCirc = btn("\u25EF", Gravity.BOTTOM or Gravity.START, 66) { if (pv.tilt > 0.5f) Toast.makeText(this, "Pirma grąžinkite vaizdą iš viršaus (dviem pirštais žemyn)", Toast.LENGTH_SHORT).show() else setMode(if (mode == 2) 0 else 2) }
+        val bCrane = btn("\uD83C\uDFD7", Gravity.BOTTOM or Gravity.START, 198) {
             if (!Crane3D.on) { Crane3D.on = true; Crane3D.save(this) }
             if (PhotoPlan.mpp.isNaN()) Toast.makeText(this, "Mastelis dar nenustatytas (◯) – kranų dydis bus netikslus", Toast.LENGTH_LONG).show()
             showCrane3D() }
-        btn("\uD83D\uDCC2", Gravity.BOTTOM or Gravity.START, 264) { dlg.dismiss(); askNewObject() }
+        val bFolder = btn("\uD83D\uDCC2", Gravity.BOTTOM or Gravity.START, 264) { dlg.dismiss(); askNewObject() }
         // 3D – lapas sklandžiai „nuverčiamas“ į pasvirusią padėtį su kranais (ir atgal); tas pats, kas dviem pirštais aukštyn
         // 🎯 – kranų suderinimas ant PDF vilkimu (nereikia palikti „Projektų“): kranas juda, strėlė ir bokšto kvadratas sukasi pirštu
         btn("\uD83C\uDFAF", Gravity.BOTTOM or Gravity.START, 528) {
             if (PhotoPlan.mpp.isNaN()) Toast.makeText(this, "Pirma nustatykite mastelį (◯ arba ⟷) – kranų dydis bus tikslus", Toast.LENGTH_LONG).show()
             setMode(if (mode == 5) 0 else 5) }
         val b3d = btn("3D", Gravity.BOTTOM or Gravity.START, 462) { if (mode != 0) setMode(0); pv.toggleTilt() }
-        btn("\u27F7", Gravity.BOTTOM or Gravity.START, 132) { if (pv.tilt > 0.5f) Toast.makeText(this, "Pirma grąžinkite vaizdą iš viršaus (dviem pirštais žemyn)", Toast.LENGTH_SHORT).show() else setMode(if (mode == 3) 0 else 3) }
+        val bLine = btn("\u27F7", Gravity.BOTTOM or Gravity.START, 132) { if (pv.tilt > 0.5f) Toast.makeText(this, "Pirma grąžinkite vaizdą iš viršaus (dviem pirštais žemyn)", Toast.LENGTH_SHORT).show() else setMode(if (mode == 3) 0 else 3) }
         // PDF: mastelis iš brėžinio užrašo (1:N) – pagal tikrą lapo dydį
-        if (!PhotoPlan.paperMmPx.isNaN()) btn("1:N", Gravity.BOTTOM or Gravity.START, 396) {
+        val b1N = if (PhotoPlan.paperMmPx.isNaN()) null else btn("1:N", Gravity.BOTTOM or Gravity.START, 396) {
             val input = EditText(this).apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER; setText("500"); setSelectAllOnFocus(true) }
             android.app.AlertDialog.Builder(this).setTitle("Brėžinio mastelis 1 : N").setMessage("Įveskite N iš brėžinio užrašo (pvz. M 1:500 → 500). Tinka tik PDF, ne nuotraukai.")
                 .setView(input).setPositiveButton("Gerai") { _, _ ->
@@ -530,6 +530,18 @@ class MainActivity : ComponentActivity() {
         (okBtn.layoutParams as android.widget.FrameLayout.LayoutParams).bottomMargin = (140 * dp).toInt()
         (plus.layoutParams as android.widget.FrameLayout.LayoutParams).bottomMargin = (80 * dp).toInt()   // virš apatinės juostos – juosta užima visą plotį
         okBtn.setTextColor(0xFFFFD600.toInt())
+        // mygtukų poros: ilgai palaikius mygtukas pasikeičia į porinį (su vibracija), bakstelėjus – atlieka savo funkciją; būsena įsimenama
+        fun pair(a: TextView, b: TextView?, key: String, aLong: (() -> Unit)? = null) {
+            if (b == null) { aLong?.let { f -> a.setOnLongClickListener { f(); true } }; return }
+            val sp = getSharedPreferences("bar_pairs", MODE_PRIVATE)
+            fun show(second: Boolean) { a.visibility = if (second) View.GONE else View.VISIBLE; b.visibility = if (second) View.VISIBLE else View.GONE; sp.edit().putBoolean(key, second).apply() }
+            show(sp.getBoolean(key, false))
+            a.setOnLongClickListener { it.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS, android.view.HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING); show(true); true }
+            b.setOnLongClickListener { it.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS, android.view.HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING); show(false); true }
+        }
+        pair(bFit, b1N, "fit_1n", undoRect)   // ⛶ ↔ 1:N (nuotraukai – ⛶ ilgai: atšaukti ištiesinimą)
+        pair(bCirc, bLine, "circ_line")       // ◯ ↔ ⟷
+        pair(bCrane, bFolder, "crane_folder") // 🏗 ↔ 📂
         run {
             val row = LinearLayout(this)
             row.orientation = LinearLayout.HORIZONTAL

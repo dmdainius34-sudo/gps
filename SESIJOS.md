@@ -1,4 +1,7 @@
 ## 2026-12-18 – planšetė
+- CTT-331: nuo karučio centro (prie ribotuvo) iki strėlės galo 1,30 m (vartotojas); kiti kranai – 1,5 m.
+
+## 2026-12-18 – planšetė
 - Visi kranai: strėlės galas = Lstr + 1,5 m (Terex brėžinys: kablys ties ribotuvu 65 m, strėlės galas 66,5 m) – CTT-181 buvo 3,0, CTT-331 0,61, LH 290 0.
 
 ## 2026-12-18 – planšetė

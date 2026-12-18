@@ -58,7 +58,7 @@ class MainActivity : ComponentActivity() {
         homeHead.orientation = LinearLayout.HORIZONTAL
         homeHead.setPadding(0, pad / 2, 0, pad / 2)
         homeHead.addView(homeBtn("+ Naujas projektas") { askNewObject() })
-        homeHead.addView(homeBtn("Importuoti ZIP") { pickObjectsZip() })
+        homeHead.addView(homeBtn("Import zip") { pickObjectsZip() })
         homeHead.addView(homeBtn("Eksportuoti ZIP") { shareObjectsZip() })
         root.addView(homeHead)
         homeList = LinearLayout(this)
@@ -104,9 +104,29 @@ class MainActivity : ComponentActivity() {
             homeList.addView(t)
             return
         }
-        for (o in l) {
+        // paskutinis (aktyvus) projektas – didelė kortelė su plano miniatiūra viršuje
+        l.firstOrNull { it.id == act }?.let { o ->
+            val box = LinearLayout(this); box.orientation = LinearLayout.VERTICAL
+            box.background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = 12 * dp; setColor(0xFF1E252C.toInt()); setStroke((2 * dp).toInt(), 0xFFFFD600.toInt()) }
+            val plan = java.io.File(filesDir, "photoplan.png")
+            if (plan.exists()) try {
+                val bo = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                android.graphics.BitmapFactory.decodeFile(plan.path, bo)
+                val ss = maxOf(1, maxOf(bo.outWidth, bo.outHeight) / 800)
+                val bm = android.graphics.BitmapFactory.decodeFile(plan.path, android.graphics.BitmapFactory.Options().apply { inSampleSize = ss })
+                if (bm != null) box.addView(android.widget.ImageView(this).apply { setImageBitmap(bm); scaleType = android.widget.ImageView.ScaleType.CENTER_CROP; setBackgroundColor(0xFFFFFFFF.toInt()) },
+                    LinearLayout.LayoutParams(-1, (200 * dp).toInt()))
+            } catch (_: Throwable) {}
+            val tt = TextView(this); tt.text = "▶ Tęsti: ${o.name}" + (if (o.anchored) "   📍" else "") + "\n${Crane3D.list.size} kr."
+            tt.textSize = 18f; tt.setTextColor(0xFFFFD600.toInt()); tt.setTypeface(null, android.graphics.Typeface.BOLD); tt.setPadding((16 * dp).toInt(), (12 * dp).toInt(), (16 * dp).toInt(), (12 * dp).toInt())
+            box.addView(tt)
+            box.setOnClickListener { openProject(o) }
+            box.setOnLongClickListener { projectMenu(o); true }
+            homeList.addView(box, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = (14 * dp).toInt() })
+        }
+        for (o in l.filter { it.id != act }) {
             val t = TextView(this)
-            t.text = (if (o.id == act) "● " else "") + o.name + (if (o.anchored) "   📍" else "")
+            t.text = o.name + (if (o.anchored) "   📍" else "")
             t.textSize = 18f
             t.setTextColor(Color.WHITE)
             t.setBackgroundColor(0xFF1E252C.toInt())
@@ -485,7 +505,7 @@ class MainActivity : ComponentActivity() {
         val root = craneParent ?: findViewById<android.view.ViewGroup>(android.R.id.content)
         val bar = CraneControlBar(this, c, { craneCtx().second }, onClose = { craneBar = null })
         root.addView(bar, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
-            android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL).apply { bottomMargin = (96 * resources.displayMetrics.density).toInt() })
+            android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL).apply { bottomMargin = (58 * resources.displayMetrics.density).toInt() })
         craneBar = bar
         Toast.makeText(this, "Kranas ${c.id} – valdymas (ilgai palaikius bokštą – matmenys)", Toast.LENGTH_SHORT).show()
     }

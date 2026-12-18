@@ -141,7 +141,7 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
     private val gd = android.view.GestureDetector(ctx, object : android.view.GestureDetector.SimpleOnGestureListener() {
         override fun onSingleTapUp(e: MotionEvent): Boolean {
             craneScr?.let { k -> Crane3D.hit(e.x, e.y, 40f * dp, k.hl + k.ht)?.let { id -> onCraneTap?.invoke(id); return true } }
-            if (crossHidden && kotlin.math.hypot(e.x - 26f * dp, e.y - height / 2f) < 26f * dp) {
+            if (crossHidden && kotlin.math.hypot(e.x - (width - 26f * dp), e.y - (height - 300f * dp)) < 30f * dp) {
                 crossHidden = false; context.getSharedPreferences("plan_view", Context.MODE_PRIVATE).edit().putBoolean("cross_hidden", false).apply()
                 invalidate(); return true
             }
@@ -476,8 +476,8 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
             val pt = floatArrayOf(cx, cy); inv.mapPoints(pt)
             val ll = geo.latLonOf(pt[0].toDouble() / bmp.width, pt[1].toDouble() / bmp.height)
             if (ll != null && crossHidden && marks.isEmpty()) {
-                // supakuotas: mažas kryželis kairėje (paspaudus – grąžinamas)
-                val r = 9f * dp; val qx = 26f * dp; val qy = height / 2f
+                // supakuotas: mažas kryželis dešinėje, žemiau (virš valdymo kortelės) (paspaudus – grąžinamas)
+                val r = 9f * dp; val qx = width - 26f * dp; val qy = height - 300f * dp
                 c.drawCircle(qx, qy, 16f * dp, pPack)
                 c.drawLine(qx - r, qy, qx + r, qy, pCross); c.drawLine(qx, qy - r, qx, qy + r, pCross)
             } else if (ll != null) {

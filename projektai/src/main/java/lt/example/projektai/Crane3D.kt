@@ -525,7 +525,7 @@ object Crane3D {
                 }
                 if (all && (l == 6 || r == 6 || t == 6 || b == 6)) null else Unit
             } ?: continue
-            val m = M.mesh[if (!pxm.isFinite() || c.jib * pxm > 900 || M.mesh.size < 2) 0 else 1]
+            val m = M.mesh[if (!pxm.isFinite() || c.jib * pxm > 1400 || M.mesh.size < 2) 0 else 1]
             val rA = Math.toRadians((if (c.rail) c.railAz else 0.0) + c.trot); val rc = cos(rA); val rsn = sin(rA)
             val kj = kjOf(c); val kt = (c.tail - CORE) / (M.tail0 - CORE)
             val hd = hookDz(c)
@@ -536,7 +536,12 @@ object Crane3D {
             // raudona – tik susidūrusi dalis IR tik detalės ne toliau kaip RED_R nuo susidūrimo taško (ne visa strėlė / bokštas / kabina)
             fun red(kd: Int, i: Int): Boolean {
                 if (hitMask == 0 || hp == null || (hitMask shr partOf(kd, p[9 * i + 1].toDouble(), p[9 * i + 2].toDouble()) and 1) == 0) return false
-                for (q in hp) for (v in 0 until 3) { val de = wE[v] - q[0]; val dn = wN[v] - q[1]; val du = wU[v] - q[2]; if (de * de + dn * dn + du * du < RED_R * RED_R) return true }
+                // trikampio centras + spindulys (žemo LOD trikampiai ilgi – pagal viršūnes raudonumas dingdavo keičiant atstumą / LOD)
+                val ce = (wE[0] + wE[1] + wE[2]) / 3; val cn = (wN[0] + wN[1] + wN[2]) / 3; val cu = (wU[0] + wU[1] + wU[2]) / 3
+                var rad = 0.0
+                for (v in 0 until 3) { val de = wE[v] - ce; val dn = wN[v] - cn; val du = wU[v] - cu; rad = maxOf(rad, sqrt(de * de + dn * dn + du * du)) }
+                val lim = RED_R + minOf(rad, 3.0)
+                for (q in hp) { val de = ce - q[0]; val dn = cn - q[1]; val du = cu - q[2]; if (de * de + dn * dn + du * du < lim * lim) return true }
                 return false
             }
             val mx = if (c.cabR) -1.0 else 1.0   // kabina kitoje pusėje
@@ -580,9 +585,20 @@ object Crane3D {
                 }
                 if (front == 0) continue
                 if (glOut) {
-                    if (front < 3) continue   // kaip drobėje: viršūnė arčiau artimos ribos – trikampis praleidžiamas (kitaip išsitempdavo per ekraną)
                     val cc = if (red(kd, i)) 0xFFFF2A2A.toInt() else m.col[i]
-                    glTri(ev, cc)
+                    if (front == 3) glTri(ev, cc) else {   // kertantis artimą ribą trikampis apkerpamas (anksčiau išmesdavo – priartinus / judinant kamerą dalys dingdavo)
+                        var pn = 0
+                        for (v in 0 until 3) {
+                            val u = (v + 1) % 3; val a = wv[v]; val bb = wv[u]
+                            if (a > 0) { for (j in 0 until 3) poly[3 * pn + j] = ev[3 * v + j]; pn++ }
+                            if ((a > 0) != (bb > 0)) { val t = (a - 1e-3 * maxOf(a, bb)) / (a - bb); for (j in 0 until 3) poly[3 * pn + j] = ev[3 * v + j] + (ev[3 * u + j] - ev[3 * v + j]) * t; pn++ }
+                        }
+                        for (f2 in 1 until pn - 1) {
+                            val tri = DoubleArray(9)
+                            for (j in 0 until 3) { tri[j] = poly[j]; tri[3 + j] = poly[3 * f2 + j]; tri[6 + j] = poly[3 * f2 + 3 + j] }
+                            glTri(tri, cc)
+                        }
+                    }
                     if (SHADOWS && sunOk && gs != null && pj != null) {   // šešėlis: viršūnė nuleidžiama Saulės kryptimi ant žemės (z 0,03 m)
                         val sv0 = sunV!!
                         for (v in 0 until 3) {

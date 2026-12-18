@@ -1,4 +1,8 @@
 ## 2026-12-18 – planšetė
+- 3D: kertantys artimą ribą trikampiai apkerpami (nebeišmetami) – kamerą judinant dalys nebedingsta; raudona pagal trikampio centrą + spindulį (nedingsta keičiantis LOD); aukšto LOD riba 900→1400.
+- Projektai: valdymo kortelė nuleista (58 dp nuo apačios), „Import zip“, pradžios ekrane – didelė aktyvaus projekto kortelė su plano miniatiūra „Tęsti“, supakuotas kryželis – dešinėje žemiau.
+
+## 2026-12-18 – planšetė
 - Susidūrimai: raudonai dažoma tik detalė ≤ 2,2 m nuo susidūrimo taško (anksčiau – visa strėlė / bokštas / kabina). Susidūrimo taškai skaičiuojami `findHits` (artimiausi atkarpų taškai).
 
 ## 2026-12-17 – planšetė

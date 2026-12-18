@@ -21,7 +21,7 @@ import java.util.Locale
 class CraneControlBar(context: Context, private val c: Crane3D.C, private val head: () -> Double, private val onClose: () -> Unit) : LinearLayout(context) {
     private val dp = resources.displayMetrics.density
     private val accent = 0xFFFFD600.toInt()
-    private val info = TextView(context).apply { textSize = 12f; setTextColor(0xFFB8C0CC.toInt()); gravity = Gravity.CENTER; maxLines = 3; setSingleLine(false) }
+    private val info = TextView(context).apply { setTextSize(android.util.TypedValue.COMPLEX_UNIT_DP, 12f); setTextColor(0xFFB8C0CC.toInt()); gravity = Gravity.CENTER; maxLines = 3; setSingleLine(false) }
     private fun infoText() { info.text = "Karutis %.0f m\nKrovinys %.1f m".format(Locale.US, Crane3D.trolleyY(c), Crane3D.loadAgl(c)) +
         (if (c.rail) "\nbėgiais %+.1f m".format(Locale.US, c.railPos) else "") }
 
@@ -35,7 +35,7 @@ class CraneControlBar(context: Context, private val c: Crane3D.C, private val he
             if (dx != 0) Crane3D.slew(c, dx * Crane3D.SPIN_DPS * dt, head())
         })
         val mid = LinearLayout(context).apply { orientation = VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; setPadding((8 * dp).toInt(), 0, (8 * dp).toInt(), 0) }
-        mid.addView(TextView(context).apply { text = "Kranas ${c.id}\n${Crane3D.md(c).name}"; textSize = 12f; setTextColor(accent); typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER })
+        mid.addView(TextView(context).apply { text = "Kranas ${c.id}\n${Crane3D.md(c).name}"; setTextSize(android.util.TypedValue.COMPLEX_UNIT_DP, 12f); setTextColor(accent); typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER })
         infoText(); mid.addView(info)
         val play = btn(if (Crane3D.spinning(c)) "⏸" else "▶ 360°")
         play.setOnClickListener { Crane3D.toggleSpin(c, head()); play.text = if (Crane3D.spinning(c)) "⏸" else "▶ 360°"; Crane3D.save(context) }
@@ -51,16 +51,18 @@ class CraneControlBar(context: Context, private val c: Crane3D.C, private val he
     }
 
     private fun btn(t: String) = TextView(context).apply {
-        text = t; textSize = 13f; gravity = Gravity.CENTER; setTextColor(0xFF1C2230.toInt()); typeface = Typeface.DEFAULT_BOLD
+        text = t; setTextSize(android.util.TypedValue.COMPLEX_UNIT_DP, 13f); gravity = Gravity.CENTER; setTextColor(0xFF1C2230.toInt()); typeface = Typeface.DEFAULT_BOLD
         setPadding((10 * dp).toInt(), 0, (10 * dp).toInt(), 0)
         background = GradientDrawable().apply { cornerRadius = 14 * dp; setColor(accent) }
     }
 
     private fun dpad(title: String, f: (Int, Int, Double) -> Unit): LinearLayout {
         val g = LinearLayout(context).apply { orientation = VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
-        val sz = (40 * dp).toInt()
+        // mygtuko dydis pagal ekrano plotį (telefone siauras): 2 kryžiukai × 3 + vidurys ~120 dp turi tilpti
+        val wDp = resources.displayMetrics.widthPixels / dp
+        val sz = (minOf(40f, maxOf(28f, (wDp - 24f - 125f) / 6.4f)) * dp).toInt()
         fun key(t: String, dx: Int, dy: Int) = TextView(context).apply {
-            text = t; textSize = 16f; gravity = Gravity.CENTER; setTextColor(accent); typeface = Typeface.DEFAULT_BOLD
+            text = t; setTextSize(android.util.TypedValue.COMPLEX_UNIT_DP, 16f); gravity = Gravity.CENTER; setTextColor(accent); typeface = Typeface.DEFAULT_BOLD
             background = GradientDrawable().apply { cornerRadius = 10 * dp; setColor(0x26FFFFFF) }
             var last = 0L
             val rep = object : Runnable { override fun run() {
@@ -74,7 +76,7 @@ class CraneControlBar(context: Context, private val c: Crane3D.C, private val he
         fun rowOf(vararg v: View) = LinearLayout(context).apply { orientation = HORIZONTAL
             for (x in v) addView(x, LayoutParams(sz, sz).apply { setMargins((1 * dp).toInt(), (1 * dp).toInt(), (1 * dp).toInt(), (1 * dp).toInt()) }) }
         fun blank() = View(context)
-        g.addView(TextView(context).apply { text = title; textSize = 10f; setTextColor(0xFFDDE3EA.toInt()) })
+        g.addView(TextView(context).apply { text = title; setTextSize(android.util.TypedValue.COMPLEX_UNIT_DP, 10f); setTextColor(0xFFDDE3EA.toInt()) })
         g.addView(rowOf(blank(), key("▲", 0, 1), blank()))
         g.addView(rowOf(key("◀", -1, 0), blank(), key("▶", 1, 0)))
         g.addView(rowOf(blank(), key("▼", 0, -1), blank()))

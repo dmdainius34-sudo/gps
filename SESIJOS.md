@@ -1,4 +1,7 @@
 ## 2026-12-18 – planšetė
+- Kranų valdymo juosta (Vault ir Projektai): telpa telefone – mygtukų dydis pagal ekrano plotį (28–40 dp), tekstas dp (nedidėja nuo sistemos šrifto mastelio).
+
+## 2026-12-18 – planšetė
 - Projektai pradžios ekranas (telefone): plano miniatiūra – visas planas pagal proporcijas (≤ 170 dp, ne CENTER_CROP 200 dp); 3 viršaus mygtukai lygiais pločiais, 13 sp (telpa „Eksportuoti ZIP“).
 
 ## 2026-12-18 – planšetė

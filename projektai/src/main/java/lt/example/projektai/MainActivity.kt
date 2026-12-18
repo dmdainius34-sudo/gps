@@ -536,6 +536,19 @@ class MainActivity : ComponentActivity() {
             val sp = getSharedPreferences("bar_pairs", MODE_PRIVATE)
             fun show(second: Boolean) { a.visibility = if (second) View.GONE else View.VISIBLE; b.visibility = if (second) View.VISIBLE else View.GONE; sp.edit().putBoolean(key, second).apply() }
             show(sp.getBoolean(key, false))
+            // maža porinio mygtuko ikonėlė apačioje dešinėje – matosi, kas atsiras ilgai palaikius
+            fun badge(t: CharSequence) = object : android.graphics.drawable.Drawable() {
+                val pt = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textSize = 11f * dp; color = Color.WHITE; textAlign = android.graphics.Paint.Align.CENTER; isFakeBoldText = true }
+                val pb = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = 0xCC1C2230.toInt() }
+                override fun draw(c: android.graphics.Canvas) {
+                    val r = 9f * dp; val cx = bounds.right - r; val cy = bounds.bottom - r
+                    c.drawCircle(cx, cy, r, pb); c.drawText(t.toString(), cx, cy + pt.textSize * 0.36f, pt)
+                }
+                override fun setAlpha(a: Int) {}
+                override fun setColorFilter(f: android.graphics.ColorFilter?) {}
+                @Deprecated("") override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
+            }
+            a.foreground = badge(b.text); b.foreground = badge(a.text)
             a.setOnLongClickListener { it.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS, android.view.HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING); show(true); true }
             b.setOnLongClickListener { it.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS, android.view.HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING); show(false); true }
         }

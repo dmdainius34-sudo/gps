@@ -1,4 +1,7 @@
 ## 2026-12-18 – planšetė
+- Projektai: porinių mygtukų kampe – maža porinio mygtuko ikonėlė (foreground Drawable).
+
+## 2026-12-18 – planšetė
 - Projektai: apatinės juostos mygtukų poros – ilgai palaikius (su vibracija) ⛶ ↔ 1:N, ◯ ↔ ⟷, 🏗 ↔ 📂; būsena įsimenama (prefs bar_pairs).
 
 ## 2026-12-18 – planšetė

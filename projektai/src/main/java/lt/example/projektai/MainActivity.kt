@@ -359,6 +359,7 @@ class MainActivity : ComponentActivity() {
                 askCoords("Krano ${c1.id} bokšto centro koordinatės") { ll1 ->
                     fun two(uv2: DoubleArray, ll2: DoubleArray, what: String) {
                         val ratio = PhotoPlan.anchorTwo(this, uv1, ll1, uv2, ll2); pv.invalidate(); status()
+                        NorthLog.add(this, "Plano šiaurė: kranas ${c1.id} + $what (koordinatės) – plano viršus %.1f° (%s), mastelio skirtumas %+.2f %%".format(Locale.US, PhotoPlan.rot, Geo.compassName(PhotoPlan.rot), (ratio - 1) * 100))
                         val dPlan = kotlin.math.hypot((uv2[0] - uv1[0]) * PhotoPlan.w, (uv2[1] - uv1[1]) * PhotoPlan.h) * PhotoPlan.mpp
                         android.app.AlertDialog.Builder(this).setTitle("Planas pririštas: kranas ${c1.id} + $what")
                             .setMessage("Plano pasukimas %.1f°.\nAtstumas tarp taškų: plane %.2f m, tikras %.2f m – mastelio skirtumas %+.2f %%.".format(Locale.US,
@@ -382,6 +383,7 @@ class MainActivity : ComponentActivity() {
                         }
                         .setNegativeButton("Tik vienas") { _, _ ->
                             PhotoPlan.anchorOne(this, uv1, ll1[0], ll1[1]); pv.invalidate(); status()
+                            NorthLog.add(this, "Planas pastumtas pagal kraną ${c1.id} (šiaurė nekeista)")
                             Toast.makeText(this, "Planas pastumtas į vietą pagal kraną ${c1.id}", Toast.LENGTH_LONG).show() }
                         .show()
                 }
@@ -397,6 +399,7 @@ class MainActivity : ComponentActivity() {
         // 🧭 krypties (N) kalibravimas pagal plano sieną – kaip Vault: siena (geltona) → „Palei sieną“ / „Statmenai“ → oranžinė rodyklė, į kurią pusę žiūri telefonas → „Kalibruoti“.
         // Plano siena turi tikrą azimutą (plano pasukimas + sienos kampas plane), todėl planas turi būti pririštas dviem kranais (📍). Prieiti prie sienos nereikia.
         var northStep = 0
+        var calHow = "siena"   // žurnalui: palei sieną / statmenai / kampas–kampas
         var cornerMode = false; var cornerFirst: FloatArray? = null
         var nArrowMode = false; var nArrowFirst: FloatArray? = null   // plano šiaurė pagal brėžinio N rodyklę (uodega → smaigalys)   // „Kampas–kampas“: pirmas kampas (plano px)
         var northArrows: DoubleArray? = null   // plano kryptys (° nuo plano viršaus pagal laikrodį) rodyklėms: [pirmoji, priešinga]
@@ -420,7 +423,8 @@ class MainActivity : ComponentActivity() {
                 .setMessage("Gulintis telefonas – ekrano viršus rodo kryptį, stačias – nugarėlė (kamera). Laikykite jį nukreiptą palei sieną, statmenai jai arba iš vieno kampo į kitą ir nejudinkite.")
                 .setPositiveButton("Kalibruoti") { _, _ ->
                     val before = Heading.trueHeading()
-                    Heading.calibrate(az, "siena")
+                    Heading.calibrate(az, calHow)
+                    NorthLog.add(this, "Planšetės kryptis kalibruota ($calHow): telefonas žiūri %.1f° (%s)".format(Locale.US, az, Geo.compassName(az)) + (if (before == null) "" else ", pataisa %+.1f°".format(Locale.US, Geo.wrap(az - before))))
                     finishNorth("Kryptis nustatyta: %.0f° (%s)".format(Locale.US, az, Geo.compassName(az)) + (if (before == null) "" else ", pataisa %+.1f°".format(Locale.US, Geo.wrap(az - before))))
                 }.setNegativeButton("Atgal", null).show()
         }
@@ -434,6 +438,7 @@ class MainActivity : ComponentActivity() {
             northHint.text = "Siena %.1f° / %.1f°%s – „Palei sieną“ arba „Statmenai“".format(Locale.US, az, az + 180.0, if (len > 0.5) " (%.0f m)".format(Locale.US, len) else "")
         }
         fun northSide(perp: Boolean) {
+            calHow = if (perp) "statmenai sienai" else "palei sieną"
             val ln = northLn ?: run { say("Pirmiausia bakstelėkite sieną plane"); return }
             val dx = ln[2] - ln[0]; val dy = ln[3] - ln[1]; val dl = kotlin.math.hypot(dx, dy)
             if (dl < 1e-6) return
@@ -457,6 +462,7 @@ class MainActivity : ComponentActivity() {
                 val cs = PhotoPlan.cranesOnPlan()
                 if (PhotoPlan.anchored >= 1 && cs.isNotEmpty()) { val (c, uv) = cs[0]; PhotoPlan.rotateAround(this, newRot, uv, c.lat, c.lon) }
                 else { val ll = PhotoPlan.latLonOf(0.5, 0.5) ?: return; PhotoPlan.rotateAround(this, newRot, doubleArrayOf(0.5, 0.5), ll[0], ll[1]) }
+                NorthLog.add(this, "Plano šiaurė pagal brėžinio N rodyklę – plano viršus %.1f° (%s)".format(Locale.US, PhotoPlan.rot, Geo.compassName(PhotoPlan.rot)))
                 finishNorth("Plano šiaurė nustatyta pagal brėžinio rodyklę: plano viršus – %.1f° (%s). Dabar 🧭 – kalibruoti kryptį pagal sieną".format(Locale.US, PhotoPlan.rot, Geo.compassName(PhotoPlan.rot)))
                 return
             }
@@ -472,7 +478,7 @@ class MainActivity : ComponentActivity() {
                 if (kotlin.math.hypot((c[0] - f0[0]).toDouble(), (c[1] - f0[1]).toDouble()) < 10.0) { say("Kampai per arti – bakstelėkite kitą kampą"); return }
                 cornerMode = false; cornerFirst = null
                 northLine(doubleArrayOf(f0[0].toDouble(), f0[1].toDouble(), c[0].toDouble(), c[1].toDouble()))
-                northSide(false)
+                northSide(false); calHow = "kampas–kampas"
                 pv.marks = listOf(f0, c); pv.invalidate()
                 northHint.text = "Bakstelėkite oranžinę rodyklę – į kurį kampą nutaikytas telefonas (stovint prie kito kampo)"
                 return
@@ -492,7 +498,7 @@ class MainActivity : ComponentActivity() {
                         pv.tapHook = { x, y -> if (northStep == 1) { northTap(x, y); true } else false }
                         northRow.removeAllViews(); northRow.addView(nbtn("✕") { finishNorth("Atšaukta") })
                         northHint.text = "Brėžinio šiaurės rodyklė: bakstelėkite jos UODEGĄ"; northPanel.visibility = View.VISIBLE
-                    }.setNegativeButton("Atšaukti", null).show()
+                    }.setNeutralButton("Žurnalas") { _, _ -> NorthLog.show(this) }.setNegativeButton("Atšaukti", null).show()
                 return@btn
             }
             if (pv.tilt > 0.5f) { say("Pirma grąžinkite vaizdą iš viršaus"); return@btn }
@@ -501,7 +507,7 @@ class MainActivity : ComponentActivity() {
             pv.tapHook = { x, y -> if (northStep == 1) { northTap(x, y); true } else false }
             northRow.removeAllViews()
             for ((i, v) in listOf(nbtn("Palei sieną") { northSide(false) }, nbtn("Statmenai") { northSide(true) }, nbtn("Kampas–kampas") { cornerMode = true; cornerFirst = null; northArrows = null; northLn = null; pv.wallArrows = null; pv.wallLine = null
-                pv.marks = emptyList(); pv.invalidate(); northHint.text = "Bakstelėkite pirmą pastato kampą" }, nbtn("✕") { finishNorth("Krypties kalibravimas atšauktas") }).withIndex())
+                pv.marks = emptyList(); pv.invalidate(); northHint.text = "Bakstelėkite pirmą pastato kampą" }, nbtn("Žurnalas") { NorthLog.show(this) }, nbtn("✕") { finishNorth("Krypties kalibravimas atšauktas") }).withIndex())
                 northRow.addView(v, LinearLayout.LayoutParams(-2, -2).apply { if (i > 0) marginStart = (6 * dp).toInt() })
             northHint.text = "Bakstelėkite pirštu pastato sieną ar kampą plane (prieiti prie jos nereikia – tik atsukite telefoną palei sieną)"
             northPanel.visibility = View.VISIBLE

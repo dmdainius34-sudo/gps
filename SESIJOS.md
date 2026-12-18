@@ -1,4 +1,7 @@
 ## 2026-12-18 – planšetė
+- Projektai: šiaurės žurnalas (`NorthLog`, files/siaure_zurnalas.txt): plano N (2 taškai / brėžinio rodyklė / pastūmimas) ir krypties kalibravimai (palei / statmenai / kampas–kampas, pataisa); mygtukas „Žurnalas“ 🧭 juostoje ir lange „Plano šiaurė nežinoma“.
+
+## 2026-12-18 – planšetė
 - Projektai: plano šiaurė be dviejų kranų – 📍 antras taškas gali būti bet kuris taškas ties kryželiu su koordinatėmis; 🧭 kai N nežinoma – „Pagal brėžinio šiaurės rodyklę“ (uodega → smaigalys, `rotateAround` apie pririštą kraną ar plano centrą).
 
 ## 2026-12-18 – planšetė

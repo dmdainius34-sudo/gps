@@ -531,6 +531,7 @@ object Crane3D {
             val hd = hookDz(c)
             val twk = towerW(c) / M.mastW   // stiebo plotis pagal projektą
             val hitMask = hitParts[c.id] ?: 0
+            val k = m.n; val p = m.pos
             val hp = hitPts[c.id]
             // raudona – tik susidūrusi dalis IR tik detalės ne toliau kaip RED_R nuo susidūrimo taško (ne visa strėlė / bokštas / kabina)
             fun red(kd: Int, i: Int): Boolean {
@@ -538,7 +539,6 @@ object Crane3D {
                 for (q in hp) for (v in 0 until 3) { val de = wE[v] - q[0]; val dn = wN[v] - q[1]; val du = wU[v] - q[2]; if (de * de + dn * dn + du * du < RED_R * RED_R) return true }
                 return false
             }
-            val k = m.n; val p = m.pos
             val mx = if (c.cabR) -1.0 else 1.0   // kabina kitoje pusėje
             val nO = nOpt(c); val oSh = optShift(c)   // strėlės sekcijos pagal siekį ir galo poslinkis
             // apkirpus trikampis gali virsti dviem

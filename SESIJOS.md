@@ -1,4 +1,7 @@
 ## 2026-12-18 – planšetė
+- Kranai (Vault ir Projektai): numatytas bokšto plotis = tikras sekcijos plotis (CTT-331 TS 212 2,44 m vietoj brėžinio 1,76; CTT-181 TS21 2,10 vietoj 1,90) – stiebas nebesiauresnis už sekciją virš žiedų.
+
+## 2026-12-18 – planšetė
 - Projektai: N ir planšetės krypties rodyklės nesimatė, kai kryželis supakuotas (piešimas buvo kryželio šakoje) – dabar piešiama visada.
 
 ## 2026-12-18 – planšetė

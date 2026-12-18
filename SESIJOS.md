@@ -1,4 +1,7 @@
 ## 2026-12-18 – planšetė
+- Projektai 🧭: automatinė sienos paieška tankiame brėžinyje nepavyko (ir 28 dp spindulys per didelis plano px) – spindulys ≤ 40 plano px; jei siena neranda, du bakstelėjimai ant tos pačios sienos (rankinė kryptis).
+
+## 2026-12-18 – planšetė
 - Projektai 🧭: dialoge „Į kurią pusę žiūri telefonas?“ nesimatė pasirinkimų (setMessage + setItems) – paaiškinimas perkeltas į pavadinimą; sienos paieškos spindulys 60→28 dp (užkibdavo už kitų linijų).
 
 ## 2026-12-18 – planšetė

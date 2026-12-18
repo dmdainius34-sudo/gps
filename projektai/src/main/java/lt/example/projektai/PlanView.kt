@@ -55,12 +55,14 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
     private val pOsm = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF00E5FF.toInt(); style = Paint.Style.STROKE; strokeWidth = 2.5f * ctx.resources.displayMetrics.density }
     /** Sienos linija plane ties ekrano centru: [u1, v1, u2, v2] plano pikseliais arba null. */
     var tapHook: ((Float, Float) -> Boolean)? = null   // bakstelėjimas pirštu (ekrano px); true – sunaudotas
+    /** Ekrano taškas → plano pikseliai (vaizdas iš viršaus). */
+    fun planPxAt(sx: Float, sy: Float): FloatArray? { if (!m.invert(inv)) return null; val p = floatArrayOf(sx, sy); inv.mapPoints(p); return p }
     fun detectWallAtCentre(): DoubleArray? = detectWallAt(width / 2f, height / 2f)
     fun detectWallAt(sx: Float, sy: Float): DoubleArray? {
         if (!m.invert(inv)) return null
         val p = floatArrayOf(sx, sy); inv.mapPoints(p)
-        val a = floatArrayOf(sx, sy, sx + 28f * dp, sy); inv.mapPoints(a)   // paieškos spindulys ~ piršto dydžio (didesnis užkibdavo už kitų linijų)
-        val r = kotlin.math.hypot((a[2] - a[0]).toDouble(), (a[3] - a[1]).toDouble()).coerceIn(15.0, 300.0).toInt()
+        val a = floatArrayOf(sx, sy, sx + 28f * dp, sy); inv.mapPoints(a)   // paieškos spindulys ~ piršto dydžio, bet ≤ 40 plano px (didesniame lange tankiame brėžinyje kryptis neaiški)
+        val r = kotlin.math.hypot((a[2] - a[0]).toDouble(), (a[3] - a[1]).toDouble()).coerceIn(6.0, 40.0).toInt()
         val x0 = maxOf(0, p[0].toInt() - r - 4); val y0 = maxOf(0, p[1].toInt() - r - 4)
         val x1 = minOf(bmp.width, p[0].toInt() + r + 5); val y1 = minOf(bmp.height, p[1].toInt() + r + 5)
         if (x1 - x0 < 8 || y1 - y0 < 8) return null

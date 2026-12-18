@@ -464,7 +464,7 @@ class MainActivity : ComponentActivity() {
         val northTick = object : Runnable { override fun run() {
             val want = if (northStep != 0 || (PhotoPlan.anchored >= 2 && pv.wallReady())) View.VISIBLE else View.GONE
             if (northBtn.visibility != want) northBtn.visibility = want
-            if (dlg.isShowing || northStep == 0) pv.postDelayed(this, 300L)
+            if (dlg.isShowing) pv.postDelayed(this, 300L)
         } }
         pv.post(northTick)
         plus = btn("\uFF0B", Gravity.BOTTOM or Gravity.END) {

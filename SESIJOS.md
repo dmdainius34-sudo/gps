@@ -1,4 +1,7 @@
 ## 2026-12-18 – planšetė
+- Projektai: mygtukas „1:N“ – mastelio liniuotės paveiksliukas (baltos / juodos dalys su brūkšneliais) be užrašų; tas pats ženklas ⛶ kampe.
+
+## 2026-12-18 – planšetė
 - Projektai: porinis mygtukas atsiranda toje pačioje vietoje (eilės raktai 1:N=1, ⟷=67, 📂=199).
 
 ## 2026-12-18 – planšetė

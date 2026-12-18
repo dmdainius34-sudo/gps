@@ -530,6 +530,26 @@ class MainActivity : ComponentActivity() {
         (okBtn.layoutParams as android.widget.FrameLayout.LayoutParams).bottomMargin = (140 * dp).toInt()
         (plus.layoutParams as android.widget.FrameLayout.LayoutParams).bottomMargin = (80 * dp).toInt()   // virš apatinės juostos – juosta užima visą plotį
         okBtn.setTextColor(0xFFFFD600.toInt())
+        // mastelio paveiksliukas (be užrašų): juosta iš baltų / juodų dalių su brūkšneliais, kaip brėžinio mastelio liniuotė
+        fun scaleIcon() = object : android.graphics.drawable.Drawable() {
+            val pw = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
+            val pk = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF111111.toInt() }
+            val pl = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; style = android.graphics.Paint.Style.STROKE; strokeWidth = maxOf(1f, 1.2f * dp) }
+            override fun draw(c: android.graphics.Canvas) {
+                val b = bounds; val w = b.width().toFloat(); val h = b.height().toFloat()
+                val x0 = b.left + w * 0.06f; val x1 = b.right - w * 0.06f; val yc = b.exactCenterY(); val bh = h * 0.30f
+                val seg = (x1 - x0) / 3f
+                for (i in 0 until 3) c.drawRect(x0 + i * seg, yc - bh / 2, x0 + (i + 1) * seg, yc + bh / 2, if (i % 2 == 0) pk else pw)
+                c.drawRect(x0, yc - bh / 2, x1, yc + bh / 2, pl)
+                for (i in 0..3) { val x = x0 + i * seg; c.drawLine(x, yc - bh / 2 - h * 0.14f, x, yc + bh / 2 + h * 0.14f, pl) }
+            }
+            override fun setAlpha(a: Int) {}
+            override fun setColorFilter(f: android.graphics.ColorFilter?) {}
+            @Deprecated("") override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
+        }
+        b1N?.let { v -> val ic = scaleIcon().apply { setBounds(0, 0, (30 * dp).toInt(), (14 * dp).toInt()) }
+            v.text = android.text.SpannableString(" ").apply { setSpan(android.text.style.ImageSpan(ic, android.text.style.DynamicDrawableSpan.ALIGN_BOTTOM), 0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
+            v.tag = "scale" }
         // mygtukų poros: ilgai palaikius mygtukas pasikeičia į porinį (su vibracija), bakstelėjus – atlieka savo funkciją; būsena įsimenama
         fun pair(a: TextView, b: TextView?, key: String, aLong: (() -> Unit)? = null) {
             if (b == null) { aLong?.let { f -> a.setOnLongClickListener { f(); true } }; return }
@@ -537,18 +557,21 @@ class MainActivity : ComponentActivity() {
             fun show(second: Boolean) { a.visibility = if (second) View.GONE else View.VISIBLE; b.visibility = if (second) View.VISIBLE else View.GONE; sp.edit().putBoolean(key, second).apply() }
             show(sp.getBoolean(key, false))
             // maža porinio mygtuko ikonėlė apačioje dešinėje – matosi, kas atsiras ilgai palaikius
-            fun badge(t: CharSequence) = object : android.graphics.drawable.Drawable() {
+            fun badge(v: TextView) = object : android.graphics.drawable.Drawable() {
+                val t = v.text; val ic = if (v.tag == "scale") scaleIcon() else null
                 val pt = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textSize = 11f * dp; color = Color.WHITE; textAlign = android.graphics.Paint.Align.CENTER; isFakeBoldText = true }
                 val pb = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = 0xCC1C2230.toInt() }
                 override fun draw(c: android.graphics.Canvas) {
                     val r = 9f * dp; val cx = bounds.right - r; val cy = bounds.bottom - r
-                    c.drawCircle(cx, cy, r, pb); c.drawText(t.toString(), cx, cy + pt.textSize * 0.36f, pt)
+                    c.drawCircle(cx, cy, r, pb)
+                    if (ic != null) { ic.setBounds((cx - r * 0.8f).toInt(), (cy - r * 0.45f).toInt(), (cx + r * 0.8f).toInt(), (cy + r * 0.45f).toInt()); ic.draw(c) }
+                    else c.drawText(t.toString(), cx, cy + pt.textSize * 0.36f, pt)
                 }
                 override fun setAlpha(a: Int) {}
                 override fun setColorFilter(f: android.graphics.ColorFilter?) {}
                 @Deprecated("") override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
             }
-            a.foreground = badge(b.text); b.foreground = badge(a.text)
+            a.foreground = badge(b); b.foreground = badge(a)
             a.setOnLongClickListener { it.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS, android.view.HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING); show(true); true }
             b.setOnLongClickListener { it.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS, android.view.HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING); show(false); true }
         }

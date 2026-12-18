@@ -90,9 +90,38 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
         while (true) {
             val ln = PgdEdge.detect(px, ww, wh, p[0] - x0.toDouble(), p[1] - y0.toDouble(), r)
             if (ln != null) return doubleArrayOf(ln.u1 + x0, ln.v1 + y0, ln.u2 + x0, ln.v2 + y0)
-            if (r <= 6) return null
+            if (r <= 6) break
             r = maxOf(6, r * 6 / 10)
         }
+        // kampas / sankryža: viena sėkla nepavyko – sėklos ratais aplink tašką, renkama arčiausiai bakstelėjimo einanti ilga siena
+        return cornerLine(px, ww, wh, p[0] - x0.toDouble(), p[1] - y0.toDouble())?.let { doubleArrayOf(it[0] + x0, it[1] + y0, it[2] + x0, it[3] + y0) }
+    }
+
+    /** Atstumas nuo (u, v) iki atkarpos (x1, y1)–(x2, y2). */
+    private fun segDist(u: Double, v: Double, x1: Double, y1: Double, x2: Double, y2: Double): Double {
+        val dx = x2 - x1; val dy = y2 - y1; val l2 = dx * dx + dy * dy
+        val t = if (l2 < 1e-9) 0.0 else (((u - x1) * dx + (v - y1) * dy) / l2).coerceIn(0.0, 1.0)
+        return kotlin.math.hypot(u - (x1 + t * dx), v - (y1 + t * dy))
+    }
+
+    /** Siena prie bakstelėto kampo: aplink tašką 3 žiedai sėklų (sienos ieškoma nuo kiekvienos); iš rastų linijų, einančių ≤ 24 px nuo taško – ilgiausia iš ≤ 6 px, kitaip artimiausia. */
+    private fun cornerLine(px: IntArray, w: Int, h: Int, u: Double, v: Double): DoubleArray? {
+        val cands = ArrayList<DoubleArray>()   // u1, v1, u2, v2, ilgis, atstumas iki taško, kampas (0–180)
+        val seeds = ArrayList<DoubleArray>(); seeds.add(doubleArrayOf(u, v))
+        for (rad in doubleArrayOf(10.0, 20.0, 30.0)) for (k in 0 until 12) { val a = 2 * Math.PI * k / 12; seeds.add(doubleArrayOf(u + rad * kotlin.math.cos(a), v + rad * kotlin.math.sin(a))) }
+        for (sd in seeds) {
+            val ln = PgdEdge.detect(px, w, h, sd[0], sd[1], 6) ?: continue
+            val len = kotlin.math.hypot(ln.u2 - ln.u1, ln.v2 - ln.v1); if (len < 20.0) continue
+            val d = segDist(u, v, ln.u1, ln.v1, ln.u2, ln.v2); if (d > 24.0) continue
+            val ang = (Math.toDegrees(kotlin.math.atan2(ln.u2 - ln.u1, -(ln.v2 - ln.v1))) % 180 + 180) % 180
+            val mx = (ln.u1 + ln.u2) / 2; val my = (ln.v1 + ln.v2) / 2
+            if (cands.any { c -> kotlin.math.abs((c[6] - ang + 90 + 180) % 180 - 90) < 3.0 && segDist(mx, my, c[0], c[1], c[2], c[3]) < 5.0 }) continue
+            cands.add(doubleArrayOf(ln.u1, ln.v1, ln.u2, ln.v2, len, d, ang))
+        }
+        if (cands.isEmpty()) return null
+        val near = cands.filter { it[5] <= 6.0 }
+        val best = if (near.isNotEmpty()) near.maxByOrNull { it[4] }!! else cands.minByOrNull { it[5] }!!
+        return doubleArrayOf(best[0], best[1], best[2], best[3])
     }
     fun centrePx(): FloatArray? { if (!m.invert(inv)) return null; val pt = floatArrayOf(width / 2f, height / 2f); inv.mapPoints(pt); return pt }
 

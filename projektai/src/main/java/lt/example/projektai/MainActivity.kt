@@ -444,7 +444,7 @@ class MainActivity : ComponentActivity() {
                 confirmWall(ar[i]); return
             }
             val ln = pv.detectWallAt(x, y)
-            if (ln == null) { say("Sienos čia nerasta – bakstelėkite tiesiai ant sienos linijos, toliau nuo sankryžų (priartinus tiksliau)"); return }
+            if (ln == null) { say("Sienos ar kampo čia nerasta – bakstelėkite tiesiai ant storos sienos linijos arba jos kampo (priartinus tiksliau)"); return }
             northLine(ln)
         }
         btn("\uD83E\uDDED", Gravity.BOTTOM or Gravity.START, 462) {
@@ -457,7 +457,7 @@ class MainActivity : ComponentActivity() {
             northRow.removeAllViews()
             for ((i, v) in listOf(nbtn("Palei sieną") { northSide(false) }, nbtn("Statmenai") { northSide(true) }, nbtn("✕") { finishNorth("Krypties kalibravimas atšauktas") }).withIndex())
                 northRow.addView(v, LinearLayout.LayoutParams(-2, -2).apply { if (i > 0) marginStart = (6 * dp).toInt() })
-            northHint.text = "Bakstelėkite pirštu pastato sieną plane (prieiti prie jos nereikia – tik atsukite telefoną palei sieną)"
+            northHint.text = "Bakstelėkite pirštu pastato sieną ar kampą plane (prieiti prie jos nereikia – tik atsukite telefoną palei sieną)"
             northPanel.visibility = View.VISIBLE
         }
         plus = btn("\uFF0B", Gravity.BOTTOM or Gravity.END) {

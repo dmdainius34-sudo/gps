@@ -84,6 +84,15 @@ class MainActivity : Activity(), SensorEventListener {
             addView(btn("−") { map.zoom(1 / 1.5) }, LinearLayout.LayoutParams((48 * dp).toInt(), (48 * dp).toInt()).apply { topMargin = (8 * dp).toInt() }) }
         root.addView(zc, FrameLayout.LayoutParams(-2, -2, Gravity.END or Gravity.CENTER_VERTICAL).apply { marginEnd = (8 * dp).toInt() })
         setContentView(root)
+        // iškviesta iš „Projektai“: kalibravus pagal sieną – siunčiama tikroji telefono kryptis atgal
+        if (intent?.action == "lt.example.north.PICK_HEADING") {
+            val send = btn("Siųsti kryptį į „Projektai“") {
+                val h = Heading.trueHeading()
+                if (h == null) Toast.makeText(this, "Pirma sukalibruokite pagal sieną (bakstelėkite sieną žemėlapyje)", Toast.LENGTH_LONG).show()
+                else { setResult(RESULT_OK, android.content.Intent().putExtra("heading", h).putExtra("flat", Heading.flat)); finish() }
+            }.apply { textSize = 18f; setTextColor(0xFF000000.toInt()); background = GradientDrawable().apply { cornerRadius = 24 * dp; setColor(0xFFD4FF1A.toInt()) } }
+            root.addView(send, FrameLayout.LayoutParams(-1, -2, Gravity.TOP).apply { topMargin = (110 * dp).toInt(); marginStart = (24 * dp).toInt(); marginEnd = (24 * dp).toInt() })
+        }
 
         sm.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR)?.let { sm.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME) }
             ?: Toast.makeText(this, "Telefone nėra giroskopo – kryptis bus netiksli", Toast.LENGTH_LONG).show()

@@ -1,4 +1,7 @@
 ## 2026-12-18 – planšetė
+- Projektai 🧭: siena pasirenkama pirštu (ne kryželiu); tikra kryptis gaunama iš „Šiaurė“ (nauja intent veiksena PICK_HEADING + mygtukas „Siųsti kryptį į Projektai“, kalibruota giroskopu). Kompaso kodas Projektai pašalintas.
+
+## 2026-12-18 – planšetė
 - Projektai 🧭: šiaurė kaip „Šiaurė“ programoje – telefonas prigludęs prie sienos: kryželis ant sienos plane → ＋ → pasirenkama, į kurį sienos galą žiūri telefonas → kompasas (rotation vector + deklinacija) → plano N. OSM variantas pašalintas (be INTERNET).
 - Projektai ikona: geltona (adaptyvi): lapas, kranas ilga strėle, mėlynas tušinukas su parašu (res/mipmap-anydpi-v26/ic_projektai.xml + drawable/ic_projektai_fg.xml).
 

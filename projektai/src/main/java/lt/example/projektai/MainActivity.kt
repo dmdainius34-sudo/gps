@@ -388,28 +388,12 @@ class MainActivity : ComponentActivity() {
         // 🧭 šiaurė pagal sieną (kaip „Šiaurė“ programoje): telefonas prigludęs prie sienos → siena plane + kryptis, į kurią jis žiūri → telefono kompasas duoda plano N
         var northStep = 0
         fun say(t: String) = android.widget.Toast.makeText(this, t, android.widget.Toast.LENGTH_LONG).show()
-        val sm = getSystemService(android.content.Context.SENSOR_SERVICE) as android.hardware.SensorManager
-        var devMag = Double.NaN; var fieldUt = Double.NaN; val rmat = FloatArray(9)
-        val sl = object : android.hardware.SensorEventListener {
-            override fun onSensorChanged(e: android.hardware.SensorEvent) {
-                when (e.sensor.type) {
-                    android.hardware.Sensor.TYPE_ROTATION_VECTOR -> {
-                        android.hardware.SensorManager.getRotationMatrixFromVector(rmat, e.values)
-                        val flat = kotlin.math.abs(rmat[8]) > 0.8f   // paguldytas – ekrano viršus, stačias – nugarėlė (kamera)
-                        val ee = if (flat) rmat[1].toDouble() else -rmat[2].toDouble(); val nn = if (flat) rmat[4].toDouble() else -rmat[5].toDouble()
-                        devMag = if (kotlin.math.hypot(ee, nn) < 1e-6) Double.NaN else (Math.toDegrees(kotlin.math.atan2(ee, nn)) + 360.0) % 360.0
-                    }
-                    android.hardware.Sensor.TYPE_MAGNETIC_FIELD -> fieldUt = Math.sqrt((e.values[0] * e.values[0] + e.values[1] * e.values[1] + e.values[2] * e.values[2]).toDouble())
-                }
-            }
-            override fun onAccuracyChanged(s: android.hardware.Sensor?, a: Int) {}
+        var pendingTheta = 0.0
+        val northLauncher = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { r ->
+            val h = if (r.resultCode == RESULT_OK) r.data?.getDoubleExtra("heading", Double.NaN) ?: Double.NaN else Double.NaN
+            if (h.isNaN()) { say("Kryptis iš „Šiaurė“ negauta"); finishNorth(null) } else applyNorth(((h - pendingTheta) % 360 + 360) % 360)
         }
-        fun sensorsOn(on: Boolean) {
-            sm.unregisterListener(sl)
-            if (on) { sm.getDefaultSensor(android.hardware.Sensor.TYPE_ROTATION_VECTOR)?.let { sm.registerListener(sl, it, android.hardware.SensorManager.SENSOR_DELAY_UI) }
-                sm.getDefaultSensor(android.hardware.Sensor.TYPE_MAGNETIC_FIELD)?.let { sm.registerListener(sl, it, android.hardware.SensorManager.SENSOR_DELAY_UI) } }
-        }
-        fun finishNorth(msg: String?) { northStep = 0; sensorsOn(false); pv.osmWalls = emptyList(); pv.marks = emptyList(); setMode(0); pv.invalidate(); status(); if (msg != null) say(msg) }
+        fun finishNorth(msg: String?) { northStep = 0; pv.tapHook = null; pv.osmWalls = emptyList(); pv.marks = emptyList(); setMode(0); pv.invalidate(); status(); if (msg != null) say(msg) }
         fun applyNorth(rotNew: Double) {
             val cs = PhotoPlan.cranesOnPlan()
             if (cs.isEmpty()) { finishNorth("Plane nėra kranų – planas nepasuktas"); return }
@@ -419,21 +403,14 @@ class MainActivity : ComponentActivity() {
                 .setItems(cs.map { "Kranas ${it.first.id}" }.toTypedArray()) { _, w -> go(cs[w].first, cs[w].second) }.setNegativeButton("Atšaukti", null).show()
         }
         fun confirmHeading(thetaDir: Double) {
-            val decl = try { android.hardware.GeomagneticField(PhotoPlan.lat0.toFloat(), PhotoPlan.lon0.toFloat(), 0f, System.currentTimeMillis()).declination.toDouble() } catch (_: Exception) { 0.0 }
-            fun trueH() = if (devMag.isNaN()) Double.NaN else (devMag + decl + 360.0) % 360.0
-            val h0 = trueH()
-            val warn = if (fieldUt.isNaN() || fieldUt in 40.0..62.0) "" else "\n\n⚠ Magnetinis laukas %.0f µT (norma 40–62): netoli metalo kompasas klysta.".format(Locale.US, fieldUt)
-            android.app.AlertDialog.Builder(this).setTitle(if (h0.isNaN()) "Kompaso kryptis nežinoma" else "Telefonas žiūri %.0f° (%s)?".format(Locale.US, h0, Geo.compassName(h0)))
-                .setMessage("Laikykite telefoną prigludusį prie sienos ir nejudinkite. Gulintis – ekrano viršus, stačias – nugarėlė (kamera) rodo kryptį." + warn)
-                .setPositiveButton("Nustatyti N") { _, _ ->
-                    val h = trueH()
-                    if (h.isNaN()) { say("Nepavyko gauti kompaso krypties"); finishNorth(null); return@setPositiveButton }
-                    applyNorth(((h - thetaDir) % 360 + 360) % 360)
-                }.setNegativeButton("Atšaukti") { _, _ -> finishNorth(null) }.show()
+            pendingTheta = thetaDir
+            val i = android.content.Intent("lt.example.north.PICK_HEADING").setClassName("lt.example.north", "lt.example.north.MainActivity")
+            try { northLauncher.launch(i); say("Prigludinkite telefoną prie sienos ir „Šiaurė“ programoje spauskite „Siųsti kryptį“ (pirma ją sukalibruokite pagal sieną)") }
+            catch (e: Exception) { say("Programa „Šiaurė“ neįdiegta – įdiekite ją (reikia tikros krypties)"); finishNorth(null) }
         }
-        fun northTap() {
-            val ln = pv.detectWallAtCentre()
-            if (ln == null) { say("Sienos čia nerasta – kryželį ant ryškios sienos linijos ir bandykite dar kartą"); return }
+        fun northTap(x: Float, y: Float) {
+            val ln = pv.detectWallAt(x, y)
+            if (ln == null) { say("Sienos čia nerasta – bakstelėkite ryškią sienos liniją dar kartą"); return }
             val th = (((Math.toDegrees(kotlin.math.atan2(ln[2] - ln[0], -(ln[3] - ln[1]))) % 360) + 360) % 360)   // kryptis nuo 1 galo į 2 galą (nuo plano viršaus pagal laikrodį)
             pv.marks = listOf(floatArrayOf(ln[0].toFloat(), ln[1].toFloat()), floatArrayOf(ln[2].toFloat(), ln[3].toFloat()))
             val opts = doubleArrayOf(th, (th + 180) % 360)
@@ -445,11 +422,11 @@ class MainActivity : ComponentActivity() {
         btn("\uD83E\uDDED", Gravity.BOTTOM or Gravity.START, 462) {
             if (PhotoPlan.anchored < 1 || PhotoPlan.mpp.isNaN()) { say("Pirma nustatykite mastelį (◯ / ⟷) ir pririškite planą prie krano (📍)"); return@btn }
             if (pv.tilt > 0.5f) { say("Pirma grąžinkite vaizdą iš viršaus"); return@btn }
-            setMode(0); northStep = 1; plus.visibility = View.VISIBLE; sensorsOn(true)
-            say("Prigludinkite telefoną prie sienos, kryželį ant TOS sienos plane ir spauskite ＋")
+            setMode(0); northStep = 1
+            pv.tapHook = { x, y -> if (northStep == 1) { northTap(x, y); true } else false }
+            say("Bakstelėkite pirštu sieną plane, prie kurios pridėsite telefoną")
         }
         plus = btn("\uFF0B", Gravity.BOTTOM or Gravity.END) {
-            if (northStep != 0) { northTap(); return@btn }
             if (mode == 5) {   // suderinimas: naujas kranas ties kryželiu (toliau – vilkti į vietą)
                 val ll = pv.centreLatLon() ?: return@btn
                 if (!Crane3D.on) { Crane3D.on = true }

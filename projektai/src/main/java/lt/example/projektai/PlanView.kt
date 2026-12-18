@@ -54,9 +54,12 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
     var osmWalls: List<DoubleArray> = emptyList()
     private val pOsm = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF00E5FF.toInt(); style = Paint.Style.STROKE; strokeWidth = 2.5f * ctx.resources.displayMetrics.density }
     /** Sienos linija plane ties ekrano centru: [u1, v1, u2, v2] plano pikseliais arba null. */
-    fun detectWallAtCentre(): DoubleArray? {
-        val p = centrePx() ?: return null
-        val a = floatArrayOf(width / 2f, height / 2f, width / 2f + 60f * dp, height / 2f); inv.mapPoints(a)
+    var tapHook: ((Float, Float) -> Boolean)? = null   // bakstelėjimas pirštu (ekrano px); true – sunaudotas
+    fun detectWallAtCentre(): DoubleArray? = detectWallAt(width / 2f, height / 2f)
+    fun detectWallAt(sx: Float, sy: Float): DoubleArray? {
+        if (!m.invert(inv)) return null
+        val p = floatArrayOf(sx, sy); inv.mapPoints(p)
+        val a = floatArrayOf(sx, sy, sx + 60f * dp, sy); inv.mapPoints(a)
         val r = kotlin.math.hypot((a[2] - a[0]).toDouble(), (a[3] - a[1]).toDouble()).coerceIn(15.0, 300.0).toInt()
         val x0 = maxOf(0, p[0].toInt() - r - 4); val y0 = maxOf(0, p[1].toInt() - r - 4)
         val x1 = minOf(bmp.width, p[0].toInt() + r + 5); val y1 = minOf(bmp.height, p[1].toInt() + r + 5)
@@ -155,6 +158,7 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
     private var crossHidden = ctx.getSharedPreferences("plan_view", Context.MODE_PRIVATE).getBoolean("cross_hidden", false)
     private val gd = android.view.GestureDetector(ctx, object : android.view.GestureDetector.SimpleOnGestureListener() {
         override fun onSingleTapUp(e: MotionEvent): Boolean {
+            tapHook?.let { if (it(e.x, e.y)) return true }
             craneScr?.let { k -> Crane3D.hit(e.x, e.y, 40f * dp, k.hl + k.ht)?.let { id -> onCraneTap?.invoke(id); return true } }
             if (crossHidden && kotlin.math.hypot(e.x - (width - 26f * dp), e.y - (height - 300f * dp)) < 30f * dp) {
                 crossHidden = false; context.getSharedPreferences("plan_view", Context.MODE_PRIVATE).edit().putBoolean("cross_hidden", false).apply()

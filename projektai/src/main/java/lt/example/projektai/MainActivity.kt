@@ -417,8 +417,8 @@ class MainActivity : ComponentActivity() {
             val th = (((Math.toDegrees(kotlin.math.atan2(ln[2] - ln[0], -(ln[3] - ln[1]))) % 360) + 360) % 360)   // kryptis nuo 1 galo į 2 galą (nuo plano viršaus pagal laikrodį)
             pv.marks = listOf(floatArrayOf(ln[0].toFloat(), ln[1].toFloat()), floatArrayOf(ln[2].toFloat(), ln[3].toFloat()))
             val opts = doubleArrayOf(th, (th + 180) % 360)
-            android.app.AlertDialog.Builder(this).setTitle("Į kurią pusę žiūri telefonas?")
-                .setMessage("Telefonas prigludęs prie šios sienos. Plane sienos galai pažymėti 1 ir 2.")
+            // setMessage + setItems kartu neveikia (sąrašas nerodomas) – paaiškinimas pavadinime
+            android.app.AlertDialog.Builder(this).setTitle("Telefonas prigludęs prie šios sienos (plane galai 1 ir 2). Į kurią pusę jis žiūri?")
                 .setItems(arrayOf("Link 2 galo (kryptis plane %.0f°)".format(Locale.US, opts[0]), "Link 1 galo (kryptis plane %.0f°)".format(Locale.US, opts[1]))) { _, w -> confirmHeading(opts[w]) }
                 .setNegativeButton("Atšaukti") { _, _ -> finishNorth(null) }.show()
         }

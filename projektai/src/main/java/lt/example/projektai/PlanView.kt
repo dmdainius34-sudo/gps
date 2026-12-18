@@ -59,7 +59,7 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
     fun detectWallAt(sx: Float, sy: Float): DoubleArray? {
         if (!m.invert(inv)) return null
         val p = floatArrayOf(sx, sy); inv.mapPoints(p)
-        val a = floatArrayOf(sx, sy, sx + 60f * dp, sy); inv.mapPoints(a)
+        val a = floatArrayOf(sx, sy, sx + 28f * dp, sy); inv.mapPoints(a)   // paieškos spindulys ~ piršto dydžio (didesnis užkibdavo už kitų linijų)
         val r = kotlin.math.hypot((a[2] - a[0]).toDouble(), (a[3] - a[1]).toDouble()).coerceIn(15.0, 300.0).toInt()
         val x0 = maxOf(0, p[0].toInt() - r - 4); val y0 = maxOf(0, p[1].toInt() - r - 4)
         val x1 = minOf(bmp.width, p[0].toInt() + r + 5); val y1 = minOf(bmp.height, p[1].toInt() + r + 5)

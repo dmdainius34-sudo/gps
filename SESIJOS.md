@@ -1,4 +1,7 @@
 ## 2026-12-18 – planšetė
+- Projektai 🧭: dialoge „Į kurią pusę žiūri telefonas?“ nesimatė pasirinkimų (setMessage + setItems) – paaiškinimas perkeltas į pavadinimą; sienos paieškos spindulys 60→28 dp (užkibdavo už kitų linijų).
+
+## 2026-12-18 – planšetė
 - Projektai: avarija atidarant projektą (IllegalStateException: registerForActivityResult po STARTED – `northLauncher` buvo `openPhotoPlan` viduje) – perkeltas į klasės lygį.
 
 ## 2026-12-18 – planšetė

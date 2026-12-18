@@ -1,4 +1,7 @@
 ## 2026-12-18 – planšetė
+- Vault ir Projektai: 📍 mygtukas pašalintas – pririšimas krano kortelėje „Daugiau… → Pririšti koordinatėmis“ (Vault įrašo iškarpinę / geltoną tašką / dabartinę vietą; antras kranas – šiaurė). Pranešimai su 📍 pakeisti.
+
+## 2026-12-18 – planšetė
 - Projektai: krano „Daugiau…“ – „Pririšti koordinatėmis (įvesti / įklijuoti)…“ (iškarpinė įrašoma pati); jei planas jau pririštas – pasirinkti „tik pastumti“ arba „antras taškas su kranu X“ (šiaurė, mastelio patikra), įrašas žurnale.
 
 ## 2026-12-18 – planšetė

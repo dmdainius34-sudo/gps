@@ -192,16 +192,16 @@ def build(lod):
     if not lod:
         for x in (0.5,0.85): beam(top,(x,1.12,zf-4.0),(x,1.12,zr),0.05,GALV,6)
         for k in range(1,14): zz=zf-4.0+(zr-zf+4.0)*k/14; beam(top,(0.5,1.12,zz),(0.85,1.12,zz),0.035,GALV,6)
-    # apatinis masyvus kvadratinis žiedas (nesisuka): plati juosta ant bokšto sekcijos, siaurėja į viršų, padas guoliui
+    # apatinis masyvus kvadratinis žiedas (nesisuka): juosta ant bokšto sekcijos (2,5 m – beveik sekcijos 2,44 pločio, vartotojas), siaurėja į viršų, padas guoliui
     HR=0.45   # apvali skylė per abu žiedus ir guolį – pro ją laipioja kranistas (vartotojas)
-    holed(top,zr,1.485,zr+0.25,1.485,HR,BLUE,6)
-    holed(top,zr+0.25,1.485,zr+0.7,1.25,HR,BLUE,6)
-    holed(top,-0.15,1.25,0.0,1.25,HR,BLUE,6)
+    holed(top,zr,1.25,zr+0.25,1.25,HR,BLUE,6)
+    holed(top,zr+0.25,1.25,zr+0.7,1.15,HR,BLUE,6)
+    holed(top,-0.15,1.15,0.0,1.15,HR,BLUE,6)
     # ---------- sukasi (z nuo sukimosi lygio): guolis, viršutinis masyvus žiedas, pavaros, galvos rėmas ----------
-    tube(rot,1.2,HR,0.0,0.08,DARK,1)                                                    # sukimo guolis (Ho – jo apačia)
-    holed(rot,0.08,1.3,0.18,1.3,HR,BLUE,1)                                              # apatinis flanšas
-    tube(rot,1.12,HR,0.18,0.68,BLUE,1)                                                  # būgnas
-    holed(rot,0.68,1.485,RU,1.485,HR,BLUE,1)                                            # viršutinis flanšas
+    tube(rot,1.1,HR,0.0,0.08,DARK,1)                                                    # sukimo guolis (Ho – jo apačia)
+    holed(rot,0.08,1.15,0.18,1.15,HR,BLUE,1)                                              # apatinis flanšas
+    tube(rot,1.05,HR,0.18,0.68,BLUE,1)                                                  # būgnas
+    holed(rot,0.68,1.25,RU,1.25,HR,BLUE,1)                                            # viršutinis flanšas
     if not lod:                                                                         # kopėčios pro skylę: nuo aikštelės su liuku į galvą
         for x in (-0.18,0.18): beam(rot,(x,0.3,zr-1.25),(x,0.3,RU+1.2),0.04,GALV,1)
         for k in range(1,9): zz=zr-1.25+(RU+1.2-zr+1.25)*k/9; beam(rot,(-0.18,0.3,zz),(0.18,0.3,zz),0.03,GALV,1)

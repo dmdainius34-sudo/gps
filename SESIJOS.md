@@ -1,4 +1,7 @@
 ## 2026-12-18 – planšetė
+- CTT-331: abu masyvūs žiedai susiaurinti iki ~sekcijos pločio (apatinis 2,97→2,5 m, siaurėja iki 2,3; viršutinis flanšas 2,97→2,5; guolis / būgnas / apatinis flanšas proporcingai).
+
+## 2026-12-18 – planšetė
 - Kranai (Vault ir Projektai): numatytas bokšto plotis = tikras sekcijos plotis (CTT-331 TS 212 2,44 m vietoj brėžinio 1,76; CTT-181 TS21 2,10 vietoj 1,90) – stiebas nebesiauresnis už sekciją virš žiedų.
 
 ## 2026-12-18 – planšetė

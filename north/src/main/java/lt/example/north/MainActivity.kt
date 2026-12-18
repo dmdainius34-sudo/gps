@@ -101,7 +101,7 @@ class MainActivity : Activity(), SensorEventListener {
         if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), 1)
         else startLoc()
-        hint.text = "Bakstelėkite pastato sieną žemėlapyje"
+        hint.text = if (intent?.action == "lt.example.north.PICK_HEADING") "Kalibruokite telefoną: bakstelėkite ESAMO pastato sieną (siunčiami OSM pastatai), „Palei sieną“ / „Statmenai“, rodyklę. Kai viršuje atsiras kryptis – spauskite žalią mygtuką." else "Bakstelėkite pastato sieną žemėlapyje"
         main.post(tick)
     }
 
@@ -120,7 +120,7 @@ class MainActivity : Activity(), SensorEventListener {
         if (map.meAcc == 2.0 && l.accuracy > 10f) return
         map.meLat = l.latitude; map.meLon = l.longitude; map.meAcc = l.accuracy.toDouble()
         decl = GeomagneticField(l.latitude.toFloat(), l.longitude.toFloat(), l.altitude.toFloat(), System.currentTimeMillis()).declination.toDouble()
-        if (firstLoc) { firstLoc = false; if (Buildings.list.isEmpty()) centreMe(); tryRestore() }
+        if (firstLoc) { firstLoc = false; if (Buildings.list.isEmpty()) { centreMe(); if (intent?.action == "lt.example.north.PICK_HEADING") osm() }; tryRestore() }
     }
 
     override fun onSensorChanged(e: SensorEvent) {

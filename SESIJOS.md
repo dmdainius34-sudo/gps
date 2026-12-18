@@ -1,4 +1,7 @@
 ## 2026-12-18 – planšetė
+- Šiaurė (atidaryta iš Projektai): tuščias žemėlapis – dabar pirmą kartą nustačius vietą automatiškai siunčiami OSM pastatai aplink, ir parodoma instrukcija (kalibruoti pagal ESAMO pastato sieną).
+
+## 2026-12-18 – planšetė
 - Projektai 🧭 kaip Vault: pažymėta siena (geltona linija), apačioje „Palei sieną“ / „Statmenai“ / ✕ + užrašas, oranžinės rodyklės (palei ar statmenai sienai) – bakstelėjus pusę, kryptis imama iš „Šiaurė“.
 
 ## 2026-12-18 – planšetė

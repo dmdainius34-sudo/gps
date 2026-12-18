@@ -58,9 +58,9 @@ class MainActivity : ComponentActivity() {
         homeHead = LinearLayout(this)
         homeHead.orientation = LinearLayout.HORIZONTAL
         homeHead.setPadding(0, pad / 2, 0, pad / 2)
-        homeHead.addView(homeBtn("+ Naujas projektas") { askNewObject() })
-        homeHead.addView(homeBtn("Import zip") { pickObjectsZip() })
-        homeHead.addView(homeBtn("Eksportuoti ZIP") { shareObjectsZip() })
+        homeHead.addView(homeBtn("+ Naujas projektas") { askNewObject() }.apply { textSize = 13f; maxLines = 2 }, LinearLayout.LayoutParams(0, -2, 1f))
+        homeHead.addView(homeBtn("Import zip") { pickObjectsZip() }.apply { textSize = 13f; maxLines = 2 }, LinearLayout.LayoutParams(0, -2, 1f))
+        homeHead.addView(homeBtn("Eksportuoti ZIP") { shareObjectsZip() }.apply { textSize = 13f; maxLines = 2 }, LinearLayout.LayoutParams(0, -2, 1f))
         root.addView(homeHead)
         homeList = LinearLayout(this)
         homeList.orientation = LinearLayout.VERTICAL
@@ -117,8 +117,10 @@ class MainActivity : ComponentActivity() {
                 android.graphics.BitmapFactory.decodeFile(plan.path, bo)
                 val ss = maxOf(1, maxOf(bo.outWidth, bo.outHeight) / 800)
                 val bm = android.graphics.BitmapFactory.decodeFile(plan.path, android.graphics.BitmapFactory.Options().apply { inSampleSize = ss })
-                if (bm != null) box.addView(android.widget.ImageView(this).apply { setImageBitmap(bm); scaleType = android.widget.ImageView.ScaleType.CENTER_CROP; setBackgroundColor(0xFFFFFFFF.toInt()) },
-                    LinearLayout.LayoutParams(-1, (200 * dp).toInt()))
+                // visas planas pagal jo proporcijas (telefone nebeužima pusės ekrano tuščia vieta), ne aukščiau 170 dp
+                if (bm != null) box.addView(android.widget.ImageView(this).apply { setImageBitmap(bm); scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+                    adjustViewBounds = true; maxHeight = (170 * dp).toInt() },
+                    LinearLayout.LayoutParams(-1, -2).apply { val m = (6 * dp).toInt(); setMargins(m, m, m, 0) })
             } catch (_: Throwable) {}
             val tt = TextView(this); tt.text = "▶ Tęsti: ${o.name}" + (if (o.anchored) "   📍" else "") + "\n${Crane3D.list.size} kr."
             tt.textSize = 18f; tt.setTextColor(0xFFFFD600.toInt()); tt.setTypeface(null, android.graphics.Typeface.BOLD); tt.setPadding((16 * dp).toInt(), (12 * dp).toInt(), (16 * dp).toInt(), (12 * dp).toInt())

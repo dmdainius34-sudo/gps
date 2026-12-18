@@ -1,4 +1,7 @@
 ## 2026-12-18 – planšetė
+- Projektai pradžios ekranas (telefone): plano miniatiūra – visas planas pagal proporcijas (≤ 170 dp, ne CENTER_CROP 200 dp); 3 viršaus mygtukai lygiais pločiais, 13 sp (telpa „Eksportuoti ZIP“).
+
+## 2026-12-18 – planšetė
 - CTT-331: abu masyvūs žiedai susiaurinti iki ~sekcijos pločio (apatinis 2,97→2,5 m, siaurėja iki 2,3; viršutinis flanšas 2,97→2,5; guolis / būgnas / apatinis flanšas proporcingai).
 
 ## 2026-12-18 – planšetė

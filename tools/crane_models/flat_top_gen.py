@@ -511,10 +511,10 @@ def build(lod):
             cyl(rot,(sx*(JW+0.0),TR+y,wz),(sx*(JW+0.1),TR+y,wz),0.15,12 if not lod else 6,WHITE,5)          # ratas be antbriaunio (vartotojas)
             cyl(rot,(sx*(JW-0.05),TR+y,wz),(sx*1.0,TR+y,wz),0.045,8,DARK,5)                                 # ašis – kiaurai ratą
             boxaa(rot,(min(sx*1.0,sx*1.05),TR+y-0.12,JZ-0.55),(max(sx*1.0,sx*1.05),TR+y+0.12,wz+0.06),BLUE,5)   # plokštė
-        # rėmas 2,0 m ilgio: karutis prie ribotuvo (1,30 m iki strėlės galo) neatsitrenkia į galinį rėmą (vartotojas)
-        boxaa(rot,(sx*1.08-0.07,TR-1.0,JZ-0.62),(sx*1.08+0.07,TR+1.0,JZ-0.48),BLUE,5)                       # šoninė sija
-        for y in (-0.94,0.94): boxaa(rot,(sx*1.08-0.05,TR+y-0.05,JZ-1.05),(sx*1.08+0.05,TR+y+0.05,JZ-0.5),BLUE,5)   # kojos
-    for y in (-0.94,0.0,0.94): boxaa(rot,(-1.08,TR+y-0.06,JZ-0.62),(1.08,TR+y+0.06,JZ-0.5),BLUE,5)            # skersiniai
+        # rėmas 2,44 m (Arcomet: 2/4 Part Combination Trolley 2,44 m); prie ribotuvo priekis 0,08 m iki paskutinės sekcijos galo (lankstinukas: 1,3 m nuo kablio)
+        boxaa(rot,(sx*1.08-0.07,TR-1.22,JZ-0.62),(sx*1.08+0.07,TR+1.22,JZ-0.48),BLUE,5)                       # šoninė sija
+        for y in (-1.15,1.15): boxaa(rot,(sx*1.08-0.05,TR+y-0.05,JZ-1.05),(sx*1.08+0.05,TR+y+0.05,JZ-0.5),BLUE,5)   # kojos
+    for y in (-1.15,0.0,1.15): boxaa(rot,(-1.08,TR+y-0.06,JZ-0.62),(1.08,TR+y+0.06,JZ-0.5),BLUE,5)            # skersiniai
     boxaa(rot,(-0.3,TR-0.3,JZ-0.75),(0.3,TR+0.3,JZ-0.45),BLUE,5)                                              # skridinių blokas
     for x in (-0.15,0.15): cyl(rot,(x-0.03,TR,JZ-0.6),(x+0.03,TR,JZ-0.6),0.2,8,DARK,5)
     # karučio aptarnavimo aikštelė (vartotojo nuotrauka): kabinos pusėje (strėlė į rytus – pietuose), aukštas narvas su turėklais

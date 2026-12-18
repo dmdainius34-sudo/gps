@@ -1,4 +1,7 @@
 ## 2026-12-18 – planšetė
+- CTT-331 pagal lankstinuką CTT 331-16 HD23 (8 strėlės 40…75 m): 40 m = 14+15+4+5+6+P1, kiekviena +5 m – sekcija 7…13 → `jibBase` vėl 40; „1,3 m“ – nuo kablio (karučio centro prie ribotuvo) iki PASKUTINĖS SEKCIJOS galo, už jos strėlės galas P1 (2,26 m) → `tipOff` 3,56. Karutis grąžintas 2,44 m (±1,22) – prie ribotuvo jo priekis 0,08 m nuo sekcijos galo, į P1 nebevažiuoja.
+
+## 2026-12-18 – planšetė
 - CTT-331: karutis atsitrenkdavo į strėlės galą (rėmas ±1,22 m, iki galo 1,30) – karučio rėmas sutrumpintas iki ±1,0 m (kojos / skersiniai ±0,94), tarpas ~0,3 m.
 
 ## 2026-12-18 – planšetė

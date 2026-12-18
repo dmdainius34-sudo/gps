@@ -1,4 +1,7 @@
 ## 2026-12-18 – planšetė
+- Projektai 🧭: „Kampas–kampas“ – du bakstelėjimai prie pastato kampų (Shi–Tomasi prisegimas `snapCorner`), linija tarp jų (pvz. įstrižai per pastatą), rodyklės palei ją; telefonas nutaikomas iš vieno kampo į kitą.
+
+## 2026-12-18 – planšetė
 - Projektai: mygtukas „3D“ pasvirus vaizdui virsta „2D“ (rodo, ką padarys).
 
 ## 2026-12-18 – planšetė

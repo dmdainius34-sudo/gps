@@ -97,6 +97,35 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
         return cornerLine(px, ww, wh, p[0] - x0.toDouble(), p[1] - y0.toDouble())?.let { doubleArrayOf(it[0] + x0, it[1] + y0, it[2] + x0, it[3] + y0) }
     }
 
+    /** Pastato kampas prie ekrano taško: stipriausias kampas (Shi–Tomasi – mažesnioji struktūros tenzoriaus tikrinė reikšmė) ~piršto spinduliu; silpno nėra – grąžinamas pats taškas (plano px). */
+    fun snapCorner(sx: Float, sy: Float): FloatArray? {
+        if (!m.invert(inv)) return null
+        val p = floatArrayOf(sx, sy); inv.mapPoints(p)
+        val a = floatArrayOf(sx, sy, sx + 28f * dp, sy); inv.mapPoints(a)
+        val r = kotlin.math.hypot((a[2] - a[0]).toDouble(), (a[3] - a[1]).toDouble()).coerceIn(6.0, 40.0).toInt()
+        val cx = p[0].toInt(); val cy = p[1].toInt(); val mg = r + 5
+        val x0 = maxOf(0, cx - mg); val y0 = maxOf(0, cy - mg); val x1 = minOf(bmp.width, cx + mg + 1); val y1 = minOf(bmp.height, cy + mg + 1)
+        if (x1 - x0 < 12 || y1 - y0 < 12) return p
+        val w = x1 - x0; val h = y1 - y0; val px = IntArray(w * h)
+        try { bmp.getPixels(px, 0, w, x0, y0, w, h) } catch (_: Throwable) { return p }
+        val lum = DoubleArray(w * h) { i -> val c = px[i]; val al = (c ushr 24) / 255.0
+            ((c shr 16 and 255) * 0.299 + (c shr 8 and 255) * 0.587 + (c and 255) * 0.114) * al + 255.0 * (1 - al) }
+        val gx = DoubleArray(w * h); val gy = DoubleArray(w * h)
+        for (y in 1 until h - 1) for (x in 1 until w - 1) { val i = y * w + x
+            gx[i] = (lum[i - w + 1] + 2 * lum[i + 1] + lum[i + w + 1]) - (lum[i - w - 1] + 2 * lum[i - 1] + lum[i + w - 1])
+            gy[i] = (lum[i + w - 1] + 2 * lum[i + w] + lum[i + w + 1]) - (lum[i - w - 1] + 2 * lum[i - w] + lum[i - w + 1]) }
+        val ux = cx - x0; val uy = cy - y0
+        var best = -1.0; var bx = ux; var by = uy
+        for (y in 3 until h - 3) for (x in 3 until w - 3) {
+            val d = kotlin.math.hypot((x - ux).toDouble(), (y - uy).toDouble()); if (d > r) continue
+            var A = 0.0; var B = 0.0; var C = 0.0
+            for (dy in -2..2) for (dx in -2..2) { val i = (y + dy) * w + x + dx; A += gx[i] * gx[i]; B += gx[i] * gy[i]; C += gy[i] * gy[i] }
+            val lmin = (A + C) / 2 - kotlin.math.sqrt((A - C) * (A - C) / 4 + B * B)
+            val sc = lmin * (1.0 - 0.3 * d / r)
+            if (sc > best) { best = sc; bx = x; by = y }
+        }
+        return if (best < 5e5) p else floatArrayOf(bx + x0 + 0.5f, by + y0 + 0.5f)
+    }
     /** Atstumas nuo (u, v) iki atkarpos (x1, y1)–(x2, y2). */
     private fun segDist(u: Double, v: Double, x1: Double, y1: Double, x2: Double, y2: Double): Double {
         val dx = x2 - x1; val dy = y2 - y1; val l2 = dx * dx + dy * dy

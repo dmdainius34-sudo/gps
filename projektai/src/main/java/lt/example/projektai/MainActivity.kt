@@ -392,6 +392,7 @@ class MainActivity : ComponentActivity() {
         // 🧭 krypties (N) kalibravimas pagal plano sieną – kaip Vault: siena (geltona) → „Palei sieną“ / „Statmenai“ → oranžinė rodyklė, į kurią pusę žiūri telefonas → „Kalibruoti“.
         // Plano siena turi tikrą azimutą (plano pasukimas + sienos kampas plane), todėl planas turi būti pririštas dviem kranais (📍). Prieiti prie sienos nereikia.
         var northStep = 0
+        var cornerMode = false; var cornerFirst: FloatArray? = null   // „Kampas–kampas“: pirmas kampas (plano px)
         var northArrows: DoubleArray? = null   // plano kryptys (° nuo plano viršaus pagal laikrodį) rodyklėms: [pirmoji, priešinga]
         var northLn: DoubleArray? = null; var northTh = 0.0   // siena (u1, v1, u2, v2 plano px) ir jos kryptis plane (nuo 1 galo į 2)
         fun say(t: String) = android.widget.Toast.makeText(this, t, android.widget.Toast.LENGTH_LONG).show()
@@ -404,13 +405,13 @@ class MainActivity : ComponentActivity() {
         northPanel.addView(northHint)
         northPanel.addView(northRow, LinearLayout.LayoutParams(-2, -2).apply { topMargin = (6 * dp).toInt() })
         root.addView(northPanel, android.widget.FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { bottomMargin = (74 * dp).toInt() })
-        fun finishNorth(msg: String?) { northStep = 0; northArrows = null; northLn = null; pv.wallArrows = null; pv.wallLine = null; pv.tapHook = null; northPanel.visibility = View.GONE
+        fun finishNorth(msg: String?) { northStep = 0; cornerMode = false; cornerFirst = null; northArrows = null; northLn = null; pv.wallArrows = null; pv.wallLine = null; pv.tapHook = null; northPanel.visibility = View.GONE
             pv.marks = emptyList(); setMode(0); pv.invalidate(); status(); if (msg != null) say(msg) }
         fun confirmWall(planAng: Double) {
             val az = ((PhotoPlan.rot + planAng) % 360 + 360) % 360   // rodyklės tikrasis azimutas = plano viršaus azimutas + kryptis plane
             if (Heading.rel.isNaN()) { say("Krypties jutikliai dar neparuošti – palaukite akimirką ir bakstelėkite rodyklę dar kartą"); return }
             android.app.AlertDialog.Builder(this).setTitle("Telefonas žiūri %.0f° (%s)?".format(Locale.US, az, Geo.compassName(az)))
-                .setMessage("Gulintis telefonas – ekrano viršus rodo kryptį, stačias – nugarėlė (kamera). Laikykite jį nukreiptą palei / statmenai sienai ir nejudinkite.")
+                .setMessage("Gulintis telefonas – ekrano viršus rodo kryptį, stačias – nugarėlė (kamera). Laikykite jį nukreiptą palei sieną, statmenai jai arba iš vieno kampo į kitą ir nejudinkite.")
                 .setPositiveButton("Kalibruoti") { _, _ ->
                     val before = Heading.trueHeading()
                     Heading.calibrate(az, "siena")
@@ -443,6 +444,19 @@ class MainActivity : ComponentActivity() {
                 val i = pv.pickWallArrow(x, y) ?: return
                 confirmWall(ar[i]); return
             }
+            if (cornerMode) {   // „Kampas–kampas“: du pastato kampai (pvz. įstrižai per pastatą) – linija tarp jų
+                val c = pv.snapCorner(x, y) ?: return
+                val f0 = cornerFirst
+                if (f0 == null) { cornerFirst = c; pv.marks = listOf(c); pv.wallLine = null; pv.invalidate()
+                    northHint.text = "Bakstelėkite antrą kampą (pvz. priešingą per pastatą)"; return }
+                if (kotlin.math.hypot((c[0] - f0[0]).toDouble(), (c[1] - f0[1]).toDouble()) < 10.0) { say("Kampai per arti – bakstelėkite kitą kampą"); return }
+                cornerMode = false; cornerFirst = null
+                northLine(doubleArrayOf(f0[0].toDouble(), f0[1].toDouble(), c[0].toDouble(), c[1].toDouble()))
+                northSide(false)
+                pv.marks = listOf(f0, c); pv.invalidate()
+                northHint.text = "Bakstelėkite oranžinę rodyklę – į kurį kampą nutaikytas telefonas (stovint prie kito kampo)"
+                return
+            }
             val ln = pv.detectWallAt(x, y)
             if (ln == null) { say("Sienos ar kampo čia nerasta – bakstelėkite tiesiai ant storos sienos linijos arba jos kampo (priartinus tiksliau)"); return }
             northLine(ln)
@@ -455,7 +469,8 @@ class MainActivity : ComponentActivity() {
             setMode(0); northStep = 1
             pv.tapHook = { x, y -> if (northStep == 1) { northTap(x, y); true } else false }
             northRow.removeAllViews()
-            for ((i, v) in listOf(nbtn("Palei sieną") { northSide(false) }, nbtn("Statmenai") { northSide(true) }, nbtn("✕") { finishNorth("Krypties kalibravimas atšauktas") }).withIndex())
+            for ((i, v) in listOf(nbtn("Palei sieną") { northSide(false) }, nbtn("Statmenai") { northSide(true) }, nbtn("Kampas–kampas") { cornerMode = true; cornerFirst = null; northArrows = null; northLn = null; pv.wallArrows = null; pv.wallLine = null
+                pv.marks = emptyList(); pv.invalidate(); northHint.text = "Bakstelėkite pirmą pastato kampą" }, nbtn("✕") { finishNorth("Krypties kalibravimas atšauktas") }).withIndex())
                 northRow.addView(v, LinearLayout.LayoutParams(-2, -2).apply { if (i > 0) marginStart = (6 * dp).toInt() })
             northHint.text = "Bakstelėkite pirštu pastato sieną ar kampą plane (prieiti prie jos nereikia – tik atsukite telefoną palei sieną)"
             northPanel.visibility = View.VISIBLE

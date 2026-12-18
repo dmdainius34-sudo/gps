@@ -11951,7 +11951,11 @@ class MainActivity : AppCompatActivity() {
         val l = ArrayList<Triple<String, Boolean, () -> Unit>>()
         val hm = java.text.SimpleDateFormat("HH:mm", Locale.US)
         fun dist(la: Double, lo: Double) = "%.0f m nuo krano".format(Locale.US, Crane3D.distTo(c, la, lo))
-        if (ci != null) l.add(Triple("Perkelti ties kryželiu (${dist(ci[0], ci[1])})", false) { craneMove(c, ci[0], ci[1], "ties kryželiu") })
+        // krano (bokšto centro) koordinatės – kuriomis jis pririštas; bakstelėjus nukopijuojamos
+        val pp = Crane3D.posOf(c); val coord = "%.7f, %.7f".format(Locale.US, pp[0], pp[1])
+        l.add(Triple("Koordinatės: $coord (nukopijuoti)", false) {
+            (getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("Kranas ${c.id}", coord))
+            android.widget.Toast.makeText(this, "Nukopijuota: $coord", android.widget.Toast.LENGTH_SHORT).show() })
         if (!PosFilter.yLat.isNaN()) {
             val la = PosFilter.yLat; val lo = PosFilter.yLon
             l.add(Triple("Į paskutinį geltoną tašką (${hm.format(java.util.Date(PosFilter.yFrom))}–${hm.format(java.util.Date(PosFilter.yTo))}, ${dist(la, lo)})", false) { craneMove(c, la, lo, "į geltoną tašką") })

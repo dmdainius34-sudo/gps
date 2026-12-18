@@ -1,4 +1,7 @@
 ## 2026-12-18 – planšetė
+- Vault ir Projektai: krano „Daugiau…“ – vietoj „Perkelti ties kryželiu“ rodomos krano (bokšto centro) koordinatės, bakstelėjus nukopijuojamos.
+
+## 2026-12-18 – planšetė
 - Projektai: šiaurės žurnalas (`NorthLog`, files/siaure_zurnalas.txt): plano N (2 taškai / brėžinio rodyklė / pastūmimas) ir krypties kalibravimai (palei / statmenai / kampas–kampas, pataisa); mygtukas „Žurnalas“ 🧭 juostoje ir lange „Plano šiaurė nežinoma“.
 
 ## 2026-12-18 – planšetė

@@ -459,16 +459,16 @@ def build(lod):
     # strėlės galas (Jib Tip, 2,26 m, aukštis 1,47 m): viršutinė juosta nusileidžia, galinis rėmas ir atrama
     # strėlės galas: du variantai pagal paskutinės sekcijos aukštį – 30 (po 6 / 7, 2,18 m), 31 (po 8…13, 1,85 m), kad nebūtų laiptelio;
     # gale išorėje – karučio lyno skridinys
-    for (kk,hl) in ((30,1.8),(31,1.3)):
+    for (kk,hl,tc) in ((30,1.8,WHITE),(31,1.3,WHITE),(32,1.8,BLUE),(33,1.3,BLUE)):   # galas – paskutinės sekcijos spalvos (vartotojas: atskiros baltos dalies nėra)
         y=y40; ye=y+JTIP; zl=JZ+hl-0.17; ze=zl   # galas nukirstas stačiai – paskutinės sekcijos aukščiu (lankstinuko brėžinys, vartotojas)
         boxaa(rot,(-0.12,y-0.12,zl-0.035),(0.12,y+0.12,zl+0.035),GREY,kk)                    # sandūra su paskutine sekcija: ausys
         cyl(rot,(0.0,y,zl-0.16),(0.0,y,zl+0.16),0.06,12 if not lod else 6,DARK,kk)            # stačias juodas kaištis
-        for sx in (-1,1): beam(rot,(sx*JW,y,JZ),(sx*JW,ye,JZ),0.17,WHITE,kk); beam(rot,(sx*JW,y,JZ),(0,y,zl),0.12,WHITE,kk)
-        beam(rot,(0,y,zl),(0,ye,ze),0.15,WHITE,kk); beam(rot,(-JW,y,JZ),(JW,y,JZ),0.13,WHITE,kk)
+        for sx in (-1,1): beam(rot,(sx*JW,y,JZ),(sx*JW,ye,JZ),0.17,tc,kk); beam(rot,(sx*JW,y,JZ),(0,y,zl),0.12,tc,kk)
+        beam(rot,(0,y,zl),(0,ye,ze),0.15,tc,kk); beam(rot,(-JW,y,JZ),(JW,y,JZ),0.13,tc,kk)
         Le=(-JW,ye,JZ); Re=(JW,ye,JZ); Te=(0,ye,ze)
-        beam(rot,Le,Re,0.1,WHITE,kk); beam(rot,Le,Te,0.09,WHITE,kk); beam(rot,Re,Te,0.09,WHITE,kk)
-        for sx in (-1,1): beam(rot,(sx*JW,y,JZ),(0,ye,ze),0.065,WHITE,kk)
-        boxaa(rot,(-0.35,ye-0.1,JZ-0.35),(0.35,ye+0.1,JZ+0.1),WHITE,kk)                      # galo atrama
+        beam(rot,Le,Re,0.1,tc,kk); beam(rot,Le,Te,0.09,tc,kk); beam(rot,Re,Te,0.09,tc,kk)
+        for sx in (-1,1): beam(rot,(sx*JW,y,JZ),(0,ye,ze),0.065,tc,kk)
+        boxaa(rot,(-0.35,ye-0.1,JZ-0.35),(0.35,ye+0.1,JZ+0.1),tc,kk)                      # galo atrama
         # strėlės galo uždarymas (vartotojo nuotraukos): UŽ paskutinio strėlės trikampio – aikštelė (rifliuota plokštė) su raudonu rėmu ir
         # U formos turėklu (du stovai išoriniuose kampuose, viršutinis ir vidurinis skersiniai, šonai iki strėlės galo), grandinėlė dešinėje;
         # apatinė sija-buferis ir atramos ratams ant apatinių juostų – karutis neišvažiuoja
@@ -484,13 +484,13 @@ def build(lod):
             beam(rot,(-W,yo,z),(-W,ye,z),t,GR,kk)                                           # kairys šonas iki strėlės galo
             beam(rot,(W,yo,z),(W,ye+0.25*(0.45),z),t,GR,kk)                                   # dešinys – trumpesnis (anga)
         beam(rot,(W,ye+0.25*(0.45),zg),(W,ye+0.15*(0.45),JZ+0.12),0.025,DARK,kk)              # grandinėlė
-        for x in (-0.04,0.16): boxaa(rot,(x-0.02,ye+0.05,JZ-0.45),(x+0.02,ye+0.45,JZ),WHITE,kk)   # skridinio laikikliai
+        for x in (-0.04,0.16): boxaa(rot,(x-0.02,ye+0.05,JZ-0.45),(x+0.02,ye+0.45,JZ),tc,kk)   # skridinio laikikliai
         cyl(rot,(-0.01,ye+0.3,JZ-0.25),(0.13,ye+0.3,JZ-0.25),0.18,10 if not lod else 6,DARK,kk)          # karučio lyno skridinys (x −0,2)
         zTop=zl+(ze-zl)*(JTIP-1.0)/JTIP; zI=zTop-0.32                                                     # vidinis galo skridinys po viršutine juosta
         cyl(rot,(0.13,ye-1.0,zI),(0.27,ye-1.0,zI),0.15,10 if not lod else 6,DARK,kk)
-        beam(rot,(0.2,ye-1.0,zI),(0.0,ye-1.0,zTop),0.04,WHITE,kk)
+        beam(rot,(0.2,ye-1.0,zI),(0.0,ye-1.0,zTop),0.04,tc,kk)
         boxaa(rot,(-0.12,ye-0.36,JZ-0.08),(0.0,ye-0.22,JZ+0.04),DARK,kk)                                  # kėlimo lyno galo tvirtinimas (mažas, juodas, apačioje viduje)
-        boxaa(rot,(-0.1,ye-0.23,JZ-0.07),(-0.02,ye-0.05,JZ+0.03),WHITE,kk)                                # jo laikiklis – privirintas prie galinio skersinio ir atramos (vartotojas)
+        boxaa(rot,(-0.1,ye-0.23,JZ-0.07),(-0.02,ye-0.05,JZ+0.03),tc,kk)                                # jo laikiklis – privirintas prie galinio skersinio ir atramos (vartotojas)
     # ---------- uodega (atsvarų strėlė) ----------
     # dvi šoninės santvaros (apačia TZ, viršus TZ+TGH) su stovais ir įstrižainėmis, skersiniai, takas su grotelėmis,
     # turėklai abiejose pusėse, lenta; viršuje nuo galvos – santvara (iki −YT), nuo jos – du tempikliai iki uodegos galo.

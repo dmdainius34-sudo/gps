@@ -453,7 +453,9 @@ object Crane3D {
         val az = Math.toRadians(azOf(c, devHead)); val ca = cos(az); val sa = sin(az)
         private val rA = Math.toRadians((if (c.rail) c.railAz else 0.0) + c.trot); val rc = cos(rA); val rsn = sin(rA)
         /** Ar ši rūšis rodoma (papildomos sekcijos – pagal siekį, galas – pagal paskutinės sekcijos aukštį). */
-        fun shown(kd: Int) = !(kd in 21..29 && kd - 21 >= nO) && !((kd == 30 && nO >= M.tipSwitch) || (kd == 31 && nO < M.tipSwitch))
+        /** Galas: aukštas / žemas pagal paskutinę sekciją (tipSwitch), spalva – kaip paskutinės sekcijos (sekcijos pakaitomis mėlyna / balta, pirma – mėlyna). */
+        private val tipKind = (if (nO >= M.tipSwitch) 31 else 30) + (if (M.baseNames.isNotEmpty() && (M.baseNames.size - 1 + nO) % 2 == 0) 2 else 0)
+        fun shown(kd: Int) = !(kd in 21..29 && kd - 21 >= nO) && !(kd in 30..33 && kd != tipKind)
         fun apply(kd: Int, x0: Double, y0: Double, z0: Double, out: DoubleArray) {
             if (kd != 0 && kd != 6) {
                 val x = x0 * mx   // kabina kitoje pusėje
@@ -470,7 +472,7 @@ object Crane3D {
                     8 -> if (y0 <= M.cwOut + 3.5) y0 - M.cwOut - c.tail else stretch(y0, kj, kt)       // lynas: būgno galas – su atsvarais
                     7 -> if (y0 >= M.trolley0 - 0.01) y0 - M.trolley0 + ty else stretch(y0, kj, kt)     // lynas: karučio galas – su karučiu
                     2, 3, 5 -> y0 - M.trolley0 + ty                                                       // karutis, kablys – standūs
-                    30, 31 -> stretch(y0 + oSh, kj, kt)                                                   // strėlės galas – už paskutinės sekcijos
+                    in 30..33 -> stretch(y0 + oSh, kj, kt)                                                // strėlės galas – už paskutinės sekcijos
                     10 -> stretch(yb, kj, kt)
                     else -> stretch(y0, kj, kt) }
                 out[0] = x * ca + y * sa; out[1] = -x * sa + y * ca
@@ -580,7 +582,7 @@ object Crane3D {
         val m = md(c).mesh.firstOrNull() ?: return false; val kd = m.kind[r.tri].toInt()
         if (kd in 0..10 && kd != 1) return false
         val b = 9 * r.tri + 3 * r.v
-        out[0] = m.pos[b].toDouble(); out[1] = m.pos[b + 1].toDouble() + (if (kd == 30 || kd == 31) optShift(c) else 0.0); out[2] = m.pos[b + 2].toDouble()
+        out[0] = m.pos[b].toDouble(); out[1] = m.pos[b + 1].toDouble() + (if (kd in 30..33) optShift(c) else 0.0); out[2] = m.pos[b + 2].toDouble()
         return true
     }
     /** Detalės pavadinimas matavimui (strėlės sekcijos numeris – pagal modelį). */
@@ -591,7 +593,7 @@ object Crane3D {
         val n = when (kd) {
             0, 6 -> "bokštas"; 2 -> "kablys"; 3, 7, 8 -> "lynas"; 4 -> "uodegos galas"; 5 -> "karutis"; 9 -> "kėlimo būgnas"; 10 -> "karučio būgnas"
             in 21..29 -> M.optNames.getOrNull(kd - 21)?.let { "sekcija $it" } ?: "strėlės sekcija"
-            30, 31 -> "strėlės galas"
+            in 30..33 -> "strėlės galas"
             else -> if (y0 > 1.2) M.baseEnds.indexOfFirst { y0 <= it + 0.01 }.let { k -> if (k >= 0) "sekcija ${M.baseNames.getOrElse(k) { "" }}" else "strėlė" }
                     else if (y0 < -1.2) "uodega" else "galva / kabina"
         }

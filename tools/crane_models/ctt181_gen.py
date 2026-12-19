@@ -28,6 +28,7 @@ YT=1.2+3*15.8/8
 # papildomos sekcijos 5, 6, 7, 8, 9, 10 – rūšys 21…26 (+5 m kiekviena iki 65 m; programa rodo tiek, kiek reikia pagal siekį), galas – 30 / 31
 JSECS=[('22',11.9,2.4,'B',1),('23',10.3,2.2,'W',1),('24',10.3,2.2,'W',1),('25',10.3,1.83,'W',1),
        ('5',5.22,1.8,'W',21),('6',5.2,1.8,'W',22),('7',5.2,1.3,'W',23),('8',5.2,1.3,'W',24),('9',5.2,1.3,'W',25),('10',5.2,1.3,'W',26)]
+TAPER={'25':1.83,'6':1.3}   # nuožulnios sekcijos: galo aukštis, m (pradžia – ankstesnės sekcijos aukštis)
 JTIP=1.5         # galas P1 (0,9 m) + atrama
 S14Y0=5.8-11.9   # sekcija 22 (raudona, 11,9 m) – centruota ties bokšto ašimi: 5,8 m prieš ašį ir 6,1 m už jos (vartotojo atkarpa tikro CTT 181 nuotraukoje: ±6 m)
 PS=1.8           # kėlimo skridinių blokas (po sekcijos 22 priekiu) pastumtas į priekį: nuotraukoje lynai kabo ~4,2 m prieš ašį
@@ -438,9 +439,11 @@ def build(lod):
         col=BLUE if si%2==0 else WHITE   # sekcijos pakaitomis mėlyna / balta (22 – mėlyna) – matosi sandūros ir numeriai (vartotojas)
         n=max(2,int(round(ln/2.6))) if not lod else max(1,int(round(ln/5.2)))
         h0=(prevH if prevH is not None else hh)-0.17; h1=hh-0.17
+        tap=nm in TAPER; he=TAPER.get(nm,hh)-0.17   # lankstinuko brėžinys: 25 (2,20→1,83) ir 6 (1,80→1,30) žemėja tolygiai visu ilgiu
         for i in range(n):
             y0=y+ln*i/n; y1=y+ln*(i+1)/n
-            za=JZ+(h0 if i==0 else h1); zb=JZ+h1
+            if tap: za=JZ+h0+(he-h0)*i/n; zb=JZ+h0+(he-h0)*(i+1)/n
+            else: za=JZ+(h0 if i==0 else h1); zb=JZ+h1
             L0=(-JW,y0,JZ); R0=(JW,y0,JZ); T0=(0,y0,za); L1=(-JW,y1,JZ); R1=(JW,y1,JZ); T1=(0,y1,zb)
             beam(rot,L0,L1,0.14,col,kk); beam(rot,R0,R1,0.14,col,kk); beam(rot,T0,T1,0.12,col,kk)
             tj=0.12 if i==0 else 0.07                                                          # sandūros rėmas storesnis
@@ -451,7 +454,7 @@ def build(lod):
             beam(rot,T0,L1,0.065,col,kk); beam(rot,T0,R1,0.065,col,kk)
             if not lod: beam(rot,L0 if k%2==0 else R0,R1 if k%2==0 else L1,0.05,col,kk)
             k+=1
-        y+=ln; prevH=hh
+        y+=ln; prevH=TAPER.get(nm,hh)
         if nm=='25': y40=y
     # strėlės galas (Jib Tip, 2,26 m, aukštis 1,47 m): viršutinė juosta nusileidžia, galinis rėmas ir atrama
     # strėlės galas: du variantai pagal paskutinės sekcijos aukštį – 30 (po 6 / 7, 2,18 m), 31 (po 8…13, 1,85 m), kad nebūtų laiptelio;
@@ -466,6 +469,15 @@ def build(lod):
         beam(rot,Le,Re,0.1,WHITE,kk); beam(rot,Le,Te,0.09,WHITE,kk); beam(rot,Re,Te,0.09,WHITE,kk)
         for sx in (-1,1): beam(rot,(sx*JW,y,JZ),(0,ye,ze),0.065,WHITE,kk)
         boxaa(rot,(-0.35,ye-0.1,JZ-0.35),(0.35,ye+0.1,JZ+0.1),WHITE,kk)                      # galo atrama
+        # strėlės galo uždarymas (vartotojo nuotrauka): raudonas rėmas skersai galo – kad karutis neišvažiuotų: apatinė sija-buferis,
+        # atramos ratams ant apatinių juostų, du stovai, viršutinis ir vidurinis skersiniai, grandinėlė
+        GR=(0.70,0.22,0.15); yg=ye-0.08; zg=JZ+0.9
+        boxaa(rot,(-JW-0.1,ye-0.12,JZ-0.06),(JW+0.1,ye+0.02,JZ+0.12),GR,kk)
+        for sx in (-1,1):
+            boxaa(rot,(sx*JW-0.07,ye-0.2,JZ+0.1),(sx*JW+0.07,ye-0.04,JZ+0.34),GR,kk)
+            beam(rot,(sx*JW,yg,JZ+0.1),(sx*JW,yg,zg),0.08,GR,kk)
+        beam(rot,(-JW,yg,zg),(JW,yg,zg),0.07,GR,kk); beam(rot,(-JW,yg,(JZ+zg)/2+0.05),(JW,yg,(JZ+zg)/2+0.05),0.06,GR,kk)
+        beam(rot,(0.45*JW,yg,zg),(0.45*JW,yg,zg-0.55),0.025,DARK,kk)
         for x in (-0.04,0.16): boxaa(rot,(x-0.02,ye+0.05,JZ-0.45),(x+0.02,ye+0.45,JZ),WHITE,kk)   # skridinio laikikliai
         cyl(rot,(-0.01,ye+0.3,JZ-0.25),(0.13,ye+0.3,JZ-0.25),0.18,10 if not lod else 6,DARK,kk)          # karučio lyno skridinys (x −0,2)
         zTop=zl+(ze-zl)*(JTIP-1.0)/JTIP; zI=zTop-0.32                                                     # vidinis galo skridinys po viršutine juosta

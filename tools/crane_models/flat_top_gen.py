@@ -380,6 +380,15 @@ def build(lod):
         beam(rot,Le,Re,0.1,WHITE,kk); beam(rot,Le,Te,0.09,WHITE,kk); beam(rot,Re,Te,0.09,WHITE,kk)
         for sx in (-1,1): beam(rot,(sx*JW,y,JZ),(0,ye,ze),0.065,WHITE,kk)
         boxaa(rot,(-0.35,ye-0.1,JZ-0.35),(0.35,ye+0.1,JZ+0.1),WHITE,kk)                      # galo atrama
+        # strėlės galo uždarymas (vartotojo nuotrauka): raudonas rėmas skersai galo – kad karutis neišvažiuotų: apatinė sija-buferis,
+        # atramos ratams ant apatinių juostų, du stovai, viršutinis ir vidurinis skersiniai, grandinėlė
+        GR=(0.70,0.22,0.15); yg=ye-0.08; zg=JZ+1.25
+        boxaa(rot,(-JW-0.1,ye-0.12,JZ-0.06),(JW+0.1,ye+0.02,JZ+0.12),GR,kk)
+        for sx in (-1,1):
+            boxaa(rot,(sx*JW-0.07,ye-0.2,JZ+0.1),(sx*JW+0.07,ye-0.04,JZ+0.34),GR,kk)
+            beam(rot,(sx*JW,yg,JZ+0.1),(sx*JW,yg,zg),0.08,GR,kk)
+        beam(rot,(-JW,yg,zg),(JW,yg,zg),0.07,GR,kk); beam(rot,(-JW,yg,(JZ+zg)/2+0.05),(JW,yg,(JZ+zg)/2+0.05),0.06,GR,kk)
+        beam(rot,(0.45*JW,yg,zg),(0.45*JW,yg,zg-0.55),0.025,DARK,kk)
         for x in (-0.04,0.16): boxaa(rot,(x-0.02,ye+0.05,JZ-0.45),(x+0.02,ye+0.45,JZ),WHITE,kk)   # skridinio laikikliai
         cyl(rot,(-0.01,ye+0.3,JZ-0.25),(0.13,ye+0.3,JZ-0.25),0.18,10 if not lod else 6,DARK,kk)          # karučio lyno skridinys (x −0,2)
         zTop=zl+(ze-zl)*(JTIP-1.0)/JTIP; zI=zTop-0.32                                                     # vidinis galo skridinys po viršutine juosta

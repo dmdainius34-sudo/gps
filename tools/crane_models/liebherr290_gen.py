@@ -169,6 +169,15 @@ def build(lod):
     for sx in (-1,1): beam(rot,(sx*JW,ye,JZ),(0,ye,zl),0.14,YEL,30)
     beam(rot,(-JW,ye,JZ),(JW,ye,JZ),0.14,YEL,30)
     cyl(rot,(-0.1,ye+0.1,JZ-0.3),(0.1,ye+0.1,JZ-0.3),0.22,10 if not lod else 6,DARK,30)       # lyno skridinys gale
+    # strėlės galo uždarymas (vartotojo nuotrauka): raudonas rėmas skersai galo – kad karutis neišvažiuotų: apatinė sija-buferis,
+    # atramos ratams ant apatinių juostų, du stovai, viršutinis ir vidurinis skersiniai, grandinėlė
+    GR=(0.70,0.22,0.15); yg=ye-0.08; zg=JZ+0.92
+    boxaa(rot,(-JW-0.1,ye-0.12,JZ-0.06),(JW+0.1,ye+0.02,JZ+0.12),GR,30)
+    for sx in (-1,1):
+        boxaa(rot,(sx*JW-0.07,ye-0.2,JZ+0.1),(sx*JW+0.07,ye-0.04,JZ+0.34),GR,30)
+        beam(rot,(sx*JW,yg,JZ+0.1),(sx*JW,yg,zg),0.08,GR,30)
+    beam(rot,(-JW,yg,zg),(JW,yg,zg),0.07,GR,30); beam(rot,(-JW,yg,(JZ+zg)/2+0.05),(JW,yg,(JZ+zg)/2+0.05),0.06,GR,30)
+    beam(rot,(0.45*JW,yg,zg),(0.45*JW,yg,zg-0.55),0.025,DARK,30)
     # strėlės ankštinis kabliukas ir pakabos (pendant) – iš bokšto galvos viršaus
     yp=0.62*JIB0
     for sx in (-1,1):

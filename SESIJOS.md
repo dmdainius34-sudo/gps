@@ -1,4 +1,5 @@
 ## 2026-12-18 – planšetė
+- CTT-331 pagal lankstinuko brėžinį (išmatuota 600 dpi): 5 sekcija žemėja pirmus ~5 m 2,54→2,18, 6 lygi 2,18, 7 žemėja visu ilgiu 2,18→1,85 (todėl nuožulni atrodo tik 45 m strėlė), 8–13 lygios 1,85; visų strėlių galas nukirstas stačiai, trikampėlis už jo – skridinys (vartotojas). `TAPER` generatoriuje, Model tipSwitch 1, tipEnd NaN.
 - CTT-181 strėlės galas P1 – nukirstas stačiai paskutinės sekcijos aukščiu (lankstinuko brėžinys), be nuolydžio; `tipEnd` NaN – vidinis galo skridinys po lygia juosta.
 - Galo uždarymas perkeltas UŽ paskutinio strėlės trikampio (vartotojo nuotrauka): aikštelė su rifliuota plokšte (CTT-331 / LH 290 0,6 m, CTT-181 0,45 m), raudonas rėmas, U turėklas (stovai išoriniuose kampuose, du skersiniai, šonai iki strėlės galo), grandinėlė angoje dešinėje.
 - Visų kranų strėlės gale – raudonas uždarymo rėmas (vartotojo nuotrauka): apatinė sija-buferis, atramos ratams ant apatinių juostų, du stovai, du skersiniai, grandinėlė – karutis neišvažiuoja. CTT-181 pagal lankstinuko brėžinį: 25 sekcija žemėja tolygiai 2,20→1,83, 6 – 1,80→1,30 visu ilgiu (`TAPER`); galo variantas po 6 sekcijos – žemas (`tipSwitch` 3 → 2).

@@ -74,7 +74,8 @@ object Crane3D {
         Model("CTT-331", "crane_ft.bin", 44.65, 17.0, 2.25, -18.0, -8.01, -6.0, 3.96, 25.0, true, 0.0, 1.0, 5.51, 4.16, 6.73, 39.45, 45.0, 19.9, false, 2.44, 2.44, 0.85, -15.98, 5.51, JIB_OPT, tdY = 5.8, tdZ = 4.81, tsY = 6.7, tsX1 = -0.05, tsX2 = -0.05,
             // lankstinukas CTT 331-16 HD23: 40 m = sekcijos 14+15+4+5+6 + galas P1, kiekviena +5 m – sekcijos 7…13 (iki 75 m);
             // kablys (karučio centras) prie ribotuvo – 1,3 m iki strėlės galo (CTT-181 – 1,5 m: 65 + 1,5 = 66,5 m); galas P1 modelyje 1,3 m – karutis sustoja ties jo pradžia
-            jibBase = 40.0, tipOff = 1.3, tipLen = 1.3,
+            // brėžinys: 7 sekcija žemėja 2,18→1,85 – 45 m strėlės galas jau žemas (tipSwitch 1); galai nukirsti stačiai (tipEnd NaN)
+            jibBase = 40.0, tipOff = 1.3, tipLen = 1.3, tipSwitch = 1, tipEnd = Double.NaN,
             optNames = listOf("7", "8", "9", "10", "11", "12", "13"), baseNames = listOf("14", "15", "4", "5", "6"), baseEnds = doubleArrayOf(7.18, 17.39, 22.77, 33.06, 43.35)),
         Model("Bėginis", "crane_rail.bin", 31.14, 18.28, 1.4, -16.24, -3.35, -2.3, 0.8, 9.1, false, 3.92, 14.5, 2.2, 1.4, 7.9, 14.5, 31.1, 18.3, true, 2.99),
         // CTT-181/B-8 TS21 (Terex dalių sąrašas ir nuotraukos 2026-12-15; tools/crane_models/ctt181_gen.py): bokštas TS21 2,1 m (brėžinyje 1,90), strėlė 1,11 m pločio,

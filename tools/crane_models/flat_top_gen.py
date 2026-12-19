@@ -30,6 +30,7 @@ YT=1.2+3*15.8/8  # uodegos viršutinė santvara (nuo galvos) iki y = −YT (šon
 JSECS=[('14',11.96,2.49,'B',1),('15',10.21,2.51,'W',1),('4',5.38,2.54,'W',1),('5',10.29,2.54,'W',1),('6',10.29,2.18,'W',1),
        ('7',5.28,2.18,'W',21),('8',5.26,1.85,'W',22),('9',5.23,1.85,'W',23),('10',5.18,1.85,'W',24),('11',5.16,1.85,'W',25),
        ('12',5.13,1.85,'W',26),('13',5.11,1.85,'W',27)]   # B – Terex raudona (modelyje mėlyna)
+TAPER={'5':(2.18,0.5),'7':(1.85,1.0)}   # lankstinuko brėžinys: 5 žemėja pirmus ~5 m (2,54→2,18), 7 – visu ilgiu (2,18→1,85)
 JTIP=1.3   # galas P1: lankstinukai – kablys prie ribotuvo 1,3 m iki strėlės galo (CTT-181 – 1,5: 65 + 1,5 = 66,5 m); Arcomet 2,26 m – su jungtimi
 S14Y0=1.2-0.5*11.96   # sekcija 14: kvadratinė pusė – virš uodegos ir galvos (iki galvos priekio y = +1,2), tada susieina į trikampį
 JIB=S14Y0+sum(x[1] for x in JSECS if x[4]==1)+JTIP; TAIL=17.0; TR=25.0   # JIB – 40 m konfigūracijos galas
@@ -352,9 +353,11 @@ def build(lod):
         if nm=='14': y=sec14(rot,S14Y0,col,lod); prevH=hh; continue
         n=max(2,int(round(ln/2.6))) if not lod else max(1,int(round(ln/5.2)))
         h0=(prevH if prevH is not None else hh)-0.17; h1=hh-0.17
+        tp=TAPER.get(nm); he=(tp[0] if tp else hh)-0.17   # nuožulni sekcija: galo aukštis ir žemėjanti ilgio dalis
         for i in range(n):
             y0=y+ln*i/n; y1=y+ln*(i+1)/n
-            za=JZ+(h0 if i==0 else h1); zb=JZ+h1
+            if tp: za=JZ+h0+(he-h0)*min(1.0,i/n/tp[1]); zb=JZ+h0+(he-h0)*min(1.0,(i+1)/n/tp[1])
+            else: za=JZ+(h0 if i==0 else h1); zb=JZ+h1
             L0=(-JW,y0,JZ); R0=(JW,y0,JZ); T0=(0,y0,za); L1=(-JW,y1,JZ); R1=(JW,y1,JZ); T1=(0,y1,zb)
             beam(rot,L0,L1,0.17,col,kk); beam(rot,R0,R1,0.17,col,kk); beam(rot,T0,T1,0.15,col,kk)
             tj=0.12 if i==0 else 0.07                                                          # sandūros rėmas storesnis
@@ -365,13 +368,13 @@ def build(lod):
             beam(rot,T0,L1,0.065,col,kk); beam(rot,T0,R1,0.065,col,kk)
             if not lod: beam(rot,L0 if k%2==0 else R0,R1 if k%2==0 else L1,0.05,col,kk)
             k+=1
-        y+=ln; prevH=hh
+        y+=ln; prevH=TAPER[nm][0] if nm in TAPER else hh
         if nm=='6': y40=y
     # strėlės galas (Jib Tip; modelyje 1,3 m – karučio centras prie ribotuvo ties galo pradžia, kaip CTT-181; galo aukštis 1,47 m): viršutinė juosta nusileidžia, galinis rėmas ir atrama
     # strėlės galas: du variantai pagal paskutinės sekcijos aukštį – 30 (po 6 / 7, 2,18 m), 31 (po 8…13, 1,85 m), kad nebūtų laiptelio;
     # gale išorėje – karučio lyno skridinys
     for (kk,hl) in ((30,2.18),(31,1.85)):
-        y=y40; ye=y+JTIP; zl=JZ+hl-0.17; ze=JZ+1.47-0.17
+        y=y40; ye=y+JTIP; zl=JZ+hl-0.17; ze=zl   # galas nukirstas stačiai paskutinės sekcijos aukščiu; trikampėlis brėžinyje – skridinys (vartotojas)
         boxaa(rot,(-0.15,y-0.15,zl-0.04),(0.15,y+0.15,zl+0.04),GREY,kk)                      # sandūra su paskutine sekcija: paguldytos ausys
         cyl(rot,(0.0,y,zl-0.20),(0.0,y,zl+0.20),0.075,12 if not lod else 6,DARK,kk)           # stačias juodas kaištis
         for sx in (-1,1): beam(rot,(sx*JW,y,JZ),(sx*JW,ye,JZ),0.17,WHITE,kk); beam(rot,(sx*JW,y,JZ),(0,y,zl),0.12,WHITE,kk)

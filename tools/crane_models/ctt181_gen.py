@@ -460,7 +460,7 @@ def build(lod):
     # strėlės galas: du variantai pagal paskutinės sekcijos aukštį – 30 (po 6 / 7, 2,18 m), 31 (po 8…13, 1,85 m), kad nebūtų laiptelio;
     # gale išorėje – karučio lyno skridinys
     for (kk,hl) in ((30,1.8),(31,1.3)):
-        y=y40; ye=y+JTIP; zl=JZ+hl-0.17; ze=JZ+1.1-0.17
+        y=y40; ye=y+JTIP; zl=JZ+hl-0.17; ze=zl   # galas nukirstas stačiai – paskutinės sekcijos aukščiu (lankstinuko brėžinys, vartotojas)
         boxaa(rot,(-0.12,y-0.12,zl-0.035),(0.12,y+0.12,zl+0.035),GREY,kk)                    # sandūra su paskutine sekcija: ausys
         cyl(rot,(0.0,y,zl-0.16),(0.0,y,zl+0.16),0.06,12 if not lod else 6,DARK,kk)            # stačias juodas kaištis
         for sx in (-1,1): beam(rot,(sx*JW,y,JZ),(sx*JW,ye,JZ),0.17,WHITE,kk); beam(rot,(sx*JW,y,JZ),(0,y,zl),0.12,WHITE,kk)

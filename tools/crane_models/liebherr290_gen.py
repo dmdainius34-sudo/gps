@@ -169,15 +169,21 @@ def build(lod):
     for sx in (-1,1): beam(rot,(sx*JW,ye,JZ),(0,ye,zl),0.14,YEL,30)
     beam(rot,(-JW,ye,JZ),(JW,ye,JZ),0.14,YEL,30)
     cyl(rot,(-0.1,ye+0.1,JZ-0.3),(0.1,ye+0.1,JZ-0.3),0.22,10 if not lod else 6,DARK,30)       # lyno skridinys gale
-    # strėlės galo uždarymas (vartotojo nuotrauka): raudonas rėmas skersai galo – kad karutis neišvažiuotų: apatinė sija-buferis,
-    # atramos ratams ant apatinių juostų, du stovai, viršutinis ir vidurinis skersiniai, grandinėlė
-    GR=(0.70,0.22,0.15); yg=ye-0.08; zg=JZ+0.92
-    boxaa(rot,(-JW-0.1,ye-0.12,JZ-0.06),(JW+0.1,ye+0.02,JZ+0.12),GR,30)
+    # strėlės galo uždarymas (vartotojo nuotraukos): UŽ paskutinio strėlės trikampio – aikštelė (rifliuota plokštė) su raudonu rėmu ir
+    # U formos turėklu (du stovai išoriniuose kampuose, viršutinis ir vidurinis skersiniai, šonai iki strėlės galo), grandinėlė dešinėje;
+    # apatinė sija-buferis ir atramos ratams ant apatinių juostų – karutis neišvažiuoja
+    GR=(0.70,0.22,0.15); PL=(0.45,0.44,0.42); zg=JZ+0.92; yo=ye+0.6; W=JW+0.08; zm=(JZ+zg)/2+0.05
+    boxaa(rot,(-W,ye,JZ+0.06),(W,yo,JZ+0.1),PL,30)                                   # rifliuota plokštė
+    beam(rot,(-W,ye,JZ),(W,ye,JZ),0.12,GR,30); beam(rot,(-W,yo,JZ),(W,yo,JZ),0.12,GR,30)   # rėmas
     for sx in (-1,1):
-        boxaa(rot,(sx*JW-0.07,ye-0.2,JZ+0.1),(sx*JW+0.07,ye-0.04,JZ+0.34),GR,30)
-        beam(rot,(sx*JW,yg,JZ+0.1),(sx*JW,yg,zg),0.08,GR,30)
-    beam(rot,(-JW,yg,zg),(JW,yg,zg),0.07,GR,30); beam(rot,(-JW,yg,(JZ+zg)/2+0.05),(JW,yg,(JZ+zg)/2+0.05),0.06,GR,30)
-    beam(rot,(0.45*JW,yg,zg),(0.45*JW,yg,zg-0.55),0.025,DARK,30)
+        beam(rot,(sx*W,ye,JZ),(sx*W,yo,JZ),0.12,GR,30)
+        boxaa(rot,(sx*JW-0.07,ye-0.2,JZ+0.1),(sx*JW+0.07,ye-0.04,JZ+0.34),GR,30)        # atramos ratams
+        beam(rot,(sx*W,yo,JZ),(sx*W,yo,zg),0.07,GR,30)                                  # stovai išoriniuose kampuose
+    for z,t in ((zg,0.06),(zm,0.05)):
+        beam(rot,(-W,yo,z),(W,yo,z),t,GR,30)                                            # skersai
+        beam(rot,(-W,yo,z),(-W,ye,z),t,GR,30)                                           # kairys šonas iki strėlės galo
+        beam(rot,(W,yo,z),(W,ye+0.25*(0.6),z),t,GR,30)                                   # dešinys – trumpesnis (anga)
+    beam(rot,(W,ye+0.25*(0.6),zg),(W,ye+0.15*(0.6),JZ+0.12),0.025,DARK,30)              # grandinėlė
     # strėlės ankštinis kabliukas ir pakabos (pendant) – iš bokšto galvos viršaus
     yp=0.62*JIB0
     for sx in (-1,1):

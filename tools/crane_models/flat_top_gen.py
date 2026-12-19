@@ -31,7 +31,7 @@ JSECS=[('14',11.96,2.49,'B',1),('15',10.21,2.51,'W',1),('4',5.38,2.54,'W',1),('5
        ('7',5.28,2.18,'W',21),('8',5.26,1.85,'W',22),('9',5.23,1.85,'W',23),('10',5.18,1.85,'W',24),('11',5.16,1.85,'W',25),
        ('12',5.13,1.85,'W',26),('13',5.11,1.85,'W',27)]   # B – Terex raudona (modelyje mėlyna)
 TAPER={'5':(2.18,0.5),'7':(1.85,1.0)}   # lankstinuko brėžinys: 5 žemėja pirmus ~5 m (2,54→2,18), 7 – visu ilgiu (2,18→1,85)
-JTIP=1.3   # galas P1: lankstinukai – kablys prie ribotuvo 1,3 m iki strėlės galo (CTT-181 – 1,5: 65 + 1,5 = 66,5 m); Arcomet 2,26 m – su jungtimi
+JTIP=0.0   # P1 (Jib Tip / punta) – galo uždarymas su skridiniu, ne santvaros sekcija: paskutinė sekcija baigiasi kablys + 1,3 m. Anksčiau 1,3 — galas P1: lankstinukai – kablys prie ribotuvo 1,3 m iki strėlės galo (CTT-181 – 1,5: 65 + 1,5 = 66,5 m); Arcomet 2,26 m – su jungtimi
 S14Y0=1.2-0.5*11.96   # sekcija 14: kvadratinė pusė – virš uodegos ir galvos (iki galvos priekio y = +1,2), tada susieina į trikampį
 JIB=S14Y0+sum(x[1] for x in JSECS if x[4]==1)+JTIP; TAIL=17.0; TR=25.0   # JIB – 40 m konfigūracijos galas
 CAB0=JZ-0.05-2.11   # LX kabinos (aukštis 2,11 m) grindys virš sukimosi lygio: stogas iki strėlės apačios (vartotojas)
@@ -377,11 +377,15 @@ def build(lod):
         y=y40; ye=y+JTIP; zl=JZ+hl-0.17; ze=zl   # galas nukirstas stačiai paskutinės sekcijos aukščiu; trikampėlis brėžinyje – skridinys (vartotojas)
         boxaa(rot,(-0.15,y-0.15,zl-0.04),(0.15,y+0.15,zl+0.04),GREY,kk)                      # sandūra su paskutine sekcija: paguldytos ausys
         cyl(rot,(0.0,y,zl-0.20),(0.0,y,zl+0.20),0.075,12 if not lod else 6,DARK,kk)           # stačias juodas kaištis
-        for sx in (-1,1): beam(rot,(sx*JW,y,JZ),(sx*JW,ye,JZ),0.17,tc,kk); beam(rot,(sx*JW,y,JZ),(0,y,zl),0.12,tc,kk)
-        beam(rot,(0,y,zl),(0,ye,ze),0.15,tc,kk); beam(rot,(-JW,y,JZ),(JW,y,JZ),0.13,tc,kk)
-        Le=(-JW,ye,JZ); Re=(JW,ye,JZ); Te=(0,ye,ze)
-        beam(rot,Le,Re,0.1,tc,kk); beam(rot,Le,Te,0.09,tc,kk); beam(rot,Re,Te,0.09,tc,kk)
-        for sx in (-1,1): beam(rot,(sx*JW,y,JZ),(0,ye,ze),0.065,tc,kk)
+        if JTIP>0.01:   # santvaros galas už paskutinės sekcijos (nebenaudojama – P1 yra uždarymas, ne santvara)
+            for sx in (-1,1): beam(rot,(sx*JW,y,JZ),(sx*JW,ye,JZ),0.17,tc,kk); beam(rot,(sx*JW,y,JZ),(0,y,zl),0.12,tc,kk)
+            beam(rot,(0,y,zl),(0,ye,ze),0.15,tc,kk); beam(rot,(-JW,y,JZ),(JW,y,JZ),0.13,tc,kk)
+            Le=(-JW,ye,JZ); Re=(JW,ye,JZ); Te=(0,ye,ze)
+            beam(rot,Le,Re,0.1,tc,kk); beam(rot,Le,Te,0.09,tc,kk); beam(rot,Re,Te,0.09,tc,kk)
+            for sx in (-1,1): beam(rot,(sx*JW,y,JZ),(0,ye,ze),0.065,tc,kk)
+        else:   # paskutinės sekcijos galinis rėmas – stačias trikampis (nukirsta); už jo tvirtinamas P1 (uždarymas, skridinys)
+            Le=(-JW,ye,JZ); Re=(JW,ye,JZ); Te=(0,ye,ze)
+            beam(rot,Le,Re,0.13,tc,kk); beam(rot,Le,Te,0.12,tc,kk); beam(rot,Re,Te,0.12,tc,kk)
         boxaa(rot,(-0.35,ye-0.1,JZ-0.35),(0.35,ye+0.1,JZ+0.1),tc,kk)                      # galo atrama
         # strėlės galo uždarymas (vartotojo nuotraukos): UŽ paskutinio strėlės trikampio – aikštelė (rifliuota plokštė) su raudonu rėmu ir
         # U formos turėklu (du stovai išoriniuose kampuose, viršutinis ir vidurinis skersiniai, šonai iki strėlės galo), grandinėlė dešinėje;
@@ -400,7 +404,7 @@ def build(lod):
         beam(rot,(W,ye+0.25*(0.6),zg),(W,ye+0.15*(0.6),JZ+0.12),0.025,DARK,kk)              # grandinėlė
         for x in (-0.04,0.16): boxaa(rot,(x-0.02,ye+0.05,JZ-0.45),(x+0.02,ye+0.45,JZ),tc,kk)   # skridinio laikikliai
         cyl(rot,(-0.01,ye+0.3,JZ-0.25),(0.13,ye+0.3,JZ-0.25),0.18,10 if not lod else 6,DARK,kk)          # karučio lyno skridinys (x −0,2)
-        zTop=zl+(ze-zl)*(JTIP-1.0)/JTIP; zI=zTop-0.32                                                     # vidinis galo skridinys po viršutine juosta
+        zTop=zl; zI=zTop-0.32                                                       # vidinis galo skridinys po viršutine juosta
         top_sheave(ye-1.0,zTop,kk,0.075)                                                                    # vidinis galo skridinys (kaip nuotraukoje)
         boxaa(rot,(-0.12,ye-0.36,JZ-0.08),(0.0,ye-0.22,JZ+0.04),DARK,kk)                                  # kėlimo lyno galo tvirtinimas (mažas, juodas, apačioje viduje)
         boxaa(rot,(-0.1,ye-0.23,JZ-0.07),(-0.02,ye-0.05,JZ+0.03),tc,kk)                                # jo laikiklis – privirintas prie galinio skersinio ir atramos (vartotojas)

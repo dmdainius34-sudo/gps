@@ -23,3 +23,4 @@ uodega 15,4 m nuo ašies, galas už 65 m – 1,5 m, nuo bokšto viršaus iki str
 Strėlė savaime laikanti, trikampio pjūvio, apatinių juostų pločio 1,11 m; pirma sekcija iš dalies yra uodegos dalis (gervė, ribotuvai).
 Modelyje: SUP 0,6 + RU 0,7 (žiedai), CTH 3,0, jungiasi su Crane3D.Model („CTT-181“, crane_181.bin; jibBase 35, tipSwitch 3, drumTail false).
 Karutis lankstinuko brėžinyje (mastelis pagal 5,20 m sekcijas 5…10): tarp ratų centrų ≈ 1,25 m (modelyje ratai ±0,625).
+P1 („Jib point section“, 0,90 × 1,30 × 1,10 m, 70 kg) – ne santvaros sekcija, o strėlės galo uždarymas (aikštelė su turėklu, karučio lyno skridinys, atramos): lankstinuke matmuo 1,5 m ir strėlė 66,5 m – iki paskutinės sekcijos galo. Modelyje paskutinė sekcija baigiasi ties kablys + 1,5 m, P1 – už jos; sekcijų ilgiai iš dalių sąrašo tada beveik sutampa su lankstinuku (35 m strėlės sekcijos baigiasi 36,7 m, turėtų 36,5).

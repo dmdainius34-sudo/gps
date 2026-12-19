@@ -29,7 +29,8 @@ YT=1.2+3*15.8/8
 JSECS=[('22',11.9,2.4,'B',1),('23',10.3,2.2,'W',1),('24',10.3,2.2,'W',1),('25',10.3,1.83,'W',1),
        ('5',5.22,1.8,'W',21),('6',5.2,1.8,'W',22),('7',5.2,1.3,'W',23),('8',5.2,1.3,'W',24),('9',5.2,1.3,'W',25),('10',5.2,1.3,'W',26)]
 TAPER={'25':1.83,'6':1.3}   # nuožulnios sekcijos: galo aukštis, m (pradžia – ankstesnės sekcijos aukštis)
-JTIP=1.5         # galas P1 (0,9 m) + atrama
+JTIP=0.0         # P1 (Jib point section 0,90 m, 70 kg) – galo uždarymas su skridiniu, ne santvara: paskutinė sekcija baigiasi kablys + 1,5 m (anksčiau 1,5)
+#         # galas P1 (0,9 m) + atrama
 S14Y0=5.8-11.9   # sekcija 22 (raudona, 11,9 m) – centruota ties bokšto ašimi: 5,8 m prieš ašį ir 6,1 m už jos (vartotojo atkarpa tikro CTT 181 nuotraukoje: ±6 m)
 PS=1.8           # kėlimo skridinių blokas (po sekcijos 22 priekiu) pastumtas į priekį: nuotraukoje lynai kabo ~4,2 m prieš ašį
 JIB=S14Y0+sum(x[1] for x in JSECS if x[4]==1)+JTIP; TAIL=14.4; TR=20.0   # JIB – 35 m konfigūracijos galas
@@ -463,11 +464,15 @@ def build(lod):
         y=y40; ye=y+JTIP; zl=JZ+hl-0.17; ze=zl   # galas nukirstas stačiai – paskutinės sekcijos aukščiu (lankstinuko brėžinys, vartotojas)
         boxaa(rot,(-0.12,y-0.12,zl-0.035),(0.12,y+0.12,zl+0.035),GREY,kk)                    # sandūra su paskutine sekcija: ausys
         cyl(rot,(0.0,y,zl-0.16),(0.0,y,zl+0.16),0.06,12 if not lod else 6,DARK,kk)            # stačias juodas kaištis
-        for sx in (-1,1): beam(rot,(sx*JW,y,JZ),(sx*JW,ye,JZ),0.17,tc,kk); beam(rot,(sx*JW,y,JZ),(0,y,zl),0.12,tc,kk)
-        beam(rot,(0,y,zl),(0,ye,ze),0.15,tc,kk); beam(rot,(-JW,y,JZ),(JW,y,JZ),0.13,tc,kk)
-        Le=(-JW,ye,JZ); Re=(JW,ye,JZ); Te=(0,ye,ze)
-        beam(rot,Le,Re,0.1,tc,kk); beam(rot,Le,Te,0.09,tc,kk); beam(rot,Re,Te,0.09,tc,kk)
-        for sx in (-1,1): beam(rot,(sx*JW,y,JZ),(0,ye,ze),0.065,tc,kk)
+        if JTIP>0.01:   # santvaros galas už paskutinės sekcijos (nebenaudojama – P1 yra uždarymas, ne santvara)
+            for sx in (-1,1): beam(rot,(sx*JW,y,JZ),(sx*JW,ye,JZ),0.17,tc,kk); beam(rot,(sx*JW,y,JZ),(0,y,zl),0.12,tc,kk)
+            beam(rot,(0,y,zl),(0,ye,ze),0.15,tc,kk); beam(rot,(-JW,y,JZ),(JW,y,JZ),0.13,tc,kk)
+            Le=(-JW,ye,JZ); Re=(JW,ye,JZ); Te=(0,ye,ze)
+            beam(rot,Le,Re,0.1,tc,kk); beam(rot,Le,Te,0.09,tc,kk); beam(rot,Re,Te,0.09,tc,kk)
+            for sx in (-1,1): beam(rot,(sx*JW,y,JZ),(0,ye,ze),0.065,tc,kk)
+        else:   # paskutinės sekcijos galinis rėmas – stačias trikampis (nukirsta); už jo tvirtinamas P1 (uždarymas, skridinys)
+            Le=(-JW,ye,JZ); Re=(JW,ye,JZ); Te=(0,ye,ze)
+            beam(rot,Le,Re,0.13,tc,kk); beam(rot,Le,Te,0.12,tc,kk); beam(rot,Re,Te,0.12,tc,kk)
         boxaa(rot,(-0.35,ye-0.1,JZ-0.35),(0.35,ye+0.1,JZ+0.1),tc,kk)                      # galo atrama
         # strėlės galo uždarymas (vartotojo nuotraukos): UŽ paskutinio strėlės trikampio – aikštelė (rifliuota plokštė) su raudonu rėmu ir
         # U formos turėklu (du stovai išoriniuose kampuose, viršutinis ir vidurinis skersiniai, šonai iki strėlės galo), grandinėlė dešinėje;
@@ -486,7 +491,7 @@ def build(lod):
         beam(rot,(W,ye+0.25*(0.45),zg),(W,ye+0.15*(0.45),JZ+0.12),0.025,DARK,kk)              # grandinėlė
         for x in (-0.04,0.16): boxaa(rot,(x-0.02,ye+0.05,JZ-0.45),(x+0.02,ye+0.45,JZ),tc,kk)   # skridinio laikikliai
         cyl(rot,(-0.01,ye+0.3,JZ-0.25),(0.13,ye+0.3,JZ-0.25),0.18,10 if not lod else 6,DARK,kk)          # karučio lyno skridinys (x −0,2)
-        zTop=zl+(ze-zl)*(JTIP-1.0)/JTIP; zI=zTop-0.32                                                     # vidinis galo skridinys po viršutine juosta
+        zTop=zl; zI=zTop-0.32                                                       # vidinis galo skridinys po viršutine juosta
         cyl(rot,(0.13,ye-1.0,zI),(0.27,ye-1.0,zI),0.15,10 if not lod else 6,DARK,kk)
         beam(rot,(0.2,ye-1.0,zI),(0.0,ye-1.0,zTop),0.04,tc,kk)
         boxaa(rot,(-0.12,ye-0.36,JZ-0.08),(0.0,ye-0.22,JZ+0.04),DARK,kk)                                  # kėlimo lyno galo tvirtinimas (mažas, juodas, apačioje viduje)

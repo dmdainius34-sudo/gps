@@ -347,8 +347,8 @@ def build(lod):
         cyl(rot,(-0.07,y,zs),(0.07,y,zs),0.035,8,GREY,kind)                                                      # ašis
     y=1.2; prevH=None; k=0
     y40=None
-    for (nm,ln,hh,cc,kk) in JSECS:
-        col=BLUE if cc=='B' else WHITE
+    for si,(nm,ln,hh,cc,kk) in enumerate(JSECS):
+        col=BLUE if si%2==0 else WHITE   # sekcijos pakaitomis mėlyna / balta (14 – mėlyna) – matosi sandūros ir numeriai (vartotojas)
         if nm=='14': y=sec14(rot,S14Y0,col,lod); prevH=hh; continue
         n=max(2,int(round(ln/2.6))) if not lod else max(1,int(round(ln/5.2)))
         h0=(prevH if prevH is not None else hh)-0.17; h1=hh-0.17
@@ -372,6 +372,8 @@ def build(lod):
     # gale išorėje – karučio lyno skridinys
     for (kk,hl) in ((30,2.18),(31,1.85)):
         y=y40; ye=y+JTIP; zl=JZ+hl-0.17; ze=JZ+1.47-0.17
+        boxaa(rot,(-0.15,y-0.15,zl-0.04),(0.15,y+0.15,zl+0.04),GREY,kk)                      # sandūra su paskutine sekcija: paguldytos ausys
+        cyl(rot,(0.0,y,zl-0.20),(0.0,y,zl+0.20),0.075,12 if not lod else 6,DARK,kk)           # stačias juodas kaištis
         for sx in (-1,1): beam(rot,(sx*JW,y,JZ),(sx*JW,ye,JZ),0.17,WHITE,kk); beam(rot,(sx*JW,y,JZ),(0,y,zl),0.12,WHITE,kk)
         beam(rot,(0,y,zl),(0,ye,ze),0.15,WHITE,kk); beam(rot,(-JW,y,JZ),(JW,y,JZ),0.13,WHITE,kk)
         Le=(-JW,ye,JZ); Re=(JW,ye,JZ); Te=(0,ye,ze)

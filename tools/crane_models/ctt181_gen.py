@@ -434,8 +434,8 @@ def build(lod):
     zt=JZ+JSECS[-1][2]-0.17
     y=S14Y0; prevH=None; k=0   # CTT 181: visa strėlė (ir šaknies sekcija 22) – paprastas trikampis pjūvis, be V pastiprinimo
     y40=None
-    for (nm,ln,hh,cc,kk) in JSECS:
-        col=BLUE if cc=='B' else WHITE
+    for si,(nm,ln,hh,cc,kk) in enumerate(JSECS):
+        col=BLUE if si%2==0 else WHITE   # sekcijos pakaitomis mėlyna / balta (22 – mėlyna) – matosi sandūros ir numeriai (vartotojas)
         n=max(2,int(round(ln/2.6))) if not lod else max(1,int(round(ln/5.2)))
         h0=(prevH if prevH is not None else hh)-0.17; h1=hh-0.17
         for i in range(n):
@@ -444,6 +444,9 @@ def build(lod):
             L0=(-JW,y0,JZ); R0=(JW,y0,JZ); T0=(0,y0,za); L1=(-JW,y1,JZ); R1=(JW,y1,JZ); T1=(0,y1,zb)
             beam(rot,L0,L1,0.14,col,kk); beam(rot,R0,R1,0.14,col,kk); beam(rot,T0,T1,0.12,col,kk)
             tj=0.12 if i==0 else 0.07                                                          # sandūros rėmas storesnis
+            if i==0 and si>0:   # sekcijų sandūra (kaip CTT-331): viršutinėje juostoje paguldytos ausys ir stačias juodas kaištis
+                boxaa(rot,(-0.12,y0-0.12,za-0.035),(0.12,y0+0.12,za+0.035),GREY,kk)
+                cyl(rot,(0.0,y0,za-0.16),(0.0,y0,za+0.16),0.06,12 if not lod else 6,DARK,kk)
             beam(rot,L0,R0,tj+0.01,col,kk); beam(rot,L0,T0,tj,col,kk); beam(rot,R0,T0,tj,col,kk)
             beam(rot,T0,L1,0.065,col,kk); beam(rot,T0,R1,0.065,col,kk)
             if not lod: beam(rot,L0 if k%2==0 else R0,R1 if k%2==0 else L1,0.05,col,kk)
@@ -455,6 +458,8 @@ def build(lod):
     # gale išorėje – karučio lyno skridinys
     for (kk,hl) in ((30,1.8),(31,1.3)):
         y=y40; ye=y+JTIP; zl=JZ+hl-0.17; ze=JZ+1.1-0.17
+        boxaa(rot,(-0.12,y-0.12,zl-0.035),(0.12,y+0.12,zl+0.035),GREY,kk)                    # sandūra su paskutine sekcija: ausys
+        cyl(rot,(0.0,y,zl-0.16),(0.0,y,zl+0.16),0.06,12 if not lod else 6,DARK,kk)            # stačias juodas kaištis
         for sx in (-1,1): beam(rot,(sx*JW,y,JZ),(sx*JW,ye,JZ),0.17,WHITE,kk); beam(rot,(sx*JW,y,JZ),(0,y,zl),0.12,WHITE,kk)
         beam(rot,(0,y,zl),(0,ye,ze),0.15,WHITE,kk); beam(rot,(-JW,y,JZ),(JW,y,JZ),0.13,WHITE,kk)
         Le=(-JW,ye,JZ); Re=(JW,ye,JZ); Te=(0,ye,ze)

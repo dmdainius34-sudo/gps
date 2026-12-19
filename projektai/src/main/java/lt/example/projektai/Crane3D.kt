@@ -58,7 +58,9 @@ object Crane3D {
                 /** Strėlės galas už nominalaus siekio (c.jib – kablys ties ribotuvu), m: visiems 1,5 (Terex brėžinys: kablys 65 m, strėlės galas 66,5 m). */
                 val tipOff: Double = 1.5,
                 /** Kėlimo skridinių bloko poslinkis į priekį (m) lyginant su CTT-331 (2,6 / 1,6 / 3,2 m nuo ašies). */
-                val pulShift: Double = 0.0) {
+                val pulShift: Double = 0.0,
+                /** Matavimui (📏): papildomų sekcijų (rūšys 21…) numeriai, bazinės strėlės sekcijų numeriai ir jų galai (y modelyje, m). */
+                val optNames: List<String> = emptyList(), val baseNames: List<String> = emptyList(), val baseEnds: DoubleArray = DoubleArray(0)) {
         var mesh: Array<Mesh> = emptyArray()
     }
     private val JIB_OPT = doubleArrayOf(5.28, 5.26, 5.23, 5.18, 5.16, 5.13, 5.11)   // sekcijos 7…13 (Arcomet)
@@ -72,12 +74,14 @@ object Crane3D {
         Model("CTT-331", "crane_ft.bin", 44.65, 17.0, 2.25, -18.0, -8.01, -6.0, 3.96, 25.0, true, 0.0, 1.0, 5.51, 4.16, 6.73, 39.45, 45.0, 19.9, false, 2.44, 2.44, 0.85, -15.98, 5.51, JIB_OPT, tdY = 5.8, tdZ = 4.81, tsY = 6.7, tsX1 = -0.05, tsX2 = -0.05,
             // lankstinukas CTT 331-16 HD23: 40 m = sekcijos 14+15+4+5+6 + galas P1, kiekviena +5 m – sekcijos 7…13 (iki 75 m);
             // kablys (karučio centras) prie ribotuvo – 1,3 m iki strėlės galo (CTT-181 – 1,5 m: 65 + 1,5 = 66,5 m); galas P1 modelyje 1,3 m – karutis sustoja ties jo pradžia
-            jibBase = 40.0, tipOff = 1.3, tipLen = 1.3),
+            jibBase = 40.0, tipOff = 1.3, tipLen = 1.3,
+            optNames = listOf("7", "8", "9", "10", "11", "12", "13"), baseNames = listOf("14", "15", "4", "5", "6"), baseEnds = doubleArrayOf(7.18, 17.39, 22.77, 33.06, 43.35)),
         Model("Bėginis", "crane_rail.bin", 31.14, 18.28, 1.4, -16.24, -3.35, -2.3, 0.8, 9.1, false, 3.92, 14.5, 2.2, 1.4, 7.9, 14.5, 31.1, 18.3, true, 2.99),
         // CTT-181/B-8 TS21 (Terex dalių sąrašas ir nuotraukos 2026-12-15; tools/crane_models/ctt181_gen.py): bokštas TS21 2,1 m (brėžinyje 1,90), strėlė 1,11 m pločio,
         // bazinė 35 m = sekcijos 22 + 23 + 24 + 25 + galas, papildomos 5…10 (+5 m iki 65 m), uodega 15,4 m, gervė prie bokšto
         Model("CTT-181", "crane_181.bin", 38.2, 15.4, 1.15, -15.4, -8.01, -6.0, 3.25, 20.0, true, 0.0, 1.0, 4.8, 3.45, 5.93, 32.9, 45.0, 15.4, false, 2.10, 2.10, 0.6, -5.2, 4.4, JIB_OPT_181,
-            jibBase = 35.0, tipSwitch = 3, tipHi = 1.63, tipLo = 1.13, tipLen = 1.5, tipEnd = 0.93, drumTail = false, tdY = -3.2, tipOff = 1.5, pulShift = 1.8),
+            jibBase = 35.0, tipSwitch = 3, tipHi = 1.63, tipLo = 1.13, tipLen = 1.5, tipEnd = 0.93, drumTail = false, tdY = -3.2, tipOff = 1.5, pulShift = 1.8,
+            optNames = listOf("5", "6", "7", "8", "9", "10"), baseNames = listOf("22", "23", "24", "25"), baseEnds = doubleArrayOf(5.8, 16.1, 26.4, 36.7)),
         // Liebherr 290 HC (1983 m. lankstinukas, vartotojo PDF 2026-12-16; tools/crane_models/liebherr290_gen.py): bokštas 2,3 m, strėlė 31,7…70 m, uodega 22,7 m
         Model("LH 290 HC", "crane_290.bin", 55.59, 22.7, 0.6, -22.7, -8.01, -6.0, 2.85, 25.0, true, 0.0, 1.0, 4.235, 3.01, 12.1, 30.0, 48.3, 22.7, false, 2.30, 2.30, 1.9, -15.8, 4.47,
             tipOff = 1.5, drumTail = true))
@@ -435,6 +439,165 @@ object Crane3D {
         if (y > CORE) CORE + (y - CORE) * kj else if (y < -CORE) -CORE + (y + CORE) * kt else y
 
     /**
+     * Krano modelio viršūnė → vieta (rytai, šiaurė, aukštis; m nuo krano pagrindo) – piešiant (project) ir matuojant (📏) ta pati.
+     * Karutis ir kablys – standūs: tik perkeliami į karučio vietą (anksčiau buvo suspaudžiami kartu su strėle – karutis atrodė trumpesnis).
+     */
+    private class Xf(val c: C, devHead: Double) {
+        val M = md(c); val slew = c.h
+        val kj = kjOf(c); val kt = (c.tail - CORE) / (M.tail0 - CORE)
+        val hd = hookDz(c); val twk = towerW(c) / M.mastW
+        val mx = if (c.cabR) -1.0 else 1.0
+        val nO = nOpt(c); val oSh = optShift(c)
+        val ty = trolleyY(c); val trD = ty - stretch(M.trolley0, kj, 1.0)
+        val az = Math.toRadians(azOf(c, devHead)); val ca = cos(az); val sa = sin(az)
+        private val rA = Math.toRadians((if (c.rail) c.railAz else 0.0) + c.trot); val rc = cos(rA); val rsn = sin(rA)
+        /** Ar ši rūšis rodoma (papildomos sekcijos – pagal siekį, galas – pagal paskutinės sekcijos aukštį). */
+        fun shown(kd: Int) = !(kd in 21..29 && kd - 21 >= nO) && !((kd == 30 && nO >= M.tipSwitch) || (kd == 31 && nO < M.tipSwitch))
+        fun apply(kd: Int, x0: Double, y0: Double, z0: Double, out: DoubleArray) {
+            if (kd != 0 && kd != 6) {
+                val x = x0 * mx   // kabina kitoje pusėje
+                // 9 – kėlimo būgnas: sukasi apie savo ašį pagal kablio padėtį (lynas vyniojamas, r ≈ 0,6 m), juda su uodegos galu
+                var yb = y0; var zb = z0
+                if (kd == 9 && !M.drumY.isNaN()) { val a = hd / 0.6; val cs = cos(a); val sn = sin(a); val dy = y0 - M.drumY; val dzz = z0 - M.drumZ
+                    yb = M.drumY + dy * cs - dzz * sn; zb = M.drumZ + dy * sn + dzz * cs }
+                // 10 – karučio būgnas (strėlėje virš kabinos): sukasi pagal karučio poslinkį
+                if (kd == 10) { val gy = M.tdY; val gz = if (M.tdZ.isNaN()) M.ropeTop + 1.0 else M.tdZ; val a = trD / 0.2; val cs = cos(a); val sn = sin(a)
+                    val dy = y0 - gy; val dzz = z0 - gz; yb = gy + dy * cs - dzz * sn; zb = gz + dy * sn + dzz * cs }
+                val y = when (kd) {
+                    4 -> yb - M.cwOut - c.tail
+                    9 -> if (M.drumTail) yb - M.cwOut - c.tail else stretch(yb, kj, kt)
+                    8 -> if (y0 <= M.cwOut + 3.5) y0 - M.cwOut - c.tail else stretch(y0, kj, kt)       // lynas: būgno galas – su atsvarais
+                    7 -> if (y0 >= M.trolley0 - 0.01) y0 - M.trolley0 + ty else stretch(y0, kj, kt)     // lynas: karučio galas – su karučiu
+                    2, 3, 5 -> y0 - M.trolley0 + ty                                                       // karutis, kablys – standūs
+                    30, 31 -> stretch(y0 + oSh, kj, kt)                                                   // strėlės galas – už paskutinės sekcijos
+                    10 -> stretch(yb, kj, kt)
+                    else -> stretch(y0, kj, kt) }
+                out[0] = x * ca + y * sa; out[1] = -x * sa + y * ca
+                out[2] = slew + zb + when (kd) { 2 -> hd; 3 -> hd * ((M.ropeTop - z0) / (M.ropeTop - M.hookTop0)).coerceIn(0.0, 1.0); else -> 0.0 }
+            } else {
+                val sx = if (M.norm || z0 > M.base) twk else 1.0; val xx = x0 * sx; val yy = y0 * sx
+                out[0] = xx * rc + yy * rsn; out[1] = -xx * rsn + yy * rc
+                out[2] = if (kd == 6) slew + z0 else if (M.norm) z0 * (slew - M.mastTop) else if (z0 <= M.base) z0 else M.base + (z0 - M.base) * (slew - M.base) / (M.slew0 - M.base)
+            }
+        }
+    }
+
+    // ---- 📏 matavimas ant krano modelio ----
+    /** Matavimo taškas – krano modelio viršūnė (detalusis modelis): kranas, trikampis, viršūnė. Juda kartu su detale (karutis, kablys, strėlė). */
+    class VRef(val id: Int, val tri: Int, val v: Int)
+
+    /** Viršūnės vieta dabar (rytai, šiaurė, aukštis m nuo krano pagrindo); false – krano / detalės nebėra (pvz. pakeista strėlė). */
+    fun vertexNow(r: VRef, devHead: Double, out: DoubleArray): Boolean {
+        val c = byId(r.id) ?: return false; val m = md(c).mesh.firstOrNull() ?: return false
+        if (r.tri !in 0 until m.n) return false
+        val xf = Xf(c, devHead); val kd = m.kind[r.tri].toInt(); if (!xf.shown(kd)) return false
+        val b = 9 * r.tri + 3 * r.v; xf.apply(kd, m.pos[b].toDouble(), m.pos[b + 1].toDouble(), m.pos[b + 2].toDouble(), out); return true
+    }
+
+    /** Viršūnė ekrane (ta pati projekcija kaip piešiant). */
+    fun vertexScr(r: VRef, devHead: Double, frame: (Double, Double, DoubleArray) -> Boolean, toScr: (DoubleArray, FloatArray, Int) -> Boolean, out: FloatArray): Boolean {
+        val c = byId(r.id) ?: return false; val w = DoubleArray(3); if (!vertexNow(r, devHead, w)) return false
+        val pp = posOf(c); val fr = DoubleArray(12); if (!frame(pp[0], pp[1], fr)) return false
+        val ey = DoubleArray(3); for (j in 0 until 3) ey[j] = fr[j] + w[0] * fr[3 + j] + w[1] * fr[6 + j] + w[2] * fr[9 + j]
+        return toScr(ey, out, 0)
+    }
+
+    /**
+     * Bakstelėjimas → artimiausia matoma krano viršūnė (detalės kampas): randamas priekinis trikampis po pirštu (gylis – perspektyvos
+     * interpoliacija), tada viršūnė ne giliau kaip 0,3 m už to paviršiaus, artimiausia pirštui ekrane (iki tol px); jei tokios nėra – artimiausia
+     * to trikampio viršūnė. Nepataikius į trikampį (plonos detalės) – artimiausia viršūnė ekrane iki tol px. null – šalia nėra krano.
+     */
+    fun pick(devHead: Double, sx: Float, sy: Float, tol: Float, frame: (Double, Double, DoubleArray) -> Boolean, toScr: (DoubleArray, FloatArray, Int) -> Boolean): VRef? {
+        if (!on) return null
+        val fr = DoubleArray(12); val w = DoubleArray(3); val ey = DoubleArray(3); val s = FloatArray(6); val d = DoubleArray(3); val t2 = FloatArray(2)
+        var front = Double.MAX_VALUE; var frontV: VRef? = null
+        val cR = ArrayList<VRef>(); val cS = ArrayList<Float>(); val cD = ArrayList<Double>()
+        for (c in list) {
+            val m = md(c).mesh.firstOrNull() ?: continue
+            val pp = posOf(c); if (!frame(pp[0], pp[1], fr)) continue
+            val unit = sqrt(fr[3] * fr[3] + fr[4] * fr[4] + fr[5] * fr[5]).takeIf { it > 1e-12 } ?: continue   // akies vienetų metre
+            val xf = Xf(c, devHead); val p = m.pos
+            for (i in 0 until m.n) {
+                val kd = m.kind[i].toInt(); if (!xf.shown(kd)) continue
+                var all = true
+                for (v in 0 until 3) {
+                    val b = 9 * i + 3 * v; xf.apply(kd, p[b].toDouble(), p[b + 1].toDouble(), p[b + 2].toDouble(), w)
+                    for (j in 0 until 3) ey[j] = fr[j] + w[0] * fr[3 + j] + w[1] * fr[6 + j] + w[2] * fr[9 + j]
+                    d[v] = -ey[2]
+                    if (!toScr(ey, t2, 0)) { all = false; continue }
+                    s[2 * v] = t2[0]; s[2 * v + 1] = t2[1]
+                    val sd = hypot(t2[0] - sx, t2[1] - sy)
+                    if (sd < tol) { cR.add(VRef(c.id, i, v)); cS.add(sd); cD.add(d[v] / unit) }
+                }
+                if (!all) continue
+                val den = (s[3] - s[5]) * (s[0] - s[4]) + (s[4] - s[2]) * (s[1] - s[5]); if (abs(den) < 1e-6f) continue
+                val b0 = ((s[3] - s[5]) * (sx - s[4]) + (s[4] - s[2]) * (sy - s[5])) / den
+                val b1 = ((s[5] - s[1]) * (sx - s[4]) + (s[0] - s[4]) * (sy - s[5])) / den
+                val b2 = 1f - b0 - b1
+                if (b0 < 0f || b1 < 0f || b2 < 0f) continue
+                val inv = b0 / d[0] + b1 / d[1] + b2 / d[2]; if (inv <= 0) continue
+                val dep = 1.0 / inv / unit   // gylis metrais
+                if (dep < front) {
+                    front = dep
+                    var bv = 0; var bd = Float.MAX_VALUE
+                    for (v in 0 until 3) { val q = hypot(s[2 * v] - sx, s[2 * v + 1] - sy); if (q < bd) { bd = q; bv = v } }
+                    frontV = VRef(c.id, i, bv)
+                }
+            }
+        }
+        var best = -1
+        for (q in cR.indices) {
+            if (front < Double.MAX_VALUE && cD[q] > front + 0.3) continue   // už matomo paviršiaus
+            if (best < 0 || cS[q] < cS[best] - 1f || (abs(cS[q] - cS[best]) <= 1f && cD[q] < cD[best])) best = q
+        }
+        return if (best >= 0) cR[best] else frontV
+    }
+
+    /** Matavimas: atstumas, jo dalys (išilgai A krano strėlės, skersai, aukštyn), modelio matmuo (NaN – sutampa / netaikoma), detalių pavadinimai. */
+    class Meas(val d: Double, val along: Double, val across: Double, val up: Double, val model: Double, val a: String, val b: String)
+    fun measure(ra: VRef, rb: VRef, devHead: Double): Meas? {
+        val ca = byId(ra.id) ?: return null; val cb = byId(rb.id) ?: return null
+        val pa = DoubleArray(3); val pb = DoubleArray(3)
+        if (!vertexNow(ra, devHead, pa) || !vertexNow(rb, devHead, pb)) return null
+        if (cb.id != ca.id) { val A = posOf(ca); val B = posOf(cb)   // kitas kranas – pagrindų skirtumas metrais
+            pb[0] += (B[1] - A[1]) * 111_320.0 * cos(Math.toRadians(A[0])); pb[1] += (B[0] - A[0]) * 111_320.0 }
+        val de = pb[0] - pa[0]; val dn = pb[1] - pa[1]; val du = pb[2] - pa[2]
+        val d = sqrt(de * de + dn * dn + du * du)
+        val az = Math.toRadians(azOf(ca, devHead))
+        var model = Double.NaN
+        if (ca.id == cb.id) {
+            val qa = DoubleArray(3); val qb = DoubleArray(3)
+            if (modelPt(ca, ra, qa) && modelPt(cb, rb, qb)) {
+                val x = qa[0] - qb[0]; val y = qa[1] - qb[1]; val z = qa[2] - qb[2]; val dm = sqrt(x * x + y * y + z * z)
+                if (abs(dm - d) > 0.0005) model = dm
+            }
+        }
+        return Meas(d, de * sin(az) + dn * cos(az), de * cos(az) - dn * sin(az), du, model, partName(ra), partName(rb))
+    }
+    /** Taškas modelio koordinatėmis – strėlei, uodegai ir galvai (jos pritaikomos prie siekio / uodegos ilgio); false – kita detalė. */
+    private fun modelPt(c: C, r: VRef, out: DoubleArray): Boolean {
+        val m = md(c).mesh.firstOrNull() ?: return false; val kd = m.kind[r.tri].toInt()
+        if (kd in 0..10 && kd != 1) return false
+        val b = 9 * r.tri + 3 * r.v
+        out[0] = m.pos[b].toDouble(); out[1] = m.pos[b + 1].toDouble() + (if (kd == 30 || kd == 31) optShift(c) else 0.0); out[2] = m.pos[b + 2].toDouble()
+        return true
+    }
+    /** Detalės pavadinimas matavimui (strėlės sekcijos numeris – pagal modelį). */
+    fun partName(r: VRef): String {
+        val c = byId(r.id) ?: return ""; val M = md(c); val m = M.mesh.firstOrNull() ?: return ""
+        if (r.tri !in 0 until m.n) return ""
+        val kd = m.kind[r.tri].toInt(); val y0 = m.pos[9 * r.tri + 3 * r.v + 1].toDouble()
+        val n = when (kd) {
+            0, 6 -> "bokštas"; 2 -> "kablys"; 3, 7, 8 -> "lynas"; 4 -> "uodegos galas"; 5 -> "karutis"; 9 -> "kėlimo būgnas"; 10 -> "karučio būgnas"
+            in 21..29 -> M.optNames.getOrNull(kd - 21)?.let { "sekcija $it" } ?: "strėlės sekcija"
+            30, 31 -> "strėlės galas"
+            else -> if (y0 > 1.2) M.baseEnds.indexOfFirst { y0 <= it + 0.01 }.let { k -> if (k >= 0) "sekcija ${M.baseNames.getOrElse(k) { "" }}" else "strėlė" }
+                    else if (y0 < -1.2) "uodega" else "galva / kabina"
+        }
+        return if (list.size > 1) "$n (kr. ${c.id})" else n
+    }
+
+    /**
      * Projekcija į ekraną (GL gija, kas kadrą). frame(lat, lon, out) – pagrindo akies taškas ir ENU ašys akies sistemoje (12 double:
      * e0, eE, eN, eU, ašys – vienam metrui); toScr – akies taškas → ekranas. Akis žiūri į −z.
      */
@@ -568,37 +731,15 @@ object Crane3D {
             }
             val mx = if (c.cabR) -1.0 else 1.0   // kabina kitoje pusėje
             val nO = nOpt(c); val oSh = optShift(c)   // strėlės sekcijos pagal siekį ir galo poslinkis
+            val xf = Xf(c, devHead); val tv = DoubleArray(3)   // viršūnių perskaičiavimas (bendras su 📏 matavimu)
             // apkirpus trikampis gali virsti dviem
             val sv = FloatArray(12 * k); val dep = FloatArray(2 * k); val cl = IntArray(2 * k); var o = 0
             for (i in 0 until k) {
-                val kd = m.kind[i].toInt(); val r = kd != 0 && kd != 6; var front = 0
-                if (kd in 21..29 && kd - 21 >= nO) continue   // nereikalinga strėlės sekcija
-                if ((kd == 30 && nO >= M.tipSwitch) || (kd == 31 && nO < M.tipSwitch)) continue   // galas – pagal paskutinės sekcijos aukštį
+                val kd = m.kind[i].toInt(); var front = 0
+                if (!xf.shown(kd)) continue   // nereikalinga strėlės sekcija / ne tas galo variantas
                 for (v in 0 until 3) {
-                    val x = p[9 * i + 3 * v].toDouble(); val y0 = p[9 * i + 3 * v + 1].toDouble(); val z0 = p[9 * i + 3 * v + 2].toDouble()
-                    val ee: Double; val nn: Double; val z: Double
-                    if (r) { val x = x * mx
-                        // 9 – kėlimo būgnas: sukasi apie savo ašį pagal kablio padėtį (lynas vyniojamas, r ≈ 0,6 m), juda su uodegos galu
-                        var yb = y0; var zb = z0
-                        if (kd == 9 && !M.drumY.isNaN()) { val a = hd / 0.6; val cs = cos(a); val sn = sin(a); val dy = y0 - M.drumY; val dzz = z0 - M.drumZ
-                            yb = M.drumY + dy * cs - dzz * sn; zb = M.drumZ + dy * sn + dzz * cs }
-                        // 10 – karučio būgnas (strėlėje virš kabinos, ašis y 2,2, z ropeTop + 1,0; r 0,2): sukasi pagal karučio poslinkį
-                        if (kd == 10) { val gy = M.tdY; val gz = if (M.tdZ.isNaN()) M.ropeTop + 1.0 else M.tdZ; val a = trD / 0.2; val cs = cos(a); val sn = sin(a)
-                            val dy = y0 - gy; val dzz = z0 - gz; yb = gy + dy * cs - dzz * sn; zb = gz + dy * sn + dzz * cs }
-                        val y = when (kd) {
-                            4 -> yb - M.cwOut - c.tail
-                            9 -> if (M.drumTail) yb - M.cwOut - c.tail else stretch(yb, kj, kt)
-                            8 -> if (y0 <= M.cwOut + 3.5) y0 - M.cwOut - c.tail else stretch(y0, kj, kt)       // lynas: būgno galas – su atsvarais
-                            7 -> stretch(y0, kj, kt) + (if (y0 >= M.trolley0 - 0.01) trD else 0.0)               // lynas: karučio galas juda
-                            2, 3, 5 -> stretch(y0, kj, kt) + trD
-                            30, 31 -> stretch(y0 + oSh, kj, kt)                                                     // strėlės galas – už paskutinės sekcijos
-                            10 -> stretch(yb, kj, kt)
-                            else -> stretch(y0, kj, kt) }
-                        ee = x * ca + y * sa; nn = -x * sa + y * ca
-                        z = slew + zb + when (kd) { 2 -> hd; 3 -> hd * ((M.ropeTop - z0) / (M.ropeTop - M.hookTop0)).coerceIn(0.0, 1.0); else -> 0.0 } }
-                    else { val sx = if (M.norm || z0 > M.base) twk else 1.0; val xx = x * sx; val yy = y0 * sx
-                        ee = xx * rc + yy * rsn; nn = -xx * rsn + yy * rc
-                        z = if (kd == 6) slew + z0 else if (M.norm) z0 * (slew - M.mastTop) else if (z0 <= M.base) z0 else M.base + (z0 - M.base) * (slew - M.base) / (M.slew0 - M.base) }
+                    xf.apply(kd, p[9 * i + 3 * v].toDouble(), p[9 * i + 3 * v + 1].toDouble(), p[9 * i + 3 * v + 2].toDouble(), tv)
+                    val ee = tv[0]; val nn = tv[1]; val z = tv[2]
                     wE[v] = ee; wN[v] = nn; wU[v] = z
                     for (j in 0 until 3) { ey[j] = fr[j] + ee * fr[3 + j] + nn * fr[6 + j] + z * fr[9 + j]; ev[3 * v + j] = ey[j] }
                     dv[v] = if (tiltDepth) ey[1] * tS + (ey[2] - tPz) * tC + tPz else ey[2]   // gylis po pasvirimo

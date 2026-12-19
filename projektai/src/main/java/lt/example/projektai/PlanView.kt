@@ -513,6 +513,91 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
         }
     }
 
+    private val frTmp = FloatArray(6)
+    /** Krano pagrindo akies taškas ir ENU ašys (akies vienetai viename metre) – kranų piešimui ir 📏 matavimui (ta pati projekcija). */
+    private fun craneFrame(pxm: Double): (Double, Double, DoubleArray) -> Boolean = { la, lo, fr ->
+        val tmp = frTmp
+        val a = geo.uvOf(la, lo); val b = geo.uvOf(la, lo + 1e-4); val n = geo.uvOf(la + 1e-4, lo)
+        if (a == null || b == null || n == null) false else {
+            tmp[0] = (a[0] * bmp.width).toFloat(); tmp[1] = (a[1] * bmp.height).toFloat()
+            tmp[2] = (b[0] * bmp.width).toFloat(); tmp[3] = (b[1] * bmp.height).toFloat()
+            tmp[4] = (n[0] * bmp.width).toFloat(); tmp[5] = (n[1] * bmp.height).toFloat(); m.mapPoints(tmp)
+            val mE = 1e-4 * 111_320.0 * kotlin.math.cos(Math.toRadians(la)); val mN = 1e-4 * 111_320.0
+            val ex = (tmp[2] - tmp[0]) / mE; val ey = (tmp[3] - tmp[1]) / mE; val nx = (tmp[4] - tmp[0]) / mN; val ny = (tmp[5] - tmp[1]) / mN
+            val F = focal(); val dxx = tmp[0] - width / 2.0; val dyy = tmp[1] - height / 2.0
+            // akies sistema: (x, y ekrane prieš dalybą, z = −gylis); aukštyn – link kameros ir ekrano viršaus
+            fr[0] = dxx; fr[1] = dyy * tC; fr[2] = -F + dyy * tS
+            fr[3] = ex; fr[4] = ey * tC; fr[5] = ey * tS
+            fr[6] = nx; fr[7] = ny * tC; fr[8] = ny * tS
+            fr[9] = 0.0; fr[10] = -pxm * tS; fr[11] = pxm * tC
+            true
+        }
+    }
+    private val craneToScr: (DoubleArray, FloatArray, Int) -> Boolean = { e, out, o ->
+        val F = focal(); val d = -e[2]
+        if (d < 0.05 * F) false else { out[o] = (width / 2.0 + e[0] * F / d).toFloat(); out[o + 1] = (height / 2.0 + e[1] * F / d).toFloat(); true }
+    }
+
+    // ---- 📏 matavimas ant kranų modelių: bakstelėjimai – taškai A ir B (prisikabina prie artimiausio detalės kampo), trečias – iš naujo ----
+    var measureOn = false
+        set(v) { field = v; mA = null; mB = null; mMiss = null; measureText = ""; invalidate() }
+    private var mA: Crane3D.VRef? = null; private var mB: Crane3D.VRef? = null; private var mMiss: String? = null
+    /** Matavimo tekstas skydeliui (atnaujinamas piešiant). */
+    @Volatile var measureText = ""
+    fun measureTap(x: Float, y: Float) {
+        if (mPerPx.isNaN()) { mMiss = "Pirma nustatykite plano mastelį (◯ / 1:N)"; invalidate(); return }
+        val r = Crane3D.pick(headProvider(), x, y, 28f * dp, craneFrame(scale() / mPerPx), craneToScr)
+        if (r == null) { mMiss = "Ten nėra krano detalės – bakstelėkite ant krano"; invalidate(); return }
+        mMiss = null
+        if (mA == null || mB != null) { mA = r; mB = null } else mB = r
+        performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+        invalidate()
+    }
+    private val pMl = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFD600.toInt(); strokeWidth = 2.5f * dp; style = Paint.Style.STROKE }
+    private val pMo = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK; strokeWidth = 5f * dp; style = Paint.Style.STROKE }
+    private val pMa = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFD600.toInt() }
+    private val pMb = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF00E5FF.toInt() }
+    private val pMt = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = 15f * dp; isFakeBoldText = true; setShadowLayer(3f * dp, 0f, 0f, Color.BLACK) }
+    private val pMbg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xCC000000.toInt() }
+    private fun f3(x: Double) = "%.3f".format(java.util.Locale.US, x).replace('.', ',')
+    private fun drawMeasure(c: Canvas) {
+        if (!measureOn) return
+        val a = mA
+        if (a == null || mPerPx.isNaN()) {
+            measureText = mMiss ?: "📏 Bakstelėkite pirmą tašką (A) ant krano – prisikabins prie artimiausio detalės kampo.\nSmulkioms detalėms (skridiniams) priartinkite; iš šono – dviem pirštais aukštyn."
+            return
+        }
+        val hd = headProvider(); val fr = craneFrame(scale() / mPerPx)
+        val sa = FloatArray(2); val sb = FloatArray(2); val b = mB
+        val okA = Crane3D.vertexScr(a, hd, fr, craneToScr, sa)
+        val okB = b != null && Crane3D.vertexScr(b, hd, fr, craneToScr, sb)
+        if (okA && okB) { c.drawLine(sa[0], sa[1], sb[0], sb[1], pMo); c.drawLine(sa[0], sa[1], sb[0], sb[1], pMl) }
+        fun mark(p: FloatArray, paint: Paint, t: String) {
+            c.drawCircle(p[0], p[1], 7f * dp, pMo); c.drawCircle(p[0], p[1], 6f * dp, paint)
+            c.drawCircle(p[0], p[1], 1.2f * dp, pMo)   // centras – tikslus taškas
+            c.drawText(t, p[0] + 9 * dp, p[1] - 9 * dp, pMt)
+        }
+        if (okA) mark(sa, pMa, "A"); if (okB) mark(sb, pMb, "B")
+        if (b == null) { measureText = (mMiss?.let { "$it\n" } ?: "") + "A – ${Crane3D.partName(a)}. Bakstelėkite antrą tašką (B)"; return }
+        val r = Crane3D.measure(a, b, hd)
+        if (r == null) { measureText = "Taško nebeliko (pakeista strėlė?) – bakstelėkite iš naujo"; return }
+        if (okA && okB) {
+            val t = f3(r.d) + " m"; val tw = pMt.measureText(t)
+            val mx = (sa[0] + sb[0]) / 2; val my = (sa[1] + sb[1]) / 2 - 14 * dp
+            c.drawRoundRect(mx - tw / 2 - 6 * dp, my - 17 * dp, mx + tw / 2 + 6 * dp, my + 6 * dp, 6 * dp, 6 * dp, pMbg)
+            c.drawText(t, mx - tw / 2, my, pMt)
+        }
+        measureText = buildString {
+            append("A–B ").append(f3(r.d)).append(" m\n")
+            append("išilgai strėlės ").append(f3(kotlin.math.abs(r.along))).append(" · skersai ").append(f3(kotlin.math.abs(r.across)))
+            append(" · aukštis ").append(f3(kotlin.math.abs(r.up))).append('\n')
+            append("A – ").append(r.a).append(" · B – ").append(r.b)
+            if (!r.model.isNaN()) append("\nmodelyje ").append(f3(r.model)).append(" m (vaizde strėlė pritaikyta prie siekio)")
+            mMiss?.let { append("\n").append(it) }
+            append("\nBakstelėjus – naujas matavimas")
+        }
+    }
+
     override fun onDraw(c: Canvas) {
         if (!fitted && width > 0) { fitted = true; fit() }
         c.drawColor(Color.BLACK)
@@ -543,27 +628,7 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
         craneBmp = null
         if (Crane3D.on && !mPerPx.isNaN()) try {
             val pxm = s / mPerPx   // ekrano px viename metre (iš viršaus)
-            val tmp = floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f)
-            val k = Crane3D.project(headProvider(), width, height, { la, lo, fr ->
-                val a = geo.uvOf(la, lo); val b = geo.uvOf(la, lo + 1e-4); val n = geo.uvOf(la + 1e-4, lo)
-                if (a == null || b == null || n == null) false else {
-                    tmp[0] = (a[0] * bmp.width).toFloat(); tmp[1] = (a[1] * bmp.height).toFloat()
-                    tmp[2] = (b[0] * bmp.width).toFloat(); tmp[3] = (b[1] * bmp.height).toFloat()
-                    tmp[4] = (n[0] * bmp.width).toFloat(); tmp[5] = (n[1] * bmp.height).toFloat(); m.mapPoints(tmp)
-                    val mE = 1e-4 * 111_320.0 * kotlin.math.cos(Math.toRadians(la)); val mN = 1e-4 * 111_320.0
-                    val ex = (tmp[2] - tmp[0]) / mE; val ey = (tmp[3] - tmp[1]) / mE; val nx = (tmp[4] - tmp[0]) / mN; val ny = (tmp[5] - tmp[1]) / mN
-                    val F = focal(); val dxx = tmp[0] - width / 2.0; val dyy = tmp[1] - height / 2.0
-                    // akies sistema: (x, y ekrane prieš dalybą, z = −gylis); aukštyn – link kameros ir ekrano viršaus
-                    fr[0] = dxx; fr[1] = dyy * tC; fr[2] = -F + dyy * tS
-                    fr[3] = ex; fr[4] = ey * tC; fr[5] = ey * tS
-                    fr[6] = nx; fr[7] = ny * tC; fr[8] = ny * tS
-                    fr[9] = 0.0; fr[10] = -pxm * tS; fr[11] = pxm * tC
-                    true
-                }
-            }, { e, out, o ->
-                val F = focal(); val d = -e[2]
-                if (d < 0.05 * F) false else { out[o] = (width / 2.0 + e[0] * F / d).toFloat(); out[o + 1] = (height / 2.0 + e[1] * F / d).toFloat(); true }
-            }, publish = false, tiltDepth = false, clipW = { e -> -e[2] - 0.05 * focal() }, glOut = useGl, glSink = if (!useGl) null else { g -> craneBmp = craneR.frame(g, width, height) },
+            val k = Crane3D.project(headProvider(), width, height, craneFrame(pxm), craneToScr, publish = false, tiltDepth = false, clipW = { e -> -e[2] - 0.05 * focal() }, glOut = useGl, glSink = if (!useGl) null else { g -> craneBmp = craneR.frame(g, width, height) },
                 // akies sistema – pikseliais (y žemyn), ekranas = centras + x·F/d → GL kirpimo erdvė (x, y, w = −z)
                 glProj = FloatArray(16).also { q -> val F = focal().toFloat(); q[0] = 2f * F / width; q[5] = -2f * F / height; q[11] = -1f })
             craneScr = k
@@ -572,6 +637,7 @@ class PlanView(ctx: Context, private val bmp: Bitmap, private val posProvider: (
         } catch (_: Exception) {}
         craneBmp?.let { c.drawBitmap(it, 0f, 0f, if (alignMode) pGhost else null) }
         if (alignMode && tilt <= 0.01f) drawHandles(c)
+        drawMeasure(c)
         // mastelio liniuotė ir užrašas („Projektai“: nereikia – užstoja apatinę juostą)
         wallLine?.let { w ->   // pažymėta siena (geltona)
             val q = floatArrayOf(w[0], w[1], w[2], w[3])

@@ -311,9 +311,17 @@ class MainActivity : ComponentActivity() {
         }
         lateinit var plus: TextView
         lateinit var okBtn: TextView
-        fun setMode(m: Int) { mode = m; pts.clear(); pv.marks = emptyList(); pv.circle = null; plus.visibility = if (m == 0) View.GONE else View.VISIBLE; okBtn.visibility = View.GONE
-            if (m == 5 && !Crane3D.on) { Crane3D.on = true; Crane3D.save(this) }
-            pv.alignMode = m == 5; status() }
+        // 📏 matavimas ant kranų modelių: skydelis viršuje (nurodymai ir rezultatas), bakstelėjimai – į PlanView.measureTap
+        val mPanel = TextView(this).apply { textSize = 14f; setTextColor(0xFFFFFFFF.toInt()); setBackgroundColor(0xCC1C2230.toInt())
+            setPadding((12 * dp).toInt(), (8 * dp).toInt(), (12 * dp).toInt(), (8 * dp).toInt()); visibility = View.GONE }
+        root.addView(mPanel, android.widget.FrameLayout.LayoutParams(-1, -2, Gravity.TOP).apply { val mg = (10 * dp).toInt(); setMargins(mg, mg, (76 * dp).toInt(), 0) })
+        val measureHook: (Float, Float) -> Boolean = { x, y -> pv.measureTap(x, y); true }
+        fun setMode(m: Int) { mode = m; pts.clear(); pv.marks = emptyList(); pv.circle = null; plus.visibility = if (m == 0 || m == 6) View.GONE else View.VISIBLE; okBtn.visibility = View.GONE
+            if ((m == 5 || m == 6) && !Crane3D.on) { Crane3D.on = true; Crane3D.save(this) }
+            pv.alignMode = m == 5
+            pv.measureOn = m == 6; mPanel.visibility = if (m == 6) View.VISIBLE else View.GONE
+            if (m == 6) pv.tapHook = measureHook else if (pv.tapHook === measureHook) pv.tapHook = null
+            status() }
         btn("\u2715", Gravity.TOP or Gravity.END) { dlg.dismiss() }
         val bFit = btn("\u26F6", Gravity.BOTTOM or Gravity.START) { if (pv.tilt > 0.5f) Toast.makeText(this, "Pirma grąžinkite vaizdą iš viršaus (dviem pirštais žemyn)", Toast.LENGTH_SHORT).show() else setMode(if (mode == 1) 0 else 1) }
         val undoRect = { if (PhotoPlan.undoRectify(this)) { Toast.makeText(this, "Ištiesinimas atšauktas", Toast.LENGTH_SHORT).show(); dlg.dismiss(); openPhotoPlan() }
@@ -330,7 +338,11 @@ class MainActivity : ComponentActivity() {
         btn("\uD83C\uDFAF", Gravity.BOTTOM or Gravity.START, 528) {
             if (PhotoPlan.mpp.isNaN()) Toast.makeText(this, "Pirma nustatykite mastelį (◯ arba ⟷) – kranų dydis bus tikslus", Toast.LENGTH_LONG).show()
             setMode(if (mode == 5) 0 else 5) }
-        val b3d = btn("3D", Gravity.BOTTOM or Gravity.START, 462) { if (mode != 0) setMode(0); pv.toggleTilt() }
+        val b3d = btn("3D", Gravity.BOTTOM or Gravity.START, 462) { if (mode != 0 && mode != 6) setMode(0); pv.toggleTilt() }
+        // 📏 – matavimas ant krano modelio (sekcijos, karutis, skridiniai): du taškai, prisikabina prie detalių kampų
+        btn("\uD83D\uDCCF", Gravity.BOTTOM or Gravity.START, 470) {
+            if (PhotoPlan.mpp.isNaN()) Toast.makeText(this, "Pirma nustatykite mastelį (◯ arba 1:N) – kranų dydis bus tikslus", Toast.LENGTH_LONG).show()
+            setMode(if (mode == 6) 0 else 6) }
         val bLine = btn("\u27F7", Gravity.BOTTOM or Gravity.START, 67) { if (pv.tilt > 0.5f) Toast.makeText(this, "Pirma grąžinkite vaizdą iš viršaus (dviem pirštais žemyn)", Toast.LENGTH_SHORT).show() else setMode(if (mode == 3) 0 else 3) }
         // PDF: mastelis iš brėžinio užrašo (1:N) – pagal tikrą lapo dydį
         val b1N = if (PhotoPlan.paperMmPx.isNaN()) null else btn("1:N", Gravity.BOTTOM or Gravity.START, 1) {
@@ -463,6 +475,7 @@ class MainActivity : ComponentActivity() {
         val tick3d = object : Runnable { override fun run() {
             val t = if (pv.tilt > 5f) "2D" else "3D"
             if (b3d.text.toString() != t) b3d.text = t
+            if (mode == 6 && mPanel.text.toString() != pv.measureText) mPanel.text = pv.measureText
             if (dlg.isShowing) pv.postDelayed(this, 200L)
         } }
         pv.post(tick3d)
